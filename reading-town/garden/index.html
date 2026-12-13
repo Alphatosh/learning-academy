@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en" data-world="read" data-link="https://alphatosh.github.io/learning-academy/reading-town/garden/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sound Garden · Reading Town</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<script src="../shared/academy.js"></script>
+<script src="../shared/reading.js"></script>
+<style>
+/* VOICE: a gentle gardener: no clock, every prompt spoken, praise for trying.
+   IDEA: each right answer plants a flower; ten flowers fill the bed and finish the level.
+   PICTURE: a soil bed of ten plots that fills with bright flowers.
+   COLOUR and TYPE: Reading Town purple accent, garden greens and soil browns; Baloo 2 + Nunito.
+   LAYOUT: level list; then a level is Learn (one card per letter) → Practice (5) → Play (fill the bed). */
+.intro{max-width:66ch;font-size:19px;margin-top:10px}
+.who{margin:18px 0 6px}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px;margin-top:18px}
+.lvl{display:grid;gap:4px;align-content:start;padding:18px;border-radius:20px;background:var(--card);border:2px solid var(--line);color:var(--ink);text-decoration:none}
+a.lvl:hover{border-color:var(--accent)}
+.lvl b{font:800 24px/1.1 'Baloo 2',sans-serif}
+.lvl .lets{font:800 30px/1.2 'Baloo 2',sans-serif;color:var(--accent2);letter-spacing:.06em}
+.lvl.off{opacity:.6}.lvl.off .lets{color:var(--soft)}
+.lvl .stars{font-size:26px;color:light-dark(#a36f00,#ffcf3d);letter-spacing:2px}
+.tag{justify-self:start;font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--sun);color:#2e2300}
+.tag.tk{background:#2a7a36;color:#fff}.tag.soon{background:var(--line);color:var(--ink)}
+.pick{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:16px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.steps a{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 18px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 19px 'Baloo 2',sans-serif;text-decoration:none}
+.steps a[aria-current]{background:var(--accent);border-color:var(--accent);color:#fff}
+.steps i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(127,127,127,.18)}
+/* Learn */
+.ltabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.ltabs.many{flex-wrap:nowrap;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x proximity}.ltabs.many a{flex:none;scroll-snap-align:center}
+.picon{font-size:30px;line-height:1}
+@media(max-width:600px){#lvTitle{font-size:28px}.steps{gap:6px;margin:10px 0}.steps a{min-height:44px;padding:2px 12px;font-size:16px}.qshow{min-height:120px}.qshow .pic{width:110px;height:110px}.qshow .emo{font-size:88px}.bigq{font-size:110px}.ear{width:120px;height:120px}}
+.ltabs a{display:inline-grid;place-items:center;min-width:52px;padding:0 6px;height:52px;border-radius:26px;border:2px solid var(--line);font:800 28px 'Baloo 2',sans-serif;color:var(--ink);text-decoration:none}
+.ltabs a[aria-current]{background:var(--accent);border-color:var(--accent);color:#fff}
+.lbody{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:20px 34px;align-items:center}
+.bigl{display:flex;align-items:baseline;gap:18px;font:800 clamp(110px,20vw,170px)/1 'Baloo 2',sans-serif;color:var(--accent2)}
+.bigl .up{font-size:.62em;color:var(--soft)}
+.lsay{font-size:22px;margin:0}
+.pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px;max-width:520px}
+.pcard{display:grid;justify-items:center;gap:4px;padding:12px 6px;border-radius:18px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font:800 20px 'Baloo 2',sans-serif}
+.pcard:hover{border-color:var(--accent)}
+.lnext{margin-top:20px}
+.pic{display:inline-grid;place-items:center;width:80px;height:80px;line-height:1}
+.pic svg{width:100%;height:100%}
+.emo{font-size:62px;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
+@media(max-width:640px){.lbody{grid-template-columns:minmax(0,1fr)}.bigl{justify-content:center}}
+/* Questions */
+.qcard{display:grid;gap:14px;justify-items:center;text-align:center}
+.prompt{display:flex;align-items:center;gap:12px;justify-content:center}
+.prompt p{font:800 clamp(22px,3vw,28px)/1.2 'Baloo 2',sans-serif;margin:0}
+.qshow{min-height:150px;display:grid;place-items:center}
+.qshow .pic{width:140px;height:140px}.qshow .emo{font-size:112px}
+.bigq{font:800 140px/1 'Baloo 2',sans-serif;color:var(--accent2)}
+.ear{display:grid;place-items:center;gap:2px;width:150px;height:150px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:56px;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.ear span{font:800 16px 'Baloo 2',sans-serif}
+.ear:active{transform:translateY(3px);box-shadow:none}
+.choices.big{justify-content:center;gap:14px}
+.choice.lc{min-width:96px;height:90px;font-size:52px}
+.choice.pc{width:118px;height:118px;padding:0;display:grid;place-items:center}
+.choice.pc .pic{width:88px;height:88px}.choice.pc .emo{font-size:70px}
+.sprout .choice.lc{min-width:min(120px,23vw);height:min(110px,23vw);font-size:clamp(46px,14vw,64px)}
+.sprout .choice.pc{width:min(136px,23vw);height:min(136px,23vw)}
+.sprout .choice.pc .pic{width:72%;height:72%}
+@media(max-width:460px){.choices.big{gap:10px}.choices.four{display:grid;grid-template-columns:repeat(2,auto);justify-content:center}.choice.pc{min-width:0}.sprout .choice.pc .emo{font-size:clamp(40px,13vw,70px)}}
+.note{margin:0;font-weight:700;color:var(--good)}
+.fb{display:grid;gap:12px;justify-items:center;min-height:30px;max-width:560px}
+.fb .yes{font:800 26px 'Baloo 2',sans-serif;color:var(--good);margin:0}
+.exp{display:flex;gap:14px;align-items:center;text-align:left}
+.exp .pic{width:64px;height:64px;flex:none}.exp .emo{font-size:52px}
+.dots{display:flex;gap:8px}
+.dots i{width:24px;height:24px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--good)}.dots i.try{background:var(--sun)}
+/* The garden bed */
+.bed{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:100%;max-width:560px;padding:12px;border-radius:20px;background:light-dark(#bfe3a8,#24402a)}
+.plot{aspect-ratio:3/4;border-radius:14px;background:light-dark(#8a5a35,#5a3a22);display:grid;place-items:end center;overflow:hidden}
+.plot svg{width:86%;height:auto}
+.plot .grow{transform-origin:50% 100%;animation:grow .7s ease-out}
+@keyframes grow{from{transform:scale(.1)}}
+.done{display:grid;gap:12px;justify-items:center;background:var(--sun);color:#2e2300;border-radius:20px;padding:22px;width:100%;max-width:560px}
+.done h2{color:#2e2300}
+.done .btn.alt{background:#fff;color:#2e2300;border-color:#fff}
+.bigstars{font-size:54px;letter-spacing:6px;color:#6b4800}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Town</a><span class="ttl">🌻 Sound Garden</span><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Sound Garden</h1>
+    <p class="intro">Every letter makes a sound. Hear it, find it, and a flower grows. Fill the garden bed with 10 flowers to finish a level.</p>
+    <div class="who row"><b>Who's playing?</b>
+      <div class="seg" id="band"><button data-b="sprout">Sprouts (3–5): 3 choices</button><button data-b="rookie">Rookies (5–7): 4 choices</button></div></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: levels open in order. You can unlock them all at the bottom of the <a href="../index.html">town page</a>, and <a href="sounds.html">check how the letter sounds play on this device</a>.</p>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,R=Reading,$=s=>document.querySelector(s),GOAL=5,BED=10;
+const COLS=['#ff6b8b','#ffb000','#8a5ae0','#ff7a2e','#3fa3ff','#e8412c','#d94fc4','#ffd23d','#5cc9c0','#ff8fb1'];
+let lv=null,mode='',q=null,busy=false,done=0,res=[],planted=0,misses=0,qi=0,last=null,timer=0,seeded=false,pr={};
+/* Every delayed step checks it still belongs to the screen that started it, so leaving mid-answer can't break anything. */
+function later(fn,ms){clearTimeout(timer);const n=lv&&lv.n,m=mode;timer=setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms)}
+const band=()=>A.get('read-band','sprout'),nCh=()=>band()==='sprout'?3:4;
+const tokenId=()=>'read.sounds.'+lv.n;
+
+function paintBand(){document.querySelectorAll('#band button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===band()));document.body.classList.toggle('sprout',band()==='sprout')}
+$('#band').onclick=e=>{const b=e.target.closest('button');if(!b)return;A.set('read-band',b.dataset.b);paintBand()};
+
+function levelOf(l){return R.LEVELS.find(L=>L.n<5&&L.letters.includes(l))}
+/* A level opens once the one before it has a full garden (or a grown-up unlocked everything on the town page). */
+const isOpen=L=>L.n===1||A.get('read-unlock',false)||(A.get('read-best',{})[L.n-1]||0)>0;
+function levels(){const best=A.get('read-best',{}),tk=A.tokens();
+  $('#levels').innerHTML=R.LEVELS.map(L=>{const name=L.name||'Level '+L.n,lets=L.n===5?'a to z':L.letters.join(' ');
+    if(!L.built)return`<div class="lvl off"><span class="tag soon">Coming soon</span><b>${name}</b><span class="lets">${lets}</span></div>`;
+    if(!isOpen(L))return`<div class="lvl off"><span class="tag soon">🔒 Fill the level ${L.n-1} garden first</span><b>${name}</b><span class="lets">${lets}</span></div>`;
+    const b=best[L.n]||0,t=tk['read.sounds.'+L.n]||0;
+    return`<a class="lvl" href="#${L.n}">${t?`<span class="tag tk">🌱 ${t} Seed Packet${t>1?'s':''}</span>`:''}<b>${name}</b><span class="lets">${lets}</span><span class="stars" aria-label="Best garden: ${b} of 3 stars">${'★'.repeat(b)}${'☆'.repeat(3-b)}</span></a>`}).join('');
+  const w=A.weakest('read.letter.'),l=w&&w.split('.')[2],L=l&&levelOf(l);
+  $('#pick').innerHTML=L&&L.built&&isOpen(L)?`<p style="margin:0"><b>Coach's pick:</b> the <b>${l}</b> sound was tricky last time.</p><a class="btn" href="#${L.n}-learn-${l}">Learn ${l} again</a>`:''}
+
+function steps(cur){const n=lv.n,s=[['learn','Learn','#'+n],['practice','Practice','#'+n+'-practice'],['play','Plant the garden','#'+n+'-play']];
+  $('#steps').innerHTML=s.map(([k,t,h],i)=>`<a href="${h}"${k===cur?' aria-current="step"':''}><i>${i+1}</i>${t}</a>`).join('')}
+
+/* ---------- Learn: one card per letter ---------- */
+function learn(l){mode='learn';steps('learn');const ids=lv.letters,id=ids.includes(l)?l:ids[0],x=R.LETTERS[id],i=ids.indexOf(id);
+    $('#stage').innerHTML=`<div class="card">
+    <div class="ltabs${ids.length>8?' many':''}">${ids.map(k=>`<a href="#${lv.n}-learn-${k}" aria-label="Letter ${k}"${k===id?' aria-current="true"':''}>${k}</a>`).join('')}</div>
+    <div class="lbody">
+      <div class="bigl" role="img" aria-label="Small ${x.l} and capital ${x.U}"><span>${x.l}</span><span class="up">${x.U}</span></div>
+      <div><div class="prompt" style="justify-content:start"><button class="spk" id="lSay" aria-label="Hear the sound of ${x.l}">🔊</button><p class="lsay">${R.learnText(x)}</p></div>
+        <div class="pics">${x.words.map(o=>`<button class="pcard" data-w="${o.w}" aria-label="Say ${o.w}">${R.pic(o)}<span aria-hidden="true">${o.w}</span></button>`).join('')}</div></div>
+    </div>
+    <div class="row lnext">${i>0?`<a class="btn alt" href="#${lv.n}-learn-${ids[i-1]}">&larr; ${ids[i-1]}</a>`:''}${i<ids.length-1?`<a class="btn acc" href="#${lv.n}-learn-${ids[i+1]}">Next letter: ${ids[i+1]} &rarr;</a>`:`<a class="btn" href="#${lv.n}-practice">Start practice &rarr;</a>`}</div></div>`;
+  $('#lSay').onclick=()=>A.say(R.learnLine(x));
+  $('#stage').querySelectorAll('.pcard').forEach(b=>b.onclick=()=>A.say(b.dataset.w));
+  A.say(R.learnLine(x))}
+
+/* ---------- Practice and Play share one question card ---------- */
+function frame(){$('#stage').innerHTML=`<div class="card qcard">
+    ${mode==='practice'?'<div class="dots" id="dots" role="img"></div>':'<div class="bed" id="bed" role="img"></div>'}
+    <p class="note" id="note"></p>
+    <div class="prompt" id="qPrompt"><span class="picon" id="qIcon" aria-hidden="true"></span><button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p id="qText"></p></div>
+    <div class="qshow" id="qShow"></div>
+    <div class="choices big" id="qCh"></div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="done" id="done" hidden></div></div>`;
+  $('#qSay').onclick=()=>A.say(q.speak);
+  $('#qCh').onclick=answer;
+  $('#qShow').onclick=e=>{if(e.target.closest('#ear'))A.say(R.soundLine(q.x,q.W.w))}}
+function paintDots(){const d=$('#dots');if(!d)return;d.setAttribute('aria-label',`Question ${Math.min(done+1,GOAL)} of ${GOAL}`);
+  d.innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${res[i]===1?'on':res[i]===0?'try':''}"></i>`).join('')}
+function flower(i,grow){const c=COLS[i%COLS.length];
+  return`<svg viewBox="0 0 60 80" aria-hidden="true"><g class="${grow?'grow':''}"><path d="M30 78 V40" stroke="#2f8a3d" stroke-width="4"/><path d="M30 62 Q16 56 14 46 Q26 48 30 58 M30 56 Q44 50 46 40 Q34 42 30 52" fill="#3fa34d"/>
+    ${[0,72,144,216,288].map(a=>`<circle cx="${30+11*Math.sin(a*Math.PI/180)}" cy="${28-11*Math.cos(a*Math.PI/180)}" r="9" fill="${c}"/>`).join('')}<circle cx="30" cy="28" r="7" fill="#ffd23d" stroke="#c98f00" stroke-width="1.5"/></g></svg>`}
+function paintBed(growLast){const b=$('#bed');if(!b)return;b.setAttribute('aria-label',`${planted} of ${BED} flowers planted`);
+  b.innerHTML=Array.from({length:BED},(_,i)=>`<span class="plot">${i<planted?flower(i,growLast&&i===planted-1):''}</span>`).join('')}
+
+function startPractice(){mode='practice';steps('practice');done=0;res=[];pr={};qi=0;last=null;frame();paintDots();nextQ()}
+function startPlay(){mode='play';steps('play');planted=0;misses=0;qi=0;last=null;frame();
+  /* The Seed Packet is only used up when the garden is full, so leaving or reloading never wastes it. */
+  seeded=(A.tokens()[tokenId()]||0)>0;if(seeded){planted=2;$('#note').textContent='🌱 Seed Packet: 2 flowers are already blooming!'}
+  paintBed(false);nextQ()}
+
+function nextQ(){busy=false;
+  const order=['hear','pic','letter','hear','pic'],type=mode==='practice'?order[qi%5]:A.pick(['hear','pic','letter']);qi++;
+  const m=A.get('miss',{}),focus=lv.letters.filter(l=>m['read.letter.'+l]);
+  q=R.question({letters:lv.letters,type,n:nCh(),last,focus});last=q.id;
+  $('#qText').textContent=q.text;$('#qIcon').textContent=q.type==='hear'?'👂':q.type==='pic'?'🔤':'🖼️';
+  $('#qShow').innerHTML=q.type==='hear'?'<button class="ear" id="ear" aria-label="Play the sound again">👂<span>Play the sound</span></button>'
+    :q.type==='pic'?R.pic(q.W):`<span class="bigq" role="img" aria-label="Letter ${q.x.l}">${q.x.l}</span>`;
+  $('#qCh').innerHTML=q.type==='letter'?q.choices.map(o=>`<button class="choice pc" data-v="${o.w}" aria-label="${o.w}">${R.pic(o)}</button>`).join('')
+    :q.choices.map(l=>`<button class="choice lc" data-v="${l}" aria-label="Letter ${l}">${l}</button>`).join('');
+  $('#qCh').classList.toggle('four',q.choices.length===4);
+  $('#fb').innerHTML='';
+  const f=$('#qCh button');if(f)f.focus({preventScroll:true});
+  /* Spoken by itself for Sprouts, for listening questions, and whenever a picture could be named two ways. */
+  if(band()==='sprout'||q.type==='hear'||q.amb)A.say(q.speak)}
+
+function answer(e){const b=e.target.closest('button');if(!b||b.disabled||busy)return;busy=true;
+  const all=[...$('#qCh').querySelectorAll('button')],right=all.find(x=>x.dataset.v===q.ans);
+  all.forEach(x=>x.disabled=true);
+  if(b===right){b.classList.add('good');const p=A.pick(['Yes!','Great job!','You got it!','Super!']);
+    $('#fb').innerHTML=`<p class="yes">${p}</p>`;A.say(p);
+    if(mode==='practice'){res[done]=1;done++;pr[q.skill]=pr[q.skill]||'ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1100)}
+    else{planted++;paintBed(true);later(planted>=BED?finishPlay:nextQ,1300)}}
+  else{A.shake(b);right.classList.add('good');A.miss(q.skill);
+    if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
+    $('#fb').innerHTML=`<div class="exp">${R.pic(q.W)}<p class="explain">Not quite. ${q.explain}</p></div><button class="btn acc" id="go">Next &rarr;</button>`;
+    A.say('Not quite. '+q.explainSay);
+    $('#go').onclick=()=>mode==='practice'&&done>=GOAL?finishPractice():nextQ();$('#go').focus()}}
+
+function finish(html,speak){['#qPrompt','#qShow','#qCh','#fb','#note'].forEach(s=>$(s).hidden=true);
+  const d=$('#done');d.innerHTML=html;d.hidden=false;A.confetti();A.say(speak);d.querySelector('.btn').focus()}
+/* Misses are cleared only for letters answered right, with no slips, in this practice. */
+function finishPractice(){const got=A.trained(tokenId(),Object.keys(pr).filter(k=>pr[k]==='ok'),1);A.addStars(1);
+  const right=res.filter(x=>x===1).length;
+  finish(`<h2>Practice done!</h2><p>You got ${right} of ${GOAL}. You earned a ⭐ star${got?' and a 🌱 <b>Seed Packet</b>.<br>A Seed Packet plants 2 flowers when your next garden starts.':'. You already have a 🌱 Seed Packet waiting for this garden.'}</p>
+    <div class="row" style="justify-content:center"><a class="btn acc" href="#${lv.n}-play">Plant the garden &rarr;</a><button class="btn alt" id="again">Practice again</button></div>`,
+    got?'Practice done! You earned a star and a seed packet.':'Practice done! You earned a star.');
+  $('#again').onclick=()=>{startPractice();$('#stage').scrollIntoView({block:'start'})}}
+function finishPlay(){if(seeded)A.useToken([tokenId()]);const s=misses<=1?3:misses<=3?2:1;A.addStars(s);
+  const best=A.get('read-best',{});best[lv.n]=Math.max(best[lv.n]||0,s);A.set('read-best',best);
+  const dn=A.get('read-done',{});dn.garden=true;A.set('read-done',dn);
+  finish(`<h2>Your garden is full!</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>
+    <p>You grew 10 flowers and earned ${s} star${s>1?'s':''}.${s<3?' Practice the letters to grow a garden with fewer tries.':''}</p>
+    <div class="row" style="justify-content:center">${R.LEVELS[lv.n]?`<a class="btn acc" href="#${lv.n+1}">Next: ${R.LEVELS[lv.n].name||'Level '+(lv.n+1)} &rarr;</a>`:''}<button class="btn ${R.LEVELS[lv.n]?'alt':'acc'}" id="again">Plant again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Back to town</a></div>`,
+    `Your garden is full! You earned ${s} star${s>1?'s':''}.`);
+  $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}
+
+/* If the sound is turned off during a listening question, swap in a picture question. */
+document.addEventListener('academy-sound',()=>{if((mode==='practice'||mode==='play')&&!busy&&q&&q.type==='hear'&&!A.soundOn()){qi--;nextQ()}});
+
+function route(){A.hush();clearTimeout(timer);const [n,step,arg]=location.hash.slice(1).split('-');const L=R.LEVELS.find(x=>String(x.n)===n&&x.built&&isOpen(x));
+  if(!L){lv=null;mode='';$('#vLevel').hidden=true;$('#vLevels').hidden=false;levels()}
+  else{lv=L;$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').textContent=L.name?`${L.name}: every letter`:`Level ${L.n}: ${L.letters.join(' ')}`;
+    if(step==='practice')startPractice();else if(step==='play')startPlay();else learn(arg)}
+  /* Start a question with the question on screen, not under the title and steps. */
+  if(lv&&(step==='practice'||step==='play'))$('#stage').scrollIntoView({block:'start'});else scrollTo({top:0})}
+addEventListener('hashchange',route);paintBand();route();
+}
+</script>
+</body>
+</html>

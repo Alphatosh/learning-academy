@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" data-world="read" data-link="https://alphatosh.github.io/learning-academy/reading-town/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading Town</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/academy.css">
+<script src="shared/academy.js"></script>
+<script src="shared/reading.js"></script>
+<style>
+/* VOICE: a friendly little town: warm, simple, one door at a time.
+   IDEA: a town map where each building teaches one reading skill, opening in teaching order.
+   PICTURE: a purple-sky town of small houses with a sunflower and a book, over green hills.
+   COLOUR and TYPE: Reading Town purple, sunny yellow, grass green; Baloo 2 + Nunito.
+   LAYOUT: hero; the town map (five buildings along a road); coach's pick; notes for grown-ups. */
+.hero{background:var(--accent);color:#fff;overflow:hidden}
+.hero .up{display:inline-block;margin-bottom:6px;color:#fff;font-weight:700;opacity:.9;text-decoration:none}
+.hero .up:hover,.hero .up:focus-visible{opacity:1;text-decoration:underline}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:center}
+.hero p{font-size:19px;opacity:.95;max-width:44ch;margin-top:12px}
+.hero .row{margin-top:16px}
+.hero .sound{background:rgba(255,255,255,.18)}
+.scene{width:100%;height:auto;display:block}
+.map{position:relative;border-radius:28px;background:light-dark(#cdeab8,#1f3a26);padding:clamp(16px,3vw,28px);overflow:hidden}
+.road .rd{fill:none;stroke:light-dark(#efe3c6,#3b3a30);stroke-width:46px;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.6}
+.road{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.town{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px}
+.bld{display:grid;grid-template-rows:auto 1fr;border-radius:22px;overflow:hidden;background:var(--card);border:3px solid var(--line);color:var(--ink);text-decoration:none}
+a.bld:hover{border-color:var(--accent)}
+.bld .art{height:130px;display:grid;place-items:center}
+.bld .art svg{height:112px;width:auto}
+.bld .txt{padding:12px 16px 16px;display:grid;gap:4px;align-content:start}
+.bld h3{font-size:23px;margin:0}
+.bld .go{font:800 17px 'Baloo 2',sans-serif;color:var(--accent2)}
+.bld.shut{opacity:.72}.bld.shut .art{filter:grayscale(.6)}
+.chip{justify-self:start;font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--line);color:var(--ink)}
+.chip.open{background:#2a7a36;color:#fff}
+.coach{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:22px}
+.grown{border-top:2px solid var(--line)}
+.grown ul{max-width:78ch;padding-left:20px;margin:8px 0 0}
+.grown li{margin-bottom:6px}
+.unlock{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:700;min-height:44px}
+.unlock input{width:28px;height:28px;flex:none}
+@media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="hero band"><div class="wrap">
+  <div>
+    <a class="up" href="../index.html">&larr; Learning Academy</a>
+    <h1>Reading Town</h1>
+    <p>Visit each building to learn letter sounds, rhymes, word building, sight words and stories. Every right answer helps the town grow.</p>
+    <div class="row"><span class="badge" data-star><span data-stars>0</span>&nbsp;stars collected</span><button class="sound" data-sound></button></div>
+  </div>
+  <svg class="scene" viewBox="0 0 520 260" role="img" aria-label="A small town with houses, a big sunflower and an open book on green hills under a sunny sky">
+    <circle cx="440" cy="52" r="30" fill="#ffcf3d"/>
+    <g fill="#fff" opacity=".85"><ellipse cx="110" cy="50" rx="40" ry="14"/><ellipse cx="140" cy="42" rx="26" ry="14"/><ellipse cx="300" cy="70" rx="34" ry="11"/></g>
+    <path d="M0 200 Q130 150 260 190 T520 180 V260 H0Z" fill="#55a447"/>
+    <path d="M0 226 Q160 196 300 222 T520 214 V260 H0Z" fill="#3f8a35"/>
+    <g transform="translate(70 128)"><rect width="70" height="62" fill="#fff4dc"/><path d="M-8 2 L35 -32 L78 2Z" fill="#e8412c"/><rect x="26" y="30" width="18" height="32" fill="#7b4fd6"/><rect x="8" y="14" width="14" height="14" fill="#8fd0f0"/><rect x="48" y="14" width="14" height="14" fill="#8fd0f0"/></g>
+    <g transform="translate(170 112)"><rect width="80" height="82" fill="#ffe9a8"/><path d="M-8 2 L40 -34 L88 2Z" fill="#1f6fc0"/><rect x="30" y="46" width="20" height="36" fill="#e07a1f"/><rect x="10" y="16" width="16" height="16" fill="#8fd0f0"/><rect x="54" y="16" width="16" height="16" fill="#8fd0f0"/><text x="40" y="-6" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="18" fill="#fff">abc</text></g>
+    <g transform="translate(300 150)"><path d="M0 50 Q30 34 60 46 Q90 34 120 50 V60 Q90 48 60 60 Q30 48 0 60Z" fill="#fff" stroke="#5a3ea8" stroke-width="3"/><path d="M60 46 V60" stroke="#5a3ea8" stroke-width="3"/><g stroke="#b9a0ff" stroke-width="2.5"><path d="M12 50 Q30 42 50 48"/><path d="M70 48 Q90 42 108 50"/></g></g>
+    <g transform="translate(455 120)"><path d="M0 100 V20" stroke="#2f8a3d" stroke-width="6"/><path d="M0 70 Q-24 62 -28 46 Q-8 50 0 64" fill="#3fa34d"/>
+      <g fill="#ffb000"><ellipse cx="0" cy="-2" rx="9" ry="20"/><ellipse cx="0" cy="-2" rx="9" ry="20" transform="rotate(45)"/><ellipse cx="0" cy="-2" rx="9" ry="20" transform="rotate(90)"/><ellipse cx="0" cy="-2" rx="9" ry="20" transform="rotate(135)"/></g>
+      <circle cx="0" cy="-2" r="12" fill="#7a4a1f"/></g>
+  </svg>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <h2 style="margin-bottom:16px">The town</h2>
+  <div class="map">
+    <svg class="road" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="rd" d="M-5 30 Q30 10 50 40 T105 60"/></svg>
+    <div class="town" id="town"></div>
+  </div>
+  <div class="coach" id="coach"></div>
+</div></main>
+
+<section class="band grown"><div class="wrap">
+  <h3>For grown-ups</h3>
+  <ul>
+    <li><b>The teaching order:</b> letter sounds, then rhymes, then blending sounds into words, then sight words, then stories. Buildings open in that order.</li>
+    <li><b>Ten minutes a day</b> is plenty. Say the sounds along with your child, and point at the words when you read together.</li>
+    <li><b>Sprouts</b> (about ages 3 to 5) get 3 big choices and every prompt read aloud. <b>Rookies</b> (about ages 5 to 7) get 4 choices and a 🔊 button on every prompt. Choose on each building's page; the choice is shared.</li>
+    <li>Letters are taught by their <b>sound</b> (s says "sss"), short vowels only (a as in apple) and the hard c and g (cat, goat).</li>
+    <li>Spoken words use this device's built-in voice. <a href="garden/sounds.html">Check how the letter sounds play here</a>. Everything also works with the sound off.</li>
+    <li>Stars and progress are saved only in this browser on this device. No names or accounts are collected.</li>
+  </ul>
+  <label class="unlock"><input type="checkbox" id="unlock"> Unlock every building and level (skip the order)</label>
+</div></section>
+
+<script>
+{
+const A=Academy,R=Reading,$=s=>document.querySelector(s);
+const ROOF=['#e8412c','#1f6fc0','#e07a1f','#2f8a3d','#7b4fd6'];
+/* done = the key a finished building sets in academy-read-done; the next building opens after it. */
+const B=[
+ {id:'garden',icon:'🌻',name:'Sound Garden',skill:'Which sound each letter makes',band:'Sprouts and Rookies',href:'garden/index.html',built:true},
+ {id:'harbor',icon:'⛵',name:'Rhyme Harbor',skill:'Hearing words that rhyme',band:'Sprouts and Rookies',href:'harbor/index.html',built:true},
+ {id:'yard',icon:'🧱',name:"Builder's Yard",skill:'Blending sounds into short words',band:'Rookies'},
+ {id:'speedway',icon:'🏁',name:'Sight-Word Speedway',skill:'Reading common words on sight',band:'Rookies'},
+ {id:'library',icon:'📚',name:'Story Library',skill:'Understanding what you read',band:'Rookies and Pros'}];
+const art=(b,i)=>`<svg viewBox="0 0 120 112" aria-hidden="true"><rect x="18" y="44" width="84" height="64" rx="4" fill="#fff4dc" stroke="#d9c7a0" stroke-width="2"/><path d="M8 48 L60 8 L112 48Z" fill="${ROOF[i]}"/><rect x="48" y="74" width="24" height="34" rx="3" fill="${ROOF[i]}" opacity=".85"/><circle cx="60" cy="58" r="15" fill="#fff"/><text x="60" y="66" font-size="22" text-anchor="middle">${b.icon}</text></svg>`;
+function town(){const dn=A.get('read-done',{}),all=A.get('read-unlock',false);
+  $('#town').innerHTML=B.map((b,i)=>{const open=all||i===0||dn[B[i-1].id];
+    const head=`<div class="art" style="background:${ROOF[i]}22">${art(b,i)}</div>`,info=`<h3>${b.name}</h3><p class="muted" style="margin:0">${b.skill}. For ${b.band}.</p>`;
+    if(!b.built)return`<div class="bld shut">${head}<div class="txt"><span class="chip">🚧 Being built</span>${info}</div></div>`;
+    if(!open)return`<div class="bld shut">${head}<div class="txt"><span class="chip">🔒 Finish ${B[i-1].name} first</span>${info}</div></div>`;
+    return`<a class="bld" href="${b.href}">${head}<div class="txt"><span class="chip open">Open</span>${info}<span class="go">Go in &rarr;</span></div></a>`}).join('')}
+function coach(){const w=A.weakest('read.'),p=w&&w.split('.');let html='<p class="muted" style="margin:0">New here? Start in the 🌻 Sound Garden.</p>';
+  if(p&&p[1]==='letter'){const l=p[2],L=R.LEVELS.find(x=>x.n<5&&x.letters.includes(l));
+    const ok=L&&(L.n===1||A.get('read-unlock',false)||(A.get('read-best',{})[L.n-1]||0)>0);
+    if(ok)html=`<p style="margin:0"><b>Coach's pick:</b> the <b>${l}</b> sound was tricky. A quick look in the Sound Garden helps.</p><a class="btn" href="garden/index.html#${L.n}-learn-${l}">Learn the ${l} sound</a>`}
+  if(p&&p[1]==='rhyme'){const f=p[2],L=R.rhyme.LEVELS.find(x=>x.n<5&&x.fams.includes(f));
+    const ok=L&&(L.n===1||A.get('read-unlock',false)||(A.get('read-rhyme-best',{})[L.n-1]||0)>0);
+    if(ok)html=`<p style="margin:0"><b>Coach's pick:</b> the <b>-${f}</b> rhymes were tricky. Visit Rhyme Harbor to hear them again.</p><a class="btn" href="harbor/index.html#${L.n}-learn-${f}">Hear the -${f} rhymes</a>`}
+  $('#coach').innerHTML=html}
+$('#unlock').checked=A.get('read-unlock',false);
+$('#unlock').onchange=e=>{A.set('read-unlock',e.target.checked);town()};
+town();coach();
+}
+</script>
+</body>
+</html>
