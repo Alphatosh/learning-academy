@@ -20,8 +20,9 @@ const RATES={slow:.7,normal:.9,fast:1.1};
 const voiceCfg=()=>Object.assign({on:true,rate:'normal'},A.get('lab-voice',{}));
 const setVoice=o=>A.set('lab-voice',Object.assign(voiceCfg(),o));
 function spoken(t){return String(t).replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ')
+  .replace(/÷ sign/g,'divide sign').replace(/× sign/g,'times sign').replace(/(\d)\/(\d)/g,'$1 of $2').replace(/✕/g,' x ').replace(/＋/g,' plus ')
   .replace(/(\d)\s*r\s*(\d)/g,'$1 remainder $2').replace(/÷/g,' divided by ').replace(/×/g,' times ').replace(/=/g,' equals ')
-  .replace(/−/g,' minus ').replace(/＋/g,'').replace(/✕/g,'').replace(/[\u{1F000}-\u{1FAFF}☀-➿️]/gu,'').replace(/\s+/g,' ').trim()}
+  .replace(/−/g,' minus ').replace(/\p{Extended_Pictographic}|\uFE0F/gu,'').replace(/\s+/g,' ').trim()}
 function pickVoice(){const vs=synth.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang));
   return vs.find(v=>/en[-_]US/i.test(v.lang)&&v.localService)||vs.find(v=>/en[-_]US/i.test(v.lang))||vs[0]||null}
 function say(text,force){if(!canSpeak())return;const c=voiceCfg();if(!c.on&&!force)return;
@@ -43,35 +44,37 @@ function markDone(id){const s=A.get('lab',{});s.done=s.done||{};s.done[id]=(s.do
 
 /* ---------- the lesson player ---------- */
 function play(L,mount,opts={}){
-  let steps=L.make(),i=0,tool=null,misses=0,busy=false;
+  let steps=L.make(),i=0,tool=null,misses=0,busy=false,stopped=false;
   mount.innerHTML=`<div class="lp">
     <div class="lp-top"><button class="btn alt lp-exit">&larr; Lessons</button><h1 class="lp-title">${L.title}</h1>
       <div class="lp-voice">${canSpeak()?`<button class="btn alt lp-snd" aria-pressed="true"></button><div class="seg" role="group" aria-label="Talking speed">${Object.keys(RATES).map(r=>`<button data-rate="${r}">${r[0].toUpperCase()+r.slice(1)}</button>`).join('')}</div>`:'<span class="muted lp-nosnd">Read-aloud isn’t available in this browser. Everything is on screen.</span>'}</div></div>
     <div class="lp-bar" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="${steps.length}"><i></i></div>
     <div class="lp-tutor"><div class="lp-owl">${OWL}</div><div class="lp-msgs" aria-live="polite"></div></div>
-    <div class="lp-stage" hidden><div class="lp-tool"></div><div class="lp-pic"></div></div>
+    <div class="lp-stage" hidden><div class="lp-pic"></div><div class="lp-tool"></div></div>
     <div class="lp-ctl"></div></div>`;
   const msgs=$('.lp-msgs',mount),stage=$('.lp-stage',mount),toolEl=$('.lp-tool',mount),pic=$('.lp-pic',mount),ctl=$('.lp-ctl',mount);
   $('.lp-exit',mount).onclick=()=>{hush();opts.onExit&&opts.onExit()};
   function paintVoice(){const c=voiceCfg(),b=$('.lp-snd',mount);if(!b)return;b.setAttribute('aria-pressed',c.on);b.textContent=c.on?'🔊 Read aloud: on':'🔇 Read aloud: off';
     mount.querySelectorAll('[data-rate]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.rate===c.rate))}
   if(canSpeak()){$('.lp-snd',mount).onclick=()=>{setVoice({on:!voiceCfg().on});if(!voiceCfg().on)hush();paintVoice()};
-    mount.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{setVoice({rate:b.dataset.rate});paintVoice();say(lastSaid,true)})}
+    mount.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{setVoice({rate:b.dataset.rate});paintVoice();say(lastSaid)})}
   paintVoice();
 
   let lastSaid='';
-  function post(texts,kind=''){texts=arr(texts);if(!texts.length)return;if(kind==='nudge')msgs.querySelectorAll('.lp-b.nudge').forEach(b=>b.remove());
+  function post(texts,kind=''){texts=arr(texts);if(stopped||!texts.length)return;
+    /* the newest nudge also shows next to the buttons, so it's seen even when the tutor is scrolled away */
+    const tip=$('.lp-tip',ctl);if(tip)tip.innerHTML=kind==='nudge'?texts.join(' '):'';if(kind==='nudge')msgs.querySelectorAll('.lp-b.nudge').forEach(b=>b.remove());
     for(const t of texts){const b=document.createElement('div');b.className='lp-b '+kind;b.innerHTML=`<p>${t}</p>${canSpeak()?'<button class="lp-hear" aria-label="Hear it again">🔊</button>':''}`;
       const h=$('.lp-hear',b);if(h)h.onclick=()=>say(t,true);msgs.appendChild(b)}
     lastSaid=texts.join(' ');say(lastSaid)}
   function nudge(t,el){post(t,'nudge');if(el)A.shake(el)}
-  const setBar=()=>{const b=$('.lp-bar',mount);b.setAttribute('aria-valuenow',i);b.setAttribute('aria-valuetext',`Step ${i+1} of ${steps.length}`);$('i',b).style.width=(100*i/steps.length)+'%'};
+  const reveal=el=>{if(el&&!stopped)el.scrollIntoView({block:'nearest',behavior:A.reduce?'auto':'smooth'})};
+  const setBar=()=>{const b=$('.lp-bar',mount);b.setAttribute('aria-valuenow',i);b.setAttribute('aria-valuetext',i<steps.length?`Step ${i+1} of ${steps.length}`:'Done');$('i',b).style.width=(100*i/steps.length)+'%'};
   const focusFirst=()=>{const t=ctl.querySelector('button:not(:disabled)');if(t)t.focus({preventScroll:true})};
   function next(label='Next ▶'){ctl.innerHTML=`<button class="btn lp-next">${label}</button>`;$('.lp-next',ctl).onclick=()=>{i++;i<steps.length?show():finish()};focusFirst()}
 
   function show(){const st=steps[i];misses=0;busy=false;msgs.innerHTML='';pic.innerHTML='';setBar();
     if(st.tool){tool&&tool.destroy();tool=window.LabTools[st.tool](toolEl,st.setup,{nudge})}
-    if(st.clear&&tool){tool.destroy();tool=null}
     stage.hidden=!tool&&!st.pic;if(st.pic)pic.innerHTML=st.pic;
     if(tool)tool.lock(!st.goal);
     if(st.quick)msgs.insertAdjacentHTML('beforeend',`<span class="lp-tag">Quick check ${st.quick[0]} of ${st.quick[1]}</span>`);
@@ -79,25 +82,25 @@ function play(L,mount,opts={}){
     if(st.ask)ask(st);else if(st.goal)build(st);else next();
     $('.lp-tutor',mount).scrollIntoView({block:'nearest',behavior:A.reduce?'auto':'smooth'})}
 
-  function build(st){ctl.innerHTML=`<button class="btn lp-done">I’m done ✔</button>`;
+  function build(st){ctl.innerHTML=`<p class="lp-tip" aria-hidden="true"></p><button class="btn lp-done">I’m done ✔</button>`;
     $('.lp-done',ctl).onclick=async()=>{if(busy)return;const r=tool.check(st.goal);
-      if(r.ok){tool.lock(true);post(`<b>${A.pick(PRAISE)}</b> ${st.done||''}`,'good');next();return}
+      if(r.ok){tool.lock(true);post(`<b>${A.pick(PRAISE)}</b> ${st.done||''}`,'good');next();reveal(ctl);return}
       busy=true;await stuck(st,r.msg);busy=false};
     if(tool)tool.focus()}
 
-  function ask(st){const q=st.ask;ctl.innerHTML=`<div class="choices">${q.choices.map(v=>`<button class="choice" data-v="${v}">${v}</button>`).join('')}</div>`;
+  function ask(st){const q=st.ask;ctl.innerHTML=`<p class="lp-tip" aria-hidden="true"></p><div class="choices">${q.choices.map(v=>`<button class="choice" data-v="${v}">${v}</button>`).join('')}</div>`;
     ctl.querySelectorAll('.choice').forEach(b=>b.onclick=async()=>{if(busy)return;
       if(b.dataset.v===String(q.ans)){ctl.querySelectorAll('.choice').forEach(x=>x.disabled=true);b.classList.add('good');
         post(`<b>${A.pick(PRAISE)}</b> ${st.why||''}`,'good');const n=document.createElement('div');n.className='row';n.style.marginTop='14px';ctl.appendChild(n);
-        n.innerHTML='<button class="btn lp-next">Next ▶</button>';$('.lp-next',n).onclick=()=>{i++;i<steps.length?show():finish()};$('.lp-next',n).focus({preventScroll:true});return}
+        n.innerHTML='<button class="btn lp-next">Next ▶</button>';$('.lp-next',n).onclick=()=>{i++;i<steps.length?show():finish()};$('.lp-next',n).focus({preventScroll:true});reveal(n);return}
       A.shake(b);b.disabled=true;busy=true;await stuck(st);busy=false;focusFirst()});
     focusFirst()}
 
   /* The stuck ladder: hint, smaller step, watch me, different picture, then watch me again. */
   async function stuck(st,why){misses++;const H=arr(st.hints),k=misses;
     if(k<=2&&H.length){post((why?why+' ':'')+(H[k-1]||H[H.length-1]),'nudge');return}
-    if(k===4&&st.switchTo){pic.innerHTML=st.switchTo.pic;stage.hidden=false;post(st.switchTo.say,'nudge');return}
-    if(st.goal){post(`${why?why+' ':''}Watch me do one step.`,'nudge');await tool.auto(st.goal);tool.lock(false);
+    if(k===4&&st.switchTo){pic.innerHTML=st.switchTo.pic;stage.hidden=false;post(st.switchTo.say,'nudge');reveal(pic);return}
+    if(st.goal){post(`${why?why+' ':''}Watch me help.`,'nudge');await tool.auto(st.goal);if(stopped)return;tool.lock(false);
       post('Your turn! Press “I’m done” when it looks right.','nudge');tool.focus();return}
     if(st.watch){post(st.watch.say,'nudge');if(tool&&st.watch.show)await tool.highlight(st.watch.show);return}
     post(H[H.length-1]||'Try again.','nudge')}
@@ -109,11 +112,11 @@ function play(L,mount,opts={}){
     ctl.innerHTML=`<div class="row">${nx?`<button class="btn lp-nx">Next lesson: ${nx.title} ▶</button>`:''}<button class="btn alt lp-again">Do it again</button>
       <a class="btn alt" href="../race/index.html#pro">Race with it</a><button class="btn alt lp-all">All lessons</button></div>`;
     if(nx)$('.lp-nx',ctl).onclick=()=>opts.onNext&&opts.onNext(nx);
-    $('.lp-again',ctl).onclick=()=>{steps=L.make();i=0;show()};$('.lp-all',ctl).onclick=()=>opts.onExit&&opts.onExit();
+    $('.lp-again',ctl).onclick=()=>{tool&&tool.destroy();tool=null;toolEl.innerHTML='';steps=L.make();i=0;show()};$('.lp-all',ctl).onclick=()=>opts.onExit&&opts.onExit();
     focusFirst();opts.onDone&&opts.onDone(L)}
 
   show();
-  return{stop(){hush();tool&&tool.destroy()}};
+  return{stop(){stopped=true;hush();tool&&tool.destroy()}};
 }
 
 /* ---------- helpers for writing lessons ---------- */

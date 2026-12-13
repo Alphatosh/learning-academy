@@ -25,12 +25,12 @@ const fishWord=n=>n===1?'1 fish':n+' fish';
 function rings(el,setup,api={}){
   const S={pond:setup.fish,rings:Array(setup.rings||0).fill(0),size:setup.size||0,add:!!setup.add,max:setup.maxRings||6};
   if(setup.filled&&S.size)S.rings=S.rings.map(()=>{const n=Math.min(S.size,S.pond);S.pond-=n;return n});
-  let sel=0,locked=false,focusNext=null,drag=null,skipClick=false,marks=null;
+  let sel=0,locked=false,focusNext=null,drag=null,skipClick=false,marks=null,dead=false;
   const nudge=(t,x)=>{api.nudge&&api.nudge(t,x)};
 
-  function render(){
+  function render(){if(dead)return;
     const R=S.rings,ringsHTML=R.map((n,i)=>{const full=S.size&&n>=S.size;
-      return`<div class="rt-ring${!locked&&i===sel?' sel':''}${full?' full':''}" data-to="${i}">
+      return`<div class="rt-ring${!locked&&i===sel&&!full?' sel':''}${full?' full':''}" data-to="${i}">
         <div class="rt-hole" role="group" aria-label="Ring ${i+1}: ${fishWord(n)}">${Array.from({length:n},(_,k)=>`<button class="rt-fish" data-from="${i}" aria-label="Fish in ring ${i+1}. Move it back to the pond"${mark('r'+i,k)}>${FISH}</button>`).join('')}</div>
         <button class="rt-rl" data-sel="${i}" aria-pressed="${!locked&&i===sel}" aria-label="Ring ${i+1}, ${fishWord(n)}${S.size?' of '+S.size:''}.${locked?'':' Choose this ring'}">Ring ${i+1} · <b>${n}</b>${S.size?`<span>/${S.size}</span>`:''}</button>
         ${S.add&&!locked&&n===0?`<button class="rt-x" data-rm="${i}" aria-label="Take away ring ${i+1}">✕</button>`:''}
@@ -107,7 +107,7 @@ function rings(el,setup,api={}){
     return{ok:false,msg:''}}
 
   /* "watch me": one helpful step, shown slowly */
-  async function auto(goal){const was=locked;locked=true;render();const z=S.size,step=async(f,t)=>{locked=false;move(f,t);locked=true;render();await wait(380)};
+  async function auto(goal){const was=locked;locked=true;render();const z=S.size,step=async(f,t)=>{if(dead)return;locked=false;move(f,t);locked=true;render();await wait(380)};
     if(goal==='share'){const R=S.rings;
       if(S.pond>=R.length){for(let i=0;i<R.length&&S.pond;i++){sel=i;await step('pond',i)}}
       else{let g=0;while(Math.max(...R)!==Math.min(...R)&&g++<40){const hi=R.indexOf(Math.max(...R)),lo=R.indexOf(Math.min(...R));
@@ -130,16 +130,16 @@ function rings(el,setup,api={}){
   const state=()=>({pond:S.pond,rings:S.rings.slice(),size:S.size});
   render();
   return{check,auto,highlight,state,lock(on){locked=!!on;render()},focus(){(el.querySelector('.rt-pond .rt-fish')||el.querySelector('.rt-add')||el.querySelector('.rt-rl'))?.focus({preventScroll:true})},
-    destroy(){window.removeEventListener('pointermove',onMove);window.removeEventListener('pointerup',onUp);window.removeEventListener('pointercancel',onUp);el.innerHTML=''}};
+    destroy(){dead=true;window.removeEventListener('pointermove',onMove);window.removeEventListener('pointerup',onUp);window.removeEventListener('pointercancel',onUp);el.innerHTML=''}};
 }
 
 /* The same groups as jumps along a number line: jumps of `size` from 0, then single hops for any left over. */
-function jumps(total,size){const g=Math.floor(total/size),r=total-g*size,hi=Math.max(total,g*size)+1,W=640,H=150,pad=24,Y=104,
+function jumps(total,size){const g=Math.floor(total/size),r=total-g*size,hi=Math.max(total,g*size)+1,W=640,H=150,pad=24,Y=100,
     sx=v=>pad+v*(W-2*pad)/hi,every=hi>16?5:hi>10?2:1;
   let s=`<line x1="${pad}" y1="${Y}" x2="${W-pad}" y2="${Y}" class="nl"/>`;
   for(let v=0;v<=hi;v++){s+=`<line x1="${sx(v)}" y1="${Y-6}" x2="${sx(v)}" y2="${Y+6}" class="nl"/>`;
-    if(v%every===0||v%size===0&&v<=g*size||v===total)s+=`<text x="${sx(v)}" y="${Y+28}" class="nt" text-anchor="middle">${v}</text>`}
-  for(let i=0;i<g;i++){const a=sx(i*size),b=sx((i+1)*size),m=(a+b)/2;s+=`<path class="hop" d="M${a} ${Y-5} Q${m} ${Y-70} ${b} ${Y-5}"/><text x="${m}" y="${Y-44}" class="nt" text-anchor="middle">+${size}</text>`}
+    if(v%every===0||v%size===0&&v<=g*size||v===total)s+=`<text x="${sx(v)}" y="${Y+34}" class="nt jt" text-anchor="middle">${v}</text>`}
+  for(let i=0;i<g;i++){const a=sx(i*size),b=sx((i+1)*size),m=(a+b)/2;s+=`<path class="hop" d="M${a} ${Y-5} Q${m} ${Y-70} ${b} ${Y-5}"/><text x="${m}" y="${Y-46}" class="nt jt" text-anchor="middle">+${size}</text>`}
   for(let i=0;i<r;i++){const a=sx(g*size+i),b=sx(g*size+i+1),m=(a+b)/2;s+=`<path class="hop left" d="M${a} ${Y-5} Q${m} ${Y-30} ${b} ${Y-5}"/>`}
   s+=`<circle cx="${sx(0)}" cy="${Y}" r="7" class="st"/><circle cx="${sx(total)}" cy="${Y}" r="8" class="en"/>`;
   const lab=`Number line: ${g} jumps of ${size} from 0 to ${g*size}`+(r?`, then ${r} small hop${r>1?'s':''} to ${total}`:'');

@@ -18,7 +18,7 @@ const askTotal=(R,S,quick)=>({quick,say:`How many fish are there <b>in all</b>?`
   why:`${R} groups of ${S} make ${R*S}: ${R} × ${S} = ${R*S}.`});
 const buildGroups=(N,S,quick,extra='')=>({quick,say:`Make groups of <b>${S}</b>. Tap <b>＋ New ring</b>, then fill it with ${S} fish. Keep going!${extra}`,
   tool:'rings',setup:{fish:N,size:S,rings:0,add:true,maxRings:6},goal:'groups',done:'Every ring is a full group.',
-  hints:[`Make rings of ${S} until there aren’t ${S} fish left in the pond.`,`Tap ＋ New ring. Then tap fish until that ring shows ${S}/${S}.`],
+  hints:[`Make rings of ${S} until there aren’t ${S} fish left in the pond.`,`Tap ＋ New ring. Then tap fish until that ring shows ${S} of ${S}.`],
   switchTo:{say:`Each full ring is one jump of ${S}. Count the jumps, then build the same rings.`,pic:J(N,S)}});
 const askGroups=(N,S,quick)=>{const g=Math.floor(N/S);return{quick,say:`How many <b>groups of ${S}</b> did you make?`,ask:{ans:g,choices:near(g,1)},
   hints:[`Count the full rings.`,`Point to each ring and count: one, two…`],
@@ -66,7 +66,7 @@ lesson({id:'groups-of',title:'How many groups?',icon:'🐟',concept:'share',ages
 
 lesson({id:'leftovers',title:'Leftovers',icon:'🧺',concept:'share',ages:'7–9',
   blurb:'17 fish in groups of 5: 3 groups and 2 left over. Learn what “r” means.',
-  make(){const [[N2,S2],[N3,S3]]=pairs(2,()=>{const S=rnd(2,5),g=rnd(2,Math.min(5,Math.floor(19/S))),r=rnd(1,S-1);return[g*S+r,S]}).filter(([n,s])=>!(n===17&&s===5)).concat([[13,4],[11,3]]).slice(0,2);
+  make(){const [[N2,S2],[N3,S3]]=pairs(2,()=>{const S=rnd(2,5),g=rnd(2,Math.min(5,Math.floor(19/S))),r=rnd(1,S-1);return[g*S+r,S]}).filter(([n,s])=>!(n===17&&s===5)).concat([[13,4],[11,3]]).filter((p,k,a)=>a.findIndex(q=>q.join()===p.join())===k).slice(0,2);
     return[
       {say:[`Sometimes the fish don’t all fit in groups. Some are <b>left over</b>.`,`Let’s try <b>17 fish</b> in groups of <b>5</b>.`]},
       buildGroups(17,5,null,' When there aren’t 5 left, stop.'),askGroups(17,5),askLeft(17,5),

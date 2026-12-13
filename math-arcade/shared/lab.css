@@ -17,7 +17,8 @@
 .lp-b.nudge{border-color:var(--sun);background:light-dark(#fff8dc,#3a3218)}
 .lp-b.good{border-color:var(--good)}
 .lp-hear{flex:none;min-width:44px;min-height:44px;border-radius:50%;border:0;background:var(--bg);color:var(--ink);font-size:20px;cursor:pointer}
-:root.nosound .lp-hear{display:none}
+.lp-tip{margin:0 0 10px;font-weight:700;color:light-dark(#7a5a00,#ffd862)}.lp-tip:empty{display:none}
+.lp-pic .jt{font-size:26px}
 .lp-tag{justify-self:start;font:800 15px 'Baloo 2',sans-serif;padding:2px 12px;border-radius:999px;background:var(--red);color:#fff}
 .lp-stage{display:grid;gap:14px;margin-top:16px}
 .lp-pic{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:8px 12px}
