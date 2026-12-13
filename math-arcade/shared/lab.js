@@ -1,0 +1,129 @@
+/* Hands-on Lab tutor engine. Pip the owl talks a child through a lesson, one short step at a time.
+   A lesson is data (see ../lab/lessons.js): {id, title, blurb, concept, ages, icon, make()} where make()
+   returns a fresh list of steps with new numbers each time. A step can be:
+     talk   {say}                                      tutor messages, then a Next button
+     build  {say, tool, setup, goal, hints, switchTo}  the child builds on a tool; "I'm done" checks it
+     ask    {say, ask:{ans, choices}, hints, watch, switchTo, why}  tap an answer (the tool stays on screen)
+   Any step may also have tool/setup (show a fresh tool), pic (a picture), quick:[n,of] (a quick check).
+   When the child is stuck the tutor never moves on. It goes: hint -> smaller step -> "watch me" -> a different
+   picture (switchTo), then keeps showing "watch me" until the child gets it.
+   Needs: arcade.js (saving, stars, tokens), tools/*.js (LabTools). Speech uses the browser's built-in voice. */
+window.Lab=(()=>{
+const A=window.Arcade;
+const $=(s,r=document)=>r.querySelector(s);
+const arr=x=>x==null?[]:Array.isArray(x)?x:[x];
+
+/* ---------- speech (optional; everything is also on screen) ---------- */
+const synth=window.speechSynthesis||null;
+const canSpeak=()=>!!synth&&typeof SpeechSynthesisUtterance!=='undefined';
+const RATES={slow:.7,normal:.9,fast:1.1};
+const voiceCfg=()=>Object.assign({on:true,rate:'normal'},A.get('lab-voice',{}));
+const setVoice=o=>A.set('lab-voice',Object.assign(voiceCfg(),o));
+function spoken(t){return String(t).replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ')
+  .replace(/÷ sign/g,'divide sign').replace(/× sign/g,'times sign').replace(/(\d)\/(\d)/g,'$1 of $2').replace(/✕/g,' x ').replace(/＋/g,' plus ')
+  .replace(/(\d)\s*r\s*(\d)/g,'$1 remainder $2').replace(/÷/g,' divided by ').replace(/×/g,' times ').replace(/=/g,' equals ')
+  .replace(/−/g,' minus ').replace(/\p{Extended_Pictographic}|\uFE0F/gu,'').replace(/\s+/g,' ').trim()}
+function pickVoice(){const vs=synth.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang));
+  return vs.find(v=>/en[-_]US/i.test(v.lang)&&v.localService)||vs.find(v=>/en[-_]US/i.test(v.lang))||vs[0]||null}
+function say(text,force){if(!canSpeak())return;const c=voiceCfg();if(!c.on&&!force)return;
+  synth.cancel();const u=new SpeechSynthesisUtterance(spoken(text)),v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';
+  u.rate=RATES[c.rate]||.9;u.pitch=1.05;synth.speak(u)}
+const hush=()=>{if(canSpeak())synth.cancel()};
+
+const OWL=`<svg viewBox="0 0 80 80" role="img" aria-label="Pip the owl"><ellipse cx="40" cy="48" rx="27" ry="28" fill="#8a5ae0"/><ellipse cx="40" cy="56" rx="16" ry="16" fill="#e7dcff"/>
+<path d="M16 26 L22 10 L30 24Z M64 26 L58 10 L50 24Z" fill="#6c3fc4"/><circle cx="29" cy="34" r="11" fill="#fff"/><circle cx="51" cy="34" r="11" fill="#fff"/>
+<circle cx="30" cy="35" r="5" fill="#1d1f24"/><circle cx="50" cy="35" r="5" fill="#1d1f24"/><circle cx="31.5" cy="33" r="1.6" fill="#fff"/><circle cx="51.5" cy="33" r="1.6" fill="#fff"/>
+<path d="M36 42 L44 42 L40 49Z" fill="#ffb000"/><path d="M28 75 l-3 4 M33 76 l0 4 M47 76 l0 4 M52 75 l3 4" stroke="#ffb000" stroke-width="3" stroke-linecap="round"/></svg>`;
+const PRAISE=['Yes!','Great job!','You got it!','Super!','Nice work!','Brilliant!'];
+
+/* ---------- lessons and saved progress ---------- */
+const LESSONS=[];
+function lesson(l){LESSONS.push(l);return l}
+const doneMap=()=>A.get('lab',{}).done||{};
+function markDone(id){const s=A.get('lab',{});s.done=s.done||{};s.done[id]=(s.done[id]||0)+1;A.set('lab',s)}
+
+/* ---------- the lesson player ---------- */
+function play(L,mount,opts={}){
+  let steps=L.make(),i=0,tool=null,misses=0,busy=false,stopped=false;
+  mount.innerHTML=`<div class="lp">
+    <div class="lp-top"><button class="btn alt lp-exit">&larr; Lessons</button><h1 class="lp-title">${L.title}</h1>
+      <div class="lp-voice">${canSpeak()?`<button class="btn alt lp-snd" aria-pressed="true"></button><div class="seg" role="group" aria-label="Talking speed">${Object.keys(RATES).map(r=>`<button data-rate="${r}">${r[0].toUpperCase()+r.slice(1)}</button>`).join('')}</div>`:'<span class="muted lp-nosnd">Read-aloud isn’t available in this browser. Everything is on screen.</span>'}</div></div>
+    <div class="lp-bar" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="${steps.length}"><i></i></div>
+    <div class="lp-tutor"><div class="lp-owl">${OWL}</div><div class="lp-msgs" aria-live="polite"></div></div>
+    <div class="lp-stage" hidden><div class="lp-pic"></div><div class="lp-tool"></div></div>
+    <div class="lp-ctl"></div></div>`;
+  const msgs=$('.lp-msgs',mount),stage=$('.lp-stage',mount),toolEl=$('.lp-tool',mount),pic=$('.lp-pic',mount),ctl=$('.lp-ctl',mount);
+  $('.lp-exit',mount).onclick=()=>{hush();opts.onExit&&opts.onExit()};
+  function paintVoice(){const c=voiceCfg(),b=$('.lp-snd',mount);if(!b)return;b.setAttribute('aria-pressed',c.on);b.textContent=c.on?'🔊 Read aloud: on':'🔇 Read aloud: off';
+    mount.querySelectorAll('[data-rate]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.rate===c.rate))}
+  if(canSpeak()){$('.lp-snd',mount).onclick=()=>{setVoice({on:!voiceCfg().on});if(!voiceCfg().on)hush();paintVoice()};
+    mount.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{setVoice({rate:b.dataset.rate});paintVoice();say(lastSaid)})}
+  paintVoice();
+
+  let lastSaid='';
+  function post(texts,kind=''){texts=arr(texts);if(stopped||!texts.length)return;
+    /* the newest nudge also shows next to the buttons, so it's seen even when the tutor is scrolled away */
+    const tip=$('.lp-tip',ctl);if(tip)tip.innerHTML=kind==='nudge'?texts.join(' '):'';if(kind==='nudge')msgs.querySelectorAll('.lp-b.nudge').forEach(b=>b.remove());
+    for(const t of texts){const b=document.createElement('div');b.className='lp-b '+kind;b.innerHTML=`<p>${t}</p>${canSpeak()?'<button class="lp-hear" aria-label="Hear it again">🔊</button>':''}`;
+      const h=$('.lp-hear',b);if(h)h.onclick=()=>say(t,true);msgs.appendChild(b)}
+    lastSaid=texts.join(' ');say(lastSaid)}
+  function nudge(t,el){post(t,'nudge');if(el)A.shake(el)}
+  const reveal=el=>{if(el&&!stopped)el.scrollIntoView({block:'nearest',behavior:A.reduce?'auto':'smooth'})};
+  const setBar=()=>{const b=$('.lp-bar',mount);b.setAttribute('aria-valuenow',i);b.setAttribute('aria-valuetext',i<steps.length?`Step ${i+1} of ${steps.length}`:'Done');$('i',b).style.width=(100*i/steps.length)+'%'};
+  const focusFirst=()=>{const t=ctl.querySelector('button:not(:disabled)');if(t)t.focus({preventScroll:true})};
+  function next(label='Next ▶'){ctl.innerHTML=`<button class="btn lp-next">${label}</button>`;$('.lp-next',ctl).onclick=()=>{i++;i<steps.length?show():finish()};focusFirst()}
+
+  function show(){const st=steps[i];misses=0;busy=false;msgs.innerHTML='';pic.innerHTML='';setBar();
+    if(st.tool){tool&&tool.destroy();tool=window.LabTools[st.tool](toolEl,st.setup,{nudge})}
+    stage.hidden=!tool&&!st.pic;if(st.pic)pic.innerHTML=st.pic;
+    if(tool)tool.lock(!st.goal);
+    if(st.quick)msgs.insertAdjacentHTML('beforeend',`<span class="lp-tag">Quick check ${st.quick[0]} of ${st.quick[1]}</span>`);
+    post(st.say);
+    if(st.ask)ask(st);else if(st.goal)build(st);else next();
+    $('.lp-tutor',mount).scrollIntoView({block:'nearest',behavior:A.reduce?'auto':'smooth'})}
+
+  function build(st){ctl.innerHTML=`<p class="lp-tip" aria-hidden="true"></p><button class="btn lp-done">I’m done ✔</button>`;
+    $('.lp-done',ctl).onclick=async()=>{if(busy)return;const r=tool.check(st.goal);
+      if(r.ok){tool.lock(true);post(`<b>${A.pick(PRAISE)}</b> ${st.done||''}`,'good');next();reveal(ctl);return}
+      busy=true;await stuck(st,r.msg);busy=false};
+    if(tool)tool.focus()}
+
+  function ask(st){const q=st.ask;ctl.innerHTML=`<p class="lp-tip" aria-hidden="true"></p><div class="choices">${q.choices.map(v=>`<button class="choice" data-v="${v}">${v}</button>`).join('')}</div>`;
+    ctl.querySelectorAll('.choice').forEach(b=>b.onclick=async()=>{if(busy)return;
+      if(b.dataset.v===String(q.ans)){ctl.querySelectorAll('.choice').forEach(x=>x.disabled=true);b.classList.add('good');
+        post(`<b>${A.pick(PRAISE)}</b> ${st.why||''}`,'good');const n=document.createElement('div');n.className='row';n.style.marginTop='14px';ctl.appendChild(n);
+        n.innerHTML='<button class="btn lp-next">Next ▶</button>';$('.lp-next',n).onclick=()=>{i++;i<steps.length?show():finish()};$('.lp-next',n).focus({preventScroll:true});reveal(n);return}
+      A.shake(b);b.disabled=true;busy=true;await stuck(st);busy=false;focusFirst()});
+    focusFirst()}
+
+  /* The stuck ladder: hint, smaller step, watch me, different picture, then watch me again. */
+  async function stuck(st,why){misses++;const H=arr(st.hints),k=misses;
+    if(k<=2&&H.length){post((why?why+' ':'')+(H[k-1]||H[H.length-1]),'nudge');return}
+    if(k===4&&st.switchTo){pic.innerHTML=st.switchTo.pic;stage.hidden=false;post(st.switchTo.say,'nudge');reveal(pic);return}
+    if(st.goal){post(`${why?why+' ':''}Watch me help.`,'nudge');await tool.auto(st.goal);if(stopped)return;tool.lock(false);
+      post('Your turn! Press “I’m done” when it looks right.','nudge');tool.focus();return}
+    if(st.watch){post(st.watch.say,'nudge');if(tool&&st.watch.show)await tool.highlight(st.watch.show);return}
+    post(H[H.length-1]||'Try again.','nudge')}
+
+  function finish(){hush();tool&&tool.lock(true);setBar();$('i',$('.lp-bar',mount)).style.width='100%';
+    const c=A.CONCEPTS[L.concept];A.addStars(1);A.trained(L.concept);markDone(L.id);A.confetti();
+    msgs.innerHTML='';post([`<b>Lesson done!</b> You earned a star ⭐ and a Turbo Token for ${c?c.skill:'this skill'}.`],'good');
+    const nx=opts.next&&opts.next(L);
+    ctl.innerHTML=`<div class="row">${nx?`<button class="btn lp-nx">Next lesson: ${nx.title} ▶</button>`:''}<button class="btn alt lp-again">Do it again</button>
+      <a class="btn alt" href="../race/index.html#pro">Race with it</a><button class="btn alt lp-all">All lessons</button></div>`;
+    if(nx)$('.lp-nx',ctl).onclick=()=>opts.onNext&&opts.onNext(nx);
+    $('.lp-again',ctl).onclick=()=>{tool&&tool.destroy();tool=null;toolEl.innerHTML='';steps=L.make();i=0;show()};$('.lp-all',ctl).onclick=()=>opts.onExit&&opts.onExit();
+    focusFirst();opts.onDone&&opts.onDone(L)}
+
+  show();
+  return{stop(){stopped=true;hush();tool&&tool.destroy()}};
+}
+
+/* ---------- helpers for writing lessons ---------- */
+/* n answer choices around ans, never below lo, shuffled */
+function near(ans,lo=0,n=4,hi=Infinity){const s=new Set([ans]);for(const d of A.shuffle([1,-1,2,-2,3,-3,4,5])){const v=ans+d;if(v>=lo&&v<=hi)s.add(v);if(s.size>=n)break}return A.shuffle([...s])}
+const count=n=>Array.from({length:n},(_,k)=>k+1).join(', ');
+const skip=(s,g)=>Array.from({length:g},(_,k)=>(k+1)*s).join(', ');
+
+return{lesson,LESSONS,play,doneMap,near,count,skip,say,hush,canSpeak,spoken};
+})();

@@ -29,7 +29,7 @@
 .game .txt{padding:16px 20px 20px}
 .game h3{font-size:24px}
 .game .go{font:800 17px 'Baloo 2',sans-serif;color:var(--red2)}
-.a1{background:#e8412c}.a2{background:#1f6fc0}.a3{background:#f2b705}.a4{background:#5ec1dc}
+.a1{background:#e8412c}.a5{background:#1f9e8f}.a2{background:#1f6fc0}.a3{background:#f2b705}.a4{background:#5ec1dc}
 .coach{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:22px}
 .grown{border-top:2px solid var(--line)}
 .grown ul{max-width:78ch;padding-left:20px;margin:8px 0 0}
@@ -74,6 +74,8 @@
       <div class="txt"><h3>Training Arena</h3><p class="muted">Learn each racing skill with pictures and no clock. Finish a bay to earn a Turbo Token head start.</p><span class="go">Start training &rarr;</span></div></a>
     <a class="game" href="pond/index.html"><div class="art a4"><svg viewBox="-32 -46 64 52" aria-hidden="true"><ellipse cx="0" cy="2" rx="30" ry="7" fill="#4fae3c"/><ellipse cx="-17" cy="-1" rx="9" ry="4.5" fill="#2f8a3d"/><ellipse cx="17" cy="-1" rx="9" ry="4.5" fill="#2f8a3d"/><ellipse cx="0" cy="-15" rx="22" ry="16" fill="#3fa34d"/><ellipse cx="0" cy="-10" rx="13" ry="8" fill="#b4e796"/><circle cx="-10" cy="-30" r="8.5" fill="#3fa34d"/><circle cx="10" cy="-30" r="8.5" fill="#3fa34d"/><circle cx="-10" cy="-31" r="5.5" fill="#fff"/><circle cx="10" cy="-31" r="5.5" fill="#fff"/><circle cx="-9" cy="-31" r="2.8" fill="#14261a"/><circle cx="11" cy="-31" r="2.8" fill="#14261a"/><path d="M-8 -21 Q0 -14 8 -21" stroke="#174d22" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>
       <div class="txt"><h3>Hoppy's Number Pond</h3><p class="muted">Explore the number line, add and take away by hopping, and finish patterns like AB and ABC.</p><span class="go">Hop in &rarr;</span></div></a>
+    <a class="game" href="lab/index.html"><div class="art a5"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="8" y="64" width="104" height="44" rx="20" fill="#9fd9ec"/><circle cx="36" cy="40" r="24" fill="none" stroke="#fff" stroke-width="6"/><circle cx="84" cy="40" r="24" fill="none" stroke="#fff" stroke-width="6"/><g fill="#f08a24"><ellipse cx="30" cy="34" rx="8" ry="6"/><ellipse cx="42" cy="46" rx="8" ry="6"/><ellipse cx="78" cy="34" rx="8" ry="6"/><ellipse cx="90" cy="46" rx="8" ry="6"/><ellipse cx="50" cy="86" rx="9" ry="6"/></g><path d="M58 86 l7 -6 v12z" fill="#f08a24"/></svg></div>
+      <div class="txt"><h3>Hands-on Lab</h3><p class="muted">Move fish into rings to make groups, share fairly and find leftovers. Pip the owl talks you through it.</p><span class="go">Start building &rarr;</span></div></a>
   </div>
   <div class="coach" id="coach"></div>
 </div></main>
@@ -83,6 +85,7 @@
   <ul>
     <li><b>Rookie Cup</b> (about ages 5 to 7): adding to 5, 10 and 20, taking away, making ten, and stepping below zero.</li>
     <li><b>Pro Circuit</b> (about ages 8 to 11): 2-digit adding and subtracting, times tables, division, integers and order of operations.</li>
+    <li><b>Hands-on Lab</b> (about ages 5 to 9): your child moves fish into rings to make equal groups, share fairly and find remainders, with a tutor who checks what they build and helps step by step.</li>
     <li>Wrong answers in a race are remembered by skill. The Arena then recommends that skill, and finishing it gives a head start in the next race.</li>
     <li><b>Players:</b> each child taps their own animal on the "Who's playing?" screen, and keeps their own stars, Turbo Tokens and race progress. Tap the player button at the top to switch, or choose <b>Change players</b> to rename or remove one. A nickname is optional; there's no need for a real name.</li>
     <li>Everything is saved only in this browser on this device. Nothing is sent anywhere.</li>
@@ -94,7 +97,7 @@
 if(window.Profiles&&Profiles.canSave&&!Profiles.picked())Profiles.picker({required:true,reload:true});
 {
 const A=Arcade,w=A.weakest(),el=document.getElementById('coach');
-el.innerHTML=w?`<p style="margin:0"><b>Coach's pick:</b> a few spin-outs on <b>${A.CONCEPTS[w].name}</b>. A quick training session earns a head start.</p><a class="btn" href="arena/index.html#${w}">Train ${A.CONCEPTS[w].name}</a>`
+el.innerHTML=w?`<p style="margin:0"><b>Coach's pick:</b> a few spin-outs on <b>${A.CONCEPTS[w].name}</b>. A quick training session earns a head start.</p><a class="btn" href="arena/index.html#${w}">Train ${A.CONCEPTS[w].name}</a>${w==='times'||w==='share'?`<a class="btn alt" href="lab/index.html#${w}">Build it in the Lab</a>`:''}`
   :'<p class="muted" style="margin:0">New here? Start with the Rookie Cup, or visit the Training Arena first.</p>';
 }
 </script>
