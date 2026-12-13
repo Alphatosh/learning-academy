@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hands-on Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/arcade.css">
+<link rel="stylesheet" href="../shared/lab.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/arcade.js"></script>
+<script src="../shared/tools/rings.js"></script>
+<script src="../shared/lab.js"></script>
+<script src="lessons.js"></script>
+<style>
+/* VOICE: a friendly workshop where you do the math with your hands; Pip the owl talks you through it.
+   IDEA: a pond of fish and rope rings: make groups, share fairly, and see what's left over.
+   PICTURE: orange fish in a blue pond, dropped into blue rings.
+   COLOUR and TYPE: arcade palette, pond blue for the Lab; Baloo 2 + Nunito.
+   LAYOUT: lesson cards by topic; a lesson is Pip's messages, the tool, then answer buttons. */
+.intro{max-width:70ch;margin-top:8px}
+.secth{margin:26px 0 4px;font-size:26px}
+.grown{border-top:2px solid var(--line);margin-top:34px;padding-top:20px}
+.grown ul{max-width:78ch;padding-left:20px;margin:8px 0 0}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Arcade</a><span class="ttl">Hands-on Lab</span><button data-player></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="list">
+    <h1>Do the math with your hands</h1>
+    <p class="muted intro">Move the fish into rings to make groups. Pip the owl talks you through each step, and helps when you’re stuck. Finish a lesson to earn a star and a <b>Turbo Token</b>.</p>
+    <h2 class="secth">Grouping Lab</h2>
+    <p class="muted">Groups, sharing and leftovers, with counters and rings. About ages 5 to 9.</p>
+    <div class="labs" id="labs"></div>
+    <section class="grown">
+      <h3>For grown-ups</h3>
+      <ul>
+        <li>The tutor checks what your child <b>builds</b>, not just the answer they tap. A wrong move gets a gentle nudge right away.</li>
+        <li>When your child is stuck, Pip gives a hint, then a smaller step, then shows one step (“watch me”), then shows the same idea as jumps on a number line. A lesson never moves on while the answer is still wrong.</li>
+        <li>Every message can be read aloud with the 🔊 button, at a slow, normal or fast speed. Read-aloud can be turned off; everything is also on screen.</li>
+        <li>Fish can be tapped (tap a ring, then tap fish) or dragged. Everything also works with a keyboard.</li>
+        <li><b>Make equal groups</b> builds times facts. <b>How many groups?</b>, <b>Leftovers</b> and <b>Share fairly</b> build division, including remainders (17 ÷ 5 = 3 r 2).</li>
+      </ul>
+    </section>
+  </section>
+  <section id="player" hidden></section>
+</div></main>
+
+<script>
+{
+const A=Arcade,$=s=>document.querySelector(s),L=Lab.LESSONS,C=A.CONCEPTS;
+let run=null;
+function list(){const done=Lab.doneMap(),miss=A.get('miss',{});
+  $('#labs').innerHTML=L.map(l=>`<button class="labc" data-id="${l.id}"><span class="ic" aria-hidden="true">${l.icon}</span><b>${l.title}</b>
+    <span class="muted">${l.blurb}</span><span class="tags"><span class="tag">Ages ${l.ages}</span><span class="tag">${C[l.concept].name}</span>${done[l.id]?'<span class="tag ok">✓ Done</span>':miss[l.concept]?'<span class="tag" style="background:var(--sun);color:#2e2300">Recommended</span>':''}</span></button>`).join('');
+  $('#labs').querySelectorAll('.labc').forEach(b=>b.onclick=()=>{location.hash=b.dataset.id})}
+const nextOf=l=>L[L.indexOf(l)+1]||null;
+function open(l){if(run)run.stop();$('#list').hidden=true;$('#player').hidden=false;
+  run=Lab.play(l,$('#player'),{next:nextOf,onNext:n=>{location.hash=n.id},onExit:()=>{location.hash=''}})}
+/* #equal-groups opens a lesson; #times or #share (an Arena skill ID) opens the first lesson for that skill. */
+function route(){const h=decodeURIComponent(location.hash.slice(1)),l=L.find(x=>x.id===h)||L.find(x=>x.concept===h);
+  if(l)open(l);else{if(run){run.stop();run=null}$('#player').hidden=true;$('#player').innerHTML='';$('#list').hidden=false;list()}scrollTo({top:0})}
+addEventListener('hashchange',route);route();
+}
+</script>
+</body>
+</html>
