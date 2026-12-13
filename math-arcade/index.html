@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math Arcade</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/arcade.css">
+<script src="shared/arcade.js"></script>
+<style>
+/* VOICE: a bright arcade entrance — inviting, simple choices, big doors.
+   IDEA: the arcade's front hall: a racing poster up top, then a door for each game.
+   PICTURE: a kart racing across a checkered strip on asphalt, with speed lines.
+   COLOUR and TYPE: asphalt hero, kart red, sunny yellow; Baloo 2 + Nunito.
+   LAYOUT: hero with title and kart; game cards in a grid; coach's pick; notes for grown-ups. */
+.hero{background:var(--asph);color:#fff;position:relative;overflow:hidden}
+.hero .up{display:inline-block;margin-bottom:6px;color:#fff;font-weight:700;opacity:.9;text-decoration:none}
+.hero .up:hover,.hero .up:focus-visible{opacity:1;text-decoration:underline}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:center}
+.hero p{font-size:19px;opacity:.9;max-width:44ch;margin-top:12px}
+.hero .badge{margin-top:16px}
+.scene{width:100%;height:auto;display:block}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:18px}
+.game{display:grid;grid-template-rows:auto 1fr;border-radius:24px;overflow:hidden;background:var(--card);border:2px solid var(--line);color:var(--ink);text-decoration:none}
+.game:hover{border-color:var(--red)}
+.game .art{height:150px;display:grid;place-items:center}
+.game .art svg{height:120px;width:auto}
+.game .txt{padding:16px 20px 20px}
+.game h3{font-size:24px}
+.game .go{font:800 17px 'Baloo 2',sans-serif;color:var(--red2)}
+.a1{background:#e8412c}.a2{background:#1f6fc0}.a3{background:#f2b705}.a4{background:#5ec1dc}
+.coach{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:22px}
+.grown{border-top:2px solid var(--line)}
+.grown ul{max-width:78ch;padding-left:20px;margin:8px 0 0}
+@media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="hero band"><div class="wrap">
+  <div>
+    <a class="up" href="../index.html">&larr; Learning Academy</a>
+    <h1>Math Arcade</h1>
+    <p>Race karts with your math skills, train new tricks in the Arena, and hop along the number line with Hoppy.</p>
+    <span class="badge" data-star><span data-stars>0</span>&nbsp;stars collected</span>
+  </div>
+  <svg class="scene" viewBox="0 0 520 260" role="img" aria-label="A red go-kart racing toward a checkered finish line">
+    <rect x="0" y="150" width="520" height="12" fill="#e8412c"/>
+    <g fill="#fff">
+      <rect x="0" y="150" width="26" height="12"/><rect x="52" y="150" width="26" height="12"/><rect x="104" y="150" width="26" height="12"/><rect x="156" y="150" width="26" height="12"/><rect x="208" y="150" width="26" height="12"/><rect x="260" y="150" width="26" height="12"/><rect x="312" y="150" width="26" height="12"/><rect x="364" y="150" width="26" height="12"/><rect x="416" y="150" width="26" height="12"/><rect x="468" y="150" width="26" height="12"/>
+    </g>
+    <rect x="0" y="162" width="520" height="98" fill="#33363e"/>
+    <path d="M0 212 H520" stroke="#fff" stroke-width="4" stroke-dasharray="30 22" opacity=".5"/>
+    <g transform="translate(440 162)"><rect width="36" height="98" fill="#fff"/><g fill="#1b1c20"><rect width="12" height="12"/><rect x="24" width="12" height="12"/><rect x="12" y="12" width="12" height="12"/><rect y="24" width="12" height="12"/><rect x="24" y="24" width="12" height="12"/><rect x="12" y="36" width="12" height="12"/><rect y="48" width="12" height="12"/><rect x="24" y="48" width="12" height="12"/><rect x="12" y="60" width="12" height="12"/><rect y="72" width="12" height="12"/><rect x="24" y="72" width="12" height="12"/><rect x="12" y="84" width="12" height="12"/></g></g>
+    <g stroke="#ffcf3d" stroke-width="5" stroke-linecap="round" opacity=".85"><path d="M30 120 H120"/><path d="M60 140 H140"/><path d="M10 100 H90"/></g>
+    <g transform="translate(150 50) scale(2.6)">
+      <path d="M4 26 L-13 31 L4 36 Z" fill="#ffb000"/><rect x="2" y="13" width="11" height="4" rx="1" fill="#111"/><rect x="6" y="16" width="3" height="12" fill="#111"/>
+      <path d="M6 33 L12 23 L42 21 L56 14 L70 16 L82 27 L86 33 Z" fill="#e8412c"/><path d="M12 32 H85" stroke="rgba(0,0,0,.25)" stroke-width="3"/>
+      <circle cx="44" cy="12" r="9" fill="#fff"/><path d="M45 8.5 h8 a3.5 3.5 0 0 1 0 7 h-8z" fill="#111"/>
+      <circle cx="31" cy="27" r="6" fill="#ffcf3d"/><text x="31" y="30.5" font-size="9" font-weight="800" text-anchor="middle" fill="#111" font-family="sans-serif">+</text>
+      <circle cx="20" cy="37" r="10" fill="#111"/><circle cx="20" cy="37" r="4" fill="#c9ccd3"/><circle cx="73" cy="38" r="8" fill="#111"/><circle cx="73" cy="38" r="3.5" fill="#c9ccd3"/>
+    </g>
+  </svg>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <h2 style="margin-bottom:16px">Choose a game</h2>
+  <div class="games">
+    <a class="game" href="race/index.html#rookie"><div class="art a1"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="14" y="20" width="92" height="80" rx="14" fill="#fff"/><text x="60" y="74" font-size="40" font-weight="800" text-anchor="middle" fill="#e8412c" font-family="Baloo 2,sans-serif">3+4</text></svg></div>
+      <div class="txt"><h3>Kart Cup: Rookie</h3><p class="muted">For early learners. Adding and taking away up to 20, and a race below zero. Tap from 4 answers.</p><span class="go">Start racing &rarr;</span></div></a>
+    <a class="game" href="race/index.html#pro"><div class="art a4" style="background:#26282e"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="14" y="20" width="92" height="80" rx="14" fill="#ffcf3d"/><text x="60" y="74" font-size="38" font-weight="800" text-anchor="middle" fill="#26282e" font-family="Baloo 2,sans-serif">7&#215;8</text></svg></div>
+      <div class="txt"><h3>Kart Cup: Pro</h3><p class="muted">For older racers. 2-digit numbers, times tables, division, negatives and order of operations. Type your answers.</p><span class="go">Start racing &rarr;</span></div></a>
+    <a class="game" href="arena/index.html"><div class="art a2"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 14 L94 104 H26 Z" fill="#ff8a1f"/><rect x="34" y="52" width="52" height="10" fill="#fff"/><rect x="40" y="76" width="40" height="10" fill="#fff"/><rect x="18" y="100" width="84" height="10" rx="4" fill="#26282e"/></svg></div>
+      <div class="txt"><h3>Training Arena</h3><p class="muted">Learn each racing skill with pictures and no clock. Finish a bay to earn a Turbo Token head start.</p><span class="go">Start training &rarr;</span></div></a>
+    <a class="game" href="pond/index.html"><div class="art a4"><svg viewBox="-32 -46 64 52" aria-hidden="true"><ellipse cx="0" cy="2" rx="30" ry="7" fill="#4fae3c"/><ellipse cx="-17" cy="-1" rx="9" ry="4.5" fill="#2f8a3d"/><ellipse cx="17" cy="-1" rx="9" ry="4.5" fill="#2f8a3d"/><ellipse cx="0" cy="-15" rx="22" ry="16" fill="#3fa34d"/><ellipse cx="0" cy="-10" rx="13" ry="8" fill="#b4e796"/><circle cx="-10" cy="-30" r="8.5" fill="#3fa34d"/><circle cx="10" cy="-30" r="8.5" fill="#3fa34d"/><circle cx="-10" cy="-31" r="5.5" fill="#fff"/><circle cx="10" cy="-31" r="5.5" fill="#fff"/><circle cx="-9" cy="-31" r="2.8" fill="#14261a"/><circle cx="11" cy="-31" r="2.8" fill="#14261a"/><path d="M-8 -21 Q0 -14 8 -21" stroke="#174d22" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>
+      <div class="txt"><h3>Hoppy's Number Pond</h3><p class="muted">Explore the number line, add and take away by hopping, and finish patterns like AB and ABC.</p><span class="go">Hop in &rarr;</span></div></a>
+  </div>
+  <div class="coach" id="coach"></div>
+</div></main>
+
+<section class="band grown"><div class="wrap">
+  <h3>For grown-ups</h3>
+  <ul>
+    <li><b>Rookie Cup</b> (about ages 5 to 7): adding to 5, 10 and 20, taking away, making ten, and stepping below zero.</li>
+    <li><b>Pro Circuit</b> (about ages 8 to 11): 2-digit adding and subtracting, times tables, division, integers and order of operations.</li>
+    <li>Wrong answers in a race are remembered by skill. The Arena then recommends that skill, and finishing it gives a head start in the next race.</li>
+    <li>Stars and progress are saved in this browser on this device. Each child can use their own browser profile to keep separate progress.</li>
+  </ul>
+</div></section>
+
+<script>
+{
+const A=Arcade,w=A.weakest(),el=document.getElementById('coach');
+el.innerHTML=w?`<p style="margin:0"><b>Coach's pick:</b> a few spin-outs on <b>${A.CONCEPTS[w].name}</b>. A quick training session earns a head start.</p><a class="btn" href="arena/index.html#${w}">Train ${A.CONCEPTS[w].name}</a>`
+  :'<p class="muted" style="margin:0">New here? Start with the Rookie Cup, or visit the Training Arena first.</p>';
+}
+</script>
+</body>
+</html>

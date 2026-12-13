@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoppy's Number Pond</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, playful, encouraging — a picture book that talks back to a 4–8 year old.
+   IDEA: a frog pond where every lily pad is a number; Hoppy the frog hops to add, subtract and explore.
+   PICTURE: a big lily-pad number line in a pond, with the frog arcing between pads and dashed hop trails.
+   COLOUR and TYPE: pond blue dominant, lily green support, sunny yellow accent (zero, stars); Baloo 2 + Nunito.
+   LAYOUT: deep-pond header with tabs, then one lesson at a time — problem, pond, talk bubble, big buttons. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eaf7fb,#0a1b26);--ink:light-dark(#0f2f3c,#e6f3f7);--soft:light-dark(#4a6a77,#9cbfcb);
+--deep:light-dark(#0f6e8c,#073447);--water:light-dark(#62c1dc,#13506a);--water2:light-dark(#3ea7c7,#1d6582);
+--lily:light-dark(#4fae3c,#47a038);--lily2:light-dark(#37892a,#2d7424);--card:light-dark(#ffffff,#112a37);
+--line:light-dark(#c9e4ec,#24495c);--sun:#ffcf3d;--coral:light-dark(#d9432f,#ff8070);--sky:light-dark(#145f86,#7fd0f2);
+--arcInk:light-dark(#0b3a4a,#ffffff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,button,.tab{font-family:'Baloo 2',Nunito,sans-serif}
+.band{padding:clamp(22px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}
+header{background:var(--deep);color:#fff;padding-bottom:18px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:14px}
+.brand svg{width:72px;height:60px;flex:none}
+h1{margin:0;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;text-wrap:balance}
+.sub{margin:4px 0 0;opacity:.88}
+.badge{display:inline-flex;align-items:center;gap:8px;background:var(--sun);color:#3a2a00;border-radius:999px;padding:6px 18px 6px 10px;font:800 24px 'Baloo 2',sans-serif}
+.badge svg{width:30px;height:30px}
+.pop{animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.25)}}
+.tabs{display:flex;gap:8px;margin-top:20px;padding-bottom:4px}
+.tab{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:6px 20px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;text-decoration:none;font-size:18px;font-weight:600;white-space:nowrap}
+.tab[aria-current=page]{background:#fff;color:#0f2f3c}
+.tab:focus-visible,button:focus-visible,.padg:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.lesson .head{display:flex;flex-wrap:wrap;gap:14px 30px;justify-content:space-between;align-items:flex-end;margin-bottom:14px}
+h2{margin:0;font-size:clamp(30px,4vw,40px);line-height:1.05;font-weight:800}
+h3{margin:0 0 8px;font-size:24px;line-height:1.1}
+.learn{margin:6px 0 0;max-width:66ch;color:var(--soft)}
+.learn b{color:var(--ink)}
+.pond{margin:8px 0 4px;border-radius:24px}
+.pond svg{display:block;width:100%;height:auto}
+.water{fill:var(--water)}.rip{fill:none;stroke:var(--water2);stroke-width:3;stroke-linecap:round}
+.lily{fill:var(--lily)}.zero{fill:var(--sun)}.vein{fill:none;stroke:var(--lily2);stroke-width:2}
+.padg{cursor:pointer;outline:none}.padg:hover ellipse{filter:brightness(1.12)}
+.lab{font:800 25px 'Baloo 2',sans-serif}.pos{fill:var(--sky)}.neg{fill:var(--coral)}.zer{fill:var(--ink)}
+.arc{fill:none;stroke:var(--arcInk);stroke-width:4;stroke-dasharray:8 7;stroke-linecap:round}
+.arcl{font:800 22px 'Baloo 2',sans-serif;fill:var(--arcInk)}
+.say{min-height:3.2em;margin:10px 0;padding:12px 18px;background:var(--card);border:2px solid var(--line);border-radius:18px;font-size:18px;max-width:70ch}
+b.p{color:var(--sky)}b.n{color:var(--coral)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{min-height:50px;padding:8px 24px;border-radius:999px;border:0;background:var(--sun);color:#3a2a00;font-size:19px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #d4a514}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #d4a514}
+.btn.alt{background:var(--card);color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.btn:disabled{opacity:.45;cursor:default}
+.target{font:800 28px 'Baloo 2',sans-serif;color:var(--coral)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;background:var(--card);border:2px solid var(--line);border-radius:999px;padding:4px}
+.seg button{min-height:44px;padding:4px 16px;border:0;border-radius:999px;background:transparent;color:var(--ink);font-size:16px;font-weight:600;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--deep);color:#fff}
+.choices{display:flex;gap:10px;flex-wrap:wrap}
+.choice{min-width:72px;height:72px;padding:0 12px;border-radius:20px;background:var(--card);border:3px solid var(--line);color:var(--ink);font-size:32px;font-weight:800;cursor:pointer}
+.choice:hover{border-color:var(--sun)}
+.choice.good{background:var(--lily);border-color:var(--lily2);color:#fff}
+.choice:disabled:not(.good){opacity:.4}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.prob{font:800 clamp(44px,8vw,64px)/1 'Baloo 2',sans-serif;margin:4px 0}
+.qm{color:var(--coral)}.ok{color:var(--lily)}
+.count{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.dot{width:28px;height:28px;border-radius:50%;display:inline-block;transition:opacity .3s,transform .3s}
+.d1{background:var(--sun);box-shadow:inset 0 -4px 0 rgba(0,0,0,.12)}.d2{background:var(--sky);box-shadow:inset 0 -4px 0 rgba(0,0,0,.15)}
+.gone{opacity:.2;transform:scale(.6)}
+.opx{font:800 28px 'Baloo 2',sans-serif;margin:0 6px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;margin-top:20px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:20px}
+.card .say{background:var(--bg)}
+.prow{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.slot{width:72px;height:88px;border-radius:16px;background:var(--bg);display:grid;place-items:center;position:relative}
+.slot .shp{width:52px;height:52px}
+.let{position:absolute;bottom:2px;font:800 17px 'Baloo 2',sans-serif;color:var(--soft)}
+.empty{border:3px dashed var(--line);font:800 32px 'Baloo 2',sans-serif;color:var(--soft)}
+.empty.next{border-color:var(--sun);color:var(--ink)}
+.pchoice{width:76px;height:76px;border-radius:18px;background:var(--bg);border:3px solid var(--line);display:grid;place-items:center;cursor:pointer;padding:0}
+.pchoice:hover{border-color:var(--sun)}
+.pchoice .shp{width:54px;height:54px}
+.gap{width:14px}
+.chips .seg{border-radius:20px}
+.cf{position:fixed;top:22%;width:12px;height:16px;border-radius:3px;z-index:50;pointer-events:none;animation:fall 1.4s ease-in forwards}
+@keyframes fall{to{transform:translate(var(--dx),70vh) rotate(var(--r));opacity:0}}
+.grown{border-top:2px solid var(--line);color:var(--soft)}
+.grown ul{margin:8px 0 0;padding-left:20px;max-width:75ch}
+@media(max-width:600px){.slot{width:56px;height:70px}.slot .shp{width:40px;height:40px}.pchoice{width:62px;height:62px}.choice{min-width:62px;height:62px;font-size:28px}.brand svg{width:56px;height:48px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <svg viewBox="-32 -44 64 50" aria-hidden="true"><g id="frogArt"></g></svg>
+        <div><h1>Hoppy's Number Pond</h1><p class="sub">Hop, count and spot patterns with Hoppy the frog.</p></div>
+      </div>
+      <div class="badge" id="badge" aria-live="polite"><svg viewBox="0 0 50 50" aria-hidden="true"><path fill="#fff7d1" stroke="#c98f00" stroke-width="2" d="M25 4l6.2 13.4 14.6 1.6-10.9 9.9 3 14.4L25 36l-12.9 7.3 3-14.4L4.2 19l14.6-1.6z"/></svg><span id="stars">0</span>&nbsp;stars</div>
+    </div>
+    <nav class="tabs scroll" aria-label="Lessons">
+      <a class="tab" href="../index.html">&larr; Arcade</a>
+      <a class="tab" href="#number-line">Number line</a>
+      <a class="tab" href="#adding">Adding</a>
+      <a class="tab" href="#taking-away">Taking away</a>
+      <a class="tab" href="#patterns">Patterns</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="lesson band" id="number-line">
+  <div class="wrap">
+    <div class="head"><div>
+      <h2>Meet the number line</h2>
+      <p class="learn"><b>Zero</b> sits in the middle. Hop <b>right</b> and numbers get bigger — those are <b class="p">positive</b> numbers. Hop <b>left</b> past zero and you find <b class="n">negative</b> numbers, which are less than zero.</p>
+    </div></div>
+    <div class="pond scroll"><svg id="nlSvg" role="img" aria-label="Lily pad number line from negative 10 to 10"></svg></div>
+    <p class="say" id="nlSay" aria-live="polite">Tap any lily pad to make Hoppy jump there.</p>
+    <div class="row"><button class="btn" id="nlGame">Play: hop to the number</button><span class="target" id="nlTarget" aria-live="polite"></span></div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Which is bigger?</h3>
+        <p class="learn">The number further to the right is always bigger — even with negatives!</p>
+        <div class="row" id="bigBtns" style="margin:12px 0"></div>
+        <p class="say" id="bigSay" aria-live="polite"></p>
+      </div>
+      <div class="card">
+        <h3>Think about it</h3>
+        <p class="learn">Is −2 colder or warmer than −8 on a thermometer? Find both on the pond. The one closer to zero (further right) is warmer — and bigger.</p>
+        <p class="learn">Where would 11 go? Numbers keep going forever in both directions!</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="lesson band" id="adding" hidden>
+  <div class="wrap">
+    <div class="head"><div>
+      <h2>Adding: hop to the right</h2>
+      <p class="learn">Start on the first number. For each one you add, Hoppy takes <b>one hop right</b>. Where Hoppy lands is the answer.</p>
+    </div>
+    <div class="seg lvl" role="group" aria-label="Level"><button data-l="easy" aria-pressed="true">Starter: 0 to 10</button><button data-l="brave" aria-pressed="false">Brave: with negatives</button></div></div>
+    <div class="prob" aria-live="polite"></div>
+    <div class="count" hidden></div>
+    <div class="pond scroll"><svg role="img" aria-label="Lily pad number line"></svg></div>
+    <p class="say" aria-live="polite"></p>
+    <div class="row"><button class="btn hopbtn">Hop it out</button><div class="choices"></div><button class="btn alt next">New problem</button></div>
+  </div>
+</section>
+
+<section class="lesson band" id="taking-away" hidden>
+  <div class="wrap">
+    <div class="head"><div>
+      <h2>Taking away: hop to the left</h2>
+      <p class="learn">Start on the first number. For each one you take away, Hoppy takes <b>one hop left</b>. In Brave mode, Hoppy can hop right past zero into the negatives!</p>
+    </div>
+    <div class="seg lvl" role="group" aria-label="Level"><button data-l="easy" aria-pressed="true">Starter: 0 to 10</button><button data-l="brave" aria-pressed="false">Brave: with negatives</button></div></div>
+    <div class="prob" aria-live="polite"></div>
+    <div class="count" hidden></div>
+    <div class="pond scroll"><svg role="img" aria-label="Lily pad number line"></svg></div>
+    <p class="say" aria-live="polite"></p>
+    <div class="row"><button class="btn hopbtn">Hop it out</button><div class="choices"></div><button class="btn alt next">New problem</button></div>
+  </div>
+</section>
+
+<section class="lesson band" id="patterns" hidden>
+  <div class="wrap">
+    <div class="head"><div>
+      <h2>Patterns: what comes next?</h2>
+      <p class="learn">A pattern is a part that <b>repeats</b> again and again. We name the parts with letters: <b>AB</b> goes red, blue, red, blue. <b>ABC</b> has three parts before it starts over.</p>
+    </div>
+    <div class="seg" id="patTypes" role="group" aria-label="Pattern kind"></div></div>
+    <div class="grid2" style="margin-top:6px">
+      <div class="card">
+        <h3>Finish the pattern</h3>
+        <div class="prow" id="patRow"></div>
+        <div class="prow" id="patChoices"></div>
+        <p class="say" id="patSay" aria-live="polite"></p>
+        <div class="row"><button class="btn alt" id="patLetters">Show letters</button><button class="btn" id="patNew">New pattern</button></div>
+      </div>
+      <div class="card">
+        <h3>Make your own</h3>
+        <p class="learn">Tap up to 4 shapes, then press <b>Repeat it!</b> to see your pattern grow.</p>
+        <div class="prow" id="palette"></div>
+        <div class="prow" id="mineRow"></div>
+        <div class="prow" id="mineOut"></div>
+        <p class="say" id="mineSay" aria-live="polite">Pick some shapes to start.</p>
+        <div class="row"><button class="btn" id="repeat">Repeat it!</button><button class="btn alt" id="clear">Clear</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band grown">
+  <div class="wrap">
+    <h3>For grown-ups</h3>
+    <ul>
+      <li>Say numbers out loud together as Hoppy hops: "three… four, five, six, seven!" Counting on builds addition fluency.</li>
+      <li>Connect negatives to real life: temperatures below zero, floors below ground in a parking garage, or owing a friend a coin.</li>
+      <li>After a pattern, hunt for real ones: stripes on a shirt, beats in a song (clap, clap, stomp = AAB), or tiles on the floor.</li>
+      <li>Stars earned here add to the Math Arcade total, saved in this browser.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt=v=>v<0?'−'+(-v):String(v);
+const hops=n=>n===1?'1 hop':n+' hops';
+
+const FROG=`<ellipse cx="-17" cy="-1" rx="9" ry="4.5" fill="#2f8a3d"/><ellipse cx="17" cy="-1" rx="9" ry="4.5" fill="#2f8a3d"/>
+<ellipse cx="0" cy="-15" rx="22" ry="16" fill="#3fa34d"/><ellipse cx="0" cy="-10" rx="13" ry="8" fill="#b4e796"/>
+<circle cx="-10" cy="-30" r="8.5" fill="#3fa34d"/><circle cx="10" cy="-30" r="8.5" fill="#3fa34d"/>
+<circle cx="-10" cy="-31" r="5.5" fill="#fff"/><circle cx="10" cy="-31" r="5.5" fill="#fff"/>
+<circle cx="-9" cy="-31" r="2.8" fill="#14261a"/><circle cx="11" cy="-31" r="2.8" fill="#14261a"/>
+<circle cx="-14" cy="-17" r="3" fill="#ff9a8a" opacity=".7"/><circle cx="14" cy="-17" r="3" fill="#ff9a8a" opacity=".7"/>
+<path d="M-8 -21 Q0 -14 8 -21" stroke="#174d22" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+$('#frogArt').innerHTML=FROG;
+
+/* stars + celebration */
+let stars=0;try{stars=+localStorage.getItem('arcade-stars')||0}catch(e){}
+const starEl=$('#stars');starEl.textContent=stars;
+function win(){stars++;starEl.textContent=stars;try{localStorage.setItem('arcade-stars',stars)}catch(e){}
+  const b=$('#badge');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');confetti()}
+function confetti(){if(reduce)return;const cols=['#ffcf3d','#ff6b5b','#4fae3c','#2aa7c9','#9b5de5'];
+  for(let i=0;i<30;i++){const d=document.createElement('i');d.className='cf';d.style.left=(30+Math.random()*40)+'%';d.style.background=cols[i%5];
+    d.style.setProperty('--dx',(Math.random()*400-200)+'px');d.style.setProperty('--r',(Math.random()*720-360)+'deg');d.style.animationDelay=(Math.random()*.15)+'s';
+    document.body.appendChild(d);setTimeout(()=>d.remove(),1700)}}
+function shake(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
+
+/* the pond: a lily-pad number line */
+function makePond(svg,min,max,onTap){
+  const step=64,pad=44,n=max-min+1,W=(n-1)*step+pad*2,H=206,Y=112;
+  const x=v=>pad+(v-min)*step;
+  let s=`<rect class="water" x="0" y="0" width="${W}" height="160" rx="24"/>`;
+  for(let i=0;i<7;i++)s+=`<path class="rip" d="M${(i*197+40)%(W-80)} ${26+(i*29)%44} q14 -6 28 0 t28 0"/>`;
+  for(let v=min;v<=max;v++){const c=x(v);
+    s+=`<g class="padg" data-n="${v}" tabindex="0" role="button" aria-label="Lily pad ${v<0?'negative '+(-v):v}">
+      <rect x="${c-31}" y="30" width="62" height="176" fill="transparent"/>
+      <ellipse class="${v===0?'zero':'lily'}" cx="${c}" cy="${Y}" rx="28" ry="13"/>
+      <path class="water" d="M${c} ${Y} L${c+24} ${Y-9} L${c+28} ${Y-1} Z"/>
+      <path class="vein" d="M${c-18} ${Y+2} Q${c-6} ${Y-3} ${c} ${Y}"/>
+      <text class="lab ${v<0?'neg':v>0?'pos':'zer'}" x="${c}" y="192" text-anchor="middle">${fmt(v)}</text></g>`}
+  s+=`<g class="arcs"></g><g class="frog">${FROG}</g>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.minWidth=(n*36)+'px';svg.innerHTML=s;
+  svg._tap=onTap;
+  if(!svg._bound){svg._bound=1;
+    svg.addEventListener('click',e=>{const g=e.target.closest('[data-n]');if(g)svg._tap(+g.dataset.n)});
+    svg.addEventListener('keydown',e=>{const g=e.target.closest('[data-n]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();svg._tap(+g.dataset.n)}})}
+  const P={min,max,pos:0,busy:false,frog:svg.querySelector('.frog'),arcs:svg.querySelector('.arcs')};
+  P.place=v=>{P.pos=v;P.frog.setAttribute('transform',`translate(${x(v)},${Y-2})`)};
+  P.hop=(to,h)=>new Promise(res=>{const x1=x(P.pos),x2=x(to),dist=Math.abs(to-P.pos);h=h||Math.min(80,34+dist*9);
+    if(reduce){P.place(to);return res()}
+    const d=320+Math.min(420,dist*45),t0=performance.now();P.busy=true;
+    const f=t=>{const p=Math.min(1,(t-t0)/d);P.frog.setAttribute('transform',`translate(${x1+(x2-x1)*p},${Y-2-Math.sin(Math.PI*p)*h})`);
+      if(p<1)requestAnimationFrame(f);else{P.busy=false;P.place(to);res()}};requestAnimationFrame(f)});
+  P.arc=(a,b,label)=>{const x1=x(a),x2=x(b),m=(x1+x2)/2;
+    P.arcs.insertAdjacentHTML('beforeend',`<path class="arc" d="M${x1} ${Y-14} Q${m} ${Y-80} ${x2} ${Y-14}"/><text class="arcl" x="${m}" y="${Y-55}" text-anchor="middle">${label}</text>`)};
+  P.clear=()=>{P.arcs.innerHTML=''};
+  P.place(Math.max(min,Math.min(max,0)));
+  return P;
+}
+
+/* lesson 1: number line */
+const nlSay=$('#nlSay');let target=null;
+function describe(n){
+  if(n===0)return 'This is <b>zero</b>, the middle of the line. It is not positive or negative.';
+  if(n>0)return `<b>${n}</b> is <b class="p">positive</b>: ${hops(n)} to the right of zero.`;
+  return `<b>${fmt(n)}</b> is <b class="n">negative</b>: ${hops(-n)} to the left of zero, so it is less than 0 — like ${fmt(n)} degrees on a freezing day.`}
+const NL=makePond($('#nlSvg'),-10,10,async n=>{
+  if(NL.busy)return;await NL.hop(n);
+  if(target===null){nlSay.innerHTML=describe(n);return}
+  if(n===target){win();nlSay.innerHTML=`<b>Yes!</b> You found ${fmt(n)}. ${describe(n)}`;target=null;$('#nlTarget').textContent='';$('#nlGame').textContent='Next number'}
+  else nlSay.innerHTML=`That's ${fmt(n)}. Try going <b>${n<target?'right':'left'}</b> — ${n<target?'bigger':'smaller'} numbers live that way.`});
+$('#nlGame').onclick=()=>{let t;do t=rnd(-10,10);while(t===NL.pos);target=t;
+  $('#nlTarget').textContent='Hop to '+fmt(t)+'!';nlSay.innerHTML=`Find the lily pad for <b>${fmt(t)}</b> and tap it.`};
+
+function newPair(){let a=rnd(-10,10),b;do b=rnd(-10,10);while(b===a);
+  $('#bigBtns').innerHTML=[a,b].map(v=>`<button class="choice" data-v="${v}">${fmt(v)}</button>`).join('');
+  $('#bigSay').textContent='Tap the bigger number.'}
+$('#bigBtns').onclick=e=>{const btn=e.target.closest('button');if(!btn||btn.disabled)return;
+  const all=[...$('#bigBtns').children],v=+btn.dataset.v,o=all.map(b=>+b.dataset.v).find(x=>x!==v);
+  if(v>o){btn.classList.add('good');all.forEach(b=>b.disabled=true);win();
+    $('#bigSay').innerHTML=`Right! <b>${fmt(v)}</b> is further <b>right</b> on the number line than ${fmt(o)}, so it is bigger.`;
+    if(!NL.busy)NL.hop(v);setTimeout(newPair,2600)}
+  else{shake(btn);$('#bigSay').innerHTML='Not this time. Find both numbers on the pond — the one further <b>right</b> is bigger.'}};
+newPair();
+
+/* lessons 2 and 3: adding and taking away */
+function makeOp(id,sign){
+  const root=$('#'+id),q=s=>root.querySelector(s),sym=sign>0?'+':'−';
+  const st={level:'easy',a:0,b:0,ans:0,done:0,solved:false,P:null};
+  const say=h=>{q('.say').innerHTML=h};
+  const dots=(n,c)=>Array.from({length:n},()=>`<span class="dot ${c}"></span>`).join('');
+  function counters(){const c=q('.count');
+    if(st.level!=='easy'){c.hidden=true;c.innerHTML='';return}
+    c.hidden=false;
+    c.innerHTML=sign>0?(dots(st.a,'d1')||'<span class="opx">0</span>')+'<span class="opx">+</span>'+dots(st.b,'d2'):dots(st.a,'d1')}
+  function problem(){const easy=st.level==='easy';let a,b;
+    if(sign>0){if(easy){a=rnd(0,8);b=rnd(1,Math.min(6,10-a))}else{a=rnd(-9,6);b=rnd(1,Math.min(7,10-a))}}
+    else{if(easy){a=rnd(2,10);b=rnd(1,Math.min(6,a))}else{a=rnd(-4,8);b=rnd(1,Math.min(8,a+10))}}
+    Object.assign(st,{a,b,ans:a+sign*b,done:0,solved:false});
+    const min=easy?0:-10;
+    if(!st.P||st.P.min!==min)st.P=makePond(q('svg'),min,10,tap);
+    st.P.clear();st.P.place(a);
+    q('.prob').innerHTML=`${fmt(a)} ${sym} ${b} = <span class="qm">?</span>`;
+    const set=new Set([st.ans]);
+    for(const c of shuffle([st.ans+1,st.ans-1,a-sign*b,st.ans+2,st.ans-2,a])){if(set.size>=3)break;if(c>=min&&c<=10)set.add(c)}
+    q('.choices').innerHTML=shuffle([...set]).map(v=>`<button class="choice" data-v="${v}">${fmt(v)}</button>`).join('');
+    counters();q('.hopbtn').disabled=false;
+    say(`Hoppy starts on <b>${fmt(a)}</b>. ${sign>0?'Adding':'Taking away'} ${b} means ${hops(b)} to the <b>${sign>0?'right':'left'}</b>. Tap <b>Hop it out</b>, tap the pads, or pick an answer.`)}
+  async function step(){const P=st.P;if(P.busy||st.done>=st.b)return;
+    const from=P.pos,to=from+sign;st.done++;P.arc(from,to,sign>0?'+1':'−1');
+    if(sign>0){const d=q('.count').querySelectorAll('.d2')[st.done-1];if(d)d.style.transform='scale(1.25)'}
+    else{const d=q('.count').children[st.a-st.done];if(d)d.classList.add('gone')}
+    await P.hop(to);
+    if(st.solved)return;
+    if(st.done<st.b)say(`Hop ${st.done}! Hoppy is on <b>${fmt(to)}</b>. ${hops(st.b-st.done)} to go.`);
+    else{q('.hopbtn').disabled=true;say(`Hoppy landed on <b>${fmt(to)}</b>! So what is ${fmt(st.a)} ${sym} ${st.b}? Pick the answer.`)}}
+  function tap(n){const P=st.P;if(P.busy||n===P.pos)return;const next=P.pos+sign;
+    if(st.done>=st.b)return say(`Hoppy already hopped ${hops(st.b)}. Which number is Hoppy sitting on?`);
+    if(n===next)return step();
+    say(`Hop one pad at a time, going <b>${sign>0?'right':'left'}</b>. The next pad is <b>${fmt(next)}</b>.`)}
+  q('.choices').onclick=async e=>{const btn=e.target.closest('button');if(!btn||st.solved||btn.disabled)return;const v=+btn.dataset.v;
+    if(v!==st.ans){shake(btn);btn.disabled=true;return say('Not quite! Tap <b>Hop it out</b> and watch where Hoppy lands.')}
+    st.solved=true;btn.classList.add('good');q('.hopbtn').disabled=true;
+    q('.prob').innerHTML=`${fmt(st.a)} ${sym} ${st.b} = <span class="ok">${fmt(v)}</span>`;win();
+    say(`<b>Yes!</b> ${fmt(st.a)} ${sym} ${st.b} = ${fmt(v)}. Start on ${fmt(st.a)}, hop ${hops(st.b)} ${sign>0?'right':'left'}, and land on ${fmt(v)}.`);
+    while(st.done<st.b){if(st.P.busy){await new Promise(r=>setTimeout(r,60));continue}await step()}
+    while(st.P.busy)await new Promise(r=>setTimeout(r,60));
+    await st.P.hop(st.P.pos,60)};
+  q('.hopbtn').onclick=step;
+  q('.next').onclick=problem;
+  q('.lvl').onclick=e=>{const b=e.target.closest('button[data-l]');if(!b)return;st.level=b.dataset.l;
+    q('.lvl').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));problem()};
+  problem();
+}
+makeOp('adding',1);makeOp('taking-away',-1);
+
+/* lesson 4: patterns */
+const SH={circle:'<circle cx="25" cy="25" r="19"/>',square:'<rect x="7" y="7" width="36" height="36" rx="5"/>',
+  triangle:'<path d="M25 5 L46 43 H4 Z" stroke-linejoin="round"/>',star:'<path d="M25 4l6.2 13.4 14.6 1.6-10.9 9.9 3 14.4L25 36l-12.9 7.3 3-14.4L4.2 19l14.6-1.6z" stroke-linejoin="round"/>',
+  diamond:'<path d="M25 3 L46 25 L25 47 L4 25 Z"/>',heart:'<path d="M25 44 C8 32 3 22 8 14 c5-7 13-6 17 1 c4-7 12-8 17-1 c5 8 0 18-17 30z"/>'};
+const COLS=[['#ff6b5b','red'],['#ffcf3d','yellow'],['#2aa7c9','blue'],['#4fae3c','green'],['#9b5de5','purple'],['#ff9f1c','orange']];
+const shape=it=>`<svg viewBox="0 0 50 50" class="shp" aria-hidden="true"><g fill="${it.c}" stroke="rgba(0,0,0,.2)" stroke-width="2">${SH[it.s]}</g></svg>`;
+const TYPES={AB:[0,1],AAB:[0,0,1],ABB:[0,1,1],ABC:[0,1,2],AABB:[0,0,1,1],ABCD:[0,1,2,3]};
+const ABC='ABCD';
+let pt='AB',pat=null;
+$('#patTypes').innerHTML=[...Object.keys(TYPES),'Mix'].map(t=>`<button data-t="${t}" aria-pressed="${t===pt}">${t}</button>`).join('');
+$('#patTypes').onclick=e=>{const b=e.target.closest('button');if(!b)return;pt=b.dataset.t;
+  $('#patTypes').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));newPat()};
+function newPat(){
+  const name=pt==='Mix'?shuffle(Object.keys(TYPES))[0]:pt,core=TYPES[name],k=Math.max(...core)+1;
+  const sh=shuffle(Object.keys(SH)),co=shuffle(COLS.slice());
+  const items=sh.slice(0,k+1).map((s,i)=>({s,c:co[i][0],n:co[i][1]}));
+  const L=core.length*2+2,seq=Array.from({length:L},(_,i)=>core[i%core.length]);
+  pat={name,core,items,seq,filled:core.length*2,letters:pat?pat.letters:false};
+  renderPat();
+  $('#patChoices').innerHTML=shuffle(items.map((_,i)=>i)).map(i=>`<button class="pchoice" data-i="${i}" aria-label="${items[i].n} ${items[i].s}">${shape(items[i])}</button>`).join('');
+  $('#patSay').textContent='What comes next? Tap a shape to fill the first empty spot.'}
+function renderPat(){const done=pat.filled===pat.seq.length;
+  $('#patRow').innerHTML=pat.seq.map((idx,i)=>i<pat.filled
+    ?`<div class="slot">${shape(pat.items[idx])}<span class="let"${pat.letters||done?'':' hidden'}>${ABC[idx]}</span></div>`
+    :`<div class="slot empty${i===pat.filled?' next':''}">?</div>`).join('');
+  $('#patLetters').textContent=pat.letters?'Hide letters':'Show letters'}
+$('#patChoices').onclick=e=>{const b=e.target.closest('button');if(!b||pat.filled>=pat.seq.length)return;
+  if(+b.dataset.i===pat.seq[pat.filled]){pat.filled++;renderPat();
+    if(pat.filled===pat.seq.length){win();$('#patSay').innerHTML=`<b>You did it!</b> This is an <b>${pat.name}</b> pattern. The part <b>${pat.core.map(c=>ABC[c]).join(' ')}</b> repeats again and again.`}
+    else $('#patSay').textContent='Yes! Now fill the last spot.'}
+  else{shake(b);$('#patSay').textContent='Hmm, not that one. Say the pattern out loud from the start. What part keeps repeating?'}};
+$('#patLetters').onclick=()=>{pat.letters=!pat.letters;renderPat()};
+$('#patNew').onclick=newPat;
+newPat();
+
+/* make your own */
+const PAL=Object.keys(SH).map((s,i)=>({s,c:COLS[i][0],n:COLS[i][1]}));
+let mine=[],lastStar='';
+$('#palette').innerHTML=PAL.map((it,i)=>`<button class="pchoice" data-i="${i}" aria-label="Add ${it.n} ${it.s}">${shape(it)}</button>`).join('');
+function lettersOf(arr){const keys=[];return arr.map(it=>{let j=keys.indexOf(it);if(j<0){keys.push(it);j=keys.length-1}return ABC[j]})}
+function renderMine(){const lt=lettersOf(mine);
+  $('#mineRow').innerHTML=Array.from({length:4},(_,i)=>mine[i]?`<div class="slot">${shape(mine[i])}<span class="let">${lt[i]}</span></div>`:'<div class="slot empty"></div>').join('')}
+$('#palette').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(mine.length>=4){$('#mineSay').textContent='Four shapes is the most. Press Repeat it! or Clear.';return}
+  mine.push(PAL[+b.dataset.i]);$('#mineOut').innerHTML='';renderMine();
+  $('#mineSay').innerHTML=`Your repeating part so far: <b>${lettersOf(mine).join(' ')}</b>`};
+$('#repeat').onclick=()=>{const lt=lettersOf(mine),name=lt.join('');
+  if(mine.length<2)return $('#mineSay').textContent='Pick at least 2 shapes first.';
+  if(new Set(mine).size<2)return $('#mineSay').textContent='Use at least two different shapes so we can see the pattern.';
+  $('#mineOut').innerHTML=[0,1,2].map(()=>mine.map((it,i)=>`<div class="slot">${shape(it)}<span class="let">${lt[i]}</span></div>`).join('')).join('<span class="gap"></span>');
+  $('#mineSay').innerHTML=`Your pattern is <b>${name}</b>! It goes ${lt.join(' ')}, ${lt.join(' ')}, ${lt.join(' ')}… and could keep going forever.`;
+  if(name+mine.map(m=>m.s).join()!==lastStar){lastStar=name+mine.map(m=>m.s).join();win()}};
+$('#clear').onclick=()=>{mine=[];$('#mineOut').innerHTML='';renderMine();$('#mineSay').textContent='Pick some shapes to start.'};
+renderMine();
+
+/* tabs */
+const views=['number-line','adding','taking-away','patterns'];
+function route(){const h=location.hash.slice(1),v=views.includes(h)?h:'number-line';
+  document.querySelectorAll('.lesson').forEach(s=>s.hidden=s.id!==v);
+  document.querySelectorAll('.tab').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'))}
+addEventListener('hashchange',()=>{route();scrollTo({top:0})});route();
+}
+</script>
+</body>
+</html>

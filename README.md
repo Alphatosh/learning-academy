@@ -1,0 +1,53 @@
+# Learning Academy
+
+Free, interactive learning games for kids, built as plain web pages. Each subject is a **world** with the same loop: **Learn → Practice → Play → Stars**. There are no timers, ads or accounts, and progress is saved in the player's own browser.
+
+**Live site (once GitHub Pages is on):** https://alphatosh.github.io/learning-academy/
+
+## What's inside
+
+| Folder | World | What it has |
+|---|---|---|
+| `index.html` | **Academy hub** | Links to every world and shows the stars collected in each |
+| `math-arcade/` | **Math Arcade** (ages ~5–11) | `race/` Kart Cup (Rookie Cup and Pro Circuit), `arena/` Training Arena (9 skill bays), `pond/` Hoppy's Number Pond |
+| `reading-town/` | **Reading Town** (ages ~3–7) | `garden/` 🌻 Sound Garden (letter sounds), `garden/sounds.html` letter-sound check for grown-ups, `harbor/` ⛵ Rhyme Harbor (rhymes) |
+| `music-studio/` | **Music Studio** | Coming soon |
+
+Each world keeps its own shared files in its `shared/` folder:
+
+- `math-arcade/shared/arcade.css`, `arcade.js`: look, saving, question generators and drawings for the arcade.
+- `reading-town/shared/academy.css`, `academy.js`, `reading.js`: the Academy look and core (saving, stars, speech) plus the reading content.
+
+A root `shared/` folder is planned for things every world uses (such as kid profiles).
+
+Every page uses **relative links only**, so the same files work on GitHub Pages, from a local web server, and straight from a folder on a computer.
+
+## Run it on your computer
+
+**Quickest:** download the repo (green **Code** button → **Download ZIP**), unzip it, and double-click `index.html`. Everything works this way except that some browsers keep progress separately for each page opened from a file.
+
+**Recommended (a tiny local web server):** from the repo folder, run one of these and open http://localhost:8000
+
+```sh
+python3 -m http.server 8000
+# or
+npx serve -l 8000
+```
+
+Fonts load from Google Fonts when there's an internet connection; without one, the pages fall back to the system font and still work. Reading Town speaks words with the device's built-in voice (best in Chrome, Edge or Safari).
+
+## Turn on GitHub Pages
+
+1. On GitHub, open the repo and go to **Settings → Pages**.
+2. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
+3. Set **Branch** to `main` and the folder to `/ (root)`, then click **Save**.
+4. Wait a minute or two, then refresh the page. The address appears at the top: https://alphatosh.github.io/learning-academy/
+
+After that, every merge to `main` updates the live site within a couple of minutes. (Pages on a public repo is free.)
+
+## How we work
+
+- One branch per task, named `<world>/<task>` (for example `math-arcade/profiles`). Never commit straight to `main`.
+- Open a pull request when the work is done and checked; a grown-up reviews and merges it.
+- To add a game to a world, add a folder such as `math-arcade/newgame/index.html` that loads `../shared/…`, then add a card for it on that world's hub.
+- To add a world, add its folder, link back to `../index.html` from its hub, and add a card for it on the Academy hub.

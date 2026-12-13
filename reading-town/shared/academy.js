@@ -1,0 +1,68 @@
+/* Learning Academy core, shared by every world. Copied from the Math Arcade's arcade.js (saving, stars,
+   tokens, misses, confetti, shake, helpers) plus speech: say(), a sound on/off switch and voice settings.
+   Subject content (questions, explanations, pictures) lives in each world's own file, e.g. shared/reading.js. */
+window.Academy=(()=>{
+const P='academy-';
+const get=(k,d)=>{try{const v=localStorage.getItem(P+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const set=(k,v)=>{try{localStorage.setItem(P+k,JSON.stringify(v))}catch(e){}};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function paintStars(){const s=get('stars',0);document.querySelectorAll('[data-stars]').forEach(e=>e.textContent=s)}
+function addStars(n){set('stars',get('stars',0)+n);paintStars();
+  document.querySelectorAll('.badge').forEach(b=>{b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')})}
+function confetti(){if(reduce)return;const cols=['#ffcf3d','#e8412c','#55a447','#1f6fc0','#8a5ae0'];
+  for(let i=0;i<32;i++){const d=document.createElement('i');d.className='cf';d.style.left=(28+Math.random()*44)+'%';d.style.background=cols[i%5];
+    d.style.setProperty('--dx',(Math.random()*420-210)+'px');d.style.setProperty('--r',(Math.random()*720-360)+'deg');d.style.animationDelay=(Math.random()*.15)+'s';
+    document.body.appendChild(d);setTimeout(()=>d.remove(),1700)}}
+function shake(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
+
+/* Coach's pick. Skill IDs start with the world's name (read.letter.s, math.make-ten). */
+function miss(c){const m=get('miss',{});m[c]=(m[c]||0)+1;set('miss',m)}
+/* Finishing a lesson clears its misses and gives a token. `clear` lists extra skill IDs the lesson covered. */
+function trained(c,clear=[],max=Infinity){const m=get('miss',{});[c,...clear].forEach(x=>delete m[x]);set('miss',m);const t=get('tokens',{});if((t[c]||0)>=max)return false;t[c]=(t[c]||0)+1;set('tokens',t);return true}
+function tokens(){return get('tokens',{})}
+function useToken(cs){const t=get('tokens',{}),c=cs.find(x=>t[x]>0);if(!c)return null;t[c]--;set('tokens',t);return c}
+function weakest(prefix=''){const e=Object.entries(get('miss',{})).filter(([k])=>k.startsWith(prefix)).sort((a,b)=>b[1]-a[1])[0];return e&&e[1]>0?e[0]:null}
+
+/* Speech: the browser's built-in voice. Always optional: games work with the sound off. */
+const synth=window.speechSynthesis||null;
+const canSpeak=()=>!!synth&&typeof SpeechSynthesisUtterance!=='undefined';
+const soundOn=()=>canSpeak()&&get('sound',true);
+function voices(){return canSpeak()?synth.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang)):[]}
+function voice(){const vs=voices(),want=get('voice','');
+  return vs.find(v=>v.name===want)||vs.find(v=>/en[-_]US/i.test(v.lang)&&v.localService)||vs.find(v=>/en[-_]US/i.test(v.lang))||vs[0]||null}
+function say(text,o={}){if(!soundOn()&&!o.force)return false;if(!canSpeak())return false;
+  synth.cancel();const u=new SpeechSynthesisUtterance(text),v=voice();
+  if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';
+  u.rate=o.rate||get('rate',0.85);u.pitch=1.05;
+  if(o.onend){u.onend=o.onend;u.onerror=o.onend}
+  synth.speak(u);return true}
+function hush(){if(canSpeak())synth.cancel()}
+function paintSound(){const on=soundOn(),can=canSpeak();document.documentElement.classList.toggle('nosound',!on);
+  document.querySelectorAll('[data-sound]').forEach(b=>{b.setAttribute('aria-pressed',on);
+    b.textContent=on?'🔊 Sound on':can?'🔇 Sound off':'🔇 No sound here';
+    b.title=can?'Turn spoken words on or off':'This screen cannot speak. Tap to see how to get sound.'})}
+/* Why there's no sound, and how to get it: the world's link (data-link on <html>) opens in the phone's own browser. */
+function speechInfo(){return{synth:'speechSynthesis' in window,utter:typeof SpeechSynthesisUtterance!=='undefined',voices:canSpeak()?synth.getVoices().length:0,
+  inApp:/; wv\)|FBAN|FBAV|Instagram|Claude/i.test(navigator.userAgent)}}
+function noSoundHelp(){let d=document.getElementById('nosoundHelp');if(d){d.remove();return}
+  const link=document.documentElement.dataset.link;d=document.createElement('div');d.id='nosoundHelp';d.className='nshelp';d.setAttribute('role','dialog');d.setAttribute('aria-label','How to get sound');
+  d.innerHTML=`<div class="wrap"><p><b>This screen can't speak.</b> The browser inside this app has no built-in voice, so the sound button can't turn on. Everything still works with pictures and words.</p>
+    <p>To hear the sounds, open this page in your phone's own browser (Chrome on Android, Safari on iPhone).</p>
+    <div class="row">${link?`<a class="btn" href="${link}" target="_blank" rel="noopener">Open in my browser</a><button class="btn alt" id="nsCopy">Copy the link</button>`:''}<button class="btn alt" id="nsClose">Close</button></div></div>`;
+  document.body.prepend(d);d.querySelector('#nsClose').onclick=()=>d.remove();
+  const c=d.querySelector('#nsCopy');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(link);c.textContent='Copied!'}catch(e){c.textContent=link}};
+  d.querySelector('.btn').focus()}
+function setSound(on){set('sound',on);if(!on)hush();paintSound();document.dispatchEvent(new CustomEvent('academy-sound',{detail:on}))}
+
+const STAR='<svg viewBox="0 0 50 50" aria-hidden="true"><path fill="#fff7d1" stroke="#c98f00" stroke-width="2" d="M25 4l6.2 13.4 14.6 1.6-10.9 9.9 3 14.4L25 36l-12.9 7.3 3-14.4L4.2 19l14.6-1.6z"/></svg>';
+document.addEventListener('DOMContentLoaded',()=>{
+  document.querySelectorAll('.badge[data-star]').forEach(b=>b.insertAdjacentHTML('afterbegin',STAR));paintStars();
+  document.querySelectorAll('[data-sound]').forEach(b=>b.addEventListener('click',()=>canSpeak()?setSound(!soundOn()):noSoundHelp()));paintSound();
+  if(canSpeak()&&synth.addEventListener)synth.addEventListener('voiceschanged',()=>document.dispatchEvent(new Event('academy-voices')))});
+return{get,set,rnd,pick,shuffle,addStars,paintStars,confetti,shake,miss,trained,tokens,useToken,weakest,
+  say,hush,soundOn,setSound,canSpeak,noSoundHelp,speechInfo,voices,voice,reduce,STAR};
+})();

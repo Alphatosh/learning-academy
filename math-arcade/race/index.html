@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kart Cup</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/arcade.css">
+<script src="../shared/arcade.js"></script>
+<style>
+/* VOICE: fast, cheerful, never punishing — a Saturday kart track for kids.
+   IDEA: a side-view race strip; every right answer is a boost, a wrong one is a quick spin-out.
+   PICTURE: four lanes of asphalt between red-white curbs and grass, karts racing toward a checkered line.
+   COLOUR and TYPE: kart red, asphalt grey, sunny yellow accents; Baloo 2 + Nunito (shared arcade type).
+   LAYOUT: track map of 8 race cards per cup; in a race the track sits on top, the question and answer pad below. */
+.tracks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;margin-top:18px}
+.trk{display:grid;gap:4px;text-align:left;padding:16px 18px;border-radius:20px;background:var(--card);border:2px solid var(--line);color:var(--ink);cursor:pointer;font:inherit;position:relative;overflow:hidden}
+.trk::before{content:"";position:absolute;inset:0 0 auto 0;height:8px;background:repeating-linear-gradient(90deg,var(--red) 0 18px,#fff 18px 36px)}
+.trk:not(:disabled):hover{border-color:var(--red)}
+.trk:disabled{opacity:.55;cursor:default}
+.trk .rn{font:700 15px 'Baloo 2',sans-serif;color:var(--soft);margin-top:6px}
+.trk b{font:800 22px/1.15 'Baloo 2',sans-serif}
+.trk .meta{font-size:15px;color:var(--soft)}
+.tok{color:var(--red2);font-weight:700}
+.m{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:4px}
+.m1{background:#f2b705}.m2{background:#b8bfc9}.m3{background:#c98a4b}.m4{background:var(--line)}
+.hud{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:10px}
+.hud h2{font-size:clamp(24px,3vw,32px);margin-right:auto}
+.pill{font:800 18px 'Baloo 2',sans-serif;background:var(--card);border:2px solid var(--line);border-radius:999px;padding:4px 14px;white-space:nowrap}
+.pill.place{background:var(--red);color:#fff;border-color:var(--red)}
+.trackwrap{background:var(--grass);border-radius:22px;padding:12px 0;position:relative}
+.curb{height:10px;background:repeating-linear-gradient(90deg,var(--red) 0 22px,#fff 22px 44px)}
+.track{position:relative;background:var(--asph);overflow:hidden}
+.lane{position:relative;height:70px;border-bottom:2px dashed rgba(255,255,255,.3)}
+.lane:last-child{border-bottom:0}
+.lane.me{background:rgba(255,255,255,.07)}
+.lname{position:absolute;left:10px;top:2px;font:700 13px/1.2 'Baloo 2',sans-serif;color:rgba(255,255,255,.85)}
+.lane.me .lname{color:var(--sun)}
+.finish{position:absolute;top:0;bottom:0;right:28px;width:18px;background:repeating-conic-gradient(#fff 0 25%,#1b1c20 0 50%) 0 0/12px 12px;z-index:1}
+.kart{position:absolute;left:0;top:20px;width:96px;height:46px;z-index:2;will-change:transform}
+.kart svg{width:100%;height:100%;display:block;overflow:visible}
+.kart .flame{opacity:0;transition:opacity .2s}
+.kart.turbo .flame{opacity:1}
+.kart.spin svg{animation:spin .9s ease-out}
+@keyframes spin{to{transform:rotate(360deg)}}
+.qpanel{margin-top:16px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.q{font:800 clamp(40px,7vw,64px)/1 'Baloo 2',sans-serif;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.ansbox{min-width:2.6em;padding:0 12px;border-radius:18px;background:var(--card);border:3px solid var(--sun);text-align:center}
+.fb{min-height:1.6em;font-size:19px;font-weight:700;margin:0}
+.fb.bad{color:var(--red2)}.fb.good{color:var(--good)}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:8px}
+.pad button{height:60px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:28px;font-weight:800;cursor:pointer}
+.pad button:active{background:var(--sun);color:#2e2300}
+.pad .go{grid-column:1/-1;background:var(--red);color:#fff;border-color:var(--red);font-size:24px}
+.pbar{height:12px;border-radius:999px;background:var(--line);overflow:hidden;width:min(240px,40vw)}
+.pbar i{display:block;height:100%;width:0;background:var(--sun);transition:width .3s}
+.overlay{position:fixed;inset:0;background:rgba(14,15,19,.72);display:grid;place-items:center;z-index:60;padding:16px}
+.overlay[hidden]{display:none}
+.lights{display:flex;gap:14px;background:#1b1c20;padding:16px 20px;border-radius:24px;justify-content:center}
+.light{width:60px;height:60px;border-radius:50%;background:#3a3d45}
+.light.red{background:#ff4a36;box-shadow:0 0 24px #ff4a36}.light.green{background:#3ee06a;box-shadow:0 0 24px #3ee06a}
+.ctxt{font:800 64px 'Baloo 2',sans-serif;color:#fff;text-align:center;margin-top:10px}
+.res{background:var(--card);border-radius:28px;padding:26px;max-width:560px;width:100%;max-height:92vh;overflow:auto}
+.res h2{display:flex;align-items:center;gap:14px}
+.medal{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font:800 26px 'Baloo 2',sans-serif;color:#2e2300;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15)}
+.stats{display:flex;flex-wrap:wrap;gap:10px;list-style:none;padding:0;margin:14px 0}
+.stats li{background:var(--bg);border-radius:14px;padding:8px 14px}
+.stats b{font:800 22px 'Baloo 2',sans-serif;margin-right:4px}
+.tip{background:var(--bg);border-left:6px solid var(--sun);border-radius:12px;padding:10px 14px}
+@media(max-width:600px){.qpanel{grid-template-columns:minmax(0,1fr)}.kart{width:70px;height:34px;top:26px}.lane{height:64px}.pad{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Arcade</a><span class="ttl">Kart Cup</span><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="map">
+    <h1>Pick your race</h1>
+    <p class="muted" style="margin-top:8px">Answer right to boost your kart. A wrong answer means a quick spin-out. Finish in the top 3 to unlock the next track.</p>
+    <div class="seg" id="modeSeg" role="group" aria-label="Cup" style="margin-top:10px"><button data-m="rookie">Rookie Cup</button><button data-m="pro">Pro Circuit</button></div>
+    <p id="modeNote" style="margin-top:12px;max-width:70ch"></p>
+    <div class="tracks" id="tracks"></div>
+  </section>
+
+  <section id="race" hidden>
+    <div class="hud"><h2 id="rName"></h2><span class="pill place" id="place" aria-live="polite"></span><span class="pill" id="clock">0.0s</span><div class="pbar" aria-hidden="true"><i id="pbar"></i></div><button class="btn alt" id="quit">Quit</button></div>
+    <div class="trackwrap"><div class="curb"></div><div class="track" id="track"></div><div class="curb"></div></div>
+    <div class="qpanel">
+      <div><div class="q" id="q" aria-live="polite">Get ready!</div><p class="fb" id="fb" aria-live="polite"></p></div>
+      <div><div class="choices" id="choices"></div><div class="pad" id="pad" hidden>
+        <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+        <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+        <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+        <button data-k="neg" aria-label="Make negative">&plusmn;</button><button data-k="0">0</button><button data-k="del" aria-label="Delete">&larr;</button>
+        <button class="go" data-k="go">Go!</button></div></div>
+    </div>
+  </section>
+</div></main>
+
+<div class="overlay" id="count" hidden><div><div class="lights"><span class="light"></span><span class="light"></span><span class="light"></span></div><div class="ctxt" id="countTxt">3</div></div></div>
+<div class="overlay" id="result" hidden><div class="res" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+  <h2><span class="medal" id="medal">1</span><span id="resTitle"></span></h2>
+  <div id="resBody"></div>
+  <div class="row" style="margin-top:14px"><button class="btn red" id="resNext">Next race</button><button class="btn" id="resAgain">Race again</button><button class="btn alt" id="resMap">Track map</button></div>
+</div></div>
+
+<script>
+{
+const A=Arcade,$=s=>document.querySelector(s);
+const LEVELS={
+ rookie:[
+  {name:'Sunny Speedway',skill:'Adding up to 5',gens:['add5'],q:8,secs:7},
+  {name:'Pebble Park',skill:'Adding up to 10',gens:['add10'],q:8,secs:7},
+  {name:'Backwards Bend',skill:'Taking away up to 10',gens:['sub10'],q:8,secs:7},
+  {name:'Twisty Ten',skill:'Adding and taking away to 10',gens:['add10','sub10'],q:10,secs:6.5},
+  {name:'Teen Turnpike',skill:'Adding past 10',gens:['add20'],q:10,secs:8},
+  {name:'Take-Away Tunnel',skill:'Taking away from teens',gens:['sub20'],q:10,secs:8},
+  {name:'Double Dash',skill:'Everything up to 20',gens:['add10','sub10','add20','sub20'],q:10,secs:7},
+  {name:'Frosty Freeway',skill:'Hopping below zero',gens:['negR'],q:10,secs:8}],
+ pro:[
+  {name:'Downtown Dash',skill:'2-digit adding and subtracting',gens:['add100','sub100'],q:10,secs:9},
+  {name:'Twos and Fives Turnpike',skill:'Times tables 2, 5 and 10',gens:['mul:2,5,10'],q:10,secs:5.5},
+  {name:'Three-Four Raceway',skill:'Times tables 3 and 4',gens:['mul:3,4'],q:10,secs:6},
+  {name:'Big Tables Boulevard',skill:'Times tables 6 to 9',gens:['mul:6,7,8,9'],q:12,secs:6.5},
+  {name:'Divide Drift',skill:'Division facts',gens:['div:2..10'],q:10,secs:6.5},
+  {name:'Mixed Motorway',skill:'Times and divide mixed',gens:['mul:2..10','div:2..10'],q:12,secs:6},
+  {name:'Below Zero Bay',skill:'Positive and negative numbers',gens:['int'],q:12,secs:7},
+  {name:'Grand Prix',skill:'Everything, plus order of operations',gens:['add100','sub100','mul:2..10','div:2..10','int','order'],q:14,secs:7.5}]};
+const RIVALS=[{name:'Zippy',color:'#f2b705',f:1.35},{name:'Bolt',color:'#2f7fd1',f:1.1},{name:'Turbo',color:'#8a5ae0',f:.92}];
+const KART=(color,num)=>`<svg viewBox="-14 0 104 50" aria-hidden="true"><path class="flame" d="M4 26 L-13 31 L4 36 Z" fill="#ffb000"/><rect x="2" y="13" width="11" height="4" rx="1" fill="#111"/><rect x="6" y="16" width="3" height="12" fill="#111"/><path d="M6 33 L12 23 L42 21 L56 14 L70 16 L82 27 L86 33 Z" fill="${color}"/><path d="M12 32 H85" stroke="rgba(0,0,0,.25)" stroke-width="3"/><circle cx="44" cy="12" r="9" fill="#fff"/><path d="M45 8.5 h8 a3.5 3.5 0 0 1 0 7 h-8z" fill="#111"/><circle cx="31" cy="27" r="6" fill="#fff"/><text x="31" y="30.5" font-size="9" font-weight="800" text-anchor="middle" fill="#111" font-family="sans-serif">${num}</text><circle cx="20" cy="37" r="10" fill="#111"/><circle cx="20" cy="37" r="4" fill="#c9ccd3"/><circle cx="73" cy="38" r="8" fill="#111"/><circle cx="73" cy="38" r="3.5" fill="#c9ccd3"/></svg>`;
+const MEDAL=['#f2b705','#b8bfc9','#c98a4b','#dde1e8'];
+let mode=location.hash==='#pro'?'pro':'rookie';
+const store=A.get('race',{rookie:{open:1,best:{}},pro:{open:1,best:{}}});
+const concepts=L=>[...new Set(L.gens.map(A.conceptOf))];
+let R=null,inp='';
+
+function renderMap(){
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
+  $('#modeNote').textContent=mode==='rookie'
+    ?'Rookie Cup, for early learners: adding and taking away up to 20, plus a trip below zero. Tap the right answer from 4 choices.'
+    :'Pro Circuit, for older racers: 2-digit numbers, times tables, division, negative numbers and order of operations. Type answers on the keypad or keyboard.';
+  const tk=A.tokens(),S=store[mode];
+  $('#tracks').innerHTML=LEVELS[mode].map((L,i)=>{const open=i<S.open,best=S.best[i],tok=open&&concepts(L).some(c=>tk[c]>0);
+    const meta=!open?`Locked: finish in the top 3 of race ${i}`:best?`<span class="m m${best}"></span>Best: ${A.ord(best)} place`:'Not raced yet';
+    return`<button class="trk" data-i="${i}"${open?'':' disabled'}><span class="rn">Race ${i+1}</span><b>${L.name}</b><span>${L.skill}</span><span class="meta">${meta}${tok?' · <span class="tok">Turbo Token ready</span>':''}</span></button>`}).join('')}
+function showMap(){if(R)R.running=false;$('#result').hidden=true;$('#race').hidden=true;$('#map').hidden=false;renderMap()}
+$('#modeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;history.replaceState(null,'','#'+mode);renderMap()};
+$('#tracks').onclick=e=>{const b=e.target.closest('.trk');if(b&&!b.disabled)startRace(+b.dataset.i)};
+addEventListener('hashchange',()=>{const m=location.hash==='#pro'?'pro':'rookie';if(m!==mode){mode=m;showMap()}});
+
+function startRace(i){
+  const L=LEVELS[mode][i],tok=A.useToken(concepts(L)),slow=mode==='rookie'?1.1:1;
+  R={i,L,need:L.q,prog:tok?1:0,shown:tok?1:0,t:0,running:false,streak:0,right:0,wrong:0,misses:{},lock:true,place:0,lastPlace:0,
+    rivals:RIVALS.map(r=>({...r,T:L.q*L.secs*r.f*slow,p:0,done:null}))};
+  const all=[{name:'You',color:'#e8412c',me:true},...R.rivals];
+  $('#track').innerHTML='<div class="finish"></div>'+all.map((r,k)=>`<div class="lane${r.me?' me':''}"><span class="lname">${r.name}</span><div class="kart" id="k${k}">${KART(r.color,k+1)}</div></div>`).join('');
+  R.k=all.map((_,k)=>$('#k'+k));
+  $('#rName').textContent=`Race ${i+1}: ${L.name}`;
+  $('#map').hidden=true;$('#result').hidden=true;$('#race').hidden=false;
+  $('#choices').hidden=mode!=='rookie';$('#pad').hidden=mode==='rookie';$('#choices').innerHTML='';
+  $('#q').textContent='Get ready!';
+  const fb=$('#fb');fb.className='fb';fb.textContent=tok?`Turbo Token used: ${A.CONCEPTS[tok].name} training gives you a head start!`:'';
+  draw();scrollTo({top:0});
+  countdown(()=>{R.running=true;R.lock=false;R.last=performance.now();ask();requestAnimationFrame(loop)})}
+function countdown(cb){const o=$('#count'),ls=[...o.querySelectorAll('.light')],tx=$('#countTxt');o.hidden=false;ls.forEach(l=>l.className='light');let n=0;const me=R;
+  const step=()=>{if(R!==me||$('#race').hidden)return;if(n<3){ls[n].classList.add('red');tx.textContent=String(3-n);n++;setTimeout(step,700)}
+    else{ls.forEach(l=>l.className='light green');tx.textContent='GO!';setTimeout(()=>{o.hidden=true;cb()},500)}};step()}
+
+function ask(){R.q=A.gen(A.pick(R.L.gens));inp='';
+  if(mode==='rookie'){$('#q').textContent=R.q.t+' = ?';$('#choices').innerHTML=A.choices(R.q,4).map(v=>`<button class="choice" data-v="${v}">${A.fmt(v)}</button>`).join('')}
+  else renderInput()}
+function renderInput(){$('#q').innerHTML=`<span>${R.q.t} =</span><span class="ansbox">${inp?inp.replace('-','−'):'?'}</span>`}
+function answer(v,btn){
+  if(!R||!R.running||R.lock)return;const fb=$('#fb');
+  if(v===R.q.ans){R.right++;R.streak++;const turbo=R.streak%3===0;R.prog=Math.min(R.need,R.prog+(turbo?1.5:1));
+    fb.className='fb good';fb.textContent=turbo?`Turbo boost! ${R.streak} in a row!`:A.pick(['Zoom!','Nice driving!','Boost!','Vroom!','Great answer!']);
+    if(turbo){R.k[0].classList.add('turbo');setTimeout(()=>R&&R.k[0].classList.remove('turbo'),900)}
+    if(R.prog>=R.need){R.lock=true;R.finishT=R.t;R.place=1+R.rivals.filter(r=>r.done!==null).length;fb.textContent='Across the line!';$('#choices').innerHTML='';return}
+    ask()}
+  else{R.wrong++;R.streak=0;R.misses[R.q.c]=(R.misses[R.q.c]||0)+1;A.miss(R.q.c);R.lock=true;
+    if(btn)A.shake(btn);const k=R.k[0];k.classList.remove('spin');void k.offsetWidth;k.classList.add('spin');
+    fb.className='fb bad';fb.textContent=`Spin-out! ${R.q.t} = ${A.fmt(R.q.ans)}`;
+    document.querySelectorAll('#choices button').forEach(b=>{b.disabled=true;if(+b.dataset.v===R.q.ans)b.classList.add('good')});
+    setTimeout(()=>{if(R&&R.running){R.lock=false;ask()}},mode==='rookie'?1500:1700)}}
+$('#choices').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)answer(+b.dataset.v,b)};
+function key(k){if(!R||!R.running||R.lock||mode!=='pro')return;
+  if(k==='go'){if(inp&&inp!=='-')answer(parseInt(inp,10),$('.ansbox'));return}
+  if(k==='del')inp=inp.slice(0,-1);else if(k==='neg')inp=inp.startsWith('-')?inp.slice(1):'-'+inp;else if(inp.replace('-','').length<4)inp+=k;
+  renderInput()}
+$('#pad').onclick=e=>{const b=e.target.closest('button');if(b)key(b.dataset.k)};
+addEventListener('keydown',e=>{if(mode!=='pro'||!R||!R.running)return;
+  if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='-')key('neg');else if(e.key==='Backspace')key('del');else if(e.key==='Enter'){e.preventDefault();key('go')}});
+
+function loop(ts){if(!R||!R.running)return;const dt=Math.min(.1,(ts-R.last)/1000);R.last=ts;R.t+=dt;
+  R.rivals.forEach((r,k)=>{if(r.done===null){r.p=Math.max(0,Math.min(1,R.t/r.T+.012*Math.sin(R.t*1.7+k*2)));if(R.t>=r.T){r.p=1;r.done=R.t}}});
+  R.shown+=(R.prog-R.shown)*Math.min(1,dt*6);draw();
+  if(R.place&&R.shown>R.need-.02){R.running=false;return setTimeout(finish,350)}
+  requestAnimationFrame(loop)}
+function draw(){const W=$('#track').clientWidth,kw=R.k[0].offsetWidth,s=8,f=W-48-kw;
+  const ps=[R.shown/R.need,...R.rivals.map(r=>r.p)];
+  ps.forEach((p,k)=>{R.k[k].style.transform=`translateX(${s+Math.min(1,p)*(f-s)}px)`});
+  const place=R.place||1+R.rivals.filter(r=>r.p>ps[0]).length;
+  if(place!==R.lastPlace){R.lastPlace=place;$('#place').textContent=`You're ${A.ord(place)}`}
+  $('#clock').textContent=R.t.toFixed(1)+'s';$('#pbar').style.width=Math.min(100,R.prog/R.need*100)+'%'}
+
+function finish(){const p=R.place,S=store[mode],stars=[3,2,1,0][p-1],last=LEVELS[mode].length;
+  if(!S.best[R.i]||p<S.best[R.i])S.best[R.i]=p;
+  if(p<=3&&S.open<R.i+2)S.open=Math.min(last,R.i+2);A.set('race',store);
+  if(stars)A.addStars(stars);if(p<=3)A.confetti();
+  const md=$('#medal');md.textContent=p;md.style.background=MEDAL[p-1];
+  $('#resTitle').textContent=p===1?'1st place! You win!':p<=3?`${A.ord(p)} place: on the podium!`:'4th place: you finished!';
+  const top=Object.entries(R.misses).sort((a,b)=>b[1]-a[1])[0];
+  const unlocked=p<=3&&R.i+1<last;
+  $('#resBody').innerHTML=`<p style="margin-top:10px">${stars?`You earned <b>${stars} star${stars>1?'s':''}</b>.`:'No stars this time, but every race makes you faster.'} ${unlocked?`Race ${R.i+2} is open!`:p>3?'Finish in the top 3 to unlock the next track.':R.i+1===last?'You finished the whole cup!':''}</p>
+    <ul class="stats"><li><b>${R.right}</b>right answers</li><li><b>${R.wrong}</b>spin-outs</li><li><b>${R.finishT.toFixed(1)}s</b>race time</li></ul>
+    ${top?`<p class="tip">Most spin-outs: <b>${A.CONCEPTS[top[0]].name}</b>. A quick session in the Training Arena earns a Turbo Token, which gives you a head start next race.</p><a class="btn alt" href="../arena/index.html#${top[0]}">Train: ${A.CONCEPTS[top[0]].name}</a>`:'<p class="tip">No spin-outs! That was a perfect drive.</p>'}`;
+  $('#resNext').hidden=!(R.i+1<last&&R.i+1<S.open);
+  $('#result').hidden=false;$('#resAgain').focus()}
+$('#resAgain').onclick=()=>startRace(R.i);
+$('#resNext').onclick=()=>startRace(R.i+1);
+$('#resMap').onclick=showMap;
+$('#quit').onclick=()=>{$('#count').hidden=true;showMap();R=null};
+addEventListener('resize',()=>{if(R&&!$('#race').hidden)draw()});
+renderMap();
+}
+</script>
+</body>
+</html>

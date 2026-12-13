@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Learning Academy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Academy hub: one page that opens every world. Self-contained so it never depends on a world's files. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f4f6,#14151a);--ink:light-dark(#1d1f24,#eceef2);--soft:light-dark(#596070,#a3a8b3);
+--card:light-dark(#ffffff,#1f2128);--line:light-dark(#dde1e8,#353843);
+--red:#e8412c;--purple:#7b4fd6;--teal:#14866d;--sky:#1f6fc0;--sun:#ffcf3d;--grass:#55a447}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.btn{font-family:'Baloo 2',Nunito,sans-serif}
+h1{font-size:clamp(36px,6vw,58px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,34px);line-height:1.1;margin:0 0 14px;font-weight:800}
+h3{font-size:26px;line-height:1.1;margin:0 0 4px}
+p{margin:0 0 10px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.hero{background:var(--sky);color:#fff;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center;padding-top:36px;padding-bottom:28px}
+.hero p{font-size:19px;opacity:.95;max-width:44ch;margin-top:12px}
+.scene{width:100%;height:auto;display:block}
+main .wrap{padding-top:32px;padding-bottom:40px}
+.worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.world{display:flex;flex-direction:column;background:var(--card);border:2px solid var(--line);border-radius:20px;overflow:hidden;color:inherit;text-decoration:none;transition:transform .15s,border-color .15s}
+a.world:hover{transform:translateY(-3px);border-color:var(--c)}
+a.world:focus-visible{outline:4px solid var(--c);outline-offset:3px}
+.world .art{background:var(--c);height:120px;display:grid;place-items:center;font-size:64px;line-height:1}
+.world .txt{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.world .muted{color:var(--soft);font-size:15px}
+.world .go{margin-top:auto;font-family:'Baloo 2',Nunito,sans-serif;font-weight:800;color:var(--c);font-size:19px}
+.world.soon{opacity:.75;border-style:dashed}
+.chip{display:inline-block;align-self:flex-start;padding:2px 10px;border-radius:99px;font-size:14px;font-weight:700;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--ink)}
+.stars{font-weight:700}
+.grown{margin-top:34px;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:20px 22px}
+.grown ul{margin:0;padding-left:20px}
+footer{color:var(--soft);font-size:14px;text-align:center;padding:0 20px 30px}
+@media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.scene{max-width:420px;margin:0 auto}}
+@media(prefers-reduced-motion:reduce){.world{transition:none}a.world:hover{transform:none}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <div>
+    <h1>Learning Academy</h1>
+    <p>Pick a world to play in. Every world teaches one subject with the same steps: learn it, practise it, play a game, earn stars.</p>
+  </div>
+  <svg class="scene" viewBox="0 0 520 260" role="img" aria-label="A school building with a flag on a green hill under a sunny sky">
+    <circle cx="450" cy="56" r="32" fill="#ffcf3d"/>
+    <g fill="#fff" opacity=".8"><ellipse cx="110" cy="54" rx="42" ry="14"/><ellipse cx="142" cy="44" rx="26" ry="14"/></g>
+    <path d="M0 210 Q140 170 260 200 T520 190 V260 H0Z" fill="#55a447"/>
+    <rect x="170" y="110" width="180" height="96" rx="6" fill="#fff7e6"/>
+    <path d="M155 114 L260 60 L365 114Z" fill="#e8412c"/>
+    <rect x="236" y="150" width="48" height="56" rx="6" fill="#7b4fd6"/>
+    <g fill="#1f6fc0"><rect x="190" y="130" width="30" height="26" rx="4"/><rect x="300" y="130" width="30" height="26" rx="4"/></g>
+    <circle cx="260" cy="94" r="12" fill="#ffcf3d"/>
+    <path d="M260 60 V22" stroke="#fff" stroke-width="4"/><path d="M262 22 L292 30 L262 40Z" fill="#ffcf3d"/>
+  </svg>
+</div></header>
+
+<main><div class="wrap">
+  <h2>Worlds</h2>
+  <div class="worlds">
+    <a class="world" href="math-arcade/index.html" style="--c:var(--red)">
+      <div class="art" aria-hidden="true">🏎️</div>
+      <div class="txt">
+        <span class="chip">Math · ages 5–11</span>
+        <h3>Math Arcade</h3>
+        <p>Race karts with your answers, train new tricks in the Arena, and hop the number line with Hoppy.</p>
+        <span class="muted stars" data-world-stars="arcade-stars"></span>
+        <span class="go">Play &rarr;</span>
+      </div>
+    </a>
+    <a class="world" href="reading-town/index.html" style="--c:var(--purple)">
+      <div class="art" aria-hidden="true">📚</div>
+      <div class="txt">
+        <span class="chip">Reading · ages 3–7</span>
+        <h3>Reading Town</h3>
+        <p>Plant a garden of letter sounds and sail rhyming boats out of the harbor.</p>
+        <span class="muted stars" data-world-stars="academy-stars"></span>
+        <span class="go">Visit &rarr;</span>
+      </div>
+    </a>
+    <div class="world soon" style="--c:var(--teal)">
+      <div class="art" aria-hidden="true">🎹</div>
+      <div class="txt">
+        <span class="chip">Music · coming soon</span>
+        <h3>Music Studio</h3>
+        <p>Play a keyboard, read notes and keep the beat.</p>
+        <span class="muted">Being built</span>
+      </div>
+    </div>
+  </div>
+
+  <section class="grown">
+    <h2>For grown-ups</h2>
+    <ul>
+      <li>Progress is saved in this browser on this device only. Nothing is sent anywhere.</li>
+      <li>There are no timers and no ads. Wrong answers show the right one with a short explanation.</li>
+      <li>Reading Town speaks words aloud using the device's built-in voice. You can turn the sound off in each building.</li>
+    </ul>
+  </section>
+</div></main>
+<footer>Learning Academy · works on phones, tablets and computers</footer>
+
+<script>
+document.querySelectorAll('[data-world-stars]').forEach(el=>{
+  let n=0;try{n=JSON.parse(localStorage.getItem(el.dataset.worldStars))||0}catch(e){}
+  el.textContent=n?`⭐ ${n} star${n===1?'':'s'} collected`:'No stars yet';
+});
+</script>
+</body>
+</html>
