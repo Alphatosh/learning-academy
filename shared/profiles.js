@@ -10,7 +10,7 @@
      Profiles.picker()                     shows the "Who's playing?" screen
    A world that hasn't called adopt() keeps its old, shared keys, so adding profiles never loses progress. */
 window.Profiles=(()=>{
-const STORE='academy-profiles', PICKED='academy-player-picked', MAX=6;
+const STORE='academy-profiles', TAB='academy-player', MAX=6;
 const AVATARS=[
   {id:'fox',e:'🦊',name:'Fox',c:'#f08a24'},{id:'frog',e:'🐸',name:'Frog',c:'#55a447'},
   {id:'owl',e:'🦉',name:'Owl',c:'#8a5ae0'},{id:'panda',e:'🐼',name:'Panda',c:'#5b6170'},
@@ -26,7 +26,10 @@ const ls={get(k){try{return localStorage.getItem(k)}catch(e){return k in mem?mem
   set(k,v){try{localStorage.setItem(k,v)}catch(e){mem[k]=v}},
   del(k){try{localStorage.removeItem(k)}catch(e){}delete mem[k]},
   keys(){try{return Object.keys(localStorage)}catch(e){return Object.keys(mem)}}};
-const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}};
+const smem={};
+const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return k in smem?smem[k]:null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){smem[k]=v}}};
+/* Can this browser keep saves at all? (Private modes and some embedded views can't.) */
+const canSave=(()=>{try{const k='academy-test';localStorage.setItem(k,'1');const ok=localStorage.getItem(k)==='1';localStorage.removeItem(k);return ok}catch(e){return false}})();
 
 function load(){let s=null;try{s=JSON.parse(ls.get(STORE))}catch(e){}
   if(!s||!Array.isArray(s.list))s={v:1,list:[],current:null,next:1,adopted:{}};
@@ -34,14 +37,18 @@ function load(){let s=null;try{s=JSON.parse(ls.get(STORE))}catch(e){}
   return s}
 let S=load();
 function save(){ls.set(STORE,JSON.stringify(S))}
-function makeProfile(avatar,name){const p={id:'p'+S.next++,avatar:AV[avatar]?avatar:freeAvatar(),name:clean(name)};S.list.push(p);return p}
+function makeProfile(avatar,name){const p={id:'p'+S.next++,avatar:AV[avatar]&&!taken(avatar)?avatar:freeAvatar(),name:clean(name)};S.list.push(p);return p}
+const taken=(av,except)=>S.list.some(p=>p.avatar===av&&p.id!==except);
 function freeAvatar(){const used=new Set(S.list.map(p=>p.avatar));return(AVATARS.find(a=>!used.has(a.id))||AVATARS[0]).id}
 const clean=n=>String(n||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,12);
-function ensure(){if(!S.list.length){makeProfile('fox','');}
-  if(!S.list.some(p=>p.id===S.current))S.current=S.list[0].id;save()}
+/* Only writes when there's no player yet. Reading never writes, so open tabs can't fight. */
+function ensure(){if(!S.list.length){makeProfile('fox','');S.current=S.list[0].id;save()}}
 
+/* Each tab keeps its own player (sessionStorage). S.current is only the "last played" player,
+   used by a new tab until someone picks. */
 const list=()=>S.list.slice();
-function current(){ensure();return S.list.find(p=>p.id===S.current)}
+const find=id=>S.list.find(p=>p.id===id);
+function current(){ensure();return find(ss.get(TAB))||find(S.current)||S.list[0]}
 const avatar=p=>AV[p&&p.avatar]||AVATARS[0];
 const label=p=>p?(p.name||avatar(p).name):'';
 const isAdopted=prefix=>!!S.adopted[prefix];
@@ -53,20 +60,26 @@ const OWN=/^p\d+\./;
    keep: keys that stay device-wide (like sound settings). An existing profile save is never overwritten. */
 function adopt(world,o={}){S=load();ensure();if(S.adopted[world])return;
   const keep=new Set(['profiles','player-picked',...(o.keep||[])]),first=S.list[0].id;
-  for(const k of ls.keys()){if(!k.startsWith(world))continue;const rest=k.slice(world.length);
-    if(!rest||keep.has(rest)||OWN.test(rest))continue;
-    const to=world+first+'.'+rest;if(ls.get(to)==null){ls.set(to,ls.get(k));ls.del(k)}}
+  if(!canSave)return;
+  try{for(const k of Object.keys(localStorage)){if(!k.startsWith(world))continue;const rest=k.slice(world.length);
+      if(!rest||keep.has(rest)||OWN.test(rest))continue;
+      const to=world+first+'.'+rest,v=localStorage.getItem(k);
+      /* If the player already has this save, the old one is left where it is (never overwrite, never lose). */
+      if(localStorage.getItem(to)!=null)continue;
+      localStorage.setItem(to,v);
+      if(localStorage.getItem(to)===v)localStorage.removeItem(k);else return}}
+  catch(e){return} /* storage full or blocked: keep the old saves and try again next time */
   S.adopted[world]=true;save()}
 
 function emit(){document.dispatchEvent(new CustomEvent('academy-profile',{detail:current()}))}
-function select(id){S=load();if(!S.list.some(p=>p.id===id))return false;const changed=S.current!==id;S.current=id;save();ss.set(PICKED,id);paintChips();emit();return changed}
+function select(id){S=load();if(!find(id))return false;const changed=current().id!==id||!picked();ss.set(TAB,id);S.current=id;save();paintChips();emit();return changed}
 function add(av,name){S=load();if(S.list.length>=MAX)return null;const p=makeProfile(av,name);save();return p}
-function update(id,o){S=load();const p=S.list.find(x=>x.id===id);if(!p)return;if(o.avatar&&AV[o.avatar])p.avatar=o.avatar;if('name'in o)p.name=clean(o.name);save();paintChips();emit()}
+function update(id,o){S=load();const p=find(id);if(!p)return;if(o.avatar&&AV[o.avatar]&&!taken(o.avatar,id))p.avatar=o.avatar;if('name'in o)p.name=clean(o.name);save();paintChips();emit()}
 /* Removing a player deletes every save that belongs to them, in every world. Ids are never reused. */
-function remove(id){S=load();if(S.list.length<2)return false;S.list=S.list.filter(p=>p.id!==id);
+function remove(id){S=load();if(S.list.length<2)return false;const wasCurrent=current().id===id;S.list=S.list.filter(p=>p.id!==id);
   const own=new RegExp('^[a-z][a-z0-9]*-'+id+'\\.');ls.keys().filter(k=>own.test(k)).forEach(k=>ls.del(k));
-  const wasCurrent=S.current===id;if(wasCurrent)S.current=S.list[0].id;save();paintChips();emit();return wasCurrent}
-const picked=()=>ss.get(PICKED)===current().id;
+  if(S.current===id)S.current=S.list[0].id;if(wasCurrent)ss.set(TAB,'');save();paintChips();emit();return wasCurrent}
+const picked=()=>!!find(ss.get(TAB));
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function face(p,cls=''){const a=avatar(p);return`<span class="pf-face ${cls}" style="--pc:${a.c}" aria-hidden="true">${a.e}</span>`}
@@ -116,27 +129,33 @@ const CSS=`
 function style(){if(document.getElementById('pf-css'))return;const s=document.createElement('style');s.id='pf-css';s.textContent=CSS;document.head.appendChild(s)}
 
 let ov=null,back=null,optsNow={};
-function close(){if(!ov)return;ov.remove();ov=null;document.removeEventListener('keydown',onKey,true);if(back&&back.focus)back.focus()}
-function onKey(e){if(!ov)return;
-  if(e.key==='Escape'&&picked()){e.preventDefault();close();return}
-  if(e.key==='Tab'){const f=[...ov.querySelectorAll('button,input,a[href]')].filter(x=>!x.disabled&&x.offsetParent!==null);if(!f.length)return;
+/* The picker can be closed unless a player must be chosen first (first visit, or the player was removed). */
+const mustPick=()=>optsNow.required&&!picked();
+function close(){if(!ov)return;ov.remove();ov=null;window.removeEventListener('keydown',onKey,true);document.removeEventListener('focusin',onFocus);if(back&&back.focus)back.focus()}
+/* While the picker is open, keys belong to it: the game page behind it never sees them. */
+function onKey(e){if(!ov)return;e.stopPropagation();
+  if(e.key==='Escape'){e.preventDefault();if(!mustPick())close();return}
+  if(e.key==='Tab'){const f=[...ov.querySelectorAll('button,input,a[href]')].filter(x=>!x.disabled&&x.offsetParent!==null&&!(x.type==='radio'&&!x.checked));if(!f.length)return;
     const i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}}
-/* opts.reload (default true): reload the page after switching, so nothing half-loaded mixes two players' saves. */
+function onFocus(e){if(ov&&!ov.contains(e.target)){const t=ov.querySelector('button,input');if(t)t.focus()}}
+/* opts.required: no closing until a player is picked.  opts.reload (default true): reload after switching,
+   so nothing half-loaded mixes two players' saves (skipped when this browser can't save anyway). */
 function picker(opts={}){style();optsNow=opts;if(!ov){back=document.activeElement;ov=document.createElement('div');ov.className='pf-ov';
     ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-labelledby','pfT');
-    document.body.appendChild(ov);document.addEventListener('keydown',onKey,true)}
+    document.body.appendChild(ov);window.addEventListener('keydown',onKey,true);document.addEventListener('focusin',onFocus)}
   showPick(false)}
-function done(id){const changed=select(id);if(changed&&optsNow.reload!==false){location.reload();return}close()}
+function done(id){const changed=select(id);if(changed&&optsNow.reload!==false&&canSave){location.reload();return}close()}
 function head(t,canClose){return`<div class="pf-head"><h2 id="pfT">${t}</h2>${canClose?'<button class="pf-x" data-a="close" aria-label="Close">✕</button>':''}</div>`}
-function showPick(edit){S=load();const cur=current(),can=picked();
+function showPick(edit){S=load();const cur=current(),can=!mustPick();
   ov.innerHTML=`<div class="pf-box">${head(edit?'Players':'Who’s playing?',can)}
     <p>${edit?'Change a player’s animal or nickname, or remove a player.':'Tap your animal.'}</p>
     <div class="pf-grid">${S.list.map(p=>edit
-      ?`<div class="pf-card" data-id="${p.id}">${face(p)}<b>${esc(label(p))}</b><div class="pf-row" style="justify-content:center"><button class="pf-btn" data-a="edit" data-id="${p.id}">✏️ Change</button>${S.list.length>1?`<button class="pf-btn" data-a="ask" data-id="${p.id}">🗑 Remove</button>`:''}</div></div>`
+      ?`<div class="pf-card" data-id="${p.id}">${face(p)}<b>${esc(label(p))}</b><div class="pf-row" style="justify-content:center"><button class="pf-btn" data-a="edit" data-id="${p.id}" aria-label="Change ${esc(label(p))}"><span aria-hidden="true">✏️</span> Change</button>${S.list.length>1?`<button class="pf-btn" data-a="ask" data-id="${p.id}" aria-label="Remove ${esc(label(p))}"><span aria-hidden="true">🗑</span> Remove</button>`:''}</div></div>`
       :`<button class="pf-tile${p.id===cur.id?' now':''}" data-a="pick" data-id="${p.id}">${face(p)}<span>${esc(label(p))}</span>${p.id===cur.id?'<small>last played</small>':''}</button>`).join('')}
       ${!edit&&S.list.length<MAX?'<button class="pf-tile pf-new" data-a="new"><span class="pf-face" aria-hidden="true">＋</span><span>New player</span></button>':''}</div>
     <div class="pf-row">${edit?'<button class="pf-btn go" data-a="back">Done</button>':'<button class="pf-btn" data-a="manage">⚙️ Change players</button>'}</div>
-    ${edit?'<p class="pf-note" style="margin-top:14px">Each player’s stars, tokens and progress are saved only in this browser on this device.</p>':''}</div>`;
+    ${canSave?edit?'<p class="pf-note" style="margin-top:14px">Each player’s stars, tokens and progress are saved only in this browser on this device.</p>':''
+      :'<p class="pf-note" style="margin-top:14px">This browser can’t save progress (it may be in private mode), so players and stars last only until the page closes.</p>'}</div>`;
   ov.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a,b.dataset.id,b));
   (ov.querySelector('.pf-tile.now')||ov.querySelector('[data-a=back]')||ov.querySelector('button')).focus()}
 function act(a,id,b){
@@ -151,7 +170,7 @@ function act(a,id,b){
       <div class="pf-row" style="justify-content:center"><button class="pf-btn" data-a="keep">Keep</button><button class="pf-btn no" data-a="del" data-id="${id}">Remove</button></div>`;
     card.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>act(x.dataset.a,x.dataset.id,x));card.querySelector('[data-a=keep]').focus();return}
   if(a==='keep')return showPick(true);
-  if(a==='del'){const wasCurrent=remove(id);if(wasCurrent&&optsNow.reload!==false){ss.set(PICKED,'');location.reload();return}return showPick(true)}}
+  if(a==='del'){const wasCurrent=remove(id);if(wasCurrent){optsNow.required=true;return showPick(false)}return showPick(true)}}
 function showForm(id){const p=id?S.list.find(x=>x.id===id):null,taken=new Set(S.list.filter(x=>x!==p).map(x=>x.avatar)),
     sel=p?p.avatar:freeAvatar();
   ov.innerHTML=`<div class="pf-box"><form>${head(p?'Change player':'New player',false)}
@@ -166,12 +185,14 @@ function showForm(id){const p=id?S.list.find(x=>x.id===id):null,taken=new Set(S.
     if(p){update(p.id,{avatar:av,name:nick.value});showPick(true)}else{const np=add(av,nick.value);if(np)done(np.id);else showPick(false)}};
   (f.querySelector('input[name=av]:checked')||f.querySelector('input')).focus()}
 
-function init(){style();paintChips();document.querySelectorAll('[data-player]').forEach(b=>b.addEventListener('click',()=>picker({reload:true})))}
+function init(){style();paintChips();document.querySelectorAll('[data-player]').forEach(b=>b.addEventListener('click',()=>picker({reload:true})));
+  /* this tab's player was removed (in another tab): ask again before anything is saved */
+  const t=ss.get(TAB);if(t&&!find(t))picker({required:true,reload:true})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 /* Another tab changed the players: pick up new names, but keep this tab on its own player.
    If this tab's player was removed there, reload so nothing is saved for a deleted player. */
-window.addEventListener('storage',e=>{if(e.key!==STORE)return;const mine=S.current;S=load();
-  if(!S.list.some(p=>p.id===mine)){location.reload();return}S.current=mine;paintChips()});
+window.addEventListener('storage',e=>{if(e.key!==STORE)return;const mine=current().id;S=load();
+  if(!find(mine)){location.reload();return}paintChips()});
 
-return{AVATARS,list,current,select,add,update,remove,adopt,isAdopted,prefix,key,label,avatar,face,picker,picked,paintChips,MAX};
+return{canSave,AVATARS,list,current,select,add,update,remove,adopt,isAdopted,prefix,key,label,avatar,face,picker,picked,paintChips,MAX};
 })();

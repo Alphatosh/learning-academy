@@ -113,7 +113,8 @@ footer{color:var(--soft);font-size:14px;text-align:center;padding:0 20px 30px}
 document.querySelectorAll('[data-world-stars]').forEach(el=>{
   const w=el.dataset.world,P=window.Profiles,k=w&&P&&P.isAdopted(w)?P.key(w,'stars'):el.dataset.worldStars;
   let n=0;try{n=JSON.parse(localStorage.getItem(k))||0}catch(e){}
-  el.textContent=n?`⭐ ${n} star${n===1?'':'s'} collected`:'No stars yet';
+  const who=w&&P&&P.isAdopted(w)&&P.list().length>1?` (${P.label(P.current())})`:'';
+  el.textContent=(n?`⭐ ${n} star${n===1?'':'s'} collected`:'No stars yet')+who;
 });
 </script>
 </body>

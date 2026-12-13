@@ -91,7 +91,7 @@
 
 <script>
 /* Ask "Who's playing?" once each time the arcade is opened (not on every page). */
-if(window.Profiles&&!Profiles.picked())Profiles.picker({reload:true});
+if(window.Profiles&&Profiles.canSave&&!Profiles.picked())Profiles.picker({required:true,reload:true});
 {
 const A=Arcade,w=A.weakest(),el=document.getElementById('coach');
 el.innerHTML=w?`<p style="margin:0"><b>Coach's pick:</b> a few spin-outs on <b>${A.CONCEPTS[w].name}</b>. A quick training session earns a head start.</p><a class="btn" href="arena/index.html#${w}">Train ${A.CONCEPTS[w].name}</a>`
