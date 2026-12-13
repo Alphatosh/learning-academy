@@ -6,6 +6,7 @@
 <title>Math Arcade</title>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="shared/arcade.css">
+<script src="../shared/profiles.js"></script>
 <script src="shared/arcade.js"></script>
 <style>
 /* VOICE: a bright arcade entrance — inviting, simple choices, big doors.
@@ -18,7 +19,7 @@
 .hero .up:hover,.hero .up:focus-visible{opacity:1;text-decoration:underline}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:center}
 .hero p{font-size:19px;opacity:.9;max-width:44ch;margin-top:12px}
-.hero .badge{margin-top:16px}
+.hero .who{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin-top:16px}
 .scene{width:100%;height:auto;display:block}
 .games{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:18px}
 .game{display:grid;grid-template-rows:auto 1fr;border-radius:24px;overflow:hidden;background:var(--card);border:2px solid var(--line);color:var(--ink);text-decoration:none}
@@ -41,7 +42,7 @@
     <a class="up" href="../index.html">&larr; Learning Academy</a>
     <h1>Math Arcade</h1>
     <p>Race karts with your math skills, train new tricks in the Arena, and hop along the number line with Hoppy.</p>
-    <span class="badge" data-star><span data-stars>0</span>&nbsp;stars collected</span>
+    <div class="who"><button data-player></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars collected</span></div>
   </div>
   <svg class="scene" viewBox="0 0 520 260" role="img" aria-label="A red go-kart racing toward a checkered finish line">
     <rect x="0" y="150" width="520" height="12" fill="#e8412c"/>
@@ -83,11 +84,14 @@
     <li><b>Rookie Cup</b> (about ages 5 to 7): adding to 5, 10 and 20, taking away, making ten, and stepping below zero.</li>
     <li><b>Pro Circuit</b> (about ages 8 to 11): 2-digit adding and subtracting, times tables, division, integers and order of operations.</li>
     <li>Wrong answers in a race are remembered by skill. The Arena then recommends that skill, and finishing it gives a head start in the next race.</li>
-    <li>Stars and progress are saved in this browser on this device. Each child can use their own browser profile to keep separate progress.</li>
+    <li><b>Players:</b> each child taps their own animal on the "Who's playing?" screen, and keeps their own stars, Turbo Tokens and race progress. Tap the player button at the top to switch, or choose <b>Change players</b> to rename or remove one. A nickname is optional; there's no need for a real name.</li>
+    <li>Everything is saved only in this browser on this device. Nothing is sent anywhere.</li>
   </ul>
 </div></section>
 
 <script>
+/* Ask "Who's playing?" once each time the arcade is opened (not on every page). */
+if(window.Profiles&&!Profiles.picked())Profiles.picker({reload:true});
 {
 const A=Arcade,w=A.weakest(),el=document.getElementById('coach');
 el.innerHTML=w?`<p style="margin:0"><b>Coach's pick:</b> a few spin-outs on <b>${A.CONCEPTS[w].name}</b>. A quick training session earns a head start.</p><a class="btn" href="arena/index.html#${w}">Train ${A.CONCEPTS[w].name}</a>`

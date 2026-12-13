@@ -1,9 +1,12 @@
 /* Math Arcade shared engine: saved progress, celebrations, question generators and teaching drawings.
-   Every page in the arcade loads this file, so stars, Turbo Tokens and practice tips follow the player. */
+   Every page in the arcade loads this file, so stars, Turbo Tokens and practice tips follow the player.
+   Kid profiles: load ../shared/profiles.js (repo root) first. Each player's saves then live under their own
+   keys (arcade-p1.stars, arcade-p2.stars ...). Old saves from before profiles move into the first player. */
 window.Arcade=(()=>{
-const P='arcade-';
-const get=(k,d)=>{try{const v=localStorage.getItem(P+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
-const set=(k,v)=>{try{localStorage.setItem(P+k,JSON.stringify(v))}catch(e){}};
+const PR=window.Profiles;if(PR)PR.adopt('arcade-');
+const P=()=>PR?PR.prefix('arcade-'):'arcade-';
+const get=(k,d)=>{try{const v=localStorage.getItem(P()+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const set=(k,v)=>{try{localStorage.setItem(P()+k,JSON.stringify(v))}catch(e){}};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];

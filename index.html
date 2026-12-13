@@ -71,7 +71,7 @@ footer{color:var(--soft);font-size:14px;text-align:center;padding:0 20px 30px}
         <span class="chip">Math · ages 5–11</span>
         <h3>Math Arcade</h3>
         <p>Race karts with your answers, train new tricks in the Arena, and hop the number line with Hoppy.</p>
-        <span class="muted stars" data-world-stars="arcade-stars"></span>
+        <span class="muted stars" data-world="arcade-" data-world-stars="arcade-stars"></span>
         <span class="go">Play &rarr;</span>
       </div>
     </a>
@@ -107,9 +107,12 @@ footer{color:var(--soft);font-size:14px;text-align:center;padding:0 20px 30px}
 </div></main>
 <footer>Learning Academy · works on phones, tablets and computers</footer>
 
+<script src="shared/profiles.js"></script>
 <script>
+/* Worlds that use kid profiles keep stars per player (shared/profiles.js); show the current player's. */
 document.querySelectorAll('[data-world-stars]').forEach(el=>{
-  let n=0;try{n=JSON.parse(localStorage.getItem(el.dataset.worldStars))||0}catch(e){}
+  const w=el.dataset.world,P=window.Profiles,k=w&&P&&P.isAdopted(w)?P.key(w,'stars'):el.dataset.worldStars;
+  let n=0;try{n=JSON.parse(localStorage.getItem(k))||0}catch(e){}
   el.textContent=n?`⭐ ${n} star${n===1?'':'s'} collected`:'No stars yet';
 });
 </script>

@@ -107,7 +107,7 @@ b.p{color:var(--sky)}b.n{color:var(--coral)}
         <svg viewBox="-32 -44 64 50" aria-hidden="true"><g id="frogArt"></g></svg>
         <div><h1>Hoppy's Number Pond</h1><p class="sub">Hop, count and spot patterns with Hoppy the frog.</p></div>
       </div>
-      <div class="badge" id="badge" aria-live="polite"><svg viewBox="0 0 50 50" aria-hidden="true"><path fill="#fff7d1" stroke="#c98f00" stroke-width="2" d="M25 4l6.2 13.4 14.6 1.6-10.9 9.9 3 14.4L25 36l-12.9 7.3 3-14.4L4.2 19l14.6-1.6z"/></svg><span id="stars">0</span>&nbsp;stars</div>
+      <div class="row-p" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button data-player></button><div class="badge" id="badge" aria-live="polite"><svg viewBox="0 0 50 50" aria-hidden="true"><path fill="#fff7d1" stroke="#c98f00" stroke-width="2" d="M25 4l6.2 13.4 14.6 1.6-10.9 9.9 3 14.4L25 36l-12.9 7.3 3-14.4L4.2 19l14.6-1.6z"/></svg><span id="stars">0</span>&nbsp;stars</div></div>
     </div>
     <nav class="tabs scroll" aria-label="Lessons">
       <a class="tab" href="../index.html">&larr; Arcade</a>
@@ -216,6 +216,7 @@ b.p{color:var(--sky)}b.n{color:var(--coral)}
 </section>
 </main>
 
+<script src="../../shared/profiles.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -235,9 +236,12 @@ const FROG=`<ellipse cx="-17" cy="-1" rx="9" ry="4.5" fill="#2f8a3d"/><ellipse c
 $('#frogArt').innerHTML=FROG;
 
 /* stars + celebration */
-let stars=0;try{stars=+localStorage.getItem('arcade-stars')||0}catch(e){}
+/* Stars belong to the current player (see ../../shared/profiles.js). */
+const PR=window.Profiles;if(PR)PR.adopt('arcade-');
+const STARS_KEY=PR?PR.key('arcade-','stars'):'arcade-stars';
+let stars=0;try{stars=+localStorage.getItem(STARS_KEY)||0}catch(e){}
 const starEl=$('#stars');starEl.textContent=stars;
-function win(){stars++;starEl.textContent=stars;try{localStorage.setItem('arcade-stars',stars)}catch(e){}
+function win(){stars++;starEl.textContent=stars;try{localStorage.setItem(STARS_KEY,stars)}catch(e){}
   const b=$('#badge');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');confetti()}
 function confetti(){if(reduce)return;const cols=['#ffcf3d','#ff6b5b','#4fae3c','#2aa7c9','#9b5de5'];
   for(let i=0;i<30;i++){const d=document.createElement('i');d.className='cf';d.style.left=(30+Math.random()*40)+'%';d.style.background=cols[i%5];

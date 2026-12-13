@@ -1,0 +1,177 @@
+/* Learning Academy kid profiles, shared by every world.
+   Each child picks an animal (and an optional nickname). Their stars, tokens and progress are kept apart
+   on this device only: nothing is sent anywhere and no accounts are made.
+
+   How a world uses it (load this file before the world's own core file):
+     Profiles.adopt('arcade-')            once at start-up: moves this world's old saves into the first profile
+     Profiles.key('arcade-','stars')      the storage key for the current player ('arcade-p1.stars')
+     Profiles.prefix('arcade-')           the prefix for the current player ('arcade-p1.')
+     <button data-player></button>         becomes a "who's playing" chip that opens the picker
+     Profiles.picker()                     shows the "Who's playing?" screen
+   A world that hasn't called adopt() keeps its old, shared keys, so adding profiles never loses progress. */
+window.Profiles=(()=>{
+const STORE='academy-profiles', PICKED='academy-player-picked', MAX=6;
+const AVATARS=[
+  {id:'fox',e:'🦊',name:'Fox',c:'#f08a24'},{id:'frog',e:'🐸',name:'Frog',c:'#55a447'},
+  {id:'owl',e:'🦉',name:'Owl',c:'#8a5ae0'},{id:'panda',e:'🐼',name:'Panda',c:'#5b6170'},
+  {id:'tiger',e:'🐯',name:'Tiger',c:'#e0a100'},{id:'octopus',e:'🐙',name:'Octopus',c:'#e8618c'},
+  {id:'turtle',e:'🐢',name:'Turtle',c:'#2f8a3d'},{id:'unicorn',e:'🦄',name:'Unicorn',c:'#c86dd7'},
+  {id:'dino',e:'🦕',name:'Dino',c:'#1f9e8f'},{id:'penguin',e:'🐧',name:'Penguin',c:'#1f6fc0'},
+  {id:'bee',e:'🐝',name:'Bee',c:'#d9a400'},{id:'lion',e:'🦁',name:'Lion',c:'#c9761a'}];
+const AV=Object.fromEntries(AVATARS.map(a=>[a.id,a]));
+
+/* Storage that never throws (private browsing can block it); falls back to memory for this page. */
+const mem={};
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return k in mem?mem[k]:null}},
+  set(k,v){try{localStorage.setItem(k,v)}catch(e){mem[k]=v}},
+  del(k){try{localStorage.removeItem(k)}catch(e){}delete mem[k]},
+  keys(){try{return Object.keys(localStorage)}catch(e){return Object.keys(mem)}}};
+const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}};
+
+function load(){let s=null;try{s=JSON.parse(ls.get(STORE))}catch(e){}
+  if(!s||!Array.isArray(s.list))s={v:1,list:[],current:null,next:1,adopted:{}};
+  s.adopted=s.adopted||{};s.next=Math.max(s.next||1,...s.list.map(p=>+String(p.id).slice(1)+1));
+  return s}
+let S=load();
+function save(){ls.set(STORE,JSON.stringify(S))}
+function makeProfile(avatar,name){const p={id:'p'+S.next++,avatar:AV[avatar]?avatar:freeAvatar(),name:clean(name)};S.list.push(p);return p}
+function freeAvatar(){const used=new Set(S.list.map(p=>p.avatar));return(AVATARS.find(a=>!used.has(a.id))||AVATARS[0]).id}
+const clean=n=>String(n||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,12);
+function ensure(){if(!S.list.length){makeProfile('fox','');}
+  if(!S.list.some(p=>p.id===S.current))S.current=S.list[0].id;save()}
+
+const list=()=>S.list.slice();
+function current(){ensure();return S.list.find(p=>p.id===S.current)}
+const avatar=p=>AV[p&&p.avatar]||AVATARS[0];
+const label=p=>p?(p.name||avatar(p).name):'';
+const isAdopted=prefix=>!!S.adopted[prefix];
+function prefix(world){return isAdopted(world)?world+current().id+'.':world}
+const key=(world,k)=>prefix(world)+k;
+const OWN=/^p\d+\./;
+
+/* Move a world's old saves (from before profiles) into the first profile. Runs once per world.
+   keep: keys that stay device-wide (like sound settings). An existing profile save is never overwritten. */
+function adopt(world,o={}){S=load();ensure();if(S.adopted[world])return;
+  const keep=new Set(['profiles','player-picked',...(o.keep||[])]),first=S.list[0].id;
+  for(const k of ls.keys()){if(!k.startsWith(world))continue;const rest=k.slice(world.length);
+    if(!rest||keep.has(rest)||OWN.test(rest))continue;
+    const to=world+first+'.'+rest;if(ls.get(to)==null){ls.set(to,ls.get(k));ls.del(k)}}
+  S.adopted[world]=true;save()}
+
+function emit(){document.dispatchEvent(new CustomEvent('academy-profile',{detail:current()}))}
+function select(id){S=load();if(!S.list.some(p=>p.id===id))return false;const changed=S.current!==id;S.current=id;save();ss.set(PICKED,id);paintChips();emit();return changed}
+function add(av,name){S=load();if(S.list.length>=MAX)return null;const p=makeProfile(av,name);save();return p}
+function update(id,o){S=load();const p=S.list.find(x=>x.id===id);if(!p)return;if(o.avatar&&AV[o.avatar])p.avatar=o.avatar;if('name'in o)p.name=clean(o.name);save();paintChips();emit()}
+/* Removing a player deletes every save that belongs to them, in every world. Ids are never reused. */
+function remove(id){S=load();if(S.list.length<2)return false;S.list=S.list.filter(p=>p.id!==id);
+  const own=new RegExp('^[a-z][a-z0-9]*-'+id+'\\.');ls.keys().filter(k=>own.test(k)).forEach(k=>ls.del(k));
+  const wasCurrent=S.current===id;if(wasCurrent)S.current=S.list[0].id;save();paintChips();emit();return wasCurrent}
+const picked=()=>ss.get(PICKED)===current().id;
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function face(p,cls=''){const a=avatar(p);return`<span class="pf-face ${cls}" style="--pc:${a.c}" aria-hidden="true">${a.e}</span>`}
+function paintChips(){if(!document.body)return;const p=current();
+  document.querySelectorAll('[data-player]').forEach(b=>{b.classList.add('pf-chip');b.innerHTML=`${face(p)}<span class="pf-chip-name">${esc(label(p))}</span>`;
+    b.setAttribute('aria-label',`Playing: ${label(p)}. Change player`);b.title='Change player'})}
+
+/* ---------- "Who's playing?" screen ---------- */
+const CSS=`
+.pf-chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:3px 14px 3px 3px;border-radius:999px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.13);color:inherit;font:800 18px 'Baloo 2',Nunito,sans-serif;cursor:pointer}
+.pf-chip:hover{border-color:var(--sun,#ffcf3d)}
+.pf-chip .pf-face{width:36px;height:36px;font-size:22px}
+.pf-chip-name{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-face{display:inline-grid;place-items:center;flex:none;width:56px;height:56px;border-radius:50%;background:var(--pc);font-size:34px;line-height:1;box-shadow:inset 0 -4px 0 rgba(0,0,0,.16)}
+.pf-ov{position:fixed;inset:0;z-index:80;background:rgba(15,16,20,.62);display:grid;place-items:center;padding:16px;overflow:auto}
+.pf-box{width:min(100%,760px);background:var(--card,#fff);color:var(--ink,#1d1f24);border-radius:28px;padding:clamp(18px,4vw,32px);box-shadow:0 20px 60px rgba(0,0,0,.35);max-height:calc(100dvh - 32px);overflow:auto}
+.pf-box h2{font:800 clamp(30px,5vw,44px)/1.05 'Baloo 2',Nunito,sans-serif;margin:0 0 6px}
+.pf-box p{margin:0 0 14px}
+.pf-head{display:flex;align-items:flex-start;gap:12px}.pf-head h2{margin-right:auto}
+.pf-x{min-width:48px;min-height:48px;border-radius:50%;border:2px solid var(--line,#dde1e8);background:transparent;color:inherit;font-size:24px;cursor:pointer}
+.pf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:14px;margin:14px 0}
+.pf-tile{display:grid;justify-items:center;align-content:start;gap:8px;padding:16px 10px;border-radius:22px;border:3px solid var(--line,#dde1e8);background:var(--bg,#f3f4f6);color:inherit;font:800 21px/1.1 'Baloo 2',Nunito,sans-serif;cursor:pointer;min-height:150px;text-align:center}
+.pf-tile:hover{border-color:var(--sun,#ffcf3d)}
+.pf-tile .pf-face{width:84px;height:84px;font-size:52px}
+.pf-tile.now{border-color:var(--sun,#ffcf3d)}
+.pf-tile small{font:700 14px Nunito,sans-serif;opacity:.75}
+.pf-new .pf-face{background:transparent;border:3px dashed var(--line,#dde1e8);box-shadow:none;color:inherit}
+.pf-card{display:grid;justify-items:center;gap:8px;padding:14px 10px;border-radius:22px;border:3px solid var(--line,#dde1e8);text-align:center}
+.pf-card b{font:800 21px/1.1 'Baloo 2',Nunito,sans-serif}
+.pf-card .pf-face{width:70px;height:70px;font-size:42px}
+.pf-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:6px 18px;border-radius:999px;border:2px solid var(--line,#dde1e8);background:var(--card,#fff);color:inherit;font:800 17px 'Baloo 2',Nunito,sans-serif;cursor:pointer;text-decoration:none}
+.pf-btn.go{background:var(--sun,#ffcf3d);border-color:var(--sun,#ffcf3d);color:#2e2300}
+.pf-btn.no{background:#c4301d;border-color:#c4301d;color:#fff}
+.pf-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pf-avs{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px;margin:8px 0 16px;border:0;padding:0}
+.pf-avs legend{font:800 20px 'Baloo 2',Nunito,sans-serif;margin-bottom:8px;padding:0}
+.pf-avs label{position:relative;display:grid;justify-items:center;gap:2px;padding:8px 4px;border-radius:18px;border:3px solid transparent;cursor:pointer;font:700 14px Nunito,sans-serif}
+.pf-avs input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.pf-avs label:has(input:checked){border-color:var(--sun,#ffcf3d);background:var(--bg,#f3f4f6)}
+.pf-avs label:has(input:focus-visible){outline:3px solid var(--sun,#ffcf3d);outline-offset:2px}
+.pf-avs label:has(input:disabled){opacity:.3;cursor:default}
+.pf-nick{display:grid;gap:6px;margin-bottom:18px;font:800 20px 'Baloo 2',Nunito,sans-serif}
+.pf-nick input{font:700 20px Nunito,sans-serif;min-height:50px;padding:6px 14px;border-radius:14px;border:2px solid var(--line,#dde1e8);background:var(--bg,#f3f4f6);color:inherit;max-width:320px}
+.pf-note{font:400 15px/1.45 Nunito,sans-serif;opacity:.8}
+.pf-box :focus-visible{outline:3px solid var(--sun,#ffcf3d);outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){.pf-box{animation:pfIn .25s ease-out}@keyframes pfIn{from{transform:translateY(16px) scale(.97);opacity:0}}}`;
+function style(){if(document.getElementById('pf-css'))return;const s=document.createElement('style');s.id='pf-css';s.textContent=CSS;document.head.appendChild(s)}
+
+let ov=null,back=null,optsNow={};
+function close(){if(!ov)return;ov.remove();ov=null;document.removeEventListener('keydown',onKey,true);if(back&&back.focus)back.focus()}
+function onKey(e){if(!ov)return;
+  if(e.key==='Escape'&&picked()){e.preventDefault();close();return}
+  if(e.key==='Tab'){const f=[...ov.querySelectorAll('button,input,a[href]')].filter(x=>!x.disabled&&x.offsetParent!==null);if(!f.length)return;
+    const i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}}
+/* opts.reload (default true): reload the page after switching, so nothing half-loaded mixes two players' saves. */
+function picker(opts={}){style();optsNow=opts;if(!ov){back=document.activeElement;ov=document.createElement('div');ov.className='pf-ov';
+    ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-labelledby','pfT');
+    document.body.appendChild(ov);document.addEventListener('keydown',onKey,true)}
+  showPick(false)}
+function done(id){const changed=select(id);if(changed&&optsNow.reload!==false){location.reload();return}close()}
+function head(t,canClose){return`<div class="pf-head"><h2 id="pfT">${t}</h2>${canClose?'<button class="pf-x" data-a="close" aria-label="Close">✕</button>':''}</div>`}
+function showPick(edit){S=load();const cur=current(),can=picked();
+  ov.innerHTML=`<div class="pf-box">${head(edit?'Players':'Who’s playing?',can)}
+    <p>${edit?'Change a player’s animal or nickname, or remove a player.':'Tap your animal.'}</p>
+    <div class="pf-grid">${S.list.map(p=>edit
+      ?`<div class="pf-card" data-id="${p.id}">${face(p)}<b>${esc(label(p))}</b><div class="pf-row" style="justify-content:center"><button class="pf-btn" data-a="edit" data-id="${p.id}">✏️ Change</button>${S.list.length>1?`<button class="pf-btn" data-a="ask" data-id="${p.id}">🗑 Remove</button>`:''}</div></div>`
+      :`<button class="pf-tile${p.id===cur.id?' now':''}" data-a="pick" data-id="${p.id}">${face(p)}<span>${esc(label(p))}</span>${p.id===cur.id?'<small>last played</small>':''}</button>`).join('')}
+      ${!edit&&S.list.length<MAX?'<button class="pf-tile pf-new" data-a="new"><span class="pf-face" aria-hidden="true">＋</span><span>New player</span></button>':''}</div>
+    <div class="pf-row">${edit?'<button class="pf-btn go" data-a="back">Done</button>':'<button class="pf-btn" data-a="manage">⚙️ Change players</button>'}</div>
+    ${edit?'<p class="pf-note" style="margin-top:14px">Each player’s stars, tokens and progress are saved only in this browser on this device.</p>':''}</div>`;
+  ov.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a,b.dataset.id,b));
+  (ov.querySelector('.pf-tile.now')||ov.querySelector('[data-a=back]')||ov.querySelector('button')).focus()}
+function act(a,id,b){
+  if(a==='close')return close();
+  if(a==='pick')return done(id);
+  if(a==='new')return showForm(null);
+  if(a==='manage')return showPick(true);
+  if(a==='back')return showPick(false);
+  if(a==='edit')return showForm(id);
+  if(a==='ask'){const p=S.list.find(x=>x.id===id),card=b.closest('.pf-card');
+    card.innerHTML=`${face(p)}<b>Remove ${esc(label(p))}?</b><span class="pf-note">All of ${esc(label(p))}’s stars and progress will be deleted.</span>
+      <div class="pf-row" style="justify-content:center"><button class="pf-btn" data-a="keep">Keep</button><button class="pf-btn no" data-a="del" data-id="${id}">Remove</button></div>`;
+    card.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>act(x.dataset.a,x.dataset.id,x));card.querySelector('[data-a=keep]').focus();return}
+  if(a==='keep')return showPick(true);
+  if(a==='del'){const wasCurrent=remove(id);if(wasCurrent&&optsNow.reload!==false){ss.set(PICKED,'');location.reload();return}return showPick(true)}}
+function showForm(id){const p=id?S.list.find(x=>x.id===id):null,taken=new Set(S.list.filter(x=>x!==p).map(x=>x.avatar)),
+    sel=p?p.avatar:freeAvatar();
+  ov.innerHTML=`<div class="pf-box"><form>${head(p?'Change player':'New player',false)}
+    <fieldset class="pf-avs"><legend>Pick an animal</legend>${AVATARS.map(a=>`<label><input type="radio" name="av" value="${a.id}"${a.id===sel?' checked':''}${taken.has(a.id)?' disabled':''} aria-label="${a.name}${taken.has(a.id)?' (taken)':''}"><span class="pf-face" style="--pc:${a.c}" aria-hidden="true">${a.e}</span><span aria-hidden="true">${a.name}</span></label>`).join('')}</fieldset>
+    <label class="pf-nick">Nickname (you can skip this)<input name="nick" maxlength="12" autocomplete="off" value="${p?esc(p.name):''}" placeholder="${esc(AV[sel].name)}"></label>
+    <div class="pf-row"><button class="pf-btn" type="button" data-a="cancel">Back</button><button class="pf-btn go" type="submit">${p?'Save':'Let’s play!'}</button></div>
+    <p class="pf-note" style="margin-top:14px">Grown-ups: a nickname is optional and stays on this device. There’s no need to use a real name.</p></form></div>`;
+  const f=ov.querySelector('form'),nick=f.nick;
+  f.querySelectorAll('input[name=av]').forEach(r=>r.onchange=()=>{nick.placeholder=AV[r.value].name});
+  f.querySelector('[data-a=cancel]').onclick=()=>showPick(!!p);
+  f.onsubmit=e=>{e.preventDefault();const av=(f.querySelector('input[name=av]:checked')||{}).value;
+    if(p){update(p.id,{avatar:av,name:nick.value});showPick(true)}else{const np=add(av,nick.value);if(np)done(np.id);else showPick(false)}};
+  (f.querySelector('input[name=av]:checked')||f.querySelector('input')).focus()}
+
+function init(){style();paintChips();document.querySelectorAll('[data-player]').forEach(b=>b.addEventListener('click',()=>picker({reload:true})))}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+/* Another tab changed the players: pick up new names, but keep this tab on its own player.
+   If this tab's player was removed there, reload so nothing is saved for a deleted player. */
+window.addEventListener('storage',e=>{if(e.key!==STORE)return;const mine=S.current;S=load();
+  if(!S.list.some(p=>p.id===mine)){location.reload();return}S.current=mine;paintChips()});
+
+return{AVATARS,list,current,select,add,update,remove,adopt,isAdopted,prefix,key,label,avatar,face,picker,picked,paintChips,MAX};
+})();
