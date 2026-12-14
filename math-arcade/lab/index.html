@@ -10,11 +10,14 @@
 <script src="../../shared/profiles.js"></script>
 <script src="../shared/arcade.js"></script>
 <script src="../shared/tools/rings.js"></script>
+<script src="../shared/tools/blocks.js"></script>
 <script src="../shared/lab.js"></script>
 <script src="lessons.js"></script>
+<script src="lessons-tens.js"></script>
 <style>
 /* VOICE: a friendly workshop where you do the math with your hands; Pip the owl talks you through it.
    IDEA: a pond of fish and rope rings: make groups, share fairly, and see what's left over.
+         Then green base-ten blocks on a mat: build numbers, carry and borrow.
    PICTURE: orange fish in a blue pond, dropped into blue rings.
    COLOUR and TYPE: arcade palette, pond blue for the Lab; Baloo 2 + Nunito.
    LAYOUT: lesson cards by topic; a lesson is Pip's messages, the tool, then answer buttons. */
@@ -30,10 +33,8 @@
 <main class="band"><div class="wrap">
   <section id="list">
     <h1>Do the math with your hands</h1>
-    <p class="muted intro">Move the fish into rings to make groups. Pip the owl talks you through each step, and helps when you’re stuck. Finish a lesson to earn a star and a <b>Turbo Token</b>.</p>
-    <h2 class="secth">Grouping Lab</h2>
-    <p class="muted">Groups, sharing and leftovers, with counters and rings. About ages 5 to 9.</p>
-    <div class="labs" id="labs"></div>
+    <p class="muted intro">Move fish into rings to make groups, or build numbers with ten rods and one cubes. Pip the owl talks you through each step, and helps when you’re stuck. Finish a lesson to earn a star and a <b>Turbo Token</b>.</p>
+    <div id="groups"></div>
     <section class="grown">
       <h3>For grown-ups</h3>
       <ul>
@@ -41,6 +42,8 @@
         <li>When your child is stuck, Pip gives a hint, then a smaller step, then shows one step (“watch me”), then shows the same idea as jumps on a number line. A lesson never moves on while the answer is still wrong.</li>
         <li>Every message can be read aloud with the 🔊 button, at a slow, normal or fast speed. Read-aloud can be turned off; everything is also on screen.</li>
         <li>Fish can be tapped (tap a ring, then tap fish) or dragged. Everything also works with a keyboard.</li>
+        <li><b>Tens and Ones Lab:</b> blocks are added with ＋ Ten and ＋ One, tapped or dragged. Trading has its own buttons, and also works by dragging a cube onto the Tens side or a rod onto the Ones side. When taking away, Pip shows how to break a ten when there aren’t enough ones, then shows the same sum written in columns.</li>
+        <li><b>Build a number</b> and <b>Trade 10 ones for a ten</b> build place value. <b>Carrying</b> and <b>Borrowing</b> build 2-digit adding and taking away (27 + 15, 42 − 15).</li>
         <li><b>Make equal groups</b> builds times facts. <b>How many groups?</b>, <b>Leftovers</b> and <b>Share fairly</b> build division, including remainders (17 ÷ 5 = 3 r 2).</li>
       </ul>
     </section>
@@ -51,15 +54,21 @@
 <script>
 {
 const A=Arcade,$=s=>document.querySelector(s),L=Lab.LESSONS,C=A.CONCEPTS;
+const GROUPS=[{id:'groups',title:'Grouping Lab',sub:'Groups, sharing and leftovers, with counters and rings. About ages 5 to 9.'},
+  {id:'tens',title:'Tens and Ones Lab',sub:'Build numbers with ten rods and one cubes, then carry and borrow. About ages 6 to 9.'}];
+const groupOf=l=>l.group||'groups';
 let run=null;
+function card(l,done,miss){return`<button class="labc" data-id="${l.id}"><span class="ic" aria-hidden="true">${l.icon}</span><b>${l.title}</b>
+    <span class="muted">${l.blurb}</span><span class="tags"><span class="tag">Ages ${l.ages}</span><span class="tag">${C[l.concept].name}</span>${done[l.id]?'<span class="tag ok">✓ Done</span>':miss[l.concept]?'<span class="tag" style="background:var(--sun);color:#2e2300">Recommended</span>':''}</span></button>`}
 function list(){const done=Lab.doneMap(),miss=A.get('miss',{});
-  $('#labs').innerHTML=L.map(l=>`<button class="labc" data-id="${l.id}"><span class="ic" aria-hidden="true">${l.icon}</span><b>${l.title}</b>
-    <span class="muted">${l.blurb}</span><span class="tags"><span class="tag">Ages ${l.ages}</span><span class="tag">${C[l.concept].name}</span>${done[l.id]?'<span class="tag ok">✓ Done</span>':miss[l.concept]?'<span class="tag" style="background:var(--sun);color:#2e2300">Recommended</span>':''}</span></button>`).join('');
-  $('#labs').querySelectorAll('.labc').forEach(b=>b.onclick=()=>{location.hash=b.dataset.id})}
-const nextOf=l=>L[L.indexOf(l)+1]||null;
+  $('#groups').innerHTML=GROUPS.map(g=>`<h2 class="secth">${g.title}</h2><p class="muted">${g.sub}</p>
+    <div class="labs">${L.filter(l=>groupOf(l)===g.id).map(l=>card(l,done,miss)).join('')}</div>`).join('');
+  $('#groups').querySelectorAll('.labc').forEach(b=>b.onclick=()=>{location.hash=b.dataset.id})}
+/* the next lesson in the same Lab (a Grouping lesson never leads into the Tens and Ones Lab) */
+const nextOf=l=>{const s=L.filter(x=>groupOf(x)===groupOf(l));return s[s.indexOf(l)+1]||null};
 function open(l){if(run)run.stop();$('#list').hidden=true;$('#player').hidden=false;
   run=Lab.play(l,$('#player'),{next:nextOf,onNext:n=>{location.hash=n.id},onExit:()=>{location.hash=''}})}
-/* #equal-groups opens a lesson; #times or #share (an Arena skill ID) opens the first lesson for that skill. */
+/* #equal-groups opens a lesson; #times, #share or #place-value (an Arena skill ID) opens the first lesson for that skill. */
 function route(){const h=decodeURIComponent(location.hash.slice(1)),l=L.find(x=>x.id===h)||L.find(x=>x.concept===h);
   if(l)open(l);else{if(run){run.stop();run=null}$('#player').hidden=true;$('#player').innerHTML='';$('#list').hidden=false;list()}scrollTo({top:0})}
 addEventListener('hashchange',route);route();

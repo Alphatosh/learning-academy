@@ -20,7 +20,7 @@ const RATES={slow:.7,normal:.9,fast:1.1};
 const voiceCfg=()=>Object.assign({on:true,rate:'normal'},A.get('lab-voice',{}));
 const setVoice=o=>A.set('lab-voice',Object.assign(voiceCfg(),o));
 function spoken(t){return String(t).replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ')
-  .replace(/÷ sign/g,'divide sign').replace(/× sign/g,'times sign').replace(/(\d)\/(\d)/g,'$1 of $2').replace(/✕/g,' x ').replace(/＋/g,' plus ')
+  .replace(/÷ sign/g,'divide sign').replace(/× sign/g,'times sign').replace(/(\d)\/(\d)/g,'$1 of $2').replace(/ones → 1 ten/g,'ones for 1 ten').replace(/→/g,' into ').replace(/✕/g,' x ').replace(/＋/g,' plus ')
   .replace(/(\d)\s*r\s*(\d)/g,'$1 remainder $2').replace(/÷/g,' divided by ').replace(/×/g,' times ').replace(/=/g,' equals ')
   .replace(/−/g,' minus ').replace(/\p{Extended_Pictographic}|\uFE0F/gu,'').replace(/\s+/g,' ').trim()}
 function pickVoice(){const vs=synth.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang));
@@ -74,7 +74,7 @@ function play(L,mount,opts={}){
   function next(label='Next ▶'){ctl.innerHTML=`<button class="btn lp-next">${label}</button>`;$('.lp-next',ctl).onclick=()=>{i++;i<steps.length?show():finish()};focusFirst()}
 
   function show(){const st=steps[i];misses=0;busy=false;msgs.innerHTML='';pic.innerHTML='';setBar();
-    if(st.tool){tool&&tool.destroy();tool=window.LabTools[st.tool](toolEl,st.setup,{nudge})}
+    if(st.tool){tool&&tool.destroy();tool=window.LabTools[st.tool](toolEl,st.setup,{nudge,goal:()=>steps[i]&&steps[i].goal})}
     stage.hidden=!tool&&!st.pic;if(st.pic)pic.innerHTML=st.pic;
     if(tool)tool.lock(!st.goal);
     if(st.quick)msgs.insertAdjacentHTML('beforeend',`<span class="lp-tag">Quick check ${st.quick[0]} of ${st.quick[1]}</span>`);
