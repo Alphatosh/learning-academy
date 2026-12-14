@@ -66,6 +66,8 @@ function keyboard(o={}){const from=o.from||60,to=o.to||72,lit=o.lit||{},ws=[];fo
 function light(el,lit){el.querySelectorAll('[data-m]').forEach(k=>{k.classList.remove('hl','good','bad','tap');const c=lit[k.dataset.m];if(c)k.classList.add(c)})}
 /* Computer keys for the on-screen piano: a s d f g h j k = C D E F G A B C, w e t y u = the black keys. */
 const KEYMAP={a:60,w:61,s:62,e:63,d:64,f:65,t:66,g:67,y:68,h:69,u:70,j:71,k:72};
+/* In a "Tap the E key" question, typing a letter means that letter's key, so typing E answers E. */
+const LETTERKEY={c:60,d:62,e:64,f:65,g:67,a:69,b:71};
 
 /* ---------- The treble staff ---------- */
 const STEP=6,BOTTOM=68; /* lines at y = 20 32 44 56 68 (F5 D5 B4 G4 E4) */
@@ -143,7 +145,7 @@ const ROOMS={
     if(type==='find')return{id:L,skill:this.skillOf(L),text:`Tap the ${L} key.`,speak:`Tap the key ${SAYL[L]}`,icon:'👆',
       answer:'keys',kb:{from:KEY_RANGE[0],to:KEY_RANGE[1]},ok:m=>isWhite(m)&&letter(m)===L,rights,
       why:m=>`${isWhite(m)?`That's ${letter(m)}.`:"That's a black key."} ${WHERE[L]}`,explainSay:WHERE[L]};
-    const m=A.pick(rights);
+    const m=A.pick(rights.filter(x=>x<72)); /* the top C has no black keys after it, so its landmark can't be seen */
     return{id:L,skill:this.skillOf(L),text:'What is the name of this key?',speak:'What is the name of the blue key?',icon:'🎹',
       show:keyboard({from:KEY_RANGE[0],to:KEY_RANGE[1],lit:{[m]:'hl'},aria:`A piano keyboard with one key lit up`}),
       answer:'choices',choices:letterChoices(L,lv.notes.length>=3?lv.notes:LETTERS,band),ans:L,play:m,
@@ -219,11 +221,13 @@ const ROOMS={
         choices:A.shuffle(units.slice()).map(x=>({v:x,html:U[x].name,label:U[x].name,cls:'word'})),ans:u,
         explain:`This is <b>${U[u].name}</b>. ${U[u].what}`,explainSay:`This is ${U[u].say}. ${U[u].what}`}}
     const bar=makeBar(units,{startNote:band!=='pro'});
-    if(type==='hear'){const opts=[bar];while(opts.length<4){const b=makeBar(units,{not:opts.map(x=>x.join(' '))});if(opts.some(x=>x.join(' ')===b.join(' ')))break;opts.push(b)}
+    if(type==='hear'){const sig=b=>onsets(b).map(o=>o.t).join(','),opts=[bar];
+      /* Options must SOUND different: ta-a and ta + shh both make one clap, so compare when the claps fall. */
+      for(let k=0;k<300&&opts.length<4;k++){const b=makeBar(units);if(!opts.some(x=>sig(x)===sig(b)))opts.push(b)}
       const ch=A.shuffle(opts.slice());
       return{id:bar.join(' '),skill:this.skillOf(newest),text:'Listen. Which rhythm did you hear?',speak:'Listen. Which rhythm did you hear?',icon:'👂',
         ear:bar,answer:'choices',wide:true,choices:ch.map((b,i)=>({v:b.join(' '),html:barSVG(b,{labels}),label:'Rhythm '+(i+1)+': '+b.map(u=>U[u].name).join(', '),cls:'rh'})),ans:bar.join(' '),
-        explain:`You heard <b>${bar.map(u=>U[u].name).join(' ')}</b>. Tap 👂 to hear it again and clap along.`,explainSay:'You heard '+bar.map(u=>U[u].say).join(', '),reveal:barSVG(bar,{labels:true}),replay:bar}}
+        explain:`You heard <b>${bar.map(u=>U[u].name).join(' ')}</b>. Tap ▶ Hear it and clap along.`,explainSay:'You heard '+bar.map(u=>U[u].say).join(', '),reveal:barSVG(bar,{labels:true}),replay:bar}}
     const n=bar.reduce((s,u)=>s+claps(u),0),nums=new Set([n]);
     for(const d of A.shuffle([-2,-1,1,2,3]))if(nums.size<4&&n+d>=1&&n+d<=8)nums.add(n+d);
     return{id:bar.join(' '),skill:this.skillOf(bar.includes(newest)?newest:'q'),text:'How many claps are in this rhythm?',speak:'How many claps are in this rhythm?',icon:'👏',
@@ -292,7 +296,7 @@ function room(R,hooks={}){
     function hit(b){const m=+b.dataset.m;Sound.tone(m);b.classList.remove('tap');void b.offsetWidth;b.classList.add('tap');cb(m,b)}
     k._hit=hit}
   addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA/.test(e.target.tagName)||document.querySelector('.pf-ov'))return;
-    const m=KEYMAP[e.key.toLowerCase()];if(m==null)return;const k=$('#stage .kb.play');if(!k||busy)return;const b=k.querySelector(`[data-m="${m}"]`);if(b&&!b.disabled){e.preventDefault();k._hit(b)}});
+    const ch=e.key.toLowerCase(),m=q&&q.answer==='keys'&&(mode==='practice'||mode==='play')?LETTERKEY[ch]:KEYMAP[ch];if(m==null)return;const k=$('#stage .kb.play');if(!k||busy)return;const b=k.querySelector(`[data-m="${m}"]`);if(b&&!b.disabled){e.preventDefault();k._hit(b)}});
 
   /* A bar of rhythm played out loud, with the note being played lit up. */
   function playBar(bar,el,o={}){const c=Sound.ac(),bpm=o.bpm||80,beat=60/bpm;const t0=c?c.currentTime+.15:0,start=performance.now()+150;
@@ -335,7 +339,9 @@ function room(R,hooks={}){
       $('#qCh').onclick=answer}
     $('#fb').innerHTML='';
     const f=$('#qAns button');if(f)f.focus({preventScroll:true});
-    if(q.ear){A.hush();setTimeout(()=>{if(q&&q.ear)(hooks.playBar||playBar)(q.ear,$('#qShow'))},350)}
+    if(q.ear){const me=q,go=()=>{if(q===me)(hooks.playBar||playBar)(me.ear,$('#qShow'))};A.hush();
+      /* Rookies hear the question first, then the rhythm. */
+      if(!(band()==='rookie'&&A.say(q.speak,{onend:()=>setTimeout(go,250)})))setTimeout(go,350)}
     else if(band()==='rookie')A.say(q.speak)}
 
   function right(){const p=A.pick(['Yes!','Great job!','You got it!','Super!','Nice playing!']);$('#fb').innerHTML=`<p class="yes">${p}</p>`;

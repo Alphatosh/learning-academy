@@ -32,7 +32,7 @@
     <h1>Rhythm Drum</h1>
     <p class="intro" id="intro"></p>
     <div class="who row"><b>Choose your band:</b>
-      <div class="seg" id="band"><button data-b="rookie">Rookies (5–7): fewer choices, words read aloud</button><button data-b="pro">Pros (8–10): more choices, a faster beat</button></div></div>
+      <div class="seg" id="band"><button data-b="rookie">Rookies (5–7): fewer choices, words read aloud</button><button data-b="pro">Pros (8–10): a faster beat, no word hints</button></div></div>
     <div class="pick" id="pick"></div>
     <div class="levels" id="levels"></div>
     <p class="muted" style="margin-top:22px">Grown-ups: levels open in order. You can unlock them all at the bottom of the <a href="../index.html">studio page</a>. The drum parade works best with sound on. Bluetooth speakers and headphones add a small delay, so wired or built-in speakers keep the timing fairest.</p>
@@ -96,21 +96,24 @@ function startPlay(api){stop();const lv=api.lv,pro=api.band()==='pro',$=api.$;
     const ons=M.onsets(G.cur).map(o=>({...o,at:G.T+o.t*beat+G.lag,hit:null})),taps=G.taps.filter(x=>x>G.T-win+G.lag),used=new Set();
     const gaps=ons.slice(1).map((o,i)=>o.at-ons[i].at),w=Math.min(win,gaps.length?Math.min(...gaps)*.48:win);
     ons.forEach(o=>{let best=-1,bd=1e9;taps.forEach((x,i)=>{const d=Math.abs(x-o.at);if(!used.has(i)&&d<=w&&d<bd){bd=d;best=i}});if(best>=0){used.add(best);o.hit=taps[best]-o.at}});
+    /* A tap near a clap but outside the window is that clap played a little early or late, not an extra tap. */
+    ons.filter(o=>o.hit==null).forEach(o=>{let best=-1,bd=1e9;taps.forEach((x,i)=>{const d=Math.abs(x-o.at);if(!used.has(i)&&d<=2*win&&d<bd){bd=d;best=i}});if(best>=0){used.add(best);o.off=taps[best]-o.at}});
     const extras=taps.filter((x,i)=>!used.has(i)),mark={},starts=[];let t=0;G.cur.forEach(u=>{starts.push(t);t+=M.U[u].beats});
     const unitAt=x=>{const b=(x-G.T-G.lag)/beat;return starts.reduce((acc,s,j)=>s<=b+.25?j:acc,0)};
-    G.cur.forEach((u,i)=>{const mine=ons.filter(o=>o.i===i);if(mine.length)mark[i]=mine.every(o=>o.hit!=null)?'hit':'missed'});
+    G.cur.forEach((u,i)=>{const mine=ons.filter(o=>o.i===i);if(!mine.length)return;
+      mark[i]=mine.every(o=>o.hit!=null)?'hit':mine.some(o=>o.hit==null&&o.off==null)?'missed':mine.some(o=>o.off<0)?'early':'late'});
     extras.forEach(x=>{const i=unitAt(x);if(mark[i]!=='missed')mark[i]='extra'});
-    const missed=ons.filter(o=>o.hit==null).length,clean=!missed&&!extras.length;
+    const early=ons.filter(o=>o.off<0).length,late=ons.filter(o=>o.off>0).length,missed=ons.filter(o=>o.hit==null&&o.off==null).length,clean=!missed&&!early&&!late&&!extras.length;
     $('#barBox').innerHTML=M.barSVG(G.cur,{labels:true,mark});
     G.res[G.n]=clean?1:0;if(clean)G.clean++;
     let msg;
     if(clean){const p=A.pick(['Perfect beat!','Right on time!','Great drumming!']);msg=`<p class="yes">${p}</p>`;A.say(p)}
-    else{const bits=[];if(missed)bits.push(`${missed} clap${missed>1?'s were':' was'} missed or too early or late (red)`);
+    else{const bits=[],cl=k=>`${k} clap${k>1?'s':''}`;if(early)bits.push(`${cl(early)} came a little early (yellow)`);if(late)bits.push(`${cl(late)} came a little late (yellow)`);if(missed)bits.push(`${cl(missed)} ${missed>1?'were':'was'} missed (red)`);
       const onRest=extras.filter(x=>G.cur[unitAt(x)]==='r').length;
       if(onRest)bits.push('there was a tap on a shh, where the drum stays quiet');else if(extras.length)bits.push(`there ${extras.length>1?'were':'was'} ${extras.length} extra tap${extras.length>1?'s':''}`);
-      const tips=[...new Set(G.cur.filter((u,i)=>mark[i]==='missed'||mark[i]==='extra'))];
+      const tips=[...new Set(G.cur.filter((u,i)=>mark[i]&&mark[i]!=='hit'))];
       tips.forEach(u=>A.miss(R.skillOf(u)));
-      const t1=bits.join(', and ');msg=`<p class="explain">Good try! ${t1[0].toUpperCase()+t1.slice(1)}. Listen to the 1, 2, 3, 4 and tap right on each note. ${tips.map(u=>M.U[u].what).join(' ')}</p>`;
+      const t1=bits.join(', and ');msg=`<p class="explain">Good try! ${t1[0].toUpperCase()+t1.slice(1)}. ${early&&!late?'Wait for each note, then tap.':late&&!early?'Tap a tiny bit sooner, right on each note.':'Listen to the 1, 2, 3, 4 and tap right on each note.'} ${tips.map(u=>M.U[u].what).join(' ')}</p>`;
       A.say('Good try! '+tips.map(u=>M.U[u].what).join(' '))}
     G.n++;parade();
     $('#fb').innerHTML=msg+`<div class="row" style="justify-content:center"><button class="btn alt" id="hear">▶ Hear it</button></div>`;

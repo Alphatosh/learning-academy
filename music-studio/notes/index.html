@@ -27,7 +27,7 @@
     <h1>Note Reader</h1>
     <p class="intro" id="intro"></p>
     <div class="who row"><b>Choose your band:</b>
-      <div class="seg" id="band"><button data-b="rookie">Rookies (5–7): fewer choices, words read aloud</button><button data-b="pro">Pros (8–10): more choices, a faster beat</button></div></div>
+      <div class="seg" id="band"><button data-b="rookie">Rookies (5–7): fewer choices, words read aloud</button><button data-b="pro">Pros (8–10): pick from all 7 letters</button></div></div>
     <div class="pick" id="pick"></div>
     <div class="levels" id="levels"></div>
     <p class="muted" style="margin-top:22px">Grown-ups: levels open in order. You can unlock them all at the bottom of the <a href="../index.html">studio page</a>. Notes in this room are written on the treble staff, from middle C up to the F on the top line.</p>
@@ -52,7 +52,7 @@ M.room(R,{
   doneTitle:'Your music box is full!',
   afterPlay:got=>{const d=document.getElementById('done'),tune=got.map(q=>q.play);
     d.querySelector('p').insertAdjacentHTML('afterend',`<p style="margin:0">Your tune: <b>${tune.map(M.letter).join(' ')}</b></p><button class="btn acc" id="tune">▶ Play my tune</button>`);
-    const b=document.getElementById('tune');b.onclick=()=>M.Sound.melody(tune,.38);setTimeout(()=>M.Sound.melody(tune,.38),900)}});
+    document.getElementById('tune').onclick=()=>M.Sound.melody(tune,.38)}});
 }
 </script>
 </body>
