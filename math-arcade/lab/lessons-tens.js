@@ -43,11 +43,11 @@ const askSum=(a,b,quick)=>({quick,say:`So what is <b>${a} + ${b}</b>?`,ask:{ans:
   why:`${a} + ${b} = ${a+b}.`});
 const takeIt=(a,b,quick,lead)=>({quick,say:lead||`The mat shows <b>${a}</b>. Take away <b>${b}</b>: that’s ${tW(T(b))} and ${oW(O(b))}. Tap blocks to take them away.`,
   tool:'blocks',setup:{mode:'take',tens:T(a),ones:O(a)},goal:{kind:'take',t:T(b),o:O(b)},done:`You took away ${b}.`,
-  hints:[`Start with the ones. There ${O(a)===1?'is':'are'} only ${O(a)}, but you need ${O(b)}. Break a ten into 10 ones!`,`Tap <b>Break 1 ten → 10 ones</b>. Now take away ${oW(O(b))}, then ${tW(T(b))}.`],
+  hints:[`Start with the ones. There ${O(a)===0?'are no ones':O(a)===1?'is only 1':'are only '+O(a)}, but you need ${O(b)}. Break a ten into 10 ones!`,`Tap <b>Break 1 ten → 10 ones</b>. Now take away ${oW(O(b))}, then ${tW(T(b))}.`],
   switchTo:{say:`Here it is written in columns. There aren’t enough ones, so 1 ten is broken into 10 ones.`,pic:C(a,b,'−')}});
 const askDiff=(a,b,quick)=>{const d=a-b,flip=(T(a)-T(b))*10+(O(b)-O(a));
   return{quick,say:`So what is <b>${a} − ${b}</b>?`,ask:{ans:d,choices:opts(d,[flip,d+10,d-10],0)},
-  hints:[`Count what is left on the mat: ten rods by 10s, then the ones.`,`The mat has ${tW(T(d))} and ${oW(O(d))}.`],
+  hints:[`Count what is left on the mat: ten rods by 10s, then the ones.`,`The mat has ${T(d)?tW(T(d))+' and ':''}${oW(O(d))}.`],
   watch:{say:`Let’s count what’s left: ${tensBy(T(d))||'no tens'}, then the ones. <b>${a} − ${b} = ${d}</b>.`,show:'value'},
   switchTo:{say:`In columns: break a ten, so the ones are ${O(a)+10} − ${O(b)} = ${O(a)+10-O(b)}. Then the tens.`,pic:C(a,b,'−')},
   why:`${a} − ${b} = ${d}.`}};
@@ -83,7 +83,7 @@ lesson({id:'trade-tens',group:'tens',title:'Trade 10 ones for a ten',icon:'🔁'
       tidy(t2,o2,[1,2]),askTidyVal(t2,o2,[1,2]),
       {quick:[2,2],say:`<b>${mk(t4,o4)}</b> is the same as…`,tool:'blocks',setup:{mode:'trade',tens:t4,ones:o4},
         ask:{ans:ok,choices:shuffle([ok,mk(t4,o4-10),mk(o4-10,t4+1),mk(t4+1,o4)].filter((v,k,a)=>a.indexOf(v)===k))},
-        hints:[`Trade 10 of the ones for a ten. How many tens now? How many ones are left?`,`${o4} ones is 1 ten and ${oW(o4-10)}.`],
+        hints:[`Think: 10 of the ones make a ten. How many tens would that be? How many ones are left?`,`${o4} ones is 1 ten and ${oW(o4-10)}.`],
         watch:{say:`Trade 10 ones for a ten: ${tW(t4)} becomes ${tW(t4+1)}, and ${o4} ones becomes ${o4-10}. So it’s <b>${ok}</b>.`,show:'ones'},
         why:`Both are ${t4*10+o4}.`}]}});
 
@@ -108,7 +108,7 @@ lesson({id:'borrow',group:'tens',title:'Borrowing: take away with blocks',icon:'
   blurb:'42 − 15: not enough ones? Break a ten into 10 ones, then take away.',
   make(){const [[a,b],[a2,b2],[a3,b3]]=many(3,borrowPair);
     return[
-      {say:[`Let’s take away <b>${b}</b> from <b>${a}</b> with blocks.`,`We need to take away ${oW(O(b))}, but there ${O(a)===1?'is':'are'} only ${O(a)}. What can we do?`]},
+      {say:[`Let’s take away <b>${b}</b> from <b>${a}</b> with blocks.`,`We need to take away ${oW(O(b))}, but there ${O(a)===0?'are no ones':O(a)===1?'is only 1':'are only '+O(a)}. What can we do?`]},
       {say:[`We can <b>break a ten</b> into 10 ones!`,`Then there are plenty of ones to take away.`]},
       takeIt(a,b,null,`Take away <b>${b}</b>: ${tW(T(b))} and ${oW(O(b))}. Break a ten first, then tap blocks to take them away.`),
       askDiff(a,b),

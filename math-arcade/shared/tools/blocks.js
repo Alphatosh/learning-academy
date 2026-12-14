@@ -34,20 +34,22 @@ function blocks(el,setup,api={}){
   let locked=false,dead=false,marks=null,fresh=null,focusNext=null,drag=null,skipClick=false;
   const nudge=(t,x)=>{api.nudge&&api.nudge(t,x)};
   const value=()=>S.t*10+S.o;
-  const canUp=()=>mode!=='take',canDown=()=>mode==='build'||mode==='trade'||mode==='take';
+  const trayFull=()=>!!(S.tray&&(S.tray.t||S.tray.o));
+  const canUp=()=>!(mode==='add'&&trayFull()),canDown=()=>mode==='build'||mode==='trade'||mode==='take';
 
   /* one block as a button. where: mat | tray | taken; kind: t | o */
   function blk(where,kind,k){const n=marks&&marks[where+kind]&&marks[where+kind][k];
     const what=kind==='t'?'Ten rod':'One cube';
     const act=where==='tray'?'Move it to the mat':where==='taken'?'Put it back on the mat':mode==='build'?'Take it off the mat':mode==='take'?'Take it away':'';
-    return`<button class="bt-${kind}${fresh===where+kind&&k===0?' bt-new':''}" data-from="${where}" data-kind="${kind}" aria-label="${what}${where==='mat'?'':where==='tray'?' in the tray':' taken away'}.${act?' '+act:''}"${n!=null?` data-n="${n}"`:''}>${kind==='t'?ROD:CUBE}</button>`}
+    const inert=where==='mat'&&(mode==='add'||mode==='trade');
+    return`<button class="bt-${kind}${fresh===where+kind&&k===0?' bt-new':''}"${inert?' tabindex="-1"':''} data-from="${where}" data-kind="${kind}" aria-label="${what}${where==='mat'?'':where==='tray'?' in the tray':' taken away'}.${act?' '+act:''}"${n!=null?` data-n="${n}"`:''}>${kind==='t'?ROD:CUBE}</button>`}
   const many=(where,kind,n)=>{let s='';for(let k=0;k<n;k++)s+=blk(where,kind,k);return s};
   function side(where,t,o,cls=''){return`<div class="bt-side bt-s-${where}${cls}">
       <div class="bt-col" data-to="${where}-t"><div class="bt-h">Tens${setup.hideCounts&&where==='mat'?'':`: <b>${t}</b>`}</div>
         <div class="bt-rods" role="group" aria-label="Tens: ${setup.hideCounts&&where==='mat'?'ten rods':tW(t)}">${many(where,'t',t)||'<span class="bt-empty">none</span>'}</div></div>
       <div class="bt-col${where==='mat'&&o>9?' bt-many':''}" data-to="${where}-o"><div class="bt-h">Ones${setup.hideCounts&&where==='mat'?'':`: <b>${o}</b>`}</div>
         <div class="bt-cubes" role="group" aria-label="Ones: ${setup.hideCounts&&where==='mat'?'one cubes':oW(o)}">${many(where,'o',o)||'<span class="bt-empty">none</span>'}</div>
-        ${where==='mat'&&o>9&&canUp()&&!locked?'<p class="bt-warn">10 or more ones: you can trade!</p>':''}</div></div>`}
+        ${where==='mat'&&o>9&&canUp()&&mode!=='take'&&!locked?'<p class="bt-warn">10 or more ones: you can trade!</p>':''}</div></div>`}
 
   function render(){if(dead)return;
     const sup=mode==='build'&&!locked?`<div class="bt-supply" data-to="supply"><span class="bt-lbl">Get blocks:</span>
@@ -55,20 +57,23 @@ function blocks(el,setup,api={}){
         <button class="bt-get" data-get="o" data-from="supply" data-kind="o"><span aria-hidden="true">${CUBE}</span>＋ One</button></div>`:'';
     const tray=S.tray?`<div class="bt-box"><div class="bt-cap">Tray: <b>${S.tray.t||S.tray.o?`${tW(S.tray.t)} and ${oW(S.tray.o)}`:'empty'}</b></div>${S.tray.t||S.tray.o?side('tray',S.tray.t,S.tray.o):''}</div>`:'';
     const taken=mode==='take'?`<div class="bt-box bt-gone" data-to="taken"><div class="bt-cap">Taken away: <b>${tW(S.taken.t)} and ${oW(S.taken.o)}</b></div>${S.taken.t||S.taken.o?side('taken',S.taken.t,S.taken.o):''}</div>`:'';
-    const tr=locked?'':`${canUp()?`<button class="bt-tr" data-trade="up"${S.o<10?' disabled':''}>Trade 10 ones → 1 ten</button>`:''}${canDown()&&mode!=='build'?`<button class="bt-tr" data-trade="down"${S.t<1?' disabled':''}>Break 1 ten → 10 ones</button>`:''}`;
+    const needT=()=>{const g=api.goal&&api.goal();return mode!=='take'||!!(g&&g.kind==='take'&&g.t-S.taken.t>S.t)};
+    const tr=locked?'':`${canUp()&&needT()?`<button class="bt-tr" data-trade="up"${S.o<10?' disabled':''}>Trade 10 ones → 1 ten</button>`:''}${canDown()&&mode!=='build'?`<button class="bt-tr" data-trade="down"${S.t<1?' disabled':''}>Break 1 ten → 10 ones</button>`:''}`;
     el.innerHTML=`<div class="bt${locked?' locked':''}">${sup}${tray}
       <div class="bt-mat"><div class="bt-cap" aria-live="polite">Mat${setup.hideCounts?'':`: <b>${tW(S.t)} and ${oW(S.o)}</b>`}</div>${side('mat',S.t,S.o)}</div>
       ${tr?`<div class="bt-trades">${tr}</div>`:''}${taken}</div>`;
     if(locked)el.querySelectorAll('button').forEach(b=>b.disabled=true);
     fresh=null;
     if(focusNext){const f=focusNext;focusNext=null;(el.querySelector(f)||firstBtn())?.focus({preventScroll:true})}}
-  const firstBtn=()=>el.querySelector('.bt-s-tray button:not(:disabled),.bt-get,.bt-mat button:not(:disabled),.bt-tr:not(:disabled)');
+  const firstBtn=()=>el.querySelector('.bt-s-tray button:not(:disabled)')||(mode==='trade'||mode==='add'?el.querySelector('.bt-tr:not(:disabled)'):null)||el.querySelector('.bt-get,.bt-mat button:not(:disabled),.bt-tr:not(:disabled)');
 
   const changed=()=>{render();api.changed&&api.changed(state())};
   function trade(dir,how){if(locked)return false;
     if(dir==='up'){if(!canUp())return false;if(S.o<10){nudge(`You need 10 ones to trade. There ${S.o===1?'is':'are'} only ${S.o}.`,el.querySelector('[data-to="mat-o"]'));return false}
       if(S.t>=MAXT){nudge('The tens side is full!');return false}S.o-=10;S.t++;fresh='matt'}
-    else{if(!canDown())return false;if(S.t<1){nudge('There are no tens to break.',el.querySelector('[data-to="mat-t"]'));return false}
+    else{if(!canDown())return false;const g=api.goal&&api.goal();
+      if(mode==='take'&&g&&g.kind==='take'&&S.o>=g.o-S.taken.o&&g.o-S.taken.o>0){nudge('You have enough ones already! Take them away.',el.querySelector('[data-to="mat-o"]'));return false}
+      if(S.t<1){nudge('There are no tens to break.',el.querySelector('[data-to="mat-t"]'));return false}
       if(S.o+10>MAXO+10){nudge('That’s plenty of ones!');return false}S.t--;S.o+=10;fresh='mato'}
     focusNext=how==='key'?`[data-trade="${dir}"]:not(:disabled)`:null;changed();return true}
   /* move one block. from: supply | tray | mat | taken;  to: mat | supply | taken */
@@ -129,6 +134,7 @@ function blocks(el,setup,api={}){
       if(!nt&&!no)return{ok:true};
       if(no>0&&S.o<no)return{ok:false,msg:`You need to take away ${oW(no)} more, but there ${S.o===1?'is':'are'} only ${S.o}. Break a ten into 10 ones!`};
       if(no>0)return{ok:false,msg:`Take away ${oW(no)} more.`};
+      if(nt>S.t)return{ok:false,msg:`You need to take away ${tW(nt)} more, but there ${S.t===1?'is':'are'} only ${S.t}. Trade 10 ones back into a ten.`};
       return{ok:false,msg:`Take away ${tW(nt)} more.`}}
     return{ok:false,msg:''}}
 
@@ -143,8 +149,9 @@ function blocks(el,setup,api={}){
       if(S.tray&&(S.tray.t||S.tray.o)){while(S.tray.t&&!dead)await go(()=>{S.tray.t--;S.t++});while(S.tray.o&&!dead)await go(()=>{S.tray.o--;S.o++})}
       else while(S.o>9&&!dead)await go(()=>{S.o-=10;S.t++;fresh='matt'})}
     else if(g.kind==='shape'){if(S.t>g.t)await go(()=>{S.t--;S.o+=10;fresh='mato'});else if(S.t<g.t&&S.o>=10)await go(()=>{S.o-=10;S.t++;fresh='matt'})}
-    else if(g.kind==='take'){const no=g.o-S.taken.o;
-      if(no>S.o&&S.t>0)await go(()=>{S.t--;S.o+=10;fresh='mato'});
+    else if(g.kind==='take'){const no=g.o-S.taken.o,nt=g.t-S.taken.t;
+      if(nt>S.t&&S.o>=10+Math.max(0,no))await go(()=>{S.o-=10;S.t++;fresh='matt'});
+      else if(no>S.o&&S.t>0)await go(()=>{S.t--;S.o+=10;fresh='mato'});
       else if(no>0)while(S.taken.o<g.o&&S.o&&!dead)await go(()=>{S.o--;S.taken.o++});
       else while(S.taken.t<g.t&&S.t&&!dead)await go(()=>{S.t--;S.taken.t++})}
     locked=was;render();api.changed&&api.changed(state())}
