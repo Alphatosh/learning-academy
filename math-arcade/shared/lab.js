@@ -74,7 +74,7 @@ function play(L,mount,opts={}){
   function next(label='Next ▶'){ctl.innerHTML=`<button class="btn lp-next">${label}</button>`;$('.lp-next',ctl).onclick=()=>{i++;i<steps.length?show():finish()};focusFirst()}
 
   function show(){const st=steps[i];misses=0;busy=false;msgs.innerHTML='';pic.innerHTML='';setBar();
-    if(st.tool){tool&&tool.destroy();tool=window.LabTools[st.tool](toolEl,st.setup,{nudge})}
+    if(st.tool){tool&&tool.destroy();tool=window.LabTools[st.tool](toolEl,st.setup,{nudge,goal:()=>steps[i]&&steps[i].goal})}
     stage.hidden=!tool&&!st.pic;if(st.pic)pic.innerHTML=st.pic;
     if(tool)tool.lock(!st.goal);
     if(st.quick)msgs.insertAdjacentHTML('beforeend',`<span class="lp-tag">Quick check ${st.quick[0]} of ${st.quick[1]}</span>`);
