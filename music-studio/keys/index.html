@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" data-world="music" data-link="https://alphatosh.github.io/learning-academy/music-studio/keys/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keyboard Corner · Music Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/music.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="../shared/music.js"></script>
+<style>
+/* VOICE: a friendly stage manager: no clock, praise for trying.
+   IDEA: the black-key pattern (groups of 2 and 3) is the map for finding every white key; each right answer turns on a stage light.
+   LAYOUT: level list; then a level is Learn (one card per key) → Practice (5) → Play (light 10 stage lights). */
+.lamp{aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 40%,#4a3a50,#2a2030);display:grid;place-items:center;font-size:clamp(14px,3.4vw,24px)}
+.lamp.on{background:radial-gradient(circle at 50% 40%,#fff6c2,#ffcf3d 55%,#e0a100);box-shadow:0 0 14px 3px rgba(255,207,61,.7)}
+.lamp.grow{animation:pop .5s}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Studio</a><span class="ttl">🎹 Keyboard Corner</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Keyboard Corner</h1>
+    <p class="intro" id="intro"></p>
+    <div class="who row"><b>Choose your band:</b>
+      <div class="seg" id="band"><button data-b="rookie">Rookies (5–7): fewer choices, words read aloud</button><button data-b="pro">Pros (8–10): more choices, a faster beat</button></div></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: levels open in order. You can unlock them all at the bottom of the <a href="../index.html">studio page</a>.</p>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,M=Music,R=M.ROOMS.keys;
+document.getElementById('intro').textContent=R.intro;
+M.room(R,{
+  meter:(got,n,grow)=>Array.from({length:n},(_,i)=>`<span class="lamp${i<got.length?' on':''}${grow&&i===got.length-1?' grow':''}">${i<got.length?'🎵':''}</span>`).join(''),
+  meterLabel:(k,n)=>`${k} of ${n} stage lights on`,
+  head:(lv,k)=>Array.from({length:k},()=>({})),
+  doneTitle:'The stage is all lit up!',
+  afterPlay:()=>M.Sound.melody([60,62,64,65,67,69,71,72],.18)});
+}
+</script>
+</body>
+</html>

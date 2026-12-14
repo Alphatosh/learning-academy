@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" data-world="music" data-link="https://alphatosh.github.io/learning-academy/music-studio/notes/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Note Reader · Music Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/music.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="../shared/music.js"></script>
+<style>
+/* VOICE: a patient music teacher: no clock, every note played after you answer.
+   IDEA: read each note on the staff; each right one drops into a music box, and the full box plays back your tune.
+   LAYOUT: level list; then a level is Learn (one card per note, plus the line and space rhymes) → Practice (5) → Play (fill the music box). */
+.slot{aspect-ratio:3/4;border-radius:10px;background:#3a2440;display:grid;place-items:center;color:#fff;font:800 clamp(16px,4vw,26px) 'Baloo 2',sans-serif}
+.slot.on{background:linear-gradient(#ff8fd0,#c2338a)}
+.slot.grow{animation:pop .5s}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Studio</a><span class="ttl">🎼 Note Reader</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Note Reader</h1>
+    <p class="intro" id="intro"></p>
+    <div class="who row"><b>Choose your band:</b>
+      <div class="seg" id="band"><button data-b="rookie">Rookies (5–7): fewer choices, words read aloud</button><button data-b="pro">Pros (8–10): more choices, a faster beat</button></div></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: levels open in order. You can unlock them all at the bottom of the <a href="../index.html">studio page</a>. Notes in this room are written on the treble staff, from middle C up to the F on the top line.</p>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,M=Music,R=M.ROOMS.notes;
+document.getElementById('intro').textContent=R.intro;
+M.room(R,{
+  meter:(got,n,grow)=>Array.from({length:n},(_,i)=>`<span class="slot${i<got.length?' on':''}${grow&&i===got.length-1?' grow':''}">${i<got.length?M.letter(got[i].play):''}</span>`).join(''),
+  meterLabel:(k,n)=>`${k} of ${n} notes in the music box`,
+  head:(lv,k)=>lv.notes.slice(0,k).map(m=>({play:m})),
+  doneTitle:'Your music box is full!',
+  afterPlay:got=>{const d=document.getElementById('done'),tune=got.map(q=>q.play);
+    d.querySelector('p').insertAdjacentHTML('afterend',`<p style="margin:0">Your tune: <b>${tune.map(M.letter).join(' ')}</b></p><button class="btn acc" id="tune">▶ Play my tune</button>`);
+    const b=document.getElementById('tune');b.onclick=()=>M.Sound.melody(tune,.38);setTimeout(()=>M.Sound.melody(tune,.38),900)}});
+}
+</script>
+</body>
+</html>
