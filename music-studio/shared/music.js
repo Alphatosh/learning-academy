@@ -1,0 +1,398 @@
+/* Music Studio content and engine. Load after shared/academy.js.
+   - Sound: instrument tones made in the browser (Web Audio), no sound files. Muted when the sound switch is off.
+   - Notes: names, the keyboard drawing, the treble staff drawing (our own clef drawing, no font needed).
+   - Rhythm: ta, ti-ti, ta-a and shh, bar makers and drawings.
+   - ROOMS: the levels and questions for Keyboard Corner, Note Reader and Rhythm Drum.
+   - room(): the shared Learn → Practice → Play → Stars engine every room page runs.
+   Skill IDs: music.key.D (a key), music.note.64 (a note on the staff, by MIDI number), music.rhythm.ee (a rhythm). */
+window.Music=(()=>{
+const A=Academy;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Sound ---------- */
+const Sound=(()=>{let ctx=null,out=null;
+  function ac(){if(!A.soundOn())return null;
+    if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
+      try{ctx=new C({latencyHint:'interactive'})}catch(e){try{ctx=new C()}catch(e2){return null}}
+      out=ctx.createGain();out.gain.value=.55;const comp=ctx.createDynamicsCompressor();out.connect(comp);comp.connect(ctx.destination)}
+    if(ctx.state==='suspended')ctx.resume();return ctx}
+  const time=()=>{const c=ac();return c?c.currentTime:0};
+  /* How long after scheduling a sound the ear actually hears it (Bluetooth speakers add a lot). */
+  const lag=()=>ctx?(ctx.outputLatency||0)+(ctx.baseLatency||0):0;
+  const hz=m=>440*Math.pow(2,(m-69)/12);
+  /* A soft piano-like tone: a few harmonics that fade away. */
+  function tone(m,t,dur=1.3,vol=.5){const c=ac();if(!c)return;t=t==null?c.currentTime+.02:t;
+    const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+dur);g.connect(out);
+    [[1,1,'triangle'],[2,.35,'sine'],[3,.14,'sine'],[4,.06,'sine']].forEach(([h,a,ty])=>{const o=c.createOscillator(),og=c.createGain();o.type=ty;o.frequency.value=hz(m)*h;og.gain.value=a;o.connect(og);og.connect(g);o.start(t);o.stop(t+dur+.05)})}
+  function blip(f,t,dur,vol,ty='sine',f2){const c=ac();if(!c)return;t=t==null?c.currentTime+.02:t;
+    const o=c.createOscillator(),g=c.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+dur);o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.02)}
+  const click=(t,accent)=>blip(accent?1760:1200,t,.05,accent?.5:.32,'square');
+  const clap=t=>blip(330,t,.12,.7,'triangle',110);   /* the sound of a rhythm note ("ta") */
+  const drum=t=>blip(190,t,.18,.9,'sine',55);           /* the child's own drum tap */
+  /* Play a list of notes, one after another. */
+  function melody(ms,gap=.42){const c=ac();if(!c)return 0;const t0=c.currentTime+.05;ms.forEach((m,i)=>tone(m,t0+i*gap,gap*2.2,.45));return ms.length*gap}
+  return{ac,time,lag,tone,click,clap,drum,melody,hz}})();
+
+/* ---------- Notes and the keyboard ---------- */
+const NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const LETTERS=['C','D','E','F','G','A','B'];
+const isWhite=m=>[0,2,4,5,7,9,11].includes(((m%12)+12)%12);
+const letter=m=>NAMES[((m%12)+12)%12][0];
+const name=m=>NAMES[((m%12)+12)%12];
+const octave=m=>Math.floor(m/12)-1;
+/* Words the voice reads well. A on its own is often read as "uh". */
+const SAYL={C:'C',D:'D',E:'E',F:'F',G:'G',A:'A.',B:'B'};
+const WHERE={
+  C:'C is the white key just left of the 2 black keys.',
+  D:'D sits in the middle of the 2 black keys.',
+  E:'E is the white key just right of the 2 black keys.',
+  F:'F is the white key just left of the 3 black keys.',
+  G:'G is between the first and second of the 3 black keys.',
+  A:'A is between the second and third of the 3 black keys.',
+  B:'B is the white key just right of the 3 black keys.'};
+
+/* An on-screen piano. o.from/o.to: MIDI range (60 = middle C). o.lit: {midi: 'hl'|'good'|'bad'}.
+   o.labels: true = every white key, or a list of MIDI numbers to label. o.play: keys are buttons that make a sound. */
+function keyboard(o={}){const from=o.from||60,to=o.to||72,lit=o.lit||{},ws=[];for(let m=from;m<=to;m++)if(isWhite(m))ws.push(m);
+  const n=ws.length,lab=m=>o.labels===true||(Array.isArray(o.labels)&&o.labels.includes(m));
+  const tag=o.play?'button':'span';
+  const key=(m,cls,style,label)=>`<${tag} class="${cls}${lit[m]?' '+lit[m]:''}" data-m="${m}" style="${style}"${o.play?` type="button" aria-label="${label}"`:''}>${cls==='wk'&&lab(m)?`<b>${letter(m)}</b>`:''}</${tag}>`;
+  let h=ws.map(m=>key(m,'wk','',`${letter(m)}${m===60?' (middle C)':''}`)).join('');
+  for(let m=from;m<=to;m++)if(!isWhite(m)){const i=ws.indexOf(m-1);if(i<0||i>=n-1)continue;
+    h+=key(m,'bk',`left:${(i+1)/n*100}%;width:${62/n}%`,`Black key ${name(m)}`)}
+  return`<div class="kb${o.play?' play':''}${o.small?' small':''}" ${o.play?'role="group" aria-label="Piano keyboard"':`role="img" aria-label="${o.aria||'Piano keyboard'}"`}>${h}</div>`}
+/* Light up keys on a keyboard that's already on screen. */
+function light(el,lit){el.querySelectorAll('[data-m]').forEach(k=>{k.classList.remove('hl','good','bad','tap');const c=lit[k.dataset.m];if(c)k.classList.add(c)})}
+/* Computer keys for the on-screen piano: a s d f g h j k = C D E F G A B C, w e t y u = the black keys. */
+const KEYMAP={a:60,w:61,s:62,e:63,d:64,f:65,t:66,g:67,y:68,h:69,u:70,j:71,k:72};
+/* In a "Tap the E key" question, typing a letter means that letter's key, so typing E answers E. */
+const LETTERKEY={c:60,d:62,e:64,f:65,g:67,a:69,b:71};
+
+/* ---------- The treble staff ---------- */
+const STEP=6,BOTTOM=68; /* lines at y = 20 32 44 56 68 (F5 D5 B4 G4 E4) */
+const deg=m=>octave(m)*7+LETTERS.indexOf(letter(m));
+const ny=m=>BOTTOM-(deg(m)-30)*STEP;
+const CLEF='<path class="clef" d="M27 57 C21 58 20 51 25 49.5 C32 48 35 58 27 62.5 C17 66 10 56 16 46 C21 37 31 31 32 18 C33 9 27 6 25 13 C23 20 25 40 28 78 C29 87 21 89 19 83 C18 79 23 77 25 81"/>';
+/* where a note sits, in words */
+const SPOT={60:'Middle C sits on its own little line below the staff.',62:'D hangs just below the bottom line.',64:'E sits on the bottom line.',
+  65:'F is in the bottom space.',67:'G is on the second line. The treble clef curls around this line.',69:'A is in the second space.',
+  71:'B is on the middle line.',72:'This C is in the third space.',74:'D is on the fourth line.',76:'E is in the top space.',77:'F is on the top line.'};
+const LINES='The lines, from the bottom, are E G B D F: Every Good Bird Does Fly.',SPACES='The spaces, from the bottom, spell F A C E: face.';
+const onLine=m=>(deg(m)-30)%2===0;
+function memo(m){return m===60||m===62?'':onLine(m)?' '+LINES:' '+SPACES}
+/* A staff with notes. o.w: width. o.clef: draw the clef (default yes). o.labels: show letter names under the notes. */
+function staff(ms,o={}){ms=[].concat(ms);const w=o.w||(o.clef===false?70:56)+ms.length*44,x0=o.clef===false?14:62;
+  let h=`<svg class="staff" viewBox="0 0 ${w} 98" role="img" aria-label="${o.aria||'A note on the staff: '+ms.map(m=>letter(m)).join(' ')}"><g class="lines">${[20,32,44,56,68].map(y=>`<path d="M2 ${y}H${w-2}"/>`).join('')}</g>${o.clef===false?'':CLEF}`;
+  ms.forEach((m,i)=>{const x=x0+i*44+14,y=ny(m),cls=(o.cls&&o.cls[i])||'';
+    if(y>=80)for(let ly=80;ly<=y;ly+=12)h+=`<path class="ledger" d="M${x-12} ${ly}H${x+12}"/>`;
+    if(y<=8)for(let ly=8;ly>=y;ly-=12)h+=`<path class="ledger" d="M${x-12} ${ly}H${x+12}"/>`;
+    h+=`<ellipse class="head ${cls}" cx="${x}" cy="${y}" rx="7.4" ry="5.2" transform="rotate(-20 ${x} ${y})"/>`;
+    if(o.labels)h+=`<text class="nl" x="${x}" y="96" text-anchor="middle">${letter(m)}</text>`});
+  return h+'</svg>'}
+
+/* ---------- Rhythm ---------- */
+const U={
+  q:{beats:1,on:[0],name:'ta',say:'ta',what:'ta is one clap that lasts one beat.'},
+  r:{beats:1,on:[],name:'shh',say:'shh',what:'shh is a rest: one beat with no clap. Stay quiet for one beat.'},
+  ee:{beats:1,on:[0,.5],name:'ti-ti',say:'ti ti',what:'ti-ti is two quick claps that fit into one beat.'},
+  h:{beats:2,on:[0],name:'ta-a',say:'taa ah',what:'ta-a is one clap held for two beats.'}};
+const claps=u=>U[u].on.length;
+/* A 4-beat bar using the units given. The newest unit (last in the list) is always in it. */
+function makeBar(units,o={}){const newest=units[units.length-1];
+  for(let tries=0;tries<200;tries++){const b=[];let left=4;
+    while(left>0){const ok=units.filter(u=>U[u].beats<=left&&!(o.startNote&&!b.length&&u==='r'));b.push(A.pick(ok));left-=U[b[b.length-1]].beats}
+    const n=b.reduce((s,u)=>s+claps(u),0);if(n<2)continue;if(!b.includes(newest))continue;
+    if(b.filter(u=>u==='r').length>2)continue;if(o.not&&o.not.includes(b.join(' ')))continue;return b}
+  return units.includes('h')?['q','q','h']:['q','q','r','q']}
+/* Where each clap falls, in beats from the start of the bar. */
+function onsets(bar){let t=0;const out=[];bar.forEach((u,i)=>{U[u].on.forEach(o=>out.push({t:t+o,i}));t+=U[u].beats});return out}
+/* Drawing of a bar. Each beat is 50 wide. o.labels: say the words under the notes. o.now: index of the note being played. */
+function barSVG(bar,o={}){let x=0,h='';const W=bar.reduce((s,u)=>s+U[u].beats,0)*50;
+  bar.forEach((u,i)=>{const w=U[u].beats*50,cls=`ru${o.now===i?' now':''}${o.mark&&o.mark[i]?' '+o.mark[i]:''}`;
+    h+=`<g class="${cls}" transform="translate(${x} 0)"><rect class="rb" x="2" y="2" width="${w-4}" height="${o.labels?84:68}" rx="10"/>${glyph(u,w)}${o.labels?`<text class="rl" x="${w/2}" y="80" text-anchor="middle">${U[u].name}</text>`:''}</g>`;x+=w});
+  return`<svg class="bar${o.cls?' '+o.cls:''}" viewBox="0 0 ${W} ${o.labels?88:72}" role="img" aria-label="${o.aria||'Rhythm: '+bar.map(u=>U[u].name).join(', ')}">${h}</svg>`}
+function glyph(u,w){const head=(x,fill)=>`<ellipse class="${fill?'nh':'nh open'}" cx="${x}" cy="52" rx="7.4" ry="5.2" transform="rotate(-20 ${x} 52)"/>`,stem=x=>`<path class="st" d="M${x+6.4} 50V14"/>`;
+  if(u==='q')return head(22,1)+stem(22);
+  if(u==='h')return head(22,0)+stem(22);
+  if(u==='ee')return head(13,1)+stem(13)+head(34,1)+stem(34)+`<path class="bm" d="M19.4 14H40.4V20H19.4Z"/>`;
+  return`<path class="rest" d="M21 18 L30 29 L22 38 L30 48 C22 45 19 51 25 57"/>`}
+
+/* ---------- Rooms: levels and questions ---------- */
+const KEY_RANGE=[60,72];
+const whitesIn=(a,b)=>{const o=[];for(let m=a;m<=b;m++)if(isWhite(m))o.push(m);return o};
+/* answer choices for a letter: Pros get all 7 letters in order, like a keypad; Rookies get up to 4. */
+function letterChoices(ans,pool,band){
+  if(band==='pro')return LETTERS.map(l=>({v:l,html:l,label:l}));
+  const others=A.shuffle([...new Set(pool)].filter(l=>l!==ans)).slice(0,3);
+  return A.shuffle([ans,...others]).map(l=>({v:l,html:l,label:l}))}
+function focusPick(list,skill,last){const m=A.get('miss',{}),f=list.filter(x=>m[skill(x)]&&x!==last);
+  if(f.length&&Math.random()<.5)return A.pick(f);const ok=list.filter(x=>x!==last);return A.pick(ok.length?ok:list)}
+
+const ROOMS={
+ keys:{id:'keys',name:'Keyboard Corner',icon:'🎹',page:'keys/index.html',skill:'Finding the keys on a piano',
+  intro:'The piano has a pattern: black keys in groups of 2 and 3. Use them to find every white key, and light up the stage.',
+  play:'Light the stage',token:{name:'Spotlight',icon:'💡',head:2,gives:'turns on 2 stage lights when your next show starts'},
+  levels:[
+   {n:1,name:'C D E',sub:'Around the 2 black keys',notes:['C','D','E'],tabs:['two','C','D','E']},
+   {n:2,name:'F G A B',sub:'Around the 3 black keys',notes:['F','G','A','B'],tabs:['three','F','G','A','B']},
+   {n:3,name:'Every white key',sub:'C D E F G A B',notes:LETTERS,tabs:['abc','high']}],
+  skillOf:l=>'music.key.'+l,
+  levelOfSkill:s=>{const l=s.split('.')[2];return l==='C'||l==='D'||l==='E'?1:2},
+  order:['find','name','find','name','find'],playTypes:['find','name'],
+  question(lv,{type,band,last}){const L=focusPick(lv.notes,this.skillOf,last),ws=whitesIn(...KEY_RANGE);
+    const rights=ws.filter(m=>letter(m)===L);
+    if(type==='find')return{id:L,skill:this.skillOf(L),text:`Tap the ${L} key.`,speak:`Tap the key ${SAYL[L]}`,icon:'👆',
+      answer:'keys',kb:{from:KEY_RANGE[0],to:KEY_RANGE[1]},ok:m=>isWhite(m)&&letter(m)===L,rights,
+      why:m=>`${isWhite(m)?`That's ${letter(m)}.`:"That's a black key."} ${WHERE[L]}`,explainSay:WHERE[L]};
+    const m=A.pick(rights.filter(x=>x<72)); /* the top C has no black keys after it, so its landmark can't be seen */
+    return{id:L,skill:this.skillOf(L),text:'What is the name of this key?',speak:'What is the name of the blue key?',icon:'🎹',
+      show:keyboard({from:KEY_RANGE[0],to:KEY_RANGE[1],lit:{[m]:'hl'},aria:`A piano keyboard with one key lit up`}),
+      answer:'choices',choices:letterChoices(L,lv.notes.length>=3?lv.notes:LETTERS,band),ans:L,play:m,
+      explain:`This key is <b>${L}</b>. ${WHERE[L]}`,explainSay:`This key is ${SAYL[L]} ${WHERE[L]}`}},
+  learn(lv,id){const ws=whitesIn(...KEY_RANGE);
+    if(id==='two')return{title:'Groups of 2 black keys',kb:{lit:{61:'hl',63:'hl'}},
+      text:'Look at the black keys. They come in a group of <b>2</b>, then a group of <b>3</b>. Find the group of 2 first. The keys C, D and E live around it.',
+      say:'Look at the black keys. They come in a group of 2, then a group of 3. Find the group of 2 first. The keys C, D and E live around it.'};
+    if(id==='three')return{title:'Groups of 3 black keys',kb:{lit:{66:'hl',68:'hl',70:'hl'}},
+      text:'Now find the group of <b>3</b> black keys. The keys F, G, A and B live around it.',say:'Now find the group of 3 black keys. The keys F, G, A and B live around it.'};
+    if(id==='abc')return{title:'The music alphabet',kb:{labels:true},melody:ws,
+      text:'Piano keys use just 7 letters: <b>C D E F G A B</b>. After B, the letters start again at C. Tap <b>Play it</b> to hear them climb.',
+      say:'Piano keys use just 7 letters: C, D, E, F, G, A, B. After B, the letters start again at C.'};
+    if(id==='high')return{title:'Left is low, right is high',kb:{labels:[60,72],lit:{60:'hl',72:'hl'}},melody:[60,72],
+      text:'Keys on the <b>left</b> sound <b>low</b>. Keys on the <b>right</b> sound <b>high</b>. Both blue keys are called C: the right one is a higher C.',
+      say:'Keys on the left sound low. Keys on the right sound high. Both blue keys are called C. The right one is a higher C.'};
+    const lit={};ws.filter(m=>letter(m)===id).forEach(m=>lit[m]='hl');
+    return{title:`This is ${id}`,big:id,kb:{lit,labels:ws.filter(m=>letter(m)===id)},melody:ws.filter(m=>letter(m)===id),
+      text:WHERE[id]+' Every '+id+' on the piano is in the same spot in the pattern.',say:WHERE[id]}},
+  tabLabel:id=>({two:'2',three:'3',abc:'A–G',high:'↗'}[id]||id),
+  tabAria:id=>({two:'Groups of 2',three:'Groups of 3',abc:'The music alphabet',high:'Low and high'}[id]||'Key '+id)},
+
+ notes:{id:'notes',name:'Note Reader',icon:'🎼',page:'notes/index.html',skill:'Reading notes on the staff',
+  intro:'Music is written on five lines called a staff. Read each note, name it, and fill the music box with a tune.',
+  play:'Fill the music box',token:{name:'Wind-up Key',icon:'🗝️',head:2,gives:'puts 2 notes in your next music box'},
+  levels:[
+   {n:1,name:'Middle C, D, E',sub:'At the bottom of the staff',notes:[60,62,64],tabs:['staff',60,62,64]},
+   {n:2,name:'F G A B',sub:'In the middle of the staff',notes:[65,67,69,71],tabs:[65,67,69,71,'face']},
+   {n:3,name:'C D E F up high',sub:'At the top of the staff',notes:[72,74,76,77],tabs:[72,74,76,77,'lines']},
+   {n:4,name:'The whole staff',sub:'Middle C up to top F',notes:whitesIn(60,77),tabs:['lines','face']}],
+  skillOf:m=>'music.note.'+m,
+  levelOfSkill:s=>{const m=+s.split('.')[2];return m<=64?1:m<=71?2:3},
+  order:['read','read','where','read','where'],playTypes:['read','read','where'],
+  question(lv,{type,band,last}){const m=focusPick(lv.notes,this.skillOf,last),L=letter(m),sk=this.skillOf(m);
+    const explain=SPOT[m]+memo(m);
+    if(type==='where'){const others=A.shuffle(lv.notes.filter(x=>letter(x)!==L)).slice(0,band==='pro'?3:Math.min(3,lv.notes.length-1));
+      const ch=A.shuffle([m,...others]);
+      return{id:m,skill:sk,text:`Which note is ${L}?`,speak:`Which note is ${SAYL[L]}`,icon:'🔎',answer:'choices',wide:true,
+        choices:ch.map(x=>({v:String(x),html:staff(x,{clef:false,aria:'A note on the staff'}),label:'Note '+(ch.indexOf(x)+1),cls:'stf'})),ans:String(m),play:m,
+        explain:`${L} is this one. ${explain}`,explainSay:`${SAYL[L]} is this one. ${explain}`,reveal:staff(m)}}
+    return{id:m,skill:sk,text:'What is this note called?',speak:'What is this note called?',icon:'🎼',show:staff(m,{aria:'A note on the staff'}),
+      answer:'choices',choices:letterChoices(L,lv.notes.map(letter),band),ans:L,play:m,
+      explain:`This note is <b>${L}</b>. ${explain}`,explainSay:`This note is ${SAYL[L]} ${explain}`}},
+  learn(lv,id){
+    if(id==='staff')return{title:'The staff',staff:[60,64,67,71,74,77],
+      text:'Music is written on <b>5 lines</b> called a <b>staff</b>. A note sits <b>on a line</b> or <b>in a space</b>. The higher a note sits, the higher it sounds. The curly sign at the start is the <b>treble clef</b>.',
+      say:'Music is written on 5 lines called a staff. A note sits on a line or in a space. The higher a note sits, the higher it sounds. The curly sign at the start is the treble clef.',melody:[60,64,67,71,74,77]};
+    if(id==='lines')return{title:'Line notes: E G B D F',staff:[64,67,71,74,77],labels:true,melody:[64,67,71,74,77],
+      text:'The notes <b>on the lines</b>, from the bottom, are <b>E G B D F</b>. To remember them: <b>E</b>very <b>G</b>ood <b>B</b>ird <b>D</b>oes <b>F</b>ly.',say:LINES};
+    if(id==='face')return{title:'Space notes: F A C E',staff:[65,69,72,76],labels:true,melody:[65,69,72,76],
+      text:'The notes <b>in the spaces</b>, from the bottom, spell <b>F A C E</b>: face!',say:SPACES};
+    const m=+id,L=letter(m);
+    return{title:m===60?'Middle C':`This is ${L}`,staff:[m],kb:{from:60,to:77,small:true,lit:{[m]:'hl'},labels:[m]},melody:[m],
+      text:SPOT[m]+memo(m),say:SPOT[m]+memo(m)}},
+  tabLabel:id=>id==='staff'?'Staff':id==='lines'?'Lines':id==='face'?'FACE':letter(+id)+(+id>=72?'′':''),
+  tabAria:id=>id==='staff'?'The staff':id==='lines'?'Line notes':id==='face'?'Space notes':(+id===60?'Middle C':'Note '+letter(+id)+(+id>=72?' up high':''))},
+
+ rhythm:{id:'rhythm',name:'Rhythm Drum',icon:'🥁',page:'rhythm/index.html',skill:'Keeping the beat and tapping rhythms',
+  intro:'Every song has a steady beat. Learn ta, ti-ti, ta-a and shh, then tap them on the drum in the parade.',
+  play:'Drum parade',token:{name:'Steady Drum',icon:'🪘',gives:'slows the beat down for your next drum parade'},
+  levels:[
+   {n:1,name:'Ta and shh',sub:'One beat: a clap or a rest',units:['q','r'],tabs:['beat','q','r']},
+   {n:2,name:'Ti-ti',sub:'Two quick claps in one beat',units:['q','r','ee'],tabs:['ee']},
+   {n:3,name:'Ta-a',sub:'One clap held for two beats',units:['q','r','ee','h'],tabs:['h']}],
+  skillOf:u=>'music.rhythm.'+u,
+  levelOfSkill:s=>({q:1,r:1,ee:2,h:3}[s.split('.')[2]]||1),
+  order:['say','hear','count','say','hear'],
+  question(lv,{type,band,last}){const units=lv.units,newest=units[units.length-1],labels=band!=='pro';
+    if(type==='hear'&&!A.soundOn())type='count';
+    if(type==='say'){const u=focusPick(units,this.skillOf,last);
+      return{id:u,skill:this.skillOf(u),text:'What do we say for this?',speak:'What do we say for this?',icon:'🗣️',
+        show:`<div class="one">${barSVG([u],{aria:'A rhythm symbol'})}</div>`,answer:'choices',
+        choices:A.shuffle(units.slice()).map(x=>({v:x,html:U[x].name,label:U[x].name,cls:'word'})),ans:u,
+        explain:`This is <b>${U[u].name}</b>. ${U[u].what}`,explainSay:`This is ${U[u].say}. ${U[u].what}`}}
+    const bar=makeBar(units,{startNote:band!=='pro'});
+    if(type==='hear'){const sig=b=>onsets(b).map(o=>o.t).join(','),opts=[bar];
+      /* Options must SOUND different: ta-a and ta + shh both make one clap, so compare when the claps fall. */
+      for(let k=0;k<300&&opts.length<4;k++){const b=makeBar(units);if(!opts.some(x=>sig(x)===sig(b)))opts.push(b)}
+      const ch=A.shuffle(opts.slice());
+      return{id:bar.join(' '),skill:this.skillOf(newest),text:'Listen. Which rhythm did you hear?',speak:'Listen. Which rhythm did you hear?',icon:'👂',
+        ear:bar,answer:'choices',wide:true,choices:ch.map((b,i)=>({v:b.join(' '),html:barSVG(b,{labels}),label:'Rhythm '+(i+1)+': '+b.map(u=>U[u].name).join(', '),cls:'rh'})),ans:bar.join(' '),
+        explain:`You heard <b>${bar.map(u=>U[u].name).join(' ')}</b>. Tap ▶ Hear it and clap along.`,explainSay:'You heard '+bar.map(u=>U[u].say).join(', '),reveal:barSVG(bar,{labels:true}),replay:bar}}
+    const n=bar.reduce((s,u)=>s+claps(u),0),nums=new Set([n]);
+    for(const d of A.shuffle([-2,-1,1,2,3]))if(nums.size<4&&n+d>=1&&n+d<=8)nums.add(n+d);
+    return{id:bar.join(' '),skill:this.skillOf(bar.includes(newest)?newest:'q'),text:'How many claps are in this rhythm?',speak:'How many claps are in this rhythm?',icon:'👏',
+      show:barSVG(bar,{labels}),answer:'choices',choices:[...nums].sort((a,b)=>a-b).map(x=>({v:String(x),html:String(x),label:String(x)})),ans:String(n),replay:bar,
+      explain:`${bar.map(u=>`${U[u].name} = ${claps(u)}`).join(', ')}. So ${bar.map(claps).join(' + ')} = <b>${n}</b> claps.`,
+      explainSay:`${bar.map(u=>`${U[u].say} is ${claps(u)}`).join(', ')}. So that's ${n} claps.`}},
+  learn(lv,id){
+    if(id==='beat')return{title:'The steady beat',beat:true,
+      text:'Music has a <b>steady beat</b>, like a ticking clock or your heartbeat: 1, 2, 3, 4. Tap <b>Play it</b> and pat your knees on every beat.',
+      say:'Music has a steady beat, like a ticking clock or your heartbeat. 1, 2, 3, 4. Pat your knees on every beat.'};
+    const ex={q:['q','q','q','q'],r:['q','r','q','r'],ee:['q','ee','q','ee'],h:['q','q','h']}[id];
+    return{title:`This is ${U[id].name}`,unit:id,bar:ex,text:`${U[id].what} Tap <b>Play it</b> and say it out loud: <b>${ex.map(u=>U[u].name).join(' ')}</b>.`,
+      say:`${U[id].what} Listen and say it with me.`}},
+  tabLabel:id=>id==='beat'?'1 2 3 4':U[id].name,tabAria:id=>id==='beat'?'The steady beat':U[id].name}};
+
+/* Coach's pick for the whole studio, or one room. Returns {room, level, id, html} or null. */
+function coach(only){const w=A.weakest('music.'+(only==='keys'?'key.':only==='notes'?'note.':only==='rhythm'?'rhythm.':''));if(!w)return null;
+  const kind=w.split('.')[1],R=ROOMS[{key:'keys',note:'notes',rhythm:'rhythm'}[kind]];if(!R)return null;
+  const n=R.levelOfSkill(w),id=w.split('.')[2];if(!isOpen(R,n))return null;
+  const what=kind==='key'?`finding the <b>${id}</b> key`:kind==='note'?`reading <b>${letter(+id)}</b> on the staff`:`the <b>${U[id].name}</b> rhythm`;
+  return{room:R,n,id,what,href:`${R.id}/index.html#${n}-learn-${id}`,local:`#${n}-learn-${id}`}}
+const isOpen=(R,n)=>n===1||A.get('unlock',false)||(A.get(R.id+'-best',{})[n-1]||0)>0;
+
+/* ---------- The room engine: Learn → Practice → Play → Stars ---------- */
+function room(R,hooks={}){
+  const $=s=>document.querySelector(s),GOAL=5,FULL=10;
+  let lv=null,mode='',q=null,busy=false,done=0,res=[],got=[],misses=0,qi=0,last=null,timer=0,boosted=false,pr={};
+  function later(fn,ms){clearTimeout(timer);const n=lv&&lv.n,m=mode;timer=setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms)}
+  const band=()=>A.get('band','rookie');
+  const tokenId=()=>`music.${R.id}.${lv.n}`;
+  function paintBand(){document.querySelectorAll('#band button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===band()))}
+  $('#band').onclick=e=>{const b=e.target.closest('button');if(!b)return;A.set('band',b.dataset.b);paintBand()};
+
+  function levels(){const best=A.get(R.id+'-best',{}),tk=A.tokens();
+    $('#levels').innerHTML=R.levels.map(L=>{const sub=`<span class="sub">${L.sub}</span>`;
+      if(!isOpen(R,L.n))return`<div class="lvl off"><span class="tag soon">🔒 Finish level ${L.n-1} first</span><b>Level ${L.n}: ${L.name}</b>${sub}</div>`;
+      const b=best[L.n]||0,t=tk[`music.${R.id}.${L.n}`]||0;
+      return`<a class="lvl" href="#${L.n}">${t?`<span class="tag tk">${R.token.icon} ${t} ${R.token.name}${t>1?'s':''}</span>`:''}<b>Level ${L.n}: ${L.name}</b>${sub}<span class="stars" aria-label="Best ${R.play.toLowerCase()}: ${b} of 3 stars">${'★'.repeat(b)}${'☆'.repeat(3-b)}</span></a>`}).join('');
+    const c=coach(R.id);$('#pick').innerHTML=c?`<p style="margin:0"><b>Coach's pick:</b> ${c.what} was tricky last time.</p><a class="btn" href="${c.local}">Learn it again</a>`:''}
+
+  function steps(cur){const n=lv.n,s=[['learn','Learn','#'+n],['practice','Practice','#'+n+'-practice'],['play',R.play,'#'+n+'-play']];
+    $('#steps').innerHTML=s.map(([k,t,h],i)=>`<a href="${h}"${k===cur?' aria-current="step"':''}><i>${i+1}</i>${t}</a>`).join('')}
+
+  /* ---------- Learn ---------- */
+  function learn(arg){mode='learn';busy=false;q=null;steps('learn');const ids=lv.tabs.map(String),id=ids.includes(arg)?arg:ids[0],i=ids.indexOf(id),c=R.learn(lv,id);
+    const kb=c.kb?keyboard(Object.assign({from:60,to:72,play:true},c.kb)):'';
+    $('#stage').innerHTML=`<div class="card">
+      <div class="ltabs">${ids.map(k=>`<a href="#${lv.n}-learn-${k}" aria-label="${esc(R.tabAria(k))}"${k===id?' aria-current="true"':''}>${R.tabLabel(k)}</a>`).join('')}</div>
+      <div class="lbody">
+        <div class="prompt left"><button class="spk" id="lSay" aria-label="Hear this">🔊</button><h2 class="ltitle">${c.title}</h2></div>
+        <div class="lshow">${c.big?`<span class="bigl" aria-hidden="true">${c.big}</span>`:''}${c.staff?staff(c.staff,{labels:c.labels,aria:c.labels?'Notes on the staff: '+c.staff.map(letter).join(' '):undefined}):''}${c.bar?barSVG(c.bar,{labels:true,cls:'big'}):''}${c.beat?'<div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>':''}${c.unit&&!c.bar?barSVG([c.unit],{labels:true}):''}</div>
+        <p class="ltext">${c.text}</p>
+        ${c.melody||c.bar||c.beat?'<div class="row"><button class="btn acc" id="lPlay">▶ Play it</button></div>':''}
+        ${kb?`<div class="kbwrap">${kb}<p class="muted kbhint" id="kbSaid" aria-live="polite">Tap the keys to play them${matchMedia('(hover:hover)').matches?' (or use the keys A S D F G H J K)':''}.</p></div>`:''}
+      </div>
+      <div class="row lnext">${i>0?`<a class="btn alt" href="#${lv.n}-learn-${ids[i-1]}">&larr; Back</a>`:''}${i<ids.length-1?`<a class="btn acc" href="#${lv.n}-learn-${ids[i+1]}">Next &rarr;</a>`:`<a class="btn" href="#${lv.n}-practice">Start practice &rarr;</a>`}</div></div>`;
+    $('#lSay').onclick=()=>A.say(c.say);
+    const pl=$('#lPlay');if(pl)pl.onclick=()=>{if(!A.soundOn()){$('#stage .ltext').classList.add('flash');setTimeout(()=>$('#stage .ltext').classList.remove('flash'),600)}
+      if(c.melody)Sound.melody(c.melody);if(c.bar||c.beat)(hooks.playBar||playBar)(c.bar||['q','q','q','q'],$('#stage'),{beatsOnly:!!c.beat})};
+    const k=$('#stage .kb.play');if(k)wireKeys(k,m=>{$('#kbSaid').textContent=`You played ${letter(m)}${isWhite(m)?'':' sharp (a black key)'}.`});
+    A.say(c.say)}
+
+  /* Keys you can tap, click or press on a computer keyboard. */
+  function wireKeys(k,cb){k.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-m]');if(!b||b.disabled)return;e.preventDefault();hit(b)});
+    k.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b&&e.detail===0)hit(b)}); /* keyboard Enter / Space */
+    function hit(b){const m=+b.dataset.m;Sound.tone(m);b.classList.remove('tap');void b.offsetWidth;b.classList.add('tap');cb(m,b)}
+    k._hit=hit}
+  addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA/.test(e.target.tagName)||document.querySelector('.pf-ov'))return;
+    const ch=e.key.toLowerCase(),m=q&&q.answer==='keys'&&(mode==='practice'||mode==='play')?LETTERKEY[ch]:KEYMAP[ch];if(m==null)return;const k=$('#stage .kb.play');if(!k||busy)return;const b=k.querySelector(`[data-m="${m}"]`);if(b&&!b.disabled){e.preventDefault();k._hit(b)}});
+
+  /* A bar of rhythm played out loud, with the note being played lit up. */
+  function playBar(bar,el,o={}){const c=Sound.ac(),bpm=o.bpm||80,beat=60/bpm;const t0=c?c.currentTime+.15:0,start=performance.now()+150;
+    if(c)for(let b=0;b<4;b++)Sound.click(t0+b*beat,b===0);
+    if(c&&!o.beatsOnly)onsets(bar).forEach(x=>Sound.clap(t0+x.t*beat));
+    const dots=el.querySelectorAll('#beats i'),svg=el.querySelector('svg.bar');let t=0;const starts=bar.map(u=>{const s=t;t+=U[u].beats;return s});
+    for(let b=0;b<=4;b++)setTimeout(()=>{dots.forEach((d,i)=>d.classList.toggle('on',i===b));
+      if(svg&&!o.beatsOnly){const i=starts.reduce((acc,s,j)=>s<=b?j:acc,-1);svg.querySelectorAll('.ru').forEach((g,j)=>g.classList.toggle('now',j===i&&b<4))}},start-performance.now()+b*beat*1000)}
+
+  /* ---------- Practice and Play share one question card ---------- */
+  function frame(){$('#stage').innerHTML=`<div class="card qcard">
+      ${mode==='practice'?'<div class="dots" id="dots" role="img"></div>':`<div class="meter" id="meter" role="img"></div>`}
+      <p class="note" id="note"></p>
+      <div class="prompt" id="qPrompt"><span class="picon" id="qIcon" aria-hidden="true"></span><button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p id="qText"></p></div>
+      <div class="qshow" id="qShow"></div>
+      <div id="qAns"></div>
+      <div class="fb" id="fb" aria-live="polite"></div>
+      <div class="done" id="done" hidden></div></div>`;
+    $('#qSay').onclick=()=>A.say(q.speak);
+    $('#qShow').onclick=e=>{if(e.target.closest('#ear'))(hooks.playBar||playBar)(q.ear,$('#qShow'))}}
+  function paintDots(){const d=$('#dots');if(!d)return;d.setAttribute('aria-label',`Question ${Math.min(done+1,GOAL)} of ${GOAL}`);
+    d.innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${res[i]===1?'on':res[i]===0?'try':''}"></i>`).join('')}
+  function paintMeter(grow){const m=$('#meter');if(!m)return;m.setAttribute('aria-label',hooks.meterLabel(got.length,FULL));m.innerHTML=hooks.meter(got,FULL,grow)}
+
+  function startPractice(){mode='practice';steps('practice');done=0;res=[];pr={};qi=0;last=null;frame();paintDots();nextQ()}
+  function startPlay(){if(hooks.startPlay){mode='play';steps('play');return hooks.startPlay(api)}
+    mode='play';steps('play');got=[];misses=0;qi=0;last=null;frame();
+    /* The token is only used up when the game is finished, so leaving or reloading never wastes it. */
+    boosted=(A.tokens()[tokenId()]||0)>0;if(boosted){got=hooks.head(lv,R.token.head);$('#note').textContent=`${R.token.icon} ${R.token.name}: ${R.token.head} are already done!`}
+    paintMeter(false);nextQ()}
+
+  function nextQ(){busy=false;
+    const type=mode==='practice'?R.order[qi%R.order.length]:A.pick(R.playTypes);qi++;
+    q=R.question(lv,{type,band:band(),last});last=q.id;
+    $('#qText').textContent=q.text;$('#qIcon').textContent=q.icon||'';
+    $('#qShow').innerHTML=q.ear?'<button class="ear" id="ear" aria-label="Play the rhythm again">👂<span>Play it again</span></button><div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>':(q.show||'');
+    $('#qShow').hidden=!q.ear&&!q.show;
+    if(q.answer==='keys'){$('#qAns').innerHTML=keyboard(Object.assign({play:true},q.kb));const k=$('#qAns .kb');wireKeys(k,(m,b)=>answerKey(m,b))}
+    else{$('#qAns').innerHTML=`<div class="choices big${q.wide?' wide':''}${q.choices.length===7?' keypad':''}" id="qCh">${q.choices.map(c=>`<button class="choice ${c.cls||''}" data-v="${esc(c.v)}" aria-label="${esc(c.label)}">${c.html}</button>`).join('')}</div>`;
+      $('#qCh').onclick=answer}
+    $('#fb').innerHTML='';
+    const f=$('#qAns button');if(f)f.focus({preventScroll:true});
+    if(q.ear){const me=q,go=()=>{if(q===me)(hooks.playBar||playBar)(me.ear,$('#qShow'))};A.hush();
+      /* Rookies hear the question first, then the rhythm. */
+      if(!(band()==='rookie'&&A.say(q.speak,{onend:()=>setTimeout(go,250)})))setTimeout(go,350)}
+    else if(band()==='rookie')A.say(q.speak)}
+
+  function right(){const p=A.pick(['Yes!','Great job!','You got it!','Super!','Nice playing!']);$('#fb').innerHTML=`<p class="yes">${p}</p>`;
+    if(mode==='practice'){res[done]=1;done++;pr[q.skill]=pr[q.skill]||'ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1200)}
+    else{got.push(q);paintMeter(true);later(got.length>=FULL?finishPlay:nextQ,1300)}}
+  function wrong(explain,say,extra=''){A.miss(q.skill);
+    if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
+    $('#fb').innerHTML=`${extra}<p class="explain">Not quite. ${explain}</p><div class="row" style="justify-content:center">${q.replay?'<button class="btn alt" id="again2">▶ Hear it</button>':''}<button class="btn acc" id="go">Next &rarr;</button></div>`;
+    A.say('Not quite. '+say);
+    const ag=$('#again2');if(ag)ag.onclick=()=>{const box=$('#fb .reveal')||$('#qShow');(hooks.playBar||playBar)(q.replay,box)};
+    $('#go').onclick=()=>mode==='practice'&&done>=GOAL?finishPractice():nextQ();$('#go').focus()}
+  function answer(e){const b=e.target.closest('button');if(!b||b.disabled||busy)return;busy=true;
+    const all=[...$('#qCh').querySelectorAll('button')],r=all.find(x=>x.dataset.v===q.ans);
+    all.forEach(x=>x.disabled=true);if(q.play!=null)Sound.tone(q.play);
+    if(b===r){b.classList.add('good');right()}
+    else{A.shake(b);r.classList.add('good');wrong(q.explain,q.explainSay,q.reveal?`<div class="reveal">${q.reveal}</div>`:'')}}
+  function answerKey(m,b){if(busy)return;busy=true;const k=$('#qAns .kb');k.querySelectorAll('[data-m]').forEach(x=>x.disabled=true);
+    const lit={};q.rights.forEach(x=>lit[x]='good');
+    if(q.ok(m)){lit[m]='good';light(k,lit);right()}
+    else{lit[m]='bad';light(k,lit);A.shake(b);wrong(q.why(m),q.explainSay)}}
+
+  function finish(html,speak){['#qPrompt','#qShow','#qAns','#fb','#note'].forEach(s=>{const e=$(s);if(e)e.hidden=true});
+    const d=$('#done');d.innerHTML=html;d.hidden=false;A.confetti();A.say(speak);const f=d.querySelector('.btn');if(f)f.focus()}
+  /* Misses are cleared only for skills answered right, with no slips, in this practice. */
+  function finishPractice(){const got1=A.trained(tokenId(),Object.keys(pr).filter(k=>pr[k]==='ok'),1);A.addStars(1);
+    const n=res.filter(x=>x===1).length,T=R.token;
+    finish(`<h2>Practice done!</h2><p>You got ${n} of ${GOAL}. You earned a ⭐ star${got1?` and a ${T.icon} <b>${T.name}</b>.<br>A ${T.name} ${T.gives}.`:`. You already have a ${T.icon} ${T.name} waiting.`}</p>
+      <div class="row" style="justify-content:center"><a class="btn acc" href="#${lv.n}-play">${R.play} &rarr;</a><button class="btn alt" id="again">Practice again</button></div>`,
+      got1?`Practice done! You earned a star and a ${T.name}.`:'Practice done! You earned a star.');
+    $('#again').onclick=()=>{startPractice();$('#stage').scrollIntoView({block:'start'})}}
+  function finishPlay(s,extra='',say=''){if(s==null)s=misses<=1?3:misses<=3?2:1;
+    if(boosted||api.boosted)A.useToken([tokenId()]);boosted=false;api.boosted=false;A.addStars(s);
+    const best=A.get(R.id+'-best',{});best[lv.n]=Math.max(best[lv.n]||0,s);A.set(R.id+'-best',best);
+    const nx=R.levels[lv.n];
+    finish(`<h2>${hooks.doneTitle}</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>
+      <p>You earned ${s} star${s>1?'s':''}.${s<3?' Practice helps you earn more next time.':''}</p>${extra}
+      <div class="row" style="justify-content:center">${nx?`<a class="btn acc" href="#${lv.n+1}">Next: Level ${nx.n} &rarr;</a>`:''}<button class="btn ${nx?'alt':'acc'}" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Studio</a></div>`,
+      `${say}You earned ${s} star${s>1?'s':''}.`);
+    $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})};
+    if(hooks.afterPlay)hooks.afterPlay(got)}
+
+  /* If the sound is turned off during a listening question, swap in a looking question. */
+  document.addEventListener('academy-sound',()=>{if((mode==='practice'||mode==='play')&&!busy&&q&&q.ear&&!A.soundOn()){qi--;nextQ()}});
+
+  function route(){A.hush();clearTimeout(timer);if(hooks.stop)hooks.stop();const [n,step,arg]=location.hash.slice(1).split('-');const L=R.levels.find(x=>String(x.n)===n&&isOpen(R,x.n));
+    if(!L){lv=null;mode='';$('#vLevel').hidden=true;$('#vLevels').hidden=false;levels()}
+    else{lv=L;$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').textContent=`Level ${L.n}: ${L.name}`;
+      if(step==='practice')startPractice();else if(step==='play')startPlay();else learn(arg)}
+    if(lv&&(step==='practice'||step==='play'))$('#stage').scrollIntoView({block:'start'});else scrollTo({top:0})}
+  const api={get lv(){return lv},band,steps,later,finishPlay,finish,tokenId,boosted:false,playBar,$};
+  addEventListener('hashchange',route);paintBand();route();
+  return api}
+
+return{Sound,NAMES,LETTERS,letter,name,isWhite,keyboard,light,KEYMAP,staff,SPOT,U,makeBar,onsets,barSVG,claps,ROOMS,room,coach,isOpen,esc}})();

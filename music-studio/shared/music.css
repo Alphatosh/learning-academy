@@ -1,0 +1,106 @@
+/* Music Studio room styles: the level list, Learn → Practice → Play steps, the piano keyboard, the staff and rhythm drawings.
+   Loaded after shared/academy.css by every room page. */
+.intro{max-width:66ch;font-size:19px;margin-top:10px}
+.who{margin:18px 0 6px}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:14px;margin-top:18px}
+.lvl{display:grid;gap:4px;align-content:start;padding:18px;border-radius:20px;background:var(--card);border:2px solid var(--line);color:var(--ink);text-decoration:none}
+a.lvl:hover{border-color:var(--accent)}
+.lvl b{font:800 24px/1.1 'Baloo 2',sans-serif}
+.lvl .sub{color:var(--soft)}
+.lvl.off{opacity:.6}
+.lvl .stars{font-size:26px;color:light-dark(#a36f00,#ffcf3d);letter-spacing:2px}
+.tag{justify-self:start;font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--sun);color:#2e2300}
+.tag.tk{background:#2a7a36;color:#fff}.tag.soon{background:var(--line);color:var(--ink)}
+.pick{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:16px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.steps a{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 18px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 19px 'Baloo 2',sans-serif;text-decoration:none}
+.steps a[aria-current]{background:var(--accent);border-color:var(--accent);color:#fff}
+.steps i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(127,127,127,.18)}
+/* Learn */
+.ltabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.ltabs a{display:inline-grid;place-items:center;min-width:52px;padding:0 14px;height:52px;border-radius:26px;border:2px solid var(--line);font:800 24px 'Baloo 2',sans-serif;color:var(--ink);text-decoration:none}
+.ltabs a[aria-current]{background:var(--accent);border-color:var(--accent);color:#fff}
+.lbody{display:grid;gap:14px;justify-items:start}
+.prompt{display:flex;align-items:center;gap:12px;justify-content:center}
+.prompt.left{justify-content:start}
+.prompt p{font:800 clamp(22px,3vw,28px)/1.2 'Baloo 2',sans-serif;margin:0}
+.ltitle{font-size:clamp(26px,3.4vw,34px)}
+.lshow{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center}
+.lshow:empty{display:none}
+.bigl{font:800 clamp(90px,16vw,130px)/1 'Baloo 2',sans-serif;color:var(--accent2)}
+.ltext{font-size:21px;max-width:60ch;margin:0;border-radius:12px}
+.ltext.flash{background:var(--sun);color:#2e2300}
+.kbwrap{width:100%;display:grid;gap:6px}
+.kbhint{margin:0;font-size:16px}
+.lnext{margin-top:20px}
+.picon{font-size:30px;line-height:1;flex:none}
+/* The piano keyboard */
+.kb{position:relative;display:flex;width:100%;max-width:620px;height:clamp(150px,34vw,220px);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.kb.small{max-width:420px;height:110px}
+.kb .wk{flex:1;position:relative;display:flex;align-items:flex-end;justify-content:center;padding:0 0 10px;margin:0 1px;border:2px solid light-dark(#b9bfca,#4a4e5a);border-top:0;border-radius:0 0 10px 10px;background:linear-gradient(#fff,#f2f2f2);color:#1d1f24;font:800 clamp(18px,3.6vw,26px) 'Baloo 2',sans-serif;box-shadow:inset 0 -6px 0 #dcdfe5}
+.kb .bk{position:absolute;top:0;height:60%;transform:translateX(-50%);z-index:2;border:0;border-radius:0 0 8px 8px;background:linear-gradient(#3a3d45,#16171b);box-shadow:inset 0 -5px 0 #000}
+.kb.play .wk,.kb.play .bk{cursor:pointer}
+.kb .wk.hl{background:linear-gradient(#cfe5ff,#9cc8ff);box-shadow:inset 0 -6px 0 #6ea7ee}
+.kb .bk.hl{background:linear-gradient(#5a8fd8,#2d5fa8)}
+.kb .wk.good,.kb .bk.good{background:var(--good);color:#fff;box-shadow:none}
+.kb .wk.bad,.kb .bk.bad{background:#e8412c;color:#fff;box-shadow:none}
+.kb .tap{filter:brightness(.85)}
+.kb .wk:focus-visible,.kb .bk:focus-visible{outline:4px solid var(--accent);outline-offset:-6px;box-shadow:none}
+.kb:not(.play) .wk b{pointer-events:none}
+.kb.small .wk{font-size:16px;padding-bottom:4px}
+/* The staff */
+.staff{width:min(100%,360px);height:auto;display:block;overflow:visible}
+.staff .lines path,.staff .ledger{stroke:var(--ink);stroke-width:1.3;fill:none}
+.staff .clef{fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round}
+.staff .head{fill:none;stroke:var(--accent2);stroke-width:2.6}
+.staff .nl{font:800 13px 'Baloo 2',sans-serif;fill:var(--accent2)}
+.qshow .staff{width:min(100%,300px)}
+.lshow .staff{width:min(100%,440px)}
+/* Rhythm */
+.bar{width:min(100%,360px);height:auto;display:block}
+.bar.big{width:min(100%,440px)}
+.bar .rb{fill:transparent;stroke:none}
+.bar .now .rb{fill:var(--sun)}
+.bar .hit .rb{fill:light-dark(#c9ecc9,#21442a)}.bar .late .rb,.bar .early .rb{fill:light-dark(#ffe9a8,#4a3d12)}.bar .missed .rb,.bar .extra .rb{fill:light-dark(#ffd2cc,#4a1f1a)}
+.bar .nh{fill:var(--ink);stroke:var(--ink);stroke-width:1.6}.bar .nh.open{fill:none;stroke-width:2.6}
+.bar .st{stroke:var(--ink);stroke-width:2.4}.bar .bm{fill:var(--ink)}
+.bar .rest{fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.bar .rl{font:800 17px 'Baloo 2',sans-serif;fill:var(--accent2)}
+.bar .now .rl,.bar .now .nh,.bar .now .st,.bar .now .bm{fill:#2e2300;stroke:#2e2300}.bar .now .rest{stroke:#2e2300}
+.one .bar{width:120px}
+.beats{display:flex;gap:12px;justify-content:center}
+.beats i{width:28px;height:28px;border-radius:50%;background:var(--line);transition:transform .08s}
+.beats i.on{background:var(--accent);transform:scale(1.25)}
+/* Questions */
+.qcard{display:grid;gap:14px;justify-items:center;text-align:center}
+.qshow{min-height:110px;display:grid;place-items:center;gap:10px;width:100%}
+.qshow .kb{margin:0 auto}
+#qAns{width:100%;display:grid;justify-items:center}
+.ear{display:grid;place-items:center;gap:2px;width:140px;height:140px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:52px;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.ear span{font:800 16px 'Baloo 2',sans-serif}
+.ear:active{transform:translateY(3px);box-shadow:none}
+.choices.big{justify-content:center;gap:14px}
+.choice{min-width:90px;height:80px;font-size:40px}
+.choice.word{min-width:120px;font-size:30px}
+.choices.keypad{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;width:100%;max-width:620px}
+.choices.keypad .choice{min-width:0;height:72px;padding:0;font-size:30px}
+@media(max-width:520px){.choices.keypad{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.choices.wide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:640px}
+.choice.stf,.choice.rh{height:auto;min-height:110px;padding:8px;display:grid;place-items:center}
+.choice.stf .staff{width:100%;max-width:150px}
+.choice.rh .bar{width:100%}
+.choice:disabled .bar,.choice:disabled .staff{opacity:1}
+.note{margin:0;font-weight:700;color:var(--good)}
+.note:empty{display:none}
+.fb{display:grid;gap:12px;justify-items:center;min-height:30px;max-width:600px;width:100%}
+.fb .yes{font:800 26px 'Baloo 2',sans-serif;color:var(--good);margin:0}
+.fb .reveal{display:grid;place-items:center}
+.dots{display:flex;gap:8px}
+.dots i{width:24px;height:24px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--good)}.dots i.try{background:var(--sun)}
+.meter{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;width:100%;max-width:600px;padding:10px;border-radius:18px;background:light-dark(#2a1630,#120a14)}
+.done{display:grid;gap:12px;justify-items:center;background:var(--sun);color:#2e2300;border-radius:20px;padding:22px;width:100%;max-width:600px}
+.done h2{color:#2e2300}
+.done .btn.alt{background:#fff;color:#2e2300;border-color:#fff}
+.bigstars{font-size:54px;letter-spacing:6px;color:#6b4800}
+@media(max-width:600px){#lvTitle{font-size:28px}.steps{gap:6px;margin:10px 0}.steps a{min-height:44px;padding:2px 12px;font-size:16px}.ltext{font-size:19px}.choice{min-width:72px;height:72px;font-size:34px}}

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" data-world="music" data-link="https://alphatosh.github.io/learning-academy/music-studio/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/academy.css">
+<script src="../shared/profiles.js"></script>
+<script src="shared/academy.js"></script>
+<script src="shared/music.js"></script>
+<style>
+/* VOICE: a bright, friendly practice studio: one room at a time, no clock.
+   IDEA: three rooms for Stage 1 (keys, notes, rhythm); the listening rooms come later on the live website.
+   PICTURE: a piano keyboard, a staff with notes and a drum on a berry-pink wall.
+   COLOUR and TYPE: Music Studio berry pink, sunny yellow; Baloo 2 + Nunito.
+   LAYOUT: hero; the rooms; coach's pick; notes for grown-ups. */
+.hero{background:var(--accent);color:#fff;overflow:hidden}
+.hero .up{display:inline-flex;align-items:center;min-height:44px;margin-bottom:2px;color:#fff;font-weight:700;opacity:.9;text-decoration:none}
+.hero .up:hover,.hero .up:focus-visible{opacity:1;text-decoration:underline}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:center}
+.hero p{font-size:19px;opacity:.95;max-width:44ch;margin-top:12px}
+.hero .row{margin-top:16px}
+.scene{width:100%;height:auto;display:block}
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px}
+.rm{display:grid;grid-template-rows:auto 1fr;border-radius:22px;overflow:hidden;background:var(--card);border:3px solid var(--line);color:var(--ink);text-decoration:none}
+a.rm:hover{border-color:var(--accent)}
+.rm .art{height:120px;display:grid;place-items:center;font-size:66px;line-height:1;background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.rm .txt{padding:12px 16px 16px;display:grid;gap:4px;align-content:start}
+.rm h3{font-size:24px;margin:0}
+.rm .go{font:800 17px 'Baloo 2',sans-serif;color:var(--accent2)}
+.rm.shut{opacity:.72;border-style:dashed}.rm.shut .art{filter:grayscale(.5)}
+.rm .stars{color:light-dark(#a36f00,#ffcf3d);font-size:20px;letter-spacing:2px}
+.chip{justify-self:start;font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--line);color:var(--ink)}
+.chip.open{background:#2a7a36;color:#fff}
+.coach{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:22px}
+.grown{border-top:2px solid var(--line)}
+.grown ul{max-width:78ch;padding-left:20px;margin:8px 0 0}
+.grown li{margin-bottom:6px}
+.unlock{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:700;min-height:44px}
+.unlock input{width:28px;height:28px;flex:none}
+@media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="hero band"><div class="wrap">
+  <div>
+    <a class="up" href="../index.html">&larr; Learning Academy</a>
+    <h1>Music Studio</h1>
+    <p>Find the keys on a piano, read notes on the staff and keep the beat on a drum. Every right answer earns stars.</p>
+    <div class="row"><button data-player></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars collected</span><button class="sound" data-sound></button></div>
+  </div>
+  <svg class="scene" viewBox="0 0 520 260" role="img" aria-label="A piano keyboard, a staff with musical notes and a drum">
+    <g opacity=".25" fill="#fff"><circle cx="460" cy="40" r="26"/><circle cx="60" cy="30" r="14"/></g>
+    <g stroke="#fff" stroke-width="2" opacity=".85"><path d="M20 40H330M20 54H330M20 68H330M20 82H330M20 96H330"/></g>
+    <path d="M46 83 C39 84 38 75 44 73.5 C52 72 56 83 46 88 C34 92 26 80 33 68 C39 58 50 51 51 36 C52 26 45 23 43 31 C41 39 43 62 47 105 C48 115 38 117 36 110 C35 105 41 103 43 108" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    <g fill="#ffcf3d"><ellipse cx="110" cy="89" rx="9" ry="6.5" transform="rotate(-20 110 89)"/><ellipse cx="160" cy="75" rx="9" ry="6.5" transform="rotate(-20 160 75)"/><ellipse cx="210" cy="61" rx="9" ry="6.5" transform="rotate(-20 210 61)"/><ellipse cx="260" cy="75" rx="9" ry="6.5" transform="rotate(-20 260 75)"/></g>
+    <g stroke="#ffcf3d" stroke-width="3"><path d="M118 87V45M168 73V31M218 59V17M268 73V31"/></g>
+    <g transform="translate(20 150)">
+      <rect width="330" height="96" rx="8" fill="#fff"/>
+      <g stroke="#c9c9d2" stroke-width="2"><path d="M47 0V96M94 0V96M141 0V96M188 0V96M235 0V96M282 0V96"/></g>
+      <g fill="#1d1f24"><rect x="32" width="28" height="58" rx="3"/><rect x="80" width="28" height="58" rx="3"/><rect x="174" width="28" height="58" rx="3"/><rect x="221" width="28" height="58" rx="3"/><rect x="268" width="28" height="58" rx="3"/></g>
+    </g>
+    <g transform="translate(395 120)">
+      <ellipse cx="60" cy="98" rx="62" ry="20" fill="#5c1a40"/>
+      <rect x="-2" y="20" width="124" height="80" fill="#ffcf3d"/>
+      <path d="M-2 26 L30 96 L60 26 L90 96 L122 26" fill="none" stroke="#fff" stroke-width="4"/>
+      <ellipse cx="60" cy="20" rx="62" ry="20" fill="#fffaf0" stroke="#5c1a40" stroke-width="5"/>
+      <path d="M20 -30 L52 12" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cx="18" cy="-33" r="8" fill="#fff"/>
+    </g>
+  </svg>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <h2 style="margin-bottom:16px">The rooms</h2>
+  <div class="rooms" id="rooms"></div>
+  <div class="coach" id="coach"></div>
+</div></main>
+
+<section class="band grown"><div class="wrap">
+  <h3>For grown-ups</h3>
+  <ul>
+    <li><b>A good order:</b> Keyboard Corner first (finding C, D, E and the rest by the black-key pattern), then Note Reader (the same notes on the staff), with Rhythm Drum any time.</li>
+    <li><b>Ten minutes a day</b> is plenty. If you have a piano or keyboard, ask your child to find the same keys on it.</li>
+    <li><b>Rookies</b> (about ages 5 to 7) get fewer choices and every question read aloud, with a 🔊 button to hear it again. <b>Pros</b> (about ages 8 to 10) pick from all 7 letters and play the drum parade a little faster. Choose in each room; each player keeps their own choice.</li>
+    <li><b>Players:</b> each child taps their own animal on the "Who's playing?" screen and keeps their own stars and progress. The players are shared with the rest of the Academy.</li>
+    <li>Instrument sounds are made by the browser itself and questions are read with the device's built-in voice. The 🔊 button turns both off; everything still works with pictures and words, though the drum parade is easier with sound.</li>
+    <li>Later stages will <b>listen</b> to a real piano or to your child singing, using the microphone. That needs the live website, not a preview, and nothing heard will ever be recorded, saved or sent.</li>
+    <li>Stars and progress are saved only in this browser on this device. No names or accounts are collected.</li>
+  </ul>
+  <label class="unlock"><input type="checkbox" id="unlock"> Unlock every level in every room (skip the order)</label>
+</div></section>
+
+<script>
+/* Ask "Who's playing?" once each time the studio is opened (not on every page). */
+if(window.Profiles&&Profiles.canSave&&!Profiles.picked())Profiles.picker({required:true,reload:true});
+{
+const A=Academy,M=Music,$=s=>document.querySelector(s);
+const LATER=[
+ {icon:'👂',name:'Ear Games',skill:'Higher or lower? Same or different',chip:'🚧 Being built'},
+ {icon:'🎤',name:'Play Along and Sing Studio',skill:'The studio listens to a real piano or to your singing',chip:'🔜 Later, on the live website'}];
+function rooms(){const html=['keys','notes','rhythm'].map(id=>{const R=M.ROOMS[id],best=A.get(id+'-best',{}),got=R.levels.reduce((s,L)=>s+(best[L.n]||0),0),max=R.levels.length*3;
+    return`<a class="rm" href="${R.page}"><div class="art" aria-hidden="true">${R.icon}</div><div class="txt"><span class="chip open">Open</span><h3>${R.name}</h3><p class="muted" style="margin:0">${R.skill}. ${R.levels.length} levels.</p>
+      <span class="stars" aria-label="${got} of ${max} game stars">${got?'★'.repeat(got)+'☆'.repeat(max-got):''}</span><span class="go">Go in &rarr;</span></div></a>`}).join('')
+   +LATER.map(r=>`<div class="rm shut"><div class="art" aria-hidden="true">${r.icon}</div><div class="txt"><span class="chip">${r.chip}</span><h3>${r.name}</h3><p class="muted" style="margin:0">${r.skill}.</p></div></div>`).join('');
+  $('#rooms').innerHTML=html}
+function coach(){const c=M.coach();
+  $('#coach').innerHTML=c?`<p style="margin:0"><b>Coach's pick:</b> ${c.what} was tricky last time. A quick look in ${c.room.icon} ${c.room.name} helps.</p><a class="btn" href="${c.href}">Learn it again</a>`
+    :'<p class="muted" style="margin:0">New here? Start in 🎹 Keyboard Corner.</p>'}
+$('#unlock').checked=A.get('unlock',false);
+$('#unlock').onchange=e=>{A.set('unlock',e.target.checked);coach()};
+rooms();coach();
+}
+</script>
+</body>
+</html>
