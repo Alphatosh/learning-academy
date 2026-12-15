@@ -32,6 +32,34 @@ for(const band of ['rookie','pro'])for(const id of ['keys','notes','rhythm'])for
       if(type==='count'&&+q.ans!==bar.reduce((s,u)=>s+M.claps(u),0))bad('clap count',q);
       if(q.ear){vs.forEach(v=>{if(v.split(' ').reduce((s,u)=>s+M.U[u].beats,0)!==4)bad('choice not 4 beats',q)});
         const sig=vs.map(v=>M.onsets(v.split(' ')).map(o=>o.t).join(','));if(new Set(sig).size!==sig.length)bad('two rhythm choices sound the same',q)}}}}
+/* Ear Games: every level, band and question type, with the sound on (listening) and off (looking). */
+const E=R.ear,ALL=['up','down','same','diff'];
+for(const sound of [true,false]){localStorage.setItem('music-sound',JSON.stringify(sound));
+ for(const band of ['rookie','pro'])for(const lv of E.levels)for(const type of [...new Set(lv.order.concat(lv.playTypes))])
+  for(let i=0;i<4000;i++){const q=E.question(lv,{type,band,last:null});n++;
+   const vs=q.choices.map(c=>c.v);if(new Set(vs).size!==vs.length||!vs.every(v=>ALL.includes(v)))bad('ear choices',q);
+   if(vs.filter(v=>v===q.ans).length!==1)bad('ear answer not exactly once',q);
+   if(band==='rookie'&&vs.length>2)bad('rookies get 2 choices in Ear Games',q);
+   if(!q.skill||!/^music\.ear\.(up|same|step|tune)$/.test(q.skill)||E.levelOfSkill(q.skill)>lv.n)bad('ear skill',q);
+   if(sound===!!q.look)bad('listening vs looking',q);
+   if(sound&&(!q.ear||!q.replay))bad('a listening question must play something',q);
+   if(q.tunes){const [t1,t2]=q.tunes,diff=t1.filter((m,j)=>m!==t2[j]).length;
+     if(t1.length!==3||diff>1||(diff===0)!==(q.ans==='same'))bad('tune answer',q);
+     if(diff&&Math.abs(t1.find((m,j)=>m!==t2[j])-t2.find((m,j)=>m!==t1[j]))<(band==='pro'?1:3))bad('tune change too small',q);
+     if([...t1,...t2].some(m=>!M.isWhite(m)||m<60||m>72))bad('tune notes',q);continue}
+   const [a,b]=q.notes,d=b-a;
+   if(q.look){if(![a,b].every(m=>M.isWhite(m)&&m>=60&&m<=77))bad('staff notes must be white keys on the staff',q)}
+   else if(a<60||a>76||b<60||b>76)bad('ear notes out of range',q);
+   if(vs.includes('up')){const want=d>0?'up':d<0?'down':'same';if(q.ans!==want)bad('higher/lower answer',q);
+     if(!vs.includes('same')&&d===0)bad('same note with no Same choice',q);
+     if(!q.look){const s=Math.abs(d);if(type==='step'&&d&&(s>(band==='pro'?2:3)||s<(band==='pro'?1:2)))bad('tiny step size',q);
+       if(type==='hl'&&d&&(s<(band==='pro'?3:5)||s>12))bad('big jump size',q)}}
+   else{if(q.ans!==(d===0?'same':'diff'))bad('same/different answer',q);if(!q.look&&d&&Math.abs(d)<(band==='pro'?1:3))bad('different too close for the band',q)}}}
+localStorage.removeItem('music-sound');
+/* Coach's pick knows every Ear Games skill. */
+for(const s of ['up','same','step','tune']){localStorage.setItem('music-miss',JSON.stringify({['music.ear.'+s]:3}));localStorage.setItem('music-unlock','true');
+  const c=M.coach('ear');if(!c||c.room.id!=='ear'||!E.levels[c.n-1].tabs.includes(c.id))bad('coach for ear '+s)}
+localStorage.removeItem('music-miss');localStorage.removeItem('music-unlock');
 /* The music facts the rooms rely on. */
 const facts=[[M.U.q.beats===1&&M.claps('q')===1,'ta'],[M.U.ee.beats===1&&M.claps('ee')===2,'ti-ti'],[M.U.h.beats===2&&M.claps('h')===1,'ta-a'],[M.U.r.beats===1&&M.claps('r')===0,'shh'],
   [M.letter(60)==='C'&&M.letter(62)==='D'&&M.letter(77)==='F'&&!M.isWhite(61)&&M.isWhite(64)&&M.isWhite(65),'note names']];
