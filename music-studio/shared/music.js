@@ -10,7 +10,7 @@ const A=Academy;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- Sound ---------- */
-const Sound=(()=>{let ctx=null,out=null;
+const Sound=(()=>{let ctx=null,out=null,until=0;
   function ac(){if(!A.soundOn())return null;
     if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
       try{ctx=new C({latencyHint:'interactive'})}catch(e){try{ctx=new C()}catch(e2){return null}}
@@ -21,7 +21,10 @@ const Sound=(()=>{let ctx=null,out=null;
   const lag=()=>ctx?(ctx.outputLatency||0)+(ctx.baseLatency||0):0;
   const hz=m=>440*Math.pow(2,(m-69)/12);
   /* A soft piano-like tone: a few harmonics that fade away. */
+  /* The listening engine (shared/listen.js) ignores the mic until the app's own notes have faded: busy() says when. */
+  const busy=()=>performance.now()/1000<until;
   function tone(m,t,dur=1.3,vol=.5){const c=ac();if(!c)return;t=t==null?c.currentTime+.02:t;
+    until=Math.max(until,performance.now()/1000+(t-c.currentTime)+Math.min(dur,1.5)*.8+.15);
     const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+dur);g.connect(out);
     [[1,1,'triangle'],[2,.35,'sine'],[3,.14,'sine'],[4,.06,'sine']].forEach(([h,a,ty])=>{const o=c.createOscillator(),og=c.createGain();o.type=ty;o.frequency.value=hz(m)*h;og.gain.value=a;o.connect(og);og.connect(g);o.start(t);o.stop(t+dur+.05)})}
   function blip(f,t,dur,vol,ty='sine',f2){const c=ac();if(!c)return;t=t==null?c.currentTime+.02:t;
@@ -32,7 +35,7 @@ const Sound=(()=>{let ctx=null,out=null;
   const drum=t=>blip(190,t,.18,.9,'sine',55);           /* the child's own drum tap */
   /* Play a list of notes, one after another. */
   function melody(ms,gap=.42){const c=ac();if(!c)return 0;const t0=c.currentTime+.05;ms.forEach((m,i)=>tone(m,t0+i*gap,gap*2.2,.45));return ms.length*gap}
-  return{ac,time,lag,tone,click,clap,drum,melody,hz}})();
+  return{ac,time,lag,tone,click,clap,drum,melody,hz,busy}})();
 
 /* ---------- Notes and the keyboard ---------- */
 const NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -279,6 +282,46 @@ const ROOMS={
   tabLabel:id=>({up:'⬆',down:'⬇',same:'=',diff:'≠',step:'Steps',tune:'Tunes'}[id]||id),
   tabAria:id=>({up:'Going up',down:'Going down',same:'The same',diff:'Different',step:'Tiny steps',tune:'Same tune or different'}[id]||id)}};
 
+/* ---------- Play Along: songs played one note at a time on a real piano (Stage 2) ----------
+   All in the C position: right thumb on middle C, one finger per key up to G. Rhythm isn't scored (the song waits for
+   each note), so only the notes are written here, one list per line of the song. */
+const SONGS={
+  hcb:{title:'Hot Cross Buns',lines:[[64,62,60],[64,62,60],[60,60,60,60,62,62,62,62],[64,62,60]]},
+  mary:{title:'Mary Had a Little Lamb',lines:[[64,62,60,62,64,64,64],[62,62,62],[64,67,67],[64,62,60,62,64,64,64],[64,62,62,64,62,60]]},
+  ode:{title:'Ode to Joy',lines:[[64,64,65,67],[67,65,64,62],[60,60,62,64],[64,62,62],[64,64,65,67],[67,65,64,62],[60,60,62,64],[62,60,60]]}};
+const FINGER={60:1,62:2,64:3,65:4,67:5};
+ROOMS.play={id:'play',name:'Play Along',icon:'🎤',page:'play/index.html',skill:'Playing a real piano while the studio listens',
+  intro:'Play a real piano or keyboard and the studio listens! Find each note on your piano, then play whole songs one note at a time.',
+  play:'Play the song',token:{name:'Balloon',icon:'🎈',gives:'means 2 wrong notes don\'t count in your next song'},
+  levels:[
+   {n:1,name:'Hot Cross Buns',sub:'E D C',song:'hcb',notes:[60,62,64],tabs:['hand','C','D','E','song']},
+   {n:2,name:'Mary Had a Little Lamb',sub:'C D E and G',song:'mary',notes:[60,62,64,67],tabs:['G','song']},
+   {n:3,name:'Ode to Joy',sub:'C D E F G',song:'ode',notes:[60,62,64,65,67],tabs:['F','song']}],
+  order:['find','find','find','find','find'],playTypes:['find'],
+  skillOf:L=>'music.play.'+L,
+  levelOfSkill:s=>({C:1,D:1,E:1,G:2,F:3}[s.split('.')[2]]||1),
+  /* anyOctave: count the right note in any octave (the page passes the player's setting). */
+  question(lv,{band,last,anyOctave}){const L=focusPick(lv.notes.map(letter),this.skillOf,last),m=lv.notes.find(x=>letter(x)===L),pro=band==='pro';
+    const ws=whitesIn(60,72),rights=anyOctave?ws.filter(x=>letter(x)===L):[m];
+    return{id:L,skill:this.skillOf(L),note:m,listen:true,anyOctave:!!anyOctave,icon:'🎹',
+      text:pro?'Play this note on your piano.':`Play ${L} on your piano.`,speak:pro?'Play this note on your piano.':`Play ${SAYL[L]} on your piano.`,
+      show:pro?staff(m,{aria:'A note on the staff'}):`<span class="bigl" aria-hidden="true">${L}</span>`,
+      answer:'keys',kb:{from:60,to:72,lit:pro?{}:{[m]:'hl'}},ok:x=>anyOctave?letter(x)===L&&isWhite(x):x===m,rights,
+      why:x=>`That was ${name(x)}${letter(x)===L&&isWhite(x)?`, but a ${x>m?'higher':'lower'} one. Play the ${L} ${m===60?'in the middle of the piano':'near middle C'}`:''}. ${pro?`This note is ${L}. `:''}${WHERE[L]}`,explainSay:`${pro?`This note is ${SAYL[L]}. `:''}${WHERE[L]}`}},
+  learn(lv,id){const S=SONGS[lv.song];
+    if(id==='hand')return{title:'Your hand on the keys',kb:{lit:{60:'hl',62:'hl',64:'hl',65:'hl',67:'hl'},labels:[60,62,64,65,67]},melody:[60,62,64,65,67],
+      text:'Find <b>middle C</b> on your piano: the C just left of the 2 black keys nearest the middle. Put your right <b>thumb</b> on it. Your other fingers rest on <b>D E F G</b>, one finger for each key. Then tap <b>🎤 Turn on listening</b> so the studio can hear your piano.',
+      say:'Find middle C on your piano, the C just left of the 2 black keys nearest the middle. Put your right thumb on it. Your other fingers rest on D, E, F and G, one finger for each key. Then turn on listening so the studio can hear your piano.'};
+    if(id==='song')return{title:S.title,lines:S.lines,melody:S.lines.flat(),
+      text:`Here is the whole song. Tap <b>Play it</b> to hear it, then try it on your piano. The letters under the notes tell you which keys to play.`,
+      say:`Here is ${S.title}. Listen, then try it on your piano.`};
+    const m=lv.notes.find(x=>letter(x)===id);
+    return{title:`Play ${id}`,big:id,kb:{lit:{[m]:'hl'},labels:[m]},melody:[m],staff:[m],
+      text:`${WHERE[id]} Use finger <b>${FINGER[m]}</b>${FINGER[m]===1?' (your thumb)':''}. Play it on your piano: when the studio hears it, the key lights up here.`,
+      say:`${WHERE[id]} Play it on your piano. When the studio hears it, the key lights up.`}},
+  tabLabel:id=>({hand:'✋',song:'♫'}[id]||id),
+  tabAria:id=>({hand:'Your hand on the keys',song:'The whole song'}[id]||'Note '+id)};
+
 /* ---------- Ear Games questions ---------- */
 const EAR=[60,76];                 /* sounds: middle C up to the E at the top of the staff */
 const STAFFW=whitesIn(60,77);      /* looking questions: white notes on the treble staff */
@@ -329,11 +372,11 @@ function earQ(type,pro,on,skill){
     explain:`${why} First: <b>${t1.map(letter).join(' ')}</b>. Then: <b>${t2.map(letter).join(' ')}</b>.`,explainSay:why})}
 
 /* Coach's pick for the whole studio, or one room. Returns {room, level, id, html} or null. */
-const KIND={keys:'key',notes:'note',rhythm:'rhythm',ear:'ear'};
+const KIND={keys:'key',notes:'note',rhythm:'rhythm',ear:'ear',play:'play'};
 function coach(only){const w=A.weakest('music.'+(only&&KIND[only]?KIND[only]+'.':''));if(!w)return null;
-  const kind=w.split('.')[1],R=ROOMS[{key:'keys',note:'notes',rhythm:'rhythm',ear:'ear'}[kind]];if(!R)return null;
+  const kind=w.split('.')[1],R=ROOMS[{key:'keys',note:'notes',rhythm:'rhythm',ear:'ear',play:'play'}[kind]];if(!R)return null;
   const n=R.levelOfSkill(w),id=w.split('.')[2];if(!isOpen(R,n))return null;
-  const what=kind==='key'?`finding the <b>${id}</b> key`:kind==='note'?`reading <b>${letter(+id)}</b> on the staff`:kind==='ear'?{up:'hearing <b>higher or lower</b>',same:'hearing <b>same or different</b>',step:'hearing <b>tiny steps</b>',tune:'spotting a <b>changed tune</b>'}[id]:`the <b>${U[id].name}</b> rhythm`;
+  const what=kind==='key'?`finding the <b>${id}</b> key`:kind==='note'?`reading <b>${letter(+id)}</b> on the staff`:kind==='play'?`playing <b>${id}</b> on your piano`:kind==='ear'?{up:'hearing <b>higher or lower</b>',same:'hearing <b>same or different</b>',step:'hearing <b>tiny steps</b>',tune:'spotting a <b>changed tune</b>'}[id]:`the <b>${U[id].name}</b> rhythm`;
   if(!what)return null;
   return{room:R,n,id,what,href:`${R.id}/index.html#${n}-learn-${id}`,local:`#${n}-learn-${id}`}}
 const isOpen=(R,n)=>n===1||A.get('unlock',false)||(A.get(R.id+'-best',{})[n-1]||0)>0;
@@ -365,7 +408,7 @@ function room(R,hooks={}){
       <div class="ltabs">${ids.map(k=>`<a href="#${lv.n}-learn-${k}" aria-label="${esc(R.tabAria(k))}"${k===id?' aria-current="true"':''}>${R.tabLabel(k)}</a>`).join('')}</div>
       <div class="lbody">
         <div class="prompt left"><button class="spk" id="lSay" aria-label="Hear this">🔊</button><h2 class="ltitle">${c.title}</h2></div>
-        <div class="lshow">${c.big?`<span class="bigl" aria-hidden="true">${c.big}</span>`:''}${c.staff?staff(c.staff,{labels:c.labels,aria:c.labels?'Notes on the staff: '+c.staff.map(letter).join(' '):undefined}):''}${c.bar?barSVG(c.bar,{labels:true,cls:'big'}):''}${c.beat?'<div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>':''}${c.unit&&!c.bar?barSVG([c.unit],{labels:true}):''}</div>
+        <div class="lshow">${c.big?`<span class="bigl" aria-hidden="true">${c.big}</span>`:''}${c.staff?staff(c.staff,{labels:c.labels,aria:c.labels?'Notes on the staff: '+c.staff.map(letter).join(' '):undefined}):''}${c.lines?`<div class="song">${c.lines.map((l,i)=>staff(l,{labels:true,clef:i===0,aria:`Line ${i+1}: ${l.map(letter).join(' ')}`})).join('')}</div>`:''}${c.bar?barSVG(c.bar,{labels:true,cls:'big'}):''}${c.beat?'<div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>':''}${c.unit&&!c.bar?barSVG([c.unit],{labels:true}):''}</div>
         <p class="ltext">${c.text}</p>
         ${c.melody||c.bar||c.beat?'<div class="row"><button class="btn acc" id="lPlay">▶ Play it</button></div>':''}
         ${kb?`<div class="kbwrap">${kb}<p class="muted kbhint" id="kbSaid" aria-live="polite">Tap the keys to play them${matchMedia('(hover:hover)').matches?' (or use the keys A S D F G H J K)':''}.</p></div>`:''}
@@ -375,7 +418,7 @@ function room(R,hooks={}){
     const pl=$('#lPlay');if(pl)pl.onclick=()=>{if(!A.soundOn()){$('#stage .ltext').classList.add('flash');setTimeout(()=>$('#stage .ltext').classList.remove('flash'),600)}
       if(c.melody)Sound.melody(c.melody);if(c.bar||c.beat)(hooks.playBar||playBar)(c.bar||['q','q','q','q'],$('#stage'),{beatsOnly:!!c.beat})};
     const k=$('#stage .kb.play');if(k)wireKeys(k,m=>{$('#kbSaid').textContent=`You played ${letter(m)}${isWhite(m)?'':' sharp (a black key)'}.`});
-    A.say(c.say)}
+    A.say(c.say);if(hooks.onLearn)hooks.onLearn(c)}
 
   /* Keys you can tap, click or press on a computer keyboard. */
   function wireKeys(k,cb){k.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-m]');if(!b||b.disabled)return;e.preventDefault();hit(b)});
@@ -424,7 +467,7 @@ function room(R,hooks={}){
 
   function nextQ(){busy=false;
     const order=lv.order||R.order,type=mode==='practice'?order[qi%order.length]:A.pick(lv.playTypes||R.playTypes);qi++;
-    q=R.question(lv,{type,band:band(),last});last=q.id;
+    q=R.question(lv,Object.assign({type,band:band(),last},hooks.questionOpts?hooks.questionOpts():{}));last=q.id;
     $('#qText').textContent=q.text;$('#qIcon').textContent=q.icon||'';
     $('#qShow').innerHTML=q.ear?(q.ear.notes?`<button class="ear" id="ear" aria-label="Play the ${q.ear.notes[0].length>1?'tunes':'notes'} again">👂<span>Play it again</span></button><div class="beats nums${q.ear.notes[0].length>1?' tunes':''}" id="beats" aria-hidden="true">${q.ear.notes.map((g,i)=>`<i>${i+1}</i>`).join('')}</div>`
       :'<button class="ear" id="ear" aria-label="Play the rhythm again">👂<span>Play it again</span></button><div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>'):(q.show||'');
@@ -433,7 +476,8 @@ function room(R,hooks={}){
     else{$('#qAns').innerHTML=`<div class="choices big${q.wide?' wide':''}${q.choices.length===7?' keypad':''}" id="qCh">${q.choices.map(c=>`<button class="choice ${c.cls||''}" data-v="${esc(c.v)}" aria-label="${esc(c.label)}">${c.html}</button>`).join('')}</div>`;
       $('#qCh').onclick=answer}
     $('#fb').innerHTML='';
-    const f=$('#qAns button');if(f)f.focus({preventScroll:true});
+    const f=$('#qAns button');if(f&&!q.listen)f.focus({preventScroll:true});
+    if(hooks.onQuestion)hooks.onQuestion(q);
     if(q.ear){const me=q,go=()=>{if(q===me)playEar(me.ear,$('#qShow'))};A.hush();
       /* Rookies hear the question first, then the rhythm. */
       if(!(band()==='rookie'&&A.say(q.speak,{onend:()=>setTimeout(go,250)})))setTimeout(go,350)}
@@ -453,10 +497,10 @@ function room(R,hooks={}){
     all.forEach(x=>x.disabled=true);if(q.play!=null)Sound.tone(q.play);
     if(b===r){b.classList.add('good');right()}
     else{A.shake(b);r.classList.add('good');wrong(q.explain,q.explainSay,q.reveal?`<div class="reveal">${q.reveal}</div>`:'')}}
-  function answerKey(m,b){if(busy)return;busy=true;const k=$('#qAns .kb');k.querySelectorAll('[data-m]').forEach(x=>x.disabled=true);
-    const lit={};q.rights.forEach(x=>lit[x]='good');
-    if(q.ok(m)){lit[m]='good';light(k,lit);right()}
-    else{lit[m]='bad';light(k,lit);A.shake(b);wrong(q.why(m),q.explainSay)}}
+  function answerKey(m,b){if(busy||!q||q.answer!=='keys')return false;busy=true;const k=$('#qAns .kb');k.querySelectorAll('[data-m]').forEach(x=>x.disabled=true);
+    b=b||k.querySelector(`[data-m="${m}"]`);const lit={};q.rights.forEach(x=>lit[x]='good');
+    if(q.ok(m)){if(b)lit[m]='good';light(k,lit);right()}
+    else{if(b)lit[m]='bad';light(k,lit);A.shake(b||k);wrong(q.why(m),q.explainSay)}return true}
 
   function finish(html,speak){['#qPrompt','#qShow','#qAns','#fb','#note'].forEach(s=>{const e=$(s);if(e)e.hidden=true});
     const d=$('#done');d.innerHTML=html;d.hidden=false;A.confetti();A.say(speak);const f=d.querySelector('.btn');if(f)f.focus()}
@@ -486,8 +530,8 @@ function room(R,hooks={}){
     else{lv=L;$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').textContent=`Level ${L.n}: ${L.name}`;
       if(step==='practice')startPractice();else if(step==='play')startPlay();else learn(arg)}
     if(lv&&(step==='practice'||step==='play'))$('#stage').scrollIntoView({block:'start'});else scrollTo({top:0})}
-  const api={get lv(){return lv},band,steps,later,finishPlay,finish,tokenId,boosted:false,playBar,$};
+  const api={get lv(){return lv},get q(){return q},get mode(){return mode},get busy(){return busy},band,steps,later,finishPlay,finish,tokenId,boosted:false,playBar,answerKey,$};
   addEventListener('hashchange',route);paintBand();route();
   return api}
 
-return{Sound,NAMES,LETTERS,letter,name,isWhite,keyboard,light,KEYMAP,staff,SPOT,U,makeBar,onsets,barSVG,claps,ROOMS,room,coach,isOpen,esc}})();
+return{Sound,NAMES,LETTERS,letter,name,isWhite,keyboard,light,KEYMAP,staff,SPOT,WHERE,SAYL,U,makeBar,onsets,barSVG,claps,ROOMS,SONGS,FINGER,room,coach,isOpen,esc}})();
