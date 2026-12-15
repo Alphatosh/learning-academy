@@ -201,7 +201,7 @@ function rhymeQ({lv,type,n=3,last,plain=false}){
    blocks in the slots. A digraph (sh, ch, th, ck) is ONE block, because it makes one sound.
    tiles = the blocks that build the word, in order. fam = the skill the word practises (its short vowel, or its
    digraph). hard:1 = a child may not know the picture's name, or could name it another way (🐛 bug or caterpillar,
-   ☕ mug or cup): it is only used when the sound is on and the word is spoken. With the sound off only plain
+   ☕ mug or cup, 🐔 hen or chicken, 🐀 rat or mouse): it is only used when the sound is on and the word is spoken. With the sound off only plain
    pictures are used, so ch (no plain picture) isn't asked about then; its Learn card still teaches it.
    Extra blocks never let the child build another real word (KNOWN) that the word's own blocks couldn't already
    make (so a few words, like rat, get one extra block where two were asked for), never sound like a block of the word (c, k and ck all say "k"), and are never one of its own letters.
@@ -218,15 +218,15 @@ Object.assign(DRAW,{
 const YW=(w,pic,tiles,fam,o={})=>({w,...(pic.startsWith('d:')?{d:pic.slice(2)}:{e:pic}),tiles,fam,hard:o.hard?1:0});
 const sp=w=>w.split('');
 const YARD=[
- YW('cat','🐱',sp('cat'),'a'),YW('hat','🎩',sp('hat'),'a'),YW('bat','🦇',sp('bat'),'a'),YW('van','🚐',sp('van'),'a'),
- YW('map','🗺️',sp('map'),'a'),YW('can','🥫',sp('can'),'a',{hard:1}),YW('rat','🐀',sp('rat'),'a'),YW('pan','d:pan',sp('pan'),'a'),
+ YW('cat','🐱',sp('cat'),'a'),YW('hat','🎩',sp('hat'),'a'),YW('bat','🦇',sp('bat'),'a'),YW('van','🚐',sp('van'),'a',{hard:1}),
+ YW('map','🗺️',sp('map'),'a'),YW('can','🥫',sp('can'),'a',{hard:1}),YW('rat','🐀',sp('rat'),'a',{hard:1}),YW('pan','d:pan',sp('pan'),'a'),
  YW('pig','🐷',sp('pig'),'i'),YW('pin','📌',sp('pin'),'i'),YW('six','6️⃣',sp('six'),'i'),YW('lip','👄',sp('lip'),'i',{hard:1}),
- YW('wig','d:wig',sp('wig'),'i'),YW('bib','d:bib',sp('bib'),'i',{hard:1}),YW('zip','d:zip',sp('zip'),'i',{hard:1}),
+ YW('wig','d:wig',sp('wig'),'i',{hard:1}),YW('bib','d:bib',sp('bib'),'i',{hard:1}),YW('zip','d:zip',sp('zip'),'i',{hard:1}),
  YW('dog','🐶',sp('dog'),'o'),YW('fox','🦊',sp('fox'),'o'),YW('box','📦',sp('box'),'o'),YW('log','🪵',sp('log'),'o',{hard:1}),
- YW('mop','d:mop',sp('mop'),'o'),YW('pot','d:pot',sp('pot'),'o',{hard:1}),YW('top','d:top',sp('top'),'o',{hard:1}),
+ YW('mop','d:mop',sp('mop'),'o',{hard:1}),YW('pot','d:pot',sp('pot'),'o',{hard:1}),YW('top','d:top',sp('top'),'o',{hard:1}),
  YW('sun','☀️',sp('sun'),'u'),YW('bus','🚌',sp('bus'),'u'),YW('bug','🐛',sp('bug'),'u',{hard:1}),YW('cup','d:cup',sp('cup'),'u'),
  YW('nut','🌰',sp('nut'),'u',{hard:1}),YW('mug','☕',sp('mug'),'u',{hard:1}),YW('rug','d:rug',sp('rug'),'u',{hard:1}),
- YW('bed','🛏️',sp('bed'),'e'),YW('hen','🐔',sp('hen'),'e'),YW('net','d:net',sp('net'),'e',{hard:1}),YW('pen','🖊️',sp('pen'),'e'),
+ YW('bed','🛏️',sp('bed'),'e'),YW('hen','🐔',sp('hen'),'e',{hard:1}),YW('net','d:net',sp('net'),'e',{hard:1}),YW('pen','🖊️',sp('pen'),'e'),
  YW('web','🕸️',sp('web'),'e'),YW('leg','🦵',sp('leg'),'e'),YW('ten','🔟',sp('ten'),'e'),
  YW('ship','🚢',['sh','i','p'],'sh',{hard:1}),YW('fish','🐟',['f','i','sh'],'sh'),YW('chip','d:chip',['ch','i','p'],'ch',{hard:1}),
  YW('chin','d:chin',['ch','i','n'],'ch',{hard:1}),YW('bath','🛁',['b','a','th'],'th'),YW('moth','d:moth',['m','o','th'],'th',{hard:1}),
@@ -237,14 +237,14 @@ const YLEVELS=[{n:1,fams:['a']},{n:2,fams:['i']},{n:3,fams:['o']},{n:4,fams:['u'
  {n:6,fams:['a','i','o','u','e'],name:'Mixed yard'},{n:7,fams:['sh','ch','th','ck'],name:'Digraph Yard'}];
 /* Real words a child could build by mistake. Used to keep extra blocks from making a second real word. */
 const KNOWN=new Set(('bad bag ban bat bed beg bet bib bid big bin bit bog bop bot bud bug bun bus but cab can cap cat cob cod cog cop cot cub cud cup cut '+
- 'dab dad dam den dig dim din dip dog dot dub dud dug fan fat fax fed fib fig fin fit fix fog fox fun fur gag gap gas gem get god got gum gun gut '+
+ 'dab dad dam den dig dim din dip dog dot dub dud dug led lug sin sap fan fat fax fed fib fig fin fit fix fog fox fun fur gag gap gas gem get got gum gun gut '+
  'had ham has hat hem hen her hex hid him hip his hit hog hop hot hub hug hum hut jab jam jet jig job jog jot jug jut keg kid kin kit '+
  'lab lad lag lap leg let lid lip lit log lot mad man map mat men met mix mob mom mop mud mug mum nab nag nap net nip nod not nut '+
  'pad pal pan pat peg pen pet pig pin pit pod pop pot pub pug pun pup put rag ram ran rap rat red rib rid rig rim rip rob rod rot rub rug rum run rut '+
  'sad sag sat set sip sit six sob sod son sub sum sun tab tag tan tap tax ten tin tip top tot tub tug tux van vat vet wag wax web wed wet wig win wit '+
  'wok won yak yam yes yet yum zap zip zit and ant art arm act add elf end gel ink its tar ask ear eat egg ham kip '+
  'ship shop shot shut shed shin chip chin chop chat chap chum chug chit bath path math moth with thin than then that them this '+
- 'duck sock rock back pack sack kick lick pick sick tick neck deck dock lock luck muck puck suck tuck '+
+ 'duck sock rock back pack sack shock mock thud jack rack peck kick lick pick sick tick neck deck dock lock luck muck puck suck tuck '+
  'fish dish wish cash bash dash mash rash gush hush mush rush lush much rich such mesh hash gosh posh '+
  'kitty mouse bus car tin jar pot hog lips mouth hair pup puppy wood broom pan mug cup mat ant worm chicken boat crisp tub '+
  'acorn cap toy cone hat bird box ox fix mix wax six fox pox').split(' ').filter(Boolean));

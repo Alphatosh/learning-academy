@@ -116,7 +116,7 @@ a.lvl:hover{border-color:var(--accent)}
 {
 const A=Academy,R=Reading,Y=R.yard,$=s=>document.querySelector(s),GOAL=5,TOWER=8;
 const COLS=['#e8412c','#ffb000','#1f6fc0','#55a447','#8a5ae0','#e07a1f','#d94fc4','#14958f'];
-let lv=null,mode='',q=null,busy=false,done=0,res=[],built=0,misses=0,qi=0,last=null,timers=[],craned=false,pr={},slots=[],tiles=[],drag=null,noClick=false,sayId=0;
+let lv=null,mode='',q=null,busy=false,done=0,res=[],built=0,made=0,misses=0,qi=0,last=null,timers=[],craned=false,pr={},slots=[],tiles=[],drag=null,noClick=false,sayId=0;
 /* Delayed steps are cancelled when the screen changes, and check they still belong to the screen that started them. */
 function later(fn,ms){const n=lv&&lv.n,m=mode;timers.push(setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
 function stopTimers(){timers.forEach(clearTimeout);timers=[];sayId++}
@@ -127,7 +127,7 @@ const famText=L=>L.n===6?'a i o u e, mixed':L.n===7?'sh ch th ck':'short '+L.fam
 /* Rookies start with only the blocks they need, then get one extra block, then two. Sprouts always get just their blocks. */
 function extras(){if(band()==='sprout')return 0;
   if(mode==='practice')return[0,0,1,1,2][Math.min(done,4)];
-  return built<2?0:built<5?1:2}
+  return made<2?0:made<5?1:2}
 
 function paintBand(){document.querySelectorAll('#band button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===band()));document.body.classList.toggle('sprout',band()==='sprout')}
 $('#band').onclick=e=>{const b=e.target.closest('button');if(!b)return;A.set('read-band',b.dataset.b);paintBand()};
@@ -191,7 +191,7 @@ function paintTower(grow){const d=$('#tower');if(!d)return;d.setAttribute('aria-
   d.innerHTML=Array.from({length:TOWER},(_,i)=>`<i class="${i<built?'on':''}${grow&&i===built-1?' new':''}" style="--c:${COLS[i]}"></i>`).join('')}
 
 function startPractice(){mode='practice';steps('practice');done=0;res=[];pr={};qi=0;last=null;frame();paintDots();nextQ()}
-function startPlay(){mode='play';steps('play');built=0;misses=0;qi=0;last=null;frame();
+function startPlay(){mode='play';steps('play');built=0;made=0;misses=0;qi=0;last=null;frame();
   /* The Crane is only used up when the tower is finished, so leaving or reloading never wastes it. */
   craned=(A.tokens()[tokenId()]||0)>0;if(craned){built=2;$('#note').textContent='🏗️ Crane: 2 bricks are already on the tower!'}
   paintTower(false);nextQ()}
@@ -211,7 +211,7 @@ function paint(){
     :`<button class="slot full" data-s="${s}" aria-label="Slot ${s+1}: ${tiles[ti]}. Tap to take it out">${tiles[ti]}</button>`).join('');
   $('#tiles').innerHTML=tiles.map((t,i)=>`<button class="tile${slots.includes(i)?' used':''}" data-i="${i}" aria-label="Block ${t}"${slots.includes(i)?' tabindex="-1" aria-hidden="true"':''}>${t}</button>`).join('');
   $('#blend').disabled=busy||slots.includes(null)}
-function focusTile(){const t=$('#tiles .tile:not(.used)');if(t)t.focus({preventScroll:true});else $('#blend').focus({preventScroll:true})}
+function focusTile(){const t=$('#tiles .tile:not(.used)');if(t&&slots.includes(null))t.focus({preventScroll:true});else $('#blend').focus({preventScroll:true})}
 /* Put block i in slot s (or the first empty slot). A block already there goes back to the pile. */
 function place(i,s){if(busy||slots.includes(i))return;if(s==null)s=slots.indexOf(null);if(s<0)return;
   slots[s]=i;paint();sayId++;A.say(Y.tileSay(tiles[i]));focusTile()}
@@ -236,17 +236,17 @@ function check(){if(busy||slots.includes(null))return;busy=true;paint();
   const els=[...$('#slots').querySelectorAll('.slot')],tl=slots.map(i=>tiles[i]),word=tl.join(''),ok=word===q.W.tiles.join('');
   document.querySelectorAll('#tiles .tile,#clear').forEach(x=>x.disabled=true);
   /* Finish the check even if the blend is cut short (🔊 tapped), but never on a screen that has since changed. */
-  const Q=q,mine=f=>()=>{if(q===Q&&busy&&document.contains(els[0]))f()};
+  const Q=q,n=lv.n,m=mode,mine=f=>()=>{if(q===Q&&busy&&lv&&lv.n===n&&mode===m&&document.contains(els[0]))f()};
   if(ok)blendShow(els,tl,q.W.w,mine(()=>right(els)));
   else blendShow(els,tl,'',mine(()=>wrong(els,word)))}
 function right(els){if(q.checked)return;q.checked=1;els.forEach(x=>x.classList.add('good'));const p=A.pick(['Yes!','Great building!','You built it!','Super!']);
   $('#fb').innerHTML=`<p class="yes">${p} ${R.cap(q.W.w)}!</p>`;A.say(`${p} ${q.W.w}!`);$('#acts').hidden=true;
   if(mode==='practice'){res[done]=1;done++;pr[q.skill]=pr[q.skill]||'ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1300)}
-  else{built++;paintTower(true);later(built>=TOWER?finishPlay:nextQ,A.reduce?1100:1400)}}
+  else{built++;made++;paintTower(true);later(built>=TOWER?finishPlay:nextQ,A.reduce?1100:1400)}}
 function wrong(els,word){if(q.checked)return;q.checked=1;els.forEach(x=>A.shake(x));A.miss(q.skill);
   if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
   /* Show the right word built, block by block, in the slots. */
-  els.forEach((x,k)=>{x.textContent=q.W.tiles[k];x.classList.remove('full');x.classList.add('good')});
+  els.forEach((x,k)=>{x.textContent=q.W.tiles[k];x.setAttribute('aria-label',`Slot ${k+1}: ${q.W.tiles[k]}`);x.classList.remove('full');x.classList.add('good')});
   const other=word!==q.W.w&&Y.KNOWN.has(word)?`You built <b>${word}</b>. `:'';
   $('#fb').innerHTML=`<div class="exp">${R.pic(q.W)}<p class="explain">Not quite. ${other}${q.explain}</p></div><button class="btn acc" id="go">Next &rarr;</button>`;
   $('#acts').hidden=true;A.say('Not quite. '+(other?`You built ${word}. `:'')+q.explainSay);
@@ -266,7 +266,7 @@ function finishPlay(){if(craned)A.useToken([tokenId()]);const s=misses<=1?3:miss
   const dn=A.get('read-done',{});dn.yard=true;A.set('read-done',dn);
   const nx=Y.LEVELS[lv.n];
   finish(`<h2>Your tower is built!</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>
-    <p>You built 8 words and earned ${s} star${s>1?'s':''}.${s<3?' Practice the words to build with fewer tries.':''}</p>
+    <p>Your tower has 8 bricks. You earned ${s} star${s>1?'s':''}.${s<3?' Practice the words to build with fewer tries.':''}</p>
     <div class="row" style="justify-content:center">${nx?`<a class="btn acc" href="#${nx.n}">Next: ${levelName(nx)} &rarr;</a>`:''}<button class="btn ${nx?'alt':'acc'}" id="again">Build again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Back to town</a></div>`,
     `Your tower is built! You earned ${s} star${s>1?'s':''}.`);
   $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}
@@ -275,7 +275,7 @@ function finishPlay(){if(craned)A.useToken([tokenId()]);const s=misses<=1?3:miss
 document.addEventListener('academy-sound',()=>{if((mode==='practice'||mode==='play')&&!busy&&q){$('#qText').textContent=A.soundOn()?'Listen, then build the word.':'Build the word for this picture.';
   if(!A.soundOn()&&q.W.hard){qi--;nextQ()}}});
 
-function route(){stopTimers();A.hush();const [n,step,arg]=location.hash.slice(1).split('-');const L=Y.LEVELS.find(x=>String(x.n)===n&&isOpen(x));
+function route(){stopTimers();A.hush();busy=false;q=null;const [n,step,arg]=location.hash.slice(1).split('-');const L=Y.LEVELS.find(x=>String(x.n)===n&&isOpen(x));
   if(!L){lv=null;mode='';$('#vLevel').hidden=true;$('#vLevels').hidden=false;levels()}
   else{lv=L;$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').textContent=L.name?`${L.name}: ${famText(L)}`:`Level ${L.n}: ${famText(L)}`;
     if(step==='practice')startPractice();else if(step==='play')startPlay();else learn(arg)}
