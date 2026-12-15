@@ -110,7 +110,7 @@ function play(L,mount,opts={}){
     msgs.innerHTML='';post([`<b>Lesson done!</b> You earned a star ⭐ and a Turbo Token for ${c?c.skill:'this skill'}.`],'good');
     const nx=opts.next&&opts.next(L);
     ctl.innerHTML=`<div class="row">${nx?`<button class="btn lp-nx">Next lesson: ${nx.title} ▶</button>`:''}<button class="btn alt lp-again">Do it again</button>
-      <a class="btn alt" href="../race/index.html#pro">Race with it</a><button class="btn alt lp-all">All lessons</button></div>`;
+      <a class="btn alt" href="../race/index.html#${c&&c.cup==="rookie"?"rookie":"pro"}">Race with it</a><button class="btn alt lp-all">All lessons</button></div>`;
     if(nx)$('.lp-nx',ctl).onclick=()=>opts.onNext&&opts.onNext(nx);
     $('.lp-again',ctl).onclick=()=>{tool&&tool.destroy();tool=null;toolEl.innerHTML='';steps=L.make();i=0;show()};$('.lp-all',ctl).onclick=()=>opts.onExit&&opts.onExit();
     focusFirst();opts.onDone&&opts.onDone(L)}

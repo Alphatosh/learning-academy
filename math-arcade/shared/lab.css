@@ -116,3 +116,26 @@
 .colsum .cx{fill:var(--soft)}
 .colsum .cs{stroke:var(--red2);stroke-width:4;stroke-linecap:round}
 .colsum .cr{fill:var(--good)}
+
+/* Drag number line (Hoppy the frog) */
+.nl-t{display:grid;gap:12px}
+.nl-cap{font:800 18px 'Baloo 2',sans-serif}.nl-cap b{font-size:22px}
+.nl-box{background:var(--card);border:2px solid var(--line);border-radius:22px;overflow:hidden}
+.nl-svg{display:block;width:100%;height:auto;touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none}
+.locked .nl-svg{cursor:default}
+.nl-line{stroke:var(--ink);stroke-width:4;stroke-linecap:round}
+.nl-tick{stroke:var(--ink);stroke-width:2.5;stroke-linecap:round}
+.nl-lab{font:800 18px 'Baloo 2',sans-serif;fill:var(--ink)}.nl-lab.on{fill:var(--red2);font-size:21px}
+.nl-arc{fill:none;stroke:var(--blue);stroke-width:4;stroke-linecap:round}.nl-arc.back{stroke:var(--red2)}
+.nl-al{font:800 17px 'Baloo 2',sans-serif;fill:var(--blue)}.nl-al.back{fill:var(--red2)}
+.nl-hop{cursor:grab;touch-action:none}.nl-hop.nl-grab{cursor:grabbing}.locked .nl-hop{cursor:default}
+.nl-f1{fill:#3fa34d}.nl-f2{fill:#2f8a3d}.nl-f3{fill:#b4e796}.nl-shadow{fill:rgba(0,0,0,.18)}
+.nl-bub rect{fill:var(--sun);stroke:#cf9f10;stroke-width:2}.nl-bub text{font:800 19px 'Baloo 2',sans-serif;fill:#2e2300}
+.nl-badge circle{fill:var(--red)}.nl-badge text{font:800 17px 'Baloo 2',sans-serif;fill:#fff}
+.nl-btns{display:flex;flex-wrap:wrap;gap:10px}
+.nl-b{min-height:52px;padding:6px 18px;border-radius:999px;border:2px solid var(--blue);background:var(--card);color:var(--ink);font:800 18px 'Baloo 2',sans-serif;cursor:pointer}
+.nl-b.back{border-color:var(--red2)}.nl-b.undo{border-color:var(--line)}
+.nl-b:disabled{opacity:.45;cursor:default}
+.nl-b:hover:not(:disabled){background:var(--bg)}
+.dots{max-width:480px}.dx{stroke:var(--red2);stroke-width:4;stroke-linecap:round}
+.ringpic{max-width:620px}.rg{fill:var(--card);stroke:var(--ring);stroke-width:5}
