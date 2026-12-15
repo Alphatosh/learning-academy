@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" data-world="music" data-link="https://alphatosh.github.io/learning-academy/music-studio/play/test.html">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listening check (grown-ups) · Music Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/music.css">
+<script src="../shared/listen.js"></script>
+<style>
+/* A plain tool page for grown-ups: check what the listening engine hears on a real piano, before the kids use it.
+   Shows the note live (name, octave, Hz, cents), the loudness gate, every new note it counts, the mic settings in
+   force, and a target checker for the ±40 cents and any-octave rules. Nothing is recorded, saved or sent. */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin-top:18px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px}
+.big{font:800 clamp(72px,18vw,120px)/1 'Baloo 2',sans-serif;color:var(--accent2);text-align:center;min-height:1em}
+.sub{text-align:center;font-size:20px;min-height:1.6em}
+.cents{position:relative;height:40px;border-radius:10px;background:linear-gradient(90deg,#e8412c33 0 10%,#2f8a3d44 10% 90%,#e8412c33 90%);margin:12px 0 4px}
+.cents i{position:absolute;top:-4px;bottom:-4px;width:6px;margin-left:-3px;left:50%;border-radius:3px;background:var(--ink);transition:left .08s}
+.cents b{position:absolute;top:0;bottom:0;left:50%;width:2px;background:var(--soft)}
+.scale{display:flex;justify-content:space-between;font-size:14px;color:var(--soft)}
+.meter{position:relative;height:22px;border-radius:8px;background:var(--line);overflow:hidden;margin:8px 0}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--good)}
+.meter b{position:absolute;top:0;bottom:0;width:3px;background:#e8412c}
+table{width:100%;border-collapse:collapse;font-size:16px}
+td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
+.log{max-height:320px;overflow:auto}
+.ok{color:var(--good);font-weight:800}.no{color:#e8412c;font-weight:800}
+select,input[type=checkbox]{font:inherit;min-height:44px}
+input[type=checkbox]{width:26px;height:26px}
+label{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="index.html">&larr; Play Along</a><span class="ttl">🎤 Listening check (grown-ups)</span></div></div>
+<main class="band"><div class="wrap">
+  <p style="max-width:70ch">Use this page to check the listening on your own piano or keyboard. Put the phone or tablet where it will sit when your child plays, tap <b>Start listening</b>, and play single notes. Everything is worked out inside this browser and then thrown away: <b>nothing is recorded, saved or sent</b>. The microphone turns off when you tap Stop or leave the page.</p>
+  <div class="row"><button class="btn acc" id="go">🎤 Start listening</button><button class="btn alt" id="stop" hidden>Stop</button><button class="btn alt" id="tune">🎹 Tune to my piano</button><button class="btn alt" id="untune">Undo tuning</button></div>
+  <p id="status" class="muted" style="margin-top:10px" aria-live="polite"></p>
+
+  <div class="grid">
+    <section class="card" aria-label="Live note">
+      <h3>Live note</h3>
+      <div class="big" id="name" aria-live="off">–</div>
+      <div class="sub" id="detail">&nbsp;</div>
+      <div class="cents" aria-hidden="true"><b></b><i id="needle"></i></div>
+      <div class="scale" aria-hidden="true"><span>−50¢</span><span>−40</span><span>0</span><span>+40</span><span>+50¢</span></div>
+      <p class="muted" style="margin-top:8px">The green part is ±40 cents: notes in it count as right. Cents are measured from your piano's tuning.</p>
+    </section>
+    <section class="card" aria-label="Loudness">
+      <h3>Loudness and the gate</h3>
+      <div class="meter" aria-hidden="true"><i id="lev"></i><b id="gate"></b></div>
+      <p class="muted">Green is the loudness the mic hears; the red line is the gate. Below the gate, sound is ignored (room noise). It moves up a little in a noisy room.</p>
+      <table><tr><th>Loudness</th><td id="db">–</td></tr><tr><th>Pitch clarity</th><td id="clar">–</td></tr><tr><th>App sound</th><td id="busy">–</td></tr></table>
+    </section>
+    <section class="card" aria-label="Check against a note">
+      <h3>Check against a note</h3>
+      <label>Wanted note <select id="target"></select></label>
+      <label><input type="checkbox" id="anyOct" checked> Count any octave (beginners)</label>
+      <p class="muted">Each new note below is marked against this note, the same way the songs mark it.</p>
+    </section>
+    <section class="card" aria-label="Microphone settings">
+      <h3>Microphone settings in force</h3>
+      <table id="settings"><tr><td class="muted">Start listening to see them.</td></tr></table>
+      <p class="muted" style="margin-top:8px">Echo cancellation, noise suppression and auto gain should all be <b>off</b>: they're made for phone calls and spoil music. Some browsers (often on iPhone) ignore the request; listening still works, a little less well.</p>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:18px" aria-label="New notes heard">
+    <div class="row" style="justify-content:space-between"><h3>New notes heard</h3><button class="btn alt" id="clear">Clear</button></div>
+    <p class="muted">One line for each new key press. A held note or the sustain pedal should give one line, not many. Play the same key 4 times: you should see 4 lines.</p>
+    <div class="log"><table><thead><tr><th>#</th><th>Note</th><th>Cents</th><th>Hz</th><th>How</th><th>Against wanted</th></tr></thead><tbody id="log"></tbody></table></div>
+  </section>
+</div></main>
+<script>
+{
+const L=Listen,mic=L.mic,$=s=>document.querySelector(s);let n=0,tuneOff=null;
+const sel=$('#target');for(let m=48;m<=84;m++)sel.insertAdjacentHTML('beforeend',`<option value="${m}"${m===60?' selected':''}>${L.noteName(m)}${m===60?' (middle C)':''}</option>`);
+const PROBLEM={insecure:'Listening needs the live website (https). Open the link at the top of the Play Along page.',denied:'The microphone is blocked. Allow it from the 🔒 or ⓘ next to the web address, then reload.',
+  nomic:'No microphone was found.',noaudio:'This browser can\'t listen to sound.',failed:'Listening couldn\'t start.',ended:'The microphone was turned off.'};
+function status(){$('#go').hidden=mic.on;$('#stop').hidden=!mic.on;
+  $('#status').textContent=mic.on?`Listening at ${mic.sampleRate} Hz${mic.label?' with '+mic.label:''}. Tuning: ${mic.tune?mic.tune+' cents':'standard (A = 440 Hz)'}.`:(mic.error||mic.problem()?PROBLEM[mic.error||mic.problem()]:'Not listening.');
+  const s=mic.settings;$('#settings').innerHTML=s?['echoCancellation','noiseSuppression','autoGainControl','sampleRate','channelCount'].map(k=>`<tr><th>${k}</th><td class="${k in s?(s[k]===false?'ok':s[k]===true?'no':''):''}">${k in s?String(s[k]):'not reported'}</td></tr>`).join(''):'<tr><td class="muted">Start listening to see them.</td></tr>'}
+$('#go').onclick=async()=>{await mic.start();status()};
+$('#stop').onclick=()=>{mic.stop();status()};
+$('#untune').onclick=()=>{mic.setTune(0);status()};
+$('#tune').onclick=async()=>{if(!mic.on&&!await mic.start())return status();if(tuneOff)tuneOff();$('#status').textContent='Tuning: play the A above middle C 3 times.';
+  tuneOff=mic.tuneToA(r=>{if(r.wrong)$('#status').textContent=`Tuning: that was ${r.name}, not an A. Play A.`;else if(r.ok){tuneOff=null;status()}else $('#status').textContent=`Tuning: A ${r.progress} of ${r.of} (${r.cents} cents from 440).`})};
+$('#clear').onclick=()=>{$('#log').innerHTML='';n=0};
+document.addEventListener('listen-state',status);
+mic.onFrame(f=>{const db=20*Math.log10(f.rms+1e-9),gd=20*Math.log10(f.gate+1e-9),pc=v=>Math.max(0,Math.min(100,(v+70)/70*100));
+  $('#lev').style.width=pc(db)+'%';$('#gate').style.left=pc(gd)+'%';$('#db').textContent=`${db.toFixed(0)} dB (gate ${gd.toFixed(0)} dB)`;
+  $('#clar').textContent=f.loud?f.clarity.toFixed(2):'–';$('#busy').textContent=f.busy?'ignoring (app sound)':'no';
+  if(f.midi!=null){const r=Math.round(f.midi),c=Math.round((f.midi-r)*100);$('#name').textContent=L.noteName(r);$('#detail').textContent=`${f.hz.toFixed(1)} Hz · ${c>0?'+':''}${c} cents`;
+    $('#needle').style.left=(50+Math.max(-50,Math.min(50,c)))+'%'}
+  else if(!f.loud){$('#detail').innerHTML='&nbsp;'}});
+mic.onNote(e=>{const t=+sel.value,r=L.match(e.midi,t,{anyOctave:$('#anyOct').checked});n++;
+  $('#log').insertAdjacentHTML('afterbegin',`<tr><td>${n}</td><td><b>${e.name}</b></td><td>${e.cents>0?'+':''}${e.cents}</td><td>${e.hz.toFixed(1)}</td><td>${e.how==='strike'?'key press':'pitch moved'}</td><td class="${r.ok?'ok':'no'}">${r.ok?(r.octave?`✓ right note, ${r.octave>0?'+':''}${r.octave} octave`:'✓ right'):`✗ (${L.noteName(t)} wanted)`}</td></tr>`)});
+status();
+}
+</script>
+</body>
+</html>

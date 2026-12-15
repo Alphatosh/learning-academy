@@ -325,6 +325,14 @@ ROOMS.play={id:'play',name:'Play Along',icon:'🎤',page:'play/index.html',skill
   tabLabel:id=>({hand:'✋',song:'♫'}[id]||id),
   tabAria:id=>({hand:'Your hand on the keys',song:'The whole song'}[id]||'Note '+id)};
 
+/* A song written as one staff per line, all drawn at the same size. o.cls: a class for each note of the whole song. */
+function songLines(lines,o={}){
+  /* long lines are split in two so the notes stay big on a phone */
+  lines=lines.flatMap(l=>l.length>4?[l.slice(0,Math.ceil(l.length/2)),l.slice(Math.ceil(l.length/2))]:[l]);
+  const w=56+Math.max(...lines.map(l=>l.length))*44;let k=0;
+  return`<div class="song">${lines.map((l,i)=>{const cls=o.cls?l.map(()=>o.cls[k++]):null;
+    return staff(l,{w,labels:o.labels,cls,aria:`Line ${i+1} of ${lines.length}: ${l.map(letter).join(' ')}`})}).join('')}</div>`}
+
 /* ---------- Ear Games questions ---------- */
 const EAR=[60,76];                 /* sounds: middle C up to the E at the top of the staff */
 const STAFFW=whitesIn(60,77);      /* looking questions: white notes on the treble staff */
@@ -411,7 +419,7 @@ function room(R,hooks={}){
       <div class="ltabs">${ids.map(k=>`<a href="#${lv.n}-learn-${k}" aria-label="${esc(R.tabAria(k))}"${k===id?' aria-current="true"':''}>${R.tabLabel(k)}</a>`).join('')}</div>
       <div class="lbody">
         <div class="prompt left"><button class="spk" id="lSay" aria-label="Hear this">🔊</button><h2 class="ltitle">${c.title}</h2></div>
-        <div class="lshow">${c.big?`<span class="bigl" aria-hidden="true">${c.big}</span>`:''}${c.staff?staff(c.staff,{labels:c.labels,aria:c.labels?'Notes on the staff: '+c.staff.map(letter).join(' '):undefined}):''}${c.lines?`<div class="song">${c.lines.map((l,i)=>staff(l,{labels:true,clef:i===0,aria:`Line ${i+1}: ${l.map(letter).join(' ')}`})).join('')}</div>`:''}${c.bar?barSVG(c.bar,{labels:true,cls:'big'}):''}${c.beat?'<div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>':''}${c.unit&&!c.bar?barSVG([c.unit],{labels:true}):''}</div>
+        <div class="lshow">${c.big?`<span class="bigl" aria-hidden="true">${c.big}</span>`:''}${c.staff?staff(c.staff,{labels:c.labels,aria:c.labels?'Notes on the staff: '+c.staff.map(letter).join(' '):undefined}):''}${c.lines?songLines(c.lines,{labels:true}):''}${c.bar?barSVG(c.bar,{labels:true,cls:'big'}):''}${c.beat?'<div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>':''}${c.unit&&!c.bar?barSVG([c.unit],{labels:true}):''}</div>
         <p class="ltext">${c.text}</p>
         ${c.melody||c.bar||c.beat?'<div class="row"><button class="btn acc" id="lPlay">▶ Play it</button></div>':''}
         ${kb?`<div class="kbwrap">${kb}<p class="muted kbhint" id="kbSaid" aria-live="polite">Tap the keys to play them${matchMedia('(hover:hover)').matches?' (or use the keys A S D F G H J K)':''}.</p></div>`:''}
@@ -537,4 +545,4 @@ function room(R,hooks={}){
   addEventListener('hashchange',route);paintBand();route();
   return api}
 
-return{Sound,NAMES,LETTERS,letter,name,isWhite,keyboard,light,KEYMAP,staff,SPOT,WHERE,SAYL,U,makeBar,onsets,barSVG,claps,ROOMS,SONGS,FINGER,room,coach,isOpen,esc}})();
+return{Sound,NAMES,LETTERS,letter,name,isWhite,keyboard,light,KEYMAP,staff,SPOT,WHERE,SAYL,U,makeBar,onsets,barSVG,claps,ROOMS,SONGS,FINGER,songLines,room,coach,isOpen,esc}})();

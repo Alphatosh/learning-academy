@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en" data-world="music" data-link="https://alphatosh.github.io/learning-academy/music-studio/play/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play Along · Music Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/music.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="../shared/music.js"></script>
+<script src="../shared/listen.js"></script>
+<style>
+/* VOICE: a friendly piano teacher sitting beside you: "I heard that!", never in a hurry.
+   IDEA: the studio listens to a real piano through the microphone. Find each note, then play a whole song one note
+   at a time; the song waits for you. Nothing heard is recorded, saved or sent.
+   LAYOUT: the listening bar (always on top); level list; then a level is Learn (hand position, the new notes, the song)
+   → Practice (play 5 notes) → Play (the whole song). */
+.opts{display:grid;gap:4px;margin-top:14px}
+.opt{display:flex;gap:10px;align-items:center;font-weight:700;min-height:44px}
+.opt input{width:28px;height:28px;flex:none}
+.tunebox{flex-basis:100%;display:grid;gap:8px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.tunebox p{margin:0}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Studio</a><span class="ttl">🎤 Play Along</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <div class="micbar" id="micbar" role="region" aria-label="Listening"></div>
+
+  <section id="vLevels">
+    <h1>Play Along</h1>
+    <p class="intro" id="intro"></p>
+    <div class="who row"><b>Choose your band:</b>
+      <div class="seg" id="band"><button data-b="rookie">Rookies (5–7): the next key lights up, words read aloud</button><button data-b="pro">Pros (8–10): read the notes on the staff</button></div></div>
+    <div class="opts"><label class="opt"><input type="checkbox" id="anyOct"> Count the right note in any octave (good for beginners)</label></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <div class="muted" style="margin-top:22px">
+      <p><b>Grown-ups:</b> this room listens to a real piano or keyboard through the microphone. It works on the live website in a phone, tablet or computer browser. Put the device on the music stand, near the keys.</p>
+      <p>The sound is checked inside the browser a few milliseconds at a time and then thrown away. <b>Nothing is ever recorded, saved or sent.</b> Tap <b>Stop listening</b> or leave the page and the microphone turns off.</p>
+      <p>If the piano sounds a little out of tune, use <b>🎹 Tune to my piano</b> once. No microphone? Tap the keys on the screen instead. To check the listening on your own piano, open the <a href="test.html">listening check page</a>.</p>
+      <p>Levels open in order. You can unlock them all at the bottom of the <a href="../index.html">studio page</a>.</p>
+    </div>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,M=Music,L=Listen,mic=L.mic,R=M.ROOMS.play,$=s=>document.querySelector(s);
+document.getElementById('intro').textContent=R.intro;
+/* The app's own notes and voice are not the child playing: ignore the mic while they sound. */
+mic.busy=()=>M.Sound.busy()||!!(window.speechSynthesis&&speechSynthesis.speaking);
+const anyOct=()=>A.get('anyOct',A.get('band','rookie')==='rookie');
+let tuning=null,api=null,G=null;
+
+/* ---------- The listening bar ---------- */
+const PROBLEM={
+  insecure:'Listening needs the live website. Open this page from the link below.',
+  denied:'The microphone is blocked. Tap the 🔒 or ⓘ next to the web address, allow the microphone, then reload. If this page is inside another app, open it in your browser.',
+  nomic:'No microphone was found on this device, so the studio can\'t listen here.',
+  noaudio:'This browser can\'t listen to sound.',
+  failed:'Listening couldn\'t start. Try again, or reload the page.',
+  ended:'The microphone was turned off. Tap Turn on listening to try again.'};
+function tuneWords(c){return !c?'in tune':`${Math.abs(c)} cents ${c<0?'flat (a little low)':'sharp (a little high)'}`}
+function paintMic(){const b=$('#micbar'),link=document.documentElement.dataset.link;b.classList.toggle('on',mic.on);
+  if(mic.on)b.innerHTML=`<span class="live"><span class="dot" aria-hidden="true"></span>Listening</span><span class="muted">I hear:</span><span class="heard" id="heard" aria-live="polite">…</span><span class="lvl" aria-hidden="true"><i id="lvl"></i></span>
+    <button class="btn alt" id="tuneBtn">🎹 Tune to my piano</button><button class="btn alt" id="micOff">Stop listening</button>
+    <p class="msg muted">${mic.tune?`Tuned to your piano (${tuneWords(mic.tune)}). `:''}Nothing is recorded or saved.</p>${tuning?'<div class="tunebox" id="tuneBox"></div>':''}`;
+  else{const e=mic.error||mic.problem();
+    b.innerHTML=`<button class="btn acc" id="micOn"${e&&e!=='denied'&&e!=='failed'&&e!=='ended'?' disabled':''}>🎤 Turn on listening</button>
+      <p class="msg">${e?`<b>${PROBLEM[e]||PROBLEM.failed}</b> `:''}${e==='insecure'||e==='denied'?`<a href="${link}" target="_blank" rel="noopener">Open the live page</a>. `:''}<span class="muted">The studio listens to your piano. Nothing is recorded or saved. No microphone? Tap the keys on the screen.</span></p>`}
+  const on=$('#micOn');if(on)on.onclick=async()=>{on.disabled=true;on.textContent='Starting…';await mic.start();paintMic()};
+  const off=$('#micOff');if(off)off.onclick=()=>{tuning&&tuning();tuning=null;mic.stop();paintMic()};
+  const tb=$('#tuneBtn');if(tb)tb.onclick=startTune;
+  if(tuning)paintTune('Play the <b>A</b> key on your piano 3 times, one at a time. A is between the 2nd and 3rd of the 3 black keys.')}
+document.addEventListener('listen-state',paintMic);
+
+/* ---------- Tune to my piano ---------- */
+function paintTune(html,done){const t=$('#tuneBox');if(!t)return;
+  t.innerHTML=`<p>${html}</p><div class="row">${done&&mic.tune?'<button class="btn alt" id="tuneReset">Undo tuning</button>':''}<button class="btn ${done?'acc':'alt'}" id="tuneEnd">${done?'Done':'Cancel'}</button></div>`;
+  $('#tuneEnd').onclick=()=>{if(tuning)tuning();tuning=null;paintMic()};
+  const r=$('#tuneReset');if(r)r.onclick=()=>{mic.setTune(0);if(tuning)tuning();tuning=null;paintMic()}}
+function startTune(){if(tuning)return;let off=null;tuning=()=>{if(off)off()};paintMic();
+  off=mic.tuneToA(r=>{if(r.wrong)paintTune(`That sounded like <b>${r.name.replace(/\d+$/,'')}</b>. Find <b>A</b>: it's between the 2nd and 3rd of the 3 black keys.`);
+    else if(r.ok){off=null;paintTune(`All tuned! Your piano is ${tuneWords(r.cents)}, and the studio will match it.`,true);const m=$('#micbar .msg');if(m)m.textContent=`Tuned to your piano (${tuneWords(r.cents)}). Nothing is recorded or saved.`}
+    else paintTune(`Heard A ${r.progress} of ${r.of}. ${r.progress<r.of?'Play it again.':''}`)})}
+
+/* ---------- What the mic hears ---------- */
+mic.onFrame(f=>{const l=$('#lvl');if(l)l.style.width=Math.max(0,Math.min(100,(20*Math.log10(f.rms+1e-9)+60)/50*100))+'%'});
+mic.onNote(e=>{const h=$('#heard');if(h)h.textContent=e.name.replace(/\d+$/,'');
+  if(tuning)return;
+  if(G)return G.hear(e.midi);
+  if(!api)return;
+  if(api.mode==='practice'&&api.q&&api.q.listen)return hearPractice(e);
+  if(api.mode==='learn'){const k=$('#stage .kb.play [data-m="'+e.note+'"]');if(k){k.classList.add('heard');setTimeout(()=>k.classList.remove('heard'),700)}
+    const s=$('#kbSaid');if(s)s.textContent=`🎤 I heard ${M.name(e.note)}${k?'':' (outside this keyboard)'}.`}});
+/* A heard note that is right except for being out of tune: don't call it wrong, suggest tuning. */
+function outOfTune(e,target,any){const n=e.note;return n===target||(any&&M.letter(n)===M.letter(target)&&M.isWhite(n))}
+function hearPractice(e){const q=api.q;if(api.busy)return;const r=L.match(e.midi,q.note,{anyOctave:q.anyOctave});
+  if(r.ok){if(r.octave)$('#note').textContent=`That was ${M.letter(q.note)} ${r.octave>0?'higher':'lower'} on the piano, and it counts!`;api.answerKey(q.note)}
+  else if(outOfTune(e,q.note,q.anyOctave))$('#note').textContent=`That ${M.letter(q.note)} sounded a little out of tune. Try 🎹 Tune to my piano at the top.`;
+  else api.answerKey(e.note)}
+
+/* ---------- Play: the whole song, one note at a time ---------- */
+function stopGame(){G=null}
+function startPlay(a){stopGame();const lv=a.lv,S=M.SONGS[lv.song],seq=S.lines.flat(),pro=a.band()==='pro',any=anyOct();
+  const boosted=(A.tokens()[a.tokenId()]||0)>0;a.boosted=boosted;
+  const g={i:0,misses:0,free:boosted?2:0,missed:new Set()};G=g;
+  $('#stage').innerHTML=`<div class="card qcard">
+    <p class="note" id="note">${boosted?`${R.token.icon} Balloon: your first 2 wrong notes won't count.`:''}</p>
+    <div class="prompt"><span class="picon" aria-hidden="true">🎹</span><button class="spk" id="qSay" aria-label="Hear the instructions">🔊</button><p id="qText">Play ${S.title}, one note at a time.</p></div>
+    <div id="song" style="width:100%"></div>
+    <p class="nextnote" id="next" aria-live="polite"></p>
+    <div id="kbBox" style="width:100%;display:grid;justify-items:center"></div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="row" id="ctl" style="justify-content:center"><button class="btn alt" id="hearSong">▶ Hear the song</button><button class="btn alt" id="restart">↺ Start again</button></div>
+    <div class="done" id="done" hidden></div></div>`;
+  const say=`Play ${S.title}, one note at a time. The song waits for you.${pro?'':' The next key lights up.'}`;
+  $('#qSay').onclick=()=>A.say(say);
+  $('#hearSong').onclick=()=>{if(!A.soundOn()){$('#fb').innerHTML='<p class="explain">Turn the sound on to hear the song.</p>';return}M.Sound.melody(seq,.45)};
+  $('#restart').onclick=()=>startPlay(a);
+  function paint(){$('#song').innerHTML=M.songLines(S.lines,{labels:!pro,cls:seq.map((m,k)=>k<g.i?'ok':k===g.i?'cur':'')});
+    const m=seq[g.i];
+    $('#next').innerHTML=pro?`Note ${g.i+1} of ${seq.length}`:`Next: <b>${M.letter(m)}</b> (finger ${M.FINGER[m]}) · note ${g.i+1} of ${seq.length}`;
+    $('#kbBox').innerHTML=M.keyboard({from:60,to:72,play:true,lit:pro?{}:{[m]:'hl'}});
+    const cur=$('#song .head.cur');if(cur&&cur.scrollIntoView&&g.i>0)cur.closest('svg').scrollIntoView({block:'nearest',behavior:A.reduce?'auto':'smooth'})}
+  $('#kbBox').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-m]');if(!b)return;e.preventDefault();M.Sound.tone(+b.dataset.m);g.hear(+b.dataset.m)});
+  $('#kbBox').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b&&e.detail===0){M.Sound.tone(+b.dataset.m);g.hear(+b.dataset.m)}});
+  g.hear=midi=>{if(G!==g||g.i>=seq.length)return;const want=seq[g.i],r=L.match(midi,want,{anyOctave:any}),n=Math.round(midi);
+    if(r.ok){g.i++;$('#fb').innerHTML=r.octave?`<p class="yes" style="font-size:20px">Right note, ${r.octave>0?'higher':'lower'} on the piano. That counts!</p>`:'';
+      if(g.i>=seq.length)return finish();paint();return}
+    if(outOfTune({note:n},want,any)){$('#fb').innerHTML=`<p class="explain">That ${M.letter(want)} sounded a little out of tune. Try 🎹 Tune to my piano at the top.</p>`;return}
+    if(!g.missed.has(g.i)){g.missed.add(g.i);if(g.free>0)g.free--;else g.misses++;A.miss(R.skillOf(M.letter(want)))}
+    const k=$('#kbBox [data-m="'+n+'"]');if(k){k.classList.add('bad');setTimeout(()=>k.classList.remove('bad'),700)}A.shake($('#next'));
+    const t=`That was ${M.name(n)}. Find ${M.letter(want)}: ${M.WHERE[M.letter(want)]}`;
+    $('#fb').innerHTML=`<p class="explain">${t}</p>`;A.say(`That was ${M.name(n).replace('♯',' sharp')}. Find ${M.SAYL[M.letter(want)]}.`)};
+  function finish(){const s=g.misses<=1?3:g.misses<=3?2:1,mi=g.misses;G=null;
+    ['.prompt','#song','#next','#kbBox','#fb','#ctl','#note'].forEach(x=>{const e=$(x);if(e)e.hidden=true});
+    a.finishPlay(s,`<p style="margin:0">You played all ${seq.length} notes of ${S.title}${mi?` with ${mi} wrong note${mi>1?'s':''}`:' with no wrong notes'}!</p><button class="btn acc" id="hearMine">▶ Hear the song</button>`,`You played ${S.title}! `);
+    const h=$('#hearMine');if(h)h.onclick=()=>M.Sound.melody(seq,.45)}
+  paint();if(a.band()==='rookie')A.say(say)}
+
+api=M.room(R,{startPlay,stop:stopGame,doneTitle:'You played the whole song!',
+  questionOpts:()=>({anyOctave:anyOct()}),
+  meter:(got,n)=>'',meterLabel:()=>'',head:()=>[],
+  onQuestion:q=>{$('#note').textContent=q.listen&&!mic.on?'🎤 Turn on listening at the top, or tap the key on the screen.':''}});
+
+/* Practice notes come from the mic, or from the keys on the screen. */
+const ao=$('#anyOct');const paintOct=()=>{ao.checked=anyOct()};paintOct();
+ao.onchange=()=>A.set('anyOct',ao.checked);
+$('#band').addEventListener('click',()=>setTimeout(paintOct));
+document.addEventListener('profile-change',paintOct);
+paintMic();
+}
+</script>
+</body>
+</html>

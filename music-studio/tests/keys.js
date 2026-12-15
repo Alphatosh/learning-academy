@@ -61,6 +61,20 @@ localStorage.removeItem('music-sound');
 for(const s of ['up','same','step','tune']){localStorage.setItem('music-miss',JSON.stringify({['music.ear.'+s]:3}));localStorage.setItem('music-unlock','true');
   const c=M.coach('ear');if(!c||c.room.id!=='ear'||!E.levels[c.n-1].tabs.includes(c.id))bad('coach for ear '+s)}
 localStorage.removeItem('music-miss');localStorage.removeItem('music-unlock');
+/* Play Along: practice questions, and the songs written down right. */
+const P=R.play;
+for(const band of ['rookie','pro'])for(const anyOctave of [true,false])for(const lv of P.levels)for(let i=0;i<3000;i++){const q=P.question(lv,{type:'find',band,last:null,anyOctave});n++;
+  if(!lv.notes.includes(q.note)||M.letter(q.note)!==q.id||q.skill!==P.skillOf(q.id)||P.levelOfSkill(q.skill)>lv.n)bad('play note',q);
+  const ws=[];for(let m=60;m<=72;m++)ws.push(m);const ok=ws.filter(q.ok);
+  if(!q.ok(q.note)||ok.some(m=>M.letter(m)!==q.id||!M.isWhite(m))||(!anyOctave&&ok.length!==1)||ok.length!==q.rights.length)bad('play ok',q);
+  if(q.ok(q.note+1)||q.ok(q.note-1))bad('play neighbour counted',q);
+  if(!new Set(M.SONGS[lv.song].lines.flat()).has(q.note))bad('practice note not in the song',q)}
+const song=k=>M.SONGS[k].lines.flat().map(M.letter).join(' ');
+if(song('hcb')!=='E D C E D C C C C C D D D D E D C')bad('Hot Cross Buns notes');
+if(song('mary')!=='E D C D E E E D D D E G G E D C D E E E E D D E D C')bad('Mary Had a Little Lamb notes');
+if(song('ode')!=='E E F G G F E D C C D E E D D E E F G G F E D C C D E D C C')bad('Ode to Joy notes');
+for(const lv of P.levels){const used=[...new Set(M.SONGS[lv.song].lines.flat())].sort((a,b)=>a-b);if(used.join()!==lv.notes.slice().sort((a,b)=>a-b).join())bad('level notes vs song '+lv.n);
+  if(used.some(m=>!M.FINGER[m]))bad('song outside the C position '+lv.n)}
 /* The music facts the rooms rely on. */
 const facts=[[M.U.q.beats===1&&M.claps('q')===1,'ta'],[M.U.ee.beats===1&&M.claps('ee')===2,'ti-ti'],[M.U.h.beats===2&&M.claps('h')===1,'ta-a'],[M.U.r.beats===1&&M.claps('r')===0,'shh'],
   [M.letter(60)==='C'&&M.letter(62)==='D'&&M.letter(77)==='F'&&!M.isWhite(61)&&M.isWhite(64)&&M.isWhite(65),'note names']];
