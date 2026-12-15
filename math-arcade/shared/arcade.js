@@ -39,7 +39,9 @@ const CONCEPTS={
  'times':{name:'Times as rows',skill:'Multiplication facts',cup:'pro'},
  'share':{name:'Fair sharing',skill:'Division facts',cup:'pro'},
  'integers':{name:'Positive and negative',skill:'Adding and subtracting integers',cup:'pro'},
- 'order':{name:'Which step first?',skill:'Order of operations',cup:'pro'}};
+ 'order':{name:'Which step first?',skill:'Order of operations',cup:'pro'},
+ /* cup 'lab': only in the Hands-on Lab so far (no Arena bay or race yet) */
+ 'fractions':{name:'Fractions',skill:'Fractions',cup:'lab'}};
 const OF={add5:'count-on',add10:'count-on',sub10:'count-back',add20:'make-ten',sub20:'make-ten',negR:'negatives',
   add100:'place-value',sub100:'place-value',mul:'times',div:'share',int:'integers',order:'order'};
 const conceptOf=spec=>OF[spec.split(':')[0]];

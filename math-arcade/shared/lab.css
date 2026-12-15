@@ -139,3 +139,45 @@
 .nl-b:hover:not(:disabled){background:var(--bg)}
 .dots{max-width:480px}.dx{stroke:var(--red2);stroke-width:4;stroke-linecap:round}
 .ringpic{max-width:620px}.rg{fill:var(--card);stroke:var(--ring);stroke-width:5}
+
+/* Fraction bars */
+:root{--frac0:#f08a24;--frac1:light-dark(#3d8fe0,#4f9ff0);--frac2:light-dark(#8a5ae0,#9a6ef0)}
+.fb{display:grid;gap:12px}
+.fb-cap{font:800 18px 'Baloo 2',sans-serif}.fb-cap:empty{display:none}
+.fb-bars{position:relative;display:grid;gap:20px}
+.fb-head{position:relative;z-index:1;font:700 18px/1.3 'Baloo 2',sans-serif;margin-bottom:6px}
+.fb-track{position:relative}
+.fb-bar{position:relative;display:flex;height:72px;border:4px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--card);-webkit-user-select:none;user-select:none}
+.fb-slide{cursor:grab;touch-action:pan-y;box-shadow:0 0 0 4px var(--sun)}
+.fb-c0{--fill:var(--frac0)}.fb-c1{--fill:var(--frac1)}.fb-c2{--fill:var(--frac2)}
+.fb-p{position:relative;flex:1 1 0;min-width:0;display:grid;place-items:center;margin:0;padding:0;border:0;border-left:3px solid var(--ink);background:transparent;color:var(--ink);font:inherit}
+.fb-p:first-child{border-left:0}
+button.fb-p{cursor:pointer}button.fb-p:hover:not(.on){background:var(--bg)}
+.locked button.fb-p{cursor:default}
+.fb-p.on{background:var(--fill);color:#1d1f24}
+.fb-p:focus-visible{outline:4px solid var(--sun);outline-offset:-6px}
+.fb-u{font-size:15px;opacity:.85}
+.fb-m{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);min-width:32px;height:32px;padding:0 6px;border-radius:16px;background:var(--red);color:#fff;font:800 18px/32px 'Baloo 2',sans-serif;text-align:center}
+.fb-ghost{position:absolute;top:0;bottom:0;border-left:4px dashed var(--red2);pointer-events:none}
+.fb-guide{position:absolute;top:0;bottom:0;border-left:4px dashed var(--fill);pointer-events:none;filter:drop-shadow(0 0 1px var(--ink))}
+.fb-ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.fb-seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fb-l{font:800 17px 'Baloo 2',sans-serif;margin-right:2px}
+.fb-seg button{min-width:44px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 19px 'Baloo 2',sans-serif;cursor:pointer}
+.fb-seg button[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.fb-b{min-height:48px;padding:6px 16px;border-radius:999px;border:2px solid var(--blue);background:var(--card);color:var(--ink);font:800 17px 'Baloo 2',sans-serif;cursor:pointer}
+.fb-b:disabled{opacity:.45;cursor:default}
+.fb-b:hover:not(:disabled),.fb-seg button:hover{background:var(--bg)}
+.fb-seg button[aria-pressed="true"]:hover{background:var(--ink)}
+.fb-home{border-color:#cf9f10}
+/* a written fraction: 3 over 4 */
+.fr{position:relative;display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;font-weight:800;margin:0 .1em}
+.fr sup,.fr sub{font-size:.85em;vertical-align:baseline;position:static;line-height:1.05}
+.fr sup{border-bottom:2px solid currentColor;padding:0 .2em 1px}
+.fr .fs{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.choice .fr{font-size:.8em}
+.fbpic{max-width:600px}
+.fb-pr{fill:var(--card);stroke:var(--ink);stroke-width:3}.fb-pr.on{fill:var(--fill)}
+.fb-po{fill:none;stroke:var(--ink);stroke-width:4}
+.fb-pe{stroke:var(--fill);stroke-width:4;stroke-dasharray:9 6}
+.fb-pl{font:800 26px 'Baloo 2',sans-serif;fill:var(--ink)}
