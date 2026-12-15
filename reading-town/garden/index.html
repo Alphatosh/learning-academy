@@ -6,6 +6,7 @@
 <title>Sound Garden · Reading Town</title>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/academy.css">
+<script src="../../shared/profiles.js"></script>
 <script src="../shared/academy.js"></script>
 <script src="../shared/reading.js"></script>
 <style>
@@ -88,13 +89,13 @@ a.lvl:hover{border-color:var(--accent)}
 </style>
 </head>
 <body>
-<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Town</a><span class="ttl">🌻 Sound Garden</span><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Town</a><span class="ttl">🌻 Sound Garden</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
 
 <main class="band"><div class="wrap">
   <section id="vLevels">
     <h1>Sound Garden</h1>
     <p class="intro">Every letter makes a sound. Hear it, find it, and a flower grows. Fill the garden bed with 10 flowers to finish a level.</p>
-    <div class="who row"><b>Who's playing?</b>
+    <div class="who row"><b>Play as:</b>
       <div class="seg" id="band"><button data-b="sprout">Sprouts (3–5): 3 choices</button><button data-b="rookie">Rookies (5–7): 4 choices</button></div></div>
     <div class="pick" id="pick"></div>
     <div class="levels" id="levels"></div>

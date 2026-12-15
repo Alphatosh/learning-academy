@@ -6,6 +6,7 @@
 <title>Reading Town</title>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="shared/academy.css">
+<script src="../shared/profiles.js"></script>
 <script src="shared/academy.js"></script>
 <script src="shared/reading.js"></script>
 <style>
@@ -51,7 +52,7 @@ a.bld:hover{border-color:var(--accent)}
     <a class="up" href="../index.html">&larr; Learning Academy</a>
     <h1>Reading Town</h1>
     <p>Visit each building to learn letter sounds, rhymes, word building, sight words and stories. Every right answer helps the town grow.</p>
-    <div class="row"><span class="badge" data-star><span data-stars>0</span>&nbsp;stars collected</span><button class="sound" data-sound></button></div>
+    <div class="row"><button data-player></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars collected</span><button class="sound" data-sound></button></div>
   </div>
   <svg class="scene" viewBox="0 0 520 260" role="img" aria-label="A small town with houses, a big sunflower and an open book on green hills under a sunny sky">
     <circle cx="440" cy="52" r="30" fill="#ffcf3d"/>
@@ -81,12 +82,13 @@ a.bld:hover{border-color:var(--accent)}
   <ul>
     <li><b>The teaching order:</b> letter sounds, then rhymes, then blending sounds into words, then sight words, then stories. Buildings open in that order.</li>
     <li><b>Ten minutes a day</b> is plenty. Say the sounds along with your child, and point at the words when you read together.</li>
-    <li><b>Sprouts</b> (about ages 3 to 5) get 3 big choices and every prompt read aloud. <b>Rookies</b> (about ages 5 to 7) get 4 choices and a 🔊 button on every prompt. Choose on each building's page; the choice is shared.</li>
+    <li><b>Sprouts</b> (about ages 3 to 5) get 3 big choices and every prompt read aloud. <b>Rookies</b> (about ages 5 to 7) get 4 choices and a 🔊 button on every prompt. Choose on each building's page; each player's choice is kept for every building.</li>
     <li>Letters are taught by their <b>sound</b> (s says "sss"), short vowels only (a as in apple) and the hard c and g (cat, goat).</li>
     <li>Spoken words use this device's built-in voice. <a href="garden/sounds.html">Check how the letter sounds play here</a>. Everything also works with the sound off.</li>
+    <li><b>Players:</b> each child picks an animal (the same players as the Math Arcade and Music Studio). Their stars, tokens, levels and coach's picks are kept apart. The sound switch, the voice and the letter-sound check are shared by everyone on this device. Progress saved before players were added belongs to the first player in the list.</li>
     <li>Stars and progress are saved only in this browser on this device. No names or accounts are collected.</li>
   </ul>
-  <label class="unlock"><input type="checkbox" id="unlock"> Unlock every building and level (skip the order)</label>
+  <label class="unlock"><input type="checkbox" id="unlock"> Unlock every building and level for this player (skip the order)</label>
 </div></section>
 
 <script>
@@ -119,6 +121,8 @@ $('#unlock').checked=A.get('read-unlock',false);
 $('#unlock').onchange=e=>{A.set('read-unlock',e.target.checked);town()};
 town();coach();
 }
+/* First visit in this tab: ask who's playing before anything is saved. */
+if(window.Profiles&&Profiles.canSave&&!Profiles.picked())Profiles.picker({required:true,reload:true});
 </script>
 </body>
 </html>
