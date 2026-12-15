@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en" data-world="music" data-link="https://alphatosh.github.io/learning-academy/music-studio/ear/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ear Games · Music Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/music.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="../shared/music.js"></script>
+<style>
+/* VOICE: a calm bird-watcher: "shh, listen…", no clock, praise for careful listening.
+   IDEA: hear two notes (or two short tunes) and say higher, lower, same or different; each right answer wakes a bird in the song tree.
+   LAYOUT: level list; then a level is Learn (up, down, same, different, tiny steps, tunes) → Practice (5) → Play (wake 10 birds). */
+.nest{aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 40%,#5b4630,#33261a);display:grid;place-items:center;font-size:clamp(16px,4vw,26px)}
+.nest.on{background:radial-gradient(circle at 50% 40%,#d8f5c8,#7cc35f 60%,#3f8a2a);box-shadow:0 0 12px 2px rgba(124,195,95,.6)}
+.nest.grow{animation:pop .5s}
+.meter{background:light-dark(#2c2016,#120d08)}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Studio</a><span class="ttl">👂 Ear Games</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Ear Games</h1>
+    <p class="intro" id="intro"></p>
+    <div class="who row"><b>Choose your band:</b>
+      <div class="seg" id="band"><button data-b="rookie">Rookies (5–7): two big choices, words read aloud</button><button data-b="pro">Pros (8–10): smaller steps and a "Same" choice</button></div></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: levels open in order. You can unlock them all at the bottom of the <a href="../index.html">studio page</a>. Ear Games is a listening room, so it's best with the sound on. With the sound off, each question shows the two notes on the staff instead (higher on the staff sounds higher).</p>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,M=Music,R=M.ROOMS.ear;
+document.getElementById('intro').textContent=R.intro;
+M.room(R,{
+  meter:(got,n,grow)=>Array.from({length:n},(_,i)=>`<span class="nest${i<got.length?' on':''}${grow&&i===got.length-1?' grow':''}">${i<got.length?'🐦':'💤'}</span>`).join(''),
+  meterLabel:(k,n)=>`${k} of ${n} birds awake`,
+  head:(lv,k)=>Array.from({length:k},()=>({})),
+  doneTitle:'The whole tree is singing!',
+  afterPlay:()=>M.Sound.melody([79,84,79,76,79,84,88],.14)});
+}
+</script>
+</body>
+</html>
