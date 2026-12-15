@@ -42,6 +42,7 @@ for(const sound of [true,false]){localStorage.setItem('music-sound',JSON.stringi
    if(band==='rookie'&&vs.length>2)bad('rookies get 2 choices in Ear Games',q);
    if(!q.skill||!/^music\.ear\.(up|same|step|tune)$/.test(q.skill)||E.levelOfSkill(q.skill)>lv.n)bad('ear skill',q);
    if(sound===!!q.look)bad('listening vs looking',q);
+   if(q.skill!==E.skillOf(q.id))bad('skill must match the question shown',q);
    if(sound&&(!q.ear||!q.replay))bad('a listening question must play something',q);
    if(q.tunes){const [t1,t2]=q.tunes,diff=t1.filter((m,j)=>m!==t2[j]).length;
      if(t1.length!==3||diff>1||(diff===0)!==(q.ans==='same'))bad('tune answer',q);
