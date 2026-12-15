@@ -1,5 +1,6 @@
 /* Reading Town content: letters, their sounds, picture words, question makers and explanations.
-   Uses the shared core in academy.js. Skill IDs: read.letter.<l> (a missed letter), read.sounds.<level> (a finished practice). */
+   Uses the shared core in academy.js. Skill IDs: read.letter.<l>, read.rhyme.<family>, read.build.<a|i|o|u|e|sh|ch|th|ck> (missed);
+   tokens read.sounds.<level>, read.wind.<level>, read.crane.<level>. */
 window.Reading=(()=>{
 const A=Academy;
 
@@ -194,6 +195,100 @@ function rhymeQ({lv,type,n=3,last,plain=false}){
   q.speak=`${q.ask} ${q.choices.map(o=>o.w).join(', ')}.`;
   return q}
 
+
+/* ===================== 🧱 Builder's Yard ===================== */
+/* Word building (blending). A picture is shown, its word is spoken (whole words only), and the child puts letter
+   blocks in the slots. A digraph (sh, ch, th, ck) is ONE block, because it makes one sound.
+   tiles = the blocks that build the word, in order. fam = the skill the word practises (its short vowel, or its
+   digraph). hard:1 = a child may not know the picture's name, or could name it another way (🐛 bug or caterpillar,
+   ☕ mug or cup): it is only used when the sound is on and the word is spoken. With the sound off only plain
+   pictures are used, so ch (no plain picture) isn't asked about then; its Learn card still teaches it.
+   Extra blocks never let the child build another real word (KNOWN) that the word's own blocks couldn't already
+   make (so a few words, like rat, get one extra block where two were asked for), never sound like a block of the word (c, k and ck all say "k"), and are never one of its own letters.
+   The answer-key check (tests/yardkeys.js) tests all of this. */
+Object.assign(DRAW,{
+ bib:'<svg viewBox="0 0 100 100"><path d="M36 14 Q50 30 64 14" stroke="#e8412c" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M30 18 Q22 20 24 32 Q20 60 30 80 Q50 92 70 80 Q80 60 76 32 Q78 20 70 18 Q64 36 50 36 Q36 36 30 18Z" fill="#8fd0f0" stroke="#3a7fb0" stroke-width="3"/><path d="M50 50 L54 58 L62 58 L56 63 L58 71 L50 66 L42 71 L44 63 L38 58 L46 58Z" fill="#ffcf3d"/></svg>',
+ zip:'<svg viewBox="0 0 100 100"><rect x="30" y="6" width="40" height="88" rx="6" fill="#1f6fc0"/><g fill="#c9ced6"><rect x="40" y="10" width="10" height="5" rx="1"/><rect x="50" y="17" width="10" height="5" rx="1"/><rect x="40" y="24" width="10" height="5" rx="1"/><rect x="50" y="31" width="10" height="5" rx="1"/><rect x="40" y="38" width="10" height="5" rx="1"/></g><path d="M44 46 L56 46 L54 62 L46 62Z" fill="#9aa2ad" stroke="#5b626d" stroke-width="2"/><rect x="45" y="62" width="10" height="20" rx="4" fill="#5b626d"/><path d="M50 62 V94" stroke="#174f8a" stroke-width="3"/></svg>',
+ pot:'<svg viewBox="0 0 100 100"><path d="M40 26 Q50 18 60 26" stroke="#3a3f47" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="18" y="30" width="64" height="8" rx="4" fill="#5b626d"/><path d="M22 38 H78 V76 Q78 86 68 86 H32 Q22 86 22 76Z" fill="#3a3f47"/><path d="M22 46 H10 M78 46 H90" stroke="#3a3f47" stroke-width="7" stroke-linecap="round"/><path d="M42 14 Q38 8 42 2 M58 14 Q54 8 58 2" stroke="#b8c0cc" stroke-width="3" fill="none" stroke-linecap="round"/></svg>',
+ cup:'<svg viewBox="0 0 100 100"><ellipse cx="46" cy="84" rx="36" ry="7" fill="#c9ced6"/><path d="M20 36 H72 L66 76 Q64 82 58 82 H34 Q28 82 26 76Z" fill="#fff" stroke="#5b626d" stroke-width="3"/><path d="M71 44 Q86 44 84 58 Q82 70 68 68" stroke="#5b626d" stroke-width="5" fill="none"/><path d="M24 44 H70" stroke="#e8412c" stroke-width="5"/></svg>',
+ net:'<svg viewBox="0 0 100 100"><path d="M70 50 L94 94" stroke="#b07a3a" stroke-width="7" stroke-linecap="round"/><ellipse cx="44" cy="34" rx="30" ry="22" fill="none" stroke="#5b626d" stroke-width="5"/><path d="M16 38 Q24 80 44 86 Q64 80 72 38" fill="rgba(143,208,240,.25)" stroke="#9aa2ad" stroke-width="2"/><g stroke="#9aa2ad" stroke-width="2" fill="none"><path d="M24 42 L60 84 M36 48 L66 72 M30 60 L52 84 M64 42 L28 84 M52 48 L22 72 M58 60 L36 84"/></g></svg>',
+ chin:'<svg viewBox="0 0 100 100"><ellipse cx="50" cy="46" rx="28" ry="34" fill="#f1d3b5" stroke="#c99f7a" stroke-width="2"/><path d="M22 34 Q24 8 50 10 Q76 8 78 34 Q66 20 50 22 Q34 20 22 34Z" fill="#7a4a1f"/><circle cx="40" cy="42" r="3.5" fill="#2b2b2b"/><circle cx="60" cy="42" r="3.5" fill="#2b2b2b"/><path d="M42 60 Q50 66 58 60" stroke="#b5544a" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="76" rx="11" ry="5" fill="#ffcf3d" opacity=".75"/><path d="M84 92 L62 80 M62 80 L72 78 M62 80 L68 88" stroke="#7b4fd6" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ chip:'<svg viewBox="0 0 100 100"><path d="M14 52 Q20 24 50 22 Q82 24 86 50 Q84 74 54 80 Q20 82 14 52Z" fill="#f4c542" stroke="#c48f12" stroke-width="3"/><g fill="#d9a21c"><circle cx="36" cy="44" r="3"/><circle cx="58" cy="38" r="2.5"/><circle cx="66" cy="60" r="3"/><circle cx="42" cy="64" r="2.5"/></g><path d="M24 52 Q50 40 76 54" stroke="#fff3c4" stroke-width="3" fill="none" opacity=".8"/></svg>',
+ moth:'<svg viewBox="0 0 100 100"><g fill="#c8b89a" stroke="#8a7656" stroke-width="2.5"><path d="M48 46 Q20 14 10 34 Q8 54 46 56Z"/><path d="M52 46 Q80 14 90 34 Q92 54 54 56Z"/><path d="M47 56 Q22 62 24 80 Q36 86 48 62Z"/><path d="M53 56 Q78 62 76 80 Q64 86 52 62Z"/></g><ellipse cx="50" cy="56" rx="5" ry="20" fill="#6b5a3e"/><path d="M48 38 Q40 22 32 20 M52 38 Q60 22 68 20" stroke="#6b5a3e" stroke-width="2.5" fill="none" stroke-linecap="round"/><g fill="#8a7656"><circle cx="26" cy="36" r="4"/><circle cx="74" cy="36" r="4"/></g></svg>'});
+const YW=(w,pic,tiles,fam,o={})=>({w,...(pic.startsWith('d:')?{d:pic.slice(2)}:{e:pic}),tiles,fam,hard:o.hard?1:0});
+const sp=w=>w.split('');
+const YARD=[
+ YW('cat','🐱',sp('cat'),'a'),YW('hat','🎩',sp('hat'),'a'),YW('bat','🦇',sp('bat'),'a'),YW('van','🚐',sp('van'),'a'),
+ YW('map','🗺️',sp('map'),'a'),YW('can','🥫',sp('can'),'a',{hard:1}),YW('rat','🐀',sp('rat'),'a'),YW('pan','d:pan',sp('pan'),'a'),
+ YW('pig','🐷',sp('pig'),'i'),YW('pin','📌',sp('pin'),'i'),YW('six','6️⃣',sp('six'),'i'),YW('lip','👄',sp('lip'),'i',{hard:1}),
+ YW('wig','d:wig',sp('wig'),'i'),YW('bib','d:bib',sp('bib'),'i',{hard:1}),YW('zip','d:zip',sp('zip'),'i',{hard:1}),
+ YW('dog','🐶',sp('dog'),'o'),YW('fox','🦊',sp('fox'),'o'),YW('box','📦',sp('box'),'o'),YW('log','🪵',sp('log'),'o',{hard:1}),
+ YW('mop','d:mop',sp('mop'),'o'),YW('pot','d:pot',sp('pot'),'o',{hard:1}),YW('top','d:top',sp('top'),'o',{hard:1}),
+ YW('sun','☀️',sp('sun'),'u'),YW('bus','🚌',sp('bus'),'u'),YW('bug','🐛',sp('bug'),'u',{hard:1}),YW('cup','d:cup',sp('cup'),'u'),
+ YW('nut','🌰',sp('nut'),'u',{hard:1}),YW('mug','☕',sp('mug'),'u',{hard:1}),YW('rug','d:rug',sp('rug'),'u',{hard:1}),
+ YW('bed','🛏️',sp('bed'),'e'),YW('hen','🐔',sp('hen'),'e'),YW('net','d:net',sp('net'),'e',{hard:1}),YW('pen','🖊️',sp('pen'),'e'),
+ YW('web','🕸️',sp('web'),'e'),YW('leg','🦵',sp('leg'),'e'),YW('ten','🔟',sp('ten'),'e'),
+ YW('ship','🚢',['sh','i','p'],'sh',{hard:1}),YW('fish','🐟',['f','i','sh'],'sh'),YW('chip','d:chip',['ch','i','p'],'ch',{hard:1}),
+ YW('chin','d:chin',['ch','i','n'],'ch',{hard:1}),YW('bath','🛁',['b','a','th'],'th'),YW('moth','d:moth',['m','o','th'],'th',{hard:1}),
+ YW('duck','🦆',['d','u','ck'],'ck'),YW('sock','🧦',['s','o','ck'],'ck')];
+const YFAMS={a:{label:'a',vowel:1},i:{label:'i',vowel:1},o:{label:'o',vowel:1},u:{label:'u',vowel:1},e:{label:'e',vowel:1},
+ sh:{label:'sh',nm:'S H',ex:'shoe'},ch:{label:'ch',nm:'C H',ex:'cheese'},th:{label:'th',nm:'T H',ex:'thumb'},ck:{label:'ck',nm:'C K',ex:'rock',end:1}};
+const YLEVELS=[{n:1,fams:['a']},{n:2,fams:['i']},{n:3,fams:['o']},{n:4,fams:['u']},{n:5,fams:['e']},
+ {n:6,fams:['a','i','o','u','e'],name:'Mixed yard'},{n:7,fams:['sh','ch','th','ck'],name:'Digraph Yard'}];
+/* Real words a child could build by mistake. Used to keep extra blocks from making a second real word. */
+const KNOWN=new Set(('bad bag ban bat bed beg bet bib bid big bin bit bog bop bot bud bug bun bus but cab can cap cat cob cod cog cop cot cub cud cup cut '+
+ 'dab dad dam den dig dim din dip dog dot dub dud dug fan fat fax fed fib fig fin fit fix fog fox fun fur gag gap gas gem get god got gum gun gut '+
+ 'had ham has hat hem hen her hex hid him hip his hit hog hop hot hub hug hum hut jab jam jet jig job jog jot jug jut keg kid kin kit '+
+ 'lab lad lag lap leg let lid lip lit log lot mad man map mat men met mix mob mom mop mud mug mum nab nag nap net nip nod not nut '+
+ 'pad pal pan pat peg pen pet pig pin pit pod pop pot pub pug pun pup put rag ram ran rap rat red rib rid rig rim rip rob rod rot rub rug rum run rut '+
+ 'sad sag sat set sip sit six sob sod son sub sum sun tab tag tan tap tax ten tin tip top tot tub tug tux van vat vet wag wax web wed wet wig win wit '+
+ 'wok won yak yam yes yet yum zap zip zit and ant art arm act add elf end gel ink its tar ask ear eat egg ham kip '+
+ 'ship shop shot shut shed shin chip chin chop chat chap chum chug chit bath path math moth with thin than then that them this '+
+ 'duck sock rock back pack sack kick lick pick sick tick neck deck dock lock luck muck puck suck tuck '+
+ 'fish dish wish cash bash dash mash rash gush hush mush rush lush much rich such mesh hash gosh posh '+
+ 'kitty mouse bus car tin jar pot hog lips mouth hair pup puppy wood broom pan mug cup mat ant worm chicken boat crisp tub '+
+ 'acorn cap toy cone hat bird box ox fix mix wax six fox pox').split(' ').filter(Boolean));
+const SOUND={c:'k',k:'k',ck:'k'};
+const sameSound=(a,b)=>a===b||(SOUND[a]&&SOUND[a]===SOUND[b]);
+const CONS='b c d f g h j k l m n p r s t v w z'.split(' '),VOWS='a e i o u'.split(' ');
+/* Every real word (other than the target) that a set of blocks can build in n slots. */
+function buildable(tiles,n){const out=new Set();
+  const go=(left,acc)=>{if(acc.length===n){const s=acc.join('');if(KNOWN.has(s))out.add(s);return}
+    left.forEach((t,i)=>go(left.filter((_,j)=>j!==i),[...acc,t]))};
+  go(tiles,[]);return out}
+/* Can block t sit beside word W as an extra? */
+function okExtra(t,W,have){if(W.tiles.some(x=>sameSound(x,t)||x===t||x.includes(t)))return false;
+  if(have.includes(t))return false;
+  const before=buildable([...W.tiles,...have],W.tiles.length),after=buildable([...W.tiles,...have,t],W.tiles.length);
+  for(const s of after)if(!before.has(s))return false;return true}
+function yardWords(fams,plain){return YARD.filter(o=>fams.includes(o.fam)&&(!plain||!o.hard))}
+/* extra = how many extra blocks (0, 1 or 2). plain = leave out pictures whose name must be heard (sound off). */
+function yardQ({lv,extra=0,last,plain=false,focus=[]}){
+  let ws=yardWords(lv.fams,plain);if(!ws.length)ws=yardWords(lv.fams,false);
+  const fw=ws.filter(o=>focus.includes(o.fam));
+  let W,tries=0;do{W=fw.length&&Math.random()<.5?A.pick(fw):A.pick(ws);tries++}while(W.w===last&&ws.length>1&&tries<20);
+  const ex=[];for(const t of A.shuffle([...CONS,...VOWS,...(lv.n===7?['sh','ch','th','ck']:[])])){if(ex.length>=extra)break;if(okExtra(t,W,ex))ex.push(t)}
+  const q={W,fam:W.fam,skill:'read.build.'+W.fam,slots:W.tiles.length,tiles:A.shuffle([...W.tiles,...ex]),extra:ex,
+    text:'Build the word.',speak:`Build the word ${W.w}. ${W.w}.`};
+  q.explain=`<b>${cap(W.w)}</b> is built ${W.tiles.map(t=>`<b>${t}</b>`).join(' · ')}.`;
+  q.explainSay=`This is ${W.w}. ${W.w}.`;
+  return q}
+/* What tapping a block says. Words only by default (Reading Town decision): the letter's name and a word with it.
+   A letter's own sound is used only if a grown-up chose "sound, then a word" and didn't mark it wrong. */
+function tileSay(t){const x=LETTERS[t];
+  if(x)return useSound(x)?`${x.say}. ${x.say}.`:isEnd(x)?`${x.nm}, at the end of ${x.ex}.`:`${x.nm}, as in ${x.ex}.`;
+  const f=YFAMS[t];return f?`${f.nm}, ${f.end?'at the end of':'as in'} ${f.ex}.`:t}
+/* What "Blend it" says for each block: the letter's sound when the grown-up chose that style, otherwise nothing
+   (the block just lights up), because the computer voice says most single sounds wrongly. */
+function tileSound(t){const x=LETTERS[t];return x&&useSound(x)?x.say:''}
+function yardLearn(f){const ws=YARD.filter(o=>o.fam===f).map(o=>o.w),F=YFAMS[f];
+  if(F.vowel){const x=LETTERS[f];return{text:`These words all have <b>${f}</b> in the middle. Here ${f} says <b>${x.show}</b>, as in ${x.ex}: ${list(ws)}.`,
+    say:`${list(ws)}. They all have the letter ${x.nm} in the middle.`}}
+  const a=f[0],b=f[1];
+  return{text:`<b>${a}</b> and <b>${b}</b> together make one sound, <b>${f}</b>, so they go in one block. ${F.end?'It comes at the end':'Listen for it'}: ${list(ws)}.`,
+    say:`${list(ws)}. The letters ${F.nm} make one sound together.`}}
+
 return{LETTERS,LEVELS,ORDER,DRAW,pic,question,soundLine,learnLine,learnText,style,useSound,cap,clash,startOf,
-  rhyme:{FAMS,POOL,LEVELS:RLEVELS,question:rhymeQ,learn:rhymeLearn,rhymeAny,shareName,shareVowel,names,vowels,famWords,rimeLabel}};
+  rhyme:{FAMS,POOL,LEVELS:RLEVELS,question:rhymeQ,learn:rhymeLearn,rhymeAny,shareName,shareVowel,names,vowels,famWords,rimeLabel},
+  yard:{WORDS:YARD,FAMS:YFAMS,LEVELS:YLEVELS,KNOWN,question:yardQ,learn:yardLearn,words:yardWords,buildable,okExtra,sameSound,tileSay,tileSound}};
 })();
