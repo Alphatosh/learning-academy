@@ -2,9 +2,15 @@
    tokens, misses, confetti, shake, helpers) plus speech: say(), a sound on/off switch and voice settings.
    Subject content (questions, explanations, pictures) lives in each world's own file, e.g. shared/reading.js. */
 window.Academy=(()=>{
-const P='academy-';
-const get=(k,d)=>{try{const v=localStorage.getItem(P+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
-const set=(k,v)=>{try{localStorage.setItem(P+k,JSON.stringify(v))}catch(e){}};
+/* Kid profiles (../../shared/profiles.js, loaded before this file): each player's stars, tokens and progress are
+   saved under their own keys (academy-p1.stars, academy-p2.read-best ...). Old saves from before profiles move into
+   the first player once. Device settings stay shared by every player: the voice and sound switch, and the grown-up's
+   letter-sound check. */
+const W='academy-',DEVICE=['sound','voice','rate','read-soundstyle','read-soundcheck'],PR=window.Profiles;
+if(PR)PR.adopt(W,{keep:DEVICE});
+const P=k=>DEVICE.includes(k)||!PR?W:PR.prefix(W);
+const get=(k,d)=>{try{const v=localStorage.getItem(P(k)+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const set=(k,v)=>{try{localStorage.setItem(P(k)+k,JSON.stringify(v))}catch(e){}};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
