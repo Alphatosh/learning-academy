@@ -8,6 +8,19 @@ window.Academy=(()=>{
    letter-sound check. */
 const W='academy-',DEVICE=['sound','voice','rate','read-soundstyle','read-soundcheck'],PR=window.Profiles;
 if(PR)PR.adopt(W,{keep:DEVICE});
+/* Saves an old page (from before profiles, e.g. a tab left open during an update) wrote after the move would be
+   out of sight: move each into this player if they don't have it yet. Stars are added together. Nothing is deleted
+   unless the copy is confirmed. */
+if(PR&&PR.isAdopted(W))try{const me=PR.prefix(W);
+  for(const k of Object.keys(localStorage)){if(!k.startsWith(W))continue;const rest=k.slice(W.length);
+    if(!rest||DEVICE.includes(rest)||/^p\d+\./.test(rest)||['profiles','player-picked','test'].includes(rest))continue;
+    const to=me+rest,v=localStorage.getItem(k),old=localStorage.getItem(to);let nv=null;
+    if(old==null)nv=v;else if(rest==='stars')nv=String((+old||0)+(+v||0));
+    else{/* both kept a record (best stars, tokens, misses, finished buildings): keep the higher of each */
+      let a,b;try{a=JSON.parse(old);b=JSON.parse(v)}catch(e){}
+      if(a&&b&&typeof a==='object'&&typeof b==='object'&&!Array.isArray(a)){for(const[x,y]of Object.entries(b))
+        if(typeof y==='number')a[x]=Math.max(+a[x]||0,y);else if(y===true)a[x]=true;nv=JSON.stringify(a)}}
+    if(nv==null)continue;localStorage.setItem(to,nv);if(localStorage.getItem(to)===nv)localStorage.removeItem(k)}}catch(e){}
 const P=k=>DEVICE.includes(k)||!PR?W:PR.prefix(W);
 const get=(k,d)=>{try{const v=localStorage.getItem(P(k)+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
 const set=(k,v)=>{try{localStorage.setItem(P(k)+k,JSON.stringify(v))}catch(e){}};
