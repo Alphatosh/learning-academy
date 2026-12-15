@@ -12,6 +12,7 @@
        snap      dragging and tapping land on start + a multiple of this (default 1; 5 for jumps of 5)
        every     put number labels on multiples of this (default: as many as fit)
        place     just put Hoppy on a number: moves don't draw jumps
+       hideCounts  don't show where Hoppy is or how many jumps (for "what number?" questions)
        jumps     jumps already made when the tool appears, e.g. [5,5,5] (they can't be undone)
      api.nudge(text, el)  called right away when a move isn't allowed;  api.goal()  the current step's goal
    tool.check(goal) -> {ok, msg}   goal: {kind:'at', n}            Hoppy is on n
@@ -46,7 +47,7 @@ function line(el,setup,api={}){
   const goal=()=>api.goal&&api.goal();
 
   /* ---- drawing ---- */
-  const PAD=28,Y=150,H=196;
+  const PAD=28,Y=150,H=232;
   const width=()=>Math.max(280,Math.round(el.clientWidth||600));
   const unit=()=>(W-2*PAD)/(hi-lo);
   const X=v=>PAD+(v-lo)*unit();
@@ -55,28 +56,31 @@ function line(el,setup,api={}){
   function svg(dragAt){const u=unit(),ls=labelStep(),p=dragAt??pos(),J=jumps();let s='';
     s+=`<rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
     s+=`<line x1="${PAD-10}" y1="${Y}" x2="${W-PAD+10}" y2="${Y}" class="nl-line"/>`;
-    for(let v=lo;v<=hi;v++){const lab=(v-lo)%ls===0||v===hi&&(hi-lo)%ls===0;
+    for(let v=lo;v<=hi;v++){const lab=(v-lo)%ls===0||v===hi&&(hi-lo)%ls===0,on=v===p&&!setup.hideCounts;
       if(u>=5||lab)s+=`<line x1="${X(v)}" y1="${Y-(lab?9:5)}" x2="${X(v)}" y2="${Y+(lab?9:5)}" class="nl-tick"/>`;
-      if(lab)s+=`<text x="${X(v)}" y="${Y+32}" class="nl-lab${v===p?' on':''}" text-anchor="middle">${v}</text>`}
+      if(lab)s+=`<text x="${X(v)}" y="${Y+32}" class="nl-lab${on?' on':''}" text-anchor="middle">${v}</text>`}
     if(!place)s+=`<circle cx="${X(S.start)}" cy="${Y}" r="7" class="st"/>`;
     /* the jumps as arcs */
     let from=S.start;J.forEach((d,k)=>{const a=X(from),b=X(from+d),m=(a+b)/2,span=Math.abs(b-a),h=Math.max(18,Math.min(90,span*.55+10));
       s+=`<path class="nl-arc${d<0?' back':''}" d="M${a} ${Y-3} Q${m} ${Y-3-2*h} ${b} ${Y-3}"/>`;
       if(span>=26)s+=`<text x="${m}" y="${Y-h-12}" class="nl-al${d<0?' back':''}" text-anchor="middle">${sgn(d)}</text>`;
-      const n=marks&&marks.jump&&marks.jump[k];if(n!=null)s+=badge(m,Y-h-26,n);
+      /* on a narrow line the hop numbers take turns between two rows so they don't cover each other */
+      const n=marks&&marks.jump&&marks.jump[k],tight=span<32;if(n!=null)s+=badge(m,Y-h-24-(tight&&k%2?30:0),n,tight?13:15);
       const L=marks&&marks.land&&marks.land[k];if(L!=null)s+=badge(b,Y+60,L);
       from+=d});
     /* Hoppy, and the number bubble in its own lane at the top so it never covers a jump */
     const bx=X(p);
-    s+=`<g class="nl-hop${drag&&drag.on?' nl-grab':''}" transform="translate(${bx} ${Y})">${FROG}
-      <g class="nl-bub" transform="translate(0 ${20-Y})"><rect x="-19" y="-15" width="38" height="28" rx="14"/><text y="6" text-anchor="middle">${p}</text></g></g>`;
+    s+=`<g class="nl-hop${drag&&drag.on?' nl-grab':''}" transform="translate(${bx} ${Y})"><rect x="-24" y="-46" width="48" height="56" fill="transparent"/>${FROG}
+      ${setup.hideCounts?'':`<g class="nl-bub" transform="translate(0 ${20-Y})"><rect x="-19" y="-15" width="38" height="28" rx="14"/><text y="6" text-anchor="middle">${p}</text></g>`}</g>`;
     return`<svg class="nl-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${label(p)}">${s}</svg>`}
-  const badge=(x,y,n)=>`<g class="nl-badge"><circle cx="${x}" cy="${y}" r="15"/><text x="${x}" y="${y+6}" text-anchor="middle">${n}</text></g>`;
-  function label(p){const J=jumps();
-    let t=`Number line from ${lo} to ${hi}. Hoppy is on ${p}.`;
-    if(J.length)t+=` Hoppy started on ${S.start} and made ${jumpW(J.length)}: ${J.map(sgn).join(', ')}.`;
+  const badge=(x,y,n,r=15)=>`<g class="nl-badge"><circle cx="${x}" cy="${y}" r="${r}"/><text x="${x}" y="${y+6}" text-anchor="middle">${n}</text></g>`;
+  function label(p){const J=jumps(),hops=J.every(d=>Math.abs(d)===1);
+    let t=`Number line from ${lo} to ${hi}.${setup.hideCounts?'':` Hoppy is on ${p}.`}`;
+    if(J.length)t+=hops?` Hoppy started on ${S.start} and made ${J.length===1?'1 hop':J.length+' hops'} ${J[0]>0?'forward':'back'}.`
+      :` Hoppy started on ${S.start} and made these jumps: ${J.map(sgn).join(', ')}.`;
     return t}
   function caption(){const J=jumps(),p=pos();
+    if(setup.hideCounts)return`Hoppy started on <b>${S.start}</b>`;
     if(place||!J.length)return`Hoppy is on <b>${p}</b>`;
     const same=J.every(d=>d===J[0]);
     return`Hoppy is on <b>${p}</b> · ${same&&Math.abs(J[0])===1?`${hopW(J.length)} ${J[0]>0?'forward':'back'}`:same?`${jumpW(J.length)} of ${Math.abs(J[0])}`:jumpW(J.length)}`}
@@ -91,8 +95,9 @@ function line(el,setup,api={}){
 
   function render(){if(dead)return;W=width();
     el.innerHTML=`<div class="nl-t${locked?' locked':''}"><div class="nl-cap" aria-live="polite">${caption()}</div>
-      <div class="nl-box">${svg()}</div>${buttons()}</div>`;
-    if(focusNext){const f=focusNext;focusNext=null;(el.querySelector(f+':not(:disabled)')||firstBtn())?.focus({preventScroll:true})}}
+      <div class="nl-box" tabindex="-1">${svg()}</div>${buttons()}</div>`;
+    /* keep keyboard focus on the same button; at the end of the line rest on the line itself, never on Undo */
+    if(focusNext){const f=focusNext;focusNext=null;(el.querySelector(f+':not(:disabled)')||el.querySelector('.nl-b:not(:disabled):not(.undo)')||el.querySelector('.nl-box'))?.focus({preventScroll:true})}}
   const firstBtn=()=>el.querySelector('.nl-b:not(:disabled):not(.undo)')||el.querySelector('.nl-b:not(:disabled)');
   /* while dragging, only Hoppy moves */
   function paintDrag(v){const box=el.querySelector('.nl-box');if(box)box.innerHTML=svg(v)}
@@ -103,12 +108,19 @@ function line(el,setup,api={}){
     if(!d)return false;
     if(dst<lo||dst>hi){nudge('That’s the end of the line!',el.querySelector('.nl-box'));return false}
     if(place){S.start=dst;focusNext=how==='key'?`[data-j="${d>0?Math.abs(d):-Math.abs(d)}"]`:null;changed();return true}
+    /* going back to a number Hoppy already stood on (after going too far, say) just takes those jumps back */
+    const was=[S.start,...S.path].lastIndexOf(dst);
+    if(g&&(g.kind==='move'||g.kind==='skip')&&was>=fixed&&was<S.path.length&&Math.sign(d)!==(g.kind==='skip'?1:Math.sign(g.by))){
+      S.path.length=was;focusNext=how==='key'?`[data-j="${d}"]`:null;changed();return true}
     if(g&&g.kind==='move'&&Math.sign(d)!==Math.sign(g.by)){
       nudge(g.by>0?'To add, Hoppy hops forward, to the bigger numbers.':'To take away, Hoppy hops back, to the smaller numbers.',el.querySelector('.nl-box'));return false}
     if(g&&g.kind==='skip'){
       if(d<0){nudge(`Jump forward, to the bigger numbers. Every jump is ${g.size}.`,el.querySelector('.nl-box'));return false}
       if(d!==g.size){nudge(d%g.size===0?`One jump at a time! From ${p}, one jump of ${g.size} lands on ${p+g.size}.`:`Every jump is ${g.size}. From ${p}, a jump of ${g.size} lands on ${p+g.size}.`,el.querySelector('.nl-box'));return false}}
-    S.path.push(dst);focusNext=how==='key'?`[data-j="${d}"]`:null;changed();return true}
+    /* with hop buttons of 1, a drag or tap of several numbers is made as single hops, so every hop can be counted */
+    if(steps.length===1&&steps[0]===1&&Math.abs(d)>1){const s1=Math.sign(d);for(let v=p+s1;v!==dst+s1;v+=s1)S.path.push(v)}
+    else S.path.push(dst);
+    focusNext=how==='key'?`[data-j="${d}"]`:null;changed();return true}
   function undo(how){if(locked||S.path.length<=fixed)return;S.path.pop();focusNext=how==='key'?'[data-undo]':null;changed()}
 
   /* where on the line a pointer is, snapped to start + a multiple of snap */
@@ -117,14 +129,14 @@ function line(el,setup,api={}){
     return Math.max(lo,Math.min(hi,v))}
 
   /* tap and keyboard */
-  el.addEventListener('click',e=>{if(skipClick){skipClick=false;return}if(locked)return;const how=e.detail===0?'key':'tap';
+  el.addEventListener('click',e=>{if(dead)return;if(skipClick){skipClick=false;return}if(locked)return;const how=e.detail===0?'key':'tap';
     const b=e.target.closest('[data-j]');if(b){jumpTo(pos()+ +b.dataset.j,how);return}
     if(e.target.closest('[data-undo]')){undo(how);return}
     if(e.target.closest('.nl-hop'))return;
     if(e.target.closest('.nl-svg')){const v=valueAt(e.clientX);if(v!==pos())jumpTo(v,'tap')}});
 
   /* dragging Hoppy (mouse, pen and touch) */
-  el.addEventListener('pointerdown',e=>{if(locked||e.button>0)return;if(!e.target.closest('.nl-hop'))return;
+  el.addEventListener('pointerdown',e=>{if(dead||locked||e.button>0)return;if(!e.target.closest('.nl-hop'))return;
     e.preventDefault();drag={x:e.clientX,y:e.clientY,on:false,id:e.pointerId,v:pos()}});
   const onMove=e=>{if(!drag||e.pointerId!==drag.id)return;
     if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;drag.on=true}

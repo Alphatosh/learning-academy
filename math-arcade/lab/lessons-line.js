@@ -14,9 +14,9 @@ function opts(ans,mistakes=[],lo=0,hi=999){const s=new Set([ans]);for(const m of
 const LINE={from:0,to:20};
 
 /* ---- shared step makers ---- */
-const placeOn=(n,quick)=>({quick,say:`Put Hoppy on <b>${n}</b>. Drag Hoppy, tap ${n} on the line, or use the hop buttons.`,
+const placeOn=(n,quick)=>({quick,say:`Put Hoppy on <b>${n}</b>. Tap <b>Hop +1</b> or drag Hoppy, and watch the yellow bubble.`,
   tool:'line',setup:{...LINE,start:0,place:true},goal:{kind:'at',n},done:`Hoppy is on ${n}.`,
-  hints:[`Find ${n} on the line. It comes after ${n-1}.`,`Tap <b>Hop +1</b> and watch the yellow bubble. Stop when it says ${n}.`]});
+  hints:[`${n} comes after ${n-1}. Keep going until the bubble says ${n}.`,`Tap <b>Hop +1</b> and watch the yellow bubble. Stop when it says ${n}.`]});
 /* adding: start on a, make b hops forward */
 const hopOn=(a,b,quick,lead)=>({quick,say:lead||`Hoppy is on <b>${a}</b>. To add <b>${b}</b>, make <b>${hopW(b)} forward</b>. Tap <b>Hop +1</b>, or drag Hoppy.`,
   tool:'line',setup:{...LINE,start:a,steps:[1],dir:'fwd'},goal:{kind:'move',by:b},done:`${b} hops from ${a} lands on ${a+b}.`,
@@ -36,7 +36,7 @@ const askLand=(a,b,op,quick)=>{const r=op==='+'?a+b:a-b,d=op==='+'?1:-1;
 /* a line with the hops already made, for a quick check */
 const readHops=(a,b,op,quick)=>{const r=op==='+'?a+b:a-b,d=op==='+'?1:-1;
   return{quick,say:`Hoppy started on <b>${a}</b> and made these hops. What is <b>${a} ${op} ${b}</b>?`,
-  tool:'line',setup:{...LINE,start:a,jumps:Array(b).fill(d)},ask:{ans:r,choices:opts(r,[r-d,r+d,a],0,20)},
+  tool:'line',setup:{...LINE,start:a,jumps:Array(b).fill(d),hideCounts:true},ask:{ans:r,choices:opts(r,[r-d,r+d,a],0,20)},
   hints:[`Count the hops, then look where Hoppy landed.`,`Start on ${a} and count ${op==='+'?'on':'back'} ${b}: ${from(a,b,d)}.`],
   watch:{say:`Let’s count the hops: ${count(b)}. Hoppy landed on <b>${r}</b>.`,show:'hops'},
   switchTo:{say:`The same thing with dots.`,pic:D(a,b,op)},why:`${a} ${op} ${b} = ${r}.`}};
@@ -50,7 +50,7 @@ const skipBuild=(size,g,quick,lead,pic)=>({quick,pic,say:lead||`Start on 0. Make
     :{say:`Here are the same jumps as rings, with ${size} in each. Count by ${size}s under the rings.`,pic:G(g,size)}});
 const askNext=(size,g,quick)=>{const n=size*(g+1);
   return{quick,say:`Count by ${size}s: <b>${skip(size,g)}, …</b> What comes next?`,ask:{ans:n,choices:opts(n,[size*g+1,n+size,n-1],1)},
-  hints:[`One more jump of ${size}. Where would Hoppy land?`,`${size*g} + ${size} = ?`],
+  hints:[`One more jump of ${size}. Where would Hoppy land?`,`What is ${size*g} + ${size}?`],
   watch:{say:`Watch where Hoppy lands: ${skip(size,g)}. One more jump of ${size} lands on <b>${n}</b>.`,show:'skip'},
   switchTo:{say:`Count the rings by ${size}s, then add one more ring of ${size}.`,pic:G(g,size)},
   why:`${size*g} + ${size} = ${n}.`}};
@@ -107,7 +107,7 @@ lesson({id:'groups-jumps',group:'line',title:'Groups of 5 are jumps of 5',icon:'
         hints:[`Count by 5s: one for each jump.`,`Look where Hoppy landed.`],
         watch:{say:`Count by 5s: ${skip(5,R2)}. <b>${R2} × 5 = ${R2*5}</b>.`,show:'skip'},why:`${R2} × 5 = ${R2*5}.`},
       {quick:[2,2],say:`Hoppy made <b>jumps of 5</b> to ${R3*5}. How many <b>rings of 5</b> would make ${R3*5}?`,
-        tool:'line',setup:skipLine(5,R3,{jumps:Array(R3).fill(5)}),ask:{ans:R3,choices:opts(R3,[R3*5,R3+1,R3-1],1)},
+        tool:'line',setup:skipLine(5,R3,{jumps:Array(R3).fill(5),hideCounts:true}),ask:{ans:R3,choices:opts(R3,[R3*5,R3+1,R3-1],1)},
         hints:[`Each jump is one ring of 5. Count the jumps.`,`Count by 5s on the jumps until you reach ${R3*5}: ${skip(5,R3)}.`],
         watch:{say:`Let’s count the jumps: ${count(R3)}. That’s <b>${R3}</b> rings of 5.`,show:'hops'},
         switchTo:{say:`Here are the rings. Count them.`,pic:G(R3,5)},
