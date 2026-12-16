@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" data-world="code" data-link="https://alphatosh.github.io/learning-academy/code-quest/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code Quest</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/academy.css">
+<script src="../shared/profiles.js"></script>
+<script src="shared/academy.js"></script>
+<script src="shared/bolt.js"></script>
+<script src="robot-path/puzzles.js"></script>
+<script src="binary/bulbs.js"></script>
+<script src="shared/code.js"></script>
+<style>
+/* VOICE: a bright robot workshop; Bolt is the guide. No clock, bumps are funny.
+   IDEA: Phase 1 opens two rooms (Robot Path, Binary Bulbs); the rest of the Code Quest path is shown as "coming later".
+   LAYOUT: hero; the rooms; coach's pick; notes for grown-ups. */
+.hero{background:var(--accent);color:#fff;overflow:hidden}
+.hero .up{display:inline-flex;align-items:center;min-height:44px;margin-bottom:2px;color:#fff;font-weight:700;opacity:.9;text-decoration:none}
+.hero .up:hover,.hero .up:focus-visible{opacity:1;text-decoration:underline}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:center}
+.hero p{font-size:19px;opacity:.95;max-width:44ch;margin-top:12px}
+.hero .row{margin-top:16px}
+.scene{width:100%;height:auto;display:block}
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px}
+.rm{display:grid;grid-template-rows:auto 1fr;border-radius:22px;overflow:hidden;background:var(--card);border:3px solid var(--line);color:var(--ink);text-decoration:none}
+a.rm:hover{border-color:var(--accent)}
+.rm .art{height:120px;display:grid;place-items:center;font-size:66px;line-height:1;background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.rm .txt{padding:12px 16px 16px;display:grid;gap:4px;align-content:start}
+.rm h3{font-size:24px;margin:0}
+.rm .go{font:800 17px 'Baloo 2',sans-serif;color:var(--accent2)}
+.rm.shut{opacity:.78;border-style:dashed;grid-template-rows:none;grid-template-columns:78px minmax(0,1fr)}.rm.shut .art{filter:grayscale(.5);font-size:40px;height:auto}
+.rm.shut .txt{padding:10px 14px}.rm.shut h3{font-size:20px}
+.rm .stars{color:light-dark(#a36f00,#ffcf3d);font-weight:800}
+.chip{justify-self:start;font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--line);color:var(--ink)}
+.chip.open{background:#2a7a36;color:#fff}
+.later{margin-top:30px}
+.coach{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:22px}
+.grown{border-top:2px solid var(--line)}
+.grown ul{max-width:78ch;padding-left:20px;margin:8px 0 0}
+.grown li{margin-bottom:6px}
+.unlock{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:700;min-height:44px}
+.unlock input{width:28px;height:28px;flex:none}
+@media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.scene{max-width:440px;margin:0 auto}}
+</style>
+</head>
+<body>
+<header class="hero band"><div class="wrap">
+  <div>
+    <a class="up" href="../index.html">&larr; Learning Academy</a>
+    <h1>Code Quest</h1>
+    <p>Meet Bolt, a robot who does exactly what you say. Make programs with arrows, fix the bugs, and light up numbers like a computer.</p>
+    <div class="row"><button data-player></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars collected</span><button class="sound" data-sound></button></div>
+  </div>
+  <svg class="scene" viewBox="0 0 520 260" role="img" aria-label="Bolt the robot on a grid of squares, with a dotted path leading to a glowing charger and a pink gem on the way">
+    <g opacity=".22" fill="#fff"><circle cx="470" cy="34" r="22"/><circle cx="40" cy="28" r="12"/></g>
+    <g fill="rgba(255,255,255,.16)">
+      <rect x="40" y="96" width="68" height="68" rx="12"/><rect x="116" y="96" width="68" height="68" rx="12"/><rect x="192" y="96" width="68" height="68" rx="12"/><rect x="268" y="96" width="68" height="68" rx="12"/><rect x="344" y="96" width="68" height="68" rx="12"/>
+      <rect x="40" y="172" width="68" height="68" rx="12"/><rect x="116" y="172" width="68" height="68" rx="12"/><rect x="192" y="172" width="68" height="68" rx="12"/><rect x="268" y="172" width="68" height="68" rx="12"/><rect x="344" y="172" width="68" height="68" rx="12"/>
+    </g>
+    <path d="M150 130 H302 V206 H378" fill="none" stroke="#ffcf3d" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 16"/>
+    <g transform="translate(250 104) scale(.52)"><path d="M50 20 L74 42 L50 82 L26 42Z" fill="#d6336c" stroke="#8e1c45" stroke-width="4"/><path d="M50 20 L60 42 L50 82 L40 42Z" fill="#f27aa3"/></g>
+    <g transform="translate(348 176)"><rect x="4" y="4" width="52" height="52" rx="12" fill="#ffcf3d" stroke="#fff3a8" stroke-width="6"/><path d="M33 10 L18 34 H28 L24 52 L41 27 H31Z" fill="#5a3d00"/></g>
+    <g id="heroBolt" transform="translate(108 70) scale(.86)"></g>
+    <g transform="translate(430 70)" fill="#fff"><rect x="0" y="0" width="70" height="26" rx="13" opacity=".9"/><text x="35" y="18" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="15" fill="#08698a">1 0 1 1</text></g>
+  </svg>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <h2 style="margin-bottom:16px">The rooms</h2>
+  <div class="rooms" id="rooms"></div>
+  <div class="coach" id="coach"></div>
+  <h2 class="later" style="margin-bottom:16px">Coming later</h2>
+  <div class="rooms" id="later"></div>
+</div></main>
+
+<section class="band grown"><div class="wrap">
+  <h3>For grown-ups</h3>
+  <ul>
+    <li><b>A good order:</b> start with 🤖 Robot Path (about ages 5 to 7). Its four levels go from putting steps in order, to planning around rocks, to finding and fixing a bug, to collecting gems in the fewest steps. 💡 Binary Bulbs (about ages 6 to 10) can be played any time; it's place value with 1, 2, 4, 8 and 16.</li>
+    <li><b>Wrong runs are part of coding.</b> When Bolt bumps or ends up in the wrong place, the step that went wrong lights up and help comes in three steps: watch again slowly, look at one step, then "Watch me". Wrong runs never cost stars. In the Gem quest, the fewest steps earns the third star, and using "Watch me" gives one star for that board.</li>
+    <li><b>Ten minutes a day</b> is plenty. Away from the screen, try being each other's robot: one person gives arrow steps, the other follows them exactly.</li>
+    <li>Robot Path works well on a phone; a tablet or computer gives a bigger board. On a computer, the arrow keys add steps and Backspace takes one away.</li>
+    <li><b>Players:</b> each child taps their own animal on the "Who's playing?" screen and keeps their own stars and progress. The players are shared with the rest of the Academy.</li>
+    <li>Instructions are read aloud with the device's built-in voice, and Bolt beeps as it moves. The 🔊 button turns both off; everything still works with pictures and words.</li>
+    <li>Programs run only in this browser. Stars and progress are saved only on this device. No names or accounts are collected and nothing is sent anywhere.</li>
+  </ul>
+  <label class="unlock"><input type="checkbox" id="unlock"> Unlock every level in every room (skip the order)</label>
+</div></section>
+
+<script>
+/* Ask "Who's playing?" once each time Code Quest is opened (not on every page). */
+if(window.Profiles&&Profiles.canSave&&!Profiles.picked())Profiles.picker({required:true,reload:true});
+{
+const A=Academy,C=Code,$=s=>document.querySelector(s);
+document.getElementById('heroBolt').innerHTML=Bolt.inner();
+const LATER=[
+ ['🔁','Loop Land','A “repeat” tile makes programs shorter','6–8'],
+ ['🍳','Algorithm Kitchen','Put recipe steps in order and sort with the fewest swaps','6–9'],
+ ['🧩','Block Builder','Drag blocks together: loops and “if there’s a wall, turn”','7–10'],
+ ['🐢','Turtle Art','Draw shapes with a pen by giving commands','8–11'],
+ ['🎮','Game Maker','Build a small game with “when clicked” and a score','9–11'],
+ ['🐍','Python Path','Write real Python code in the browser','10–11'],
+ ['🖥️','Inside a Computer','What the screen, keyboard, memory and processor do','6–10'],
+ ['🛡️','Safe Online','Passwords, private things, and asking a grown-up','6–11']];
+function rooms(){$('#rooms').innerHTML=['path','bin'].map(id=>{const R=C.ROOMS[id],lvs=R.levels(),got=lvs.reduce((s,L)=>s+C.levelStars(id,L),0),max=lvs.reduce((s,L)=>s+R.playStars(L),0);
+    return`<a class="rm" href="${R.page}"><div class="art" aria-hidden="true">${R.icon}</div><div class="txt"><span class="chip open">Open · ages ${R.ages}</span><h3>${R.name}</h3><p class="muted" style="margin:0">${R.skill}. ${lvs.length} levels.</p>
+      <span class="stars">${got?`★ ${got} of ${max} game stars`:''}</span><span class="go">Go in &rarr;</span></div></a>`}).join('');
+  $('#later').innerHTML=LATER.map(([i,n,s,a])=>`<div class="rm shut"><div class="art" aria-hidden="true">${i}</div><div class="txt"><span class="chip">🔜 Later · ages ${a}</span><h3>${n}</h3><p class="muted" style="margin:0">${s}.</p></div></div>`).join('')}
+function coach(){const c=C.coach();
+  $('#coach').innerHTML=c?`<p style="margin:0"><b>Coach's pick:</b> ${C.esc(c.what)} was tricky last time. A quick look in ${c.room.icon} ${c.room.name} helps.</p><a class="btn" href="${c.href}">Learn it again</a>`
+    :'<p class="muted" style="margin:0">New here? Start in 🤖 Robot Path.</p>'}
+$('#unlock').checked=A.get('unlock',false);
+$('#unlock').onchange=e=>{A.set('unlock',e.target.checked);coach()};
+rooms();coach();
+}
+</script>
+</body>
+</html>
