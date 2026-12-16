@@ -6,7 +6,7 @@
 const {lesson,near,count,skip}=Lab,{rnd,shuffle}=Arcade,AP=(r,c,o)=>LabTools.arrayPic(r,c,o),J=(t,s)=>LabTools.jumps(t,s);
 const rowsW=n=>n===1?'1 row':n+' rows';
 /* two arrays side by side: r × c and the same array turned */
-const both=(r,c)=>`<div class="arpics">${AP(r,c,{labels:true})}${AP(c,r,{labels:true})}</div>`;
+const both=(r,c)=>AP(r,c,{labels:true,and:[c,r]});
 /* n different values from mk(), so quick checks don't repeat the example */
 function many(n,mk){const out=[],seen=new Set();let g=0;while(out.length<n&&g++<300){const v=mk(),k=String(v);if(!seen.has(k)){seen.add(k);out.push(v)}}return out}
 /* number answer choices: the answer, likely mistakes, and near numbers */

@@ -43,11 +43,11 @@ function array(el,setup,api={}){
 
   /* ---- drawing ---- */
   function cap(){if(setup.hideCounts)return note;const {r,c,cut}=S,tot=setup.total;
-    const part=(n,w)=>tot?`${n} × ${c} = <b>${n*c}</b>`:`${rowsW(n)} of ${c}`;
+    const part=n=>tot?`${n} × ${c} = <b>${n*c}</b>`:`${rowsW(n)} of ${c}`;
     const t=cut?`<span class="ar-pa">Top: ${part(cut)}</span> · <span class="ar-pb">Bottom: ${part(r-cut)}</span>`
-      :`<b>${rowsW(r)} of ${c}</b>${tot?` = ${r} × ${c} = <b>${r*c}</b>`:''}`;
+      :`<b>${rowsW(r)} of ${c}</b>${tot?` = ${r} × ${c}`:''}`;  /* the whole product is never written: lessons ask for it */
     return t+(note?`<br><span class="ar-note">${note}</span>`:'')}
-  function aria(){const {r,c,cut}=S;
+  function aria(){const {r,c,cut}=S;if(setup.hideCounts)return'An array of dots in rows and columns.';
     return`An array of dots: ${rowsW(r)} of ${c}${setup.hideCounts?'':`, ${dotsW(r*c)} in all`}.`+(cut?` It is cut under row ${cut}: ${rowsW(cut)} on top and ${rowsW(r-cut)} below.`:'')}
   function render(){if(dead)return;
     const live=!locked,gr=build&&live&&S.r<MAX?1:0,gc=build&&live&&S.c<MAX?1:0,R=S.r+gr,C=S.c+gc;let cells='';
@@ -58,8 +58,8 @@ function array(el,setup,api={}){
     let ctl='';
     if(live&&build)ctl+=['r','c'].map(k=>{const n=S[k],w=k==='r'?'Rows':'Columns',one=k==='r'?'row':'column';
       return`<div class="ar-seg" role="group" aria-label="${w}"><span class="ar-l">${w}</span><button data-d${k}="-1" aria-label="One ${one} less"${n>1?'':' disabled'}>−</button><b class="ar-n" aria-live="polite">${n}</b><button data-d${k}="1" aria-label="One more ${one}"${n<MAX?'':' disabled'}>＋</button></div>`}).join('');
-    if(live&&canTurn)ctl+=`<button class="ar-b" data-turn="1">↻ Turn it</button>`;
-    if(live&&canCut)ctl+=`<div class="ar-seg" role="group" aria-label="Cut the array"><span class="ar-l">✂ Cut</span><button class="ar-b" data-cut="-1"${S.cut?'':' disabled'}>▲ Higher</button><button class="ar-b" data-cut="1"${S.cut<S.r-1?'':' disabled'}>▼ Lower</button></div>`;
+    if(live&&canTurn)ctl+=`<button class="ar-b" data-turn="1"><span aria-hidden="true">↻</span> Turn it</button>`;
+    if(live&&canCut)ctl+=`<div class="ar-seg" role="group" aria-label="Cut the array"><span class="ar-l"><span aria-hidden="true">✂</span> Cut</span><button class="ar-b" data-cut="-1"${S.cut?'':' disabled'}><span aria-hidden="true">▲</span> Higher</button><button class="ar-b" data-cut="1"${S.cut<S.r-1?'':' disabled'}><span aria-hidden="true">▼</span> Lower</button></div>`;
     el.innerHTML=`<div class="ar${locked?' locked':''}${build&&live?' ar-build':''}${canCut&&live?' ar-cutting':''}"><div class="ar-cap" aria-live="polite">${cap()}</div>
       <div class="ar-box"><div class="ar-grid" style="--n:${C}" role="img" aria-label="${aria()}">${cells}</div></div>
       ${ctl?`<div class="ar-ctl">${ctl}</div>`:''}</div>`;
@@ -77,9 +77,10 @@ function array(el,setup,api={}){
     const grew=r>S.r||c>S.c;S.r=r;S.c=c;S.cut=Math.min(S.cut,S.r-1);note='';
     focusNext=how==='key'?sel:null;changed();
     if(grew&&how!=='drag'){const m=over();if(m)nudge(m,el.querySelector('.ar-grid'))}}
-  async function turn(how){if(busy)return;busy=true;const g=el.querySelector('.ar-grid');
+  /* the numbers change first, so "I'm done" pressed during the animation already sees the turned array */
+  async function turn(how){if(busy)return;busy=true;const g=el.querySelector('.ar-grid');[S.r,S.c]=[S.c,S.r];S.cut=0;
     if(g&&!reduce()){g.classList.add('ar-turn');await wait(560)}
-    [S.r,S.c]=[S.c,S.r];S.cut=0;busy=false;note=`Turned! Now it’s ${rowsW(S.r)} of ${S.c}. Same dots.`;
+    busy=false;note=`Turned! Now it’s ${rowsW(S.r)} of ${S.c}. Same dots.`;
     focusNext=how==='key'?'[data-turn]':null;changed()}
   function setCut(n,how,sel){n=Math.max(0,Math.min(S.r-1,n));if(n===S.cut)return;S.cut=n;note='';focusNext=how==='key'?sel:null;changed()}
 
@@ -103,7 +104,9 @@ function array(el,setup,api={}){
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,on:false}});
   const onMove=e=>{if(!drag||e.pointerId!==drag.id)return;
     if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;drag.on=true}
-    e.preventDefault();const d=cellAt(e.clientX,e.clientY);if(d)setSize(+d.dataset.r+1,+d.dataset.c+1,'drag')};
+    e.preventDefault();const d=cellAt(e.clientX,e.clientY);if(!d)return;let r=+d.dataset.r+1,c=+d.dataset.c+1;
+    /* a new ghost row appears under the finger as the array grows; while a size goal is on, a drag stops at its size */
+    const g=goals('size')[0];if(g){r=Math.min(r,Math.max(g.r,S.r));c=Math.min(c,Math.max(g.c,S.c))}setSize(r,c,'drag')};
   const onUp=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(!d.on)return;skipClick=true;setTimeout(()=>skipClick=false,60);
     const m=over();if(m)nudge(m,el.querySelector('.ar-grid'))};
   window.addEventListener('pointermove',onMove,{passive:false});window.addEventListener('pointerup',onUp);window.addEventListener('pointercancel',onUp);
@@ -153,7 +156,13 @@ function array(el,setup,api={}){
 
 /* a still picture of an array. opts.cut: a dashed cut under that row; opts.labels: each part's times fact beside it */
 function arrayPic(r,c,opts={}){const cut=opts.cut&&opts.cut<r?opts.cut:0,S=32,X=16,Y=16,gap=cut?22:0,lab=opts.labels;
-  const W=X*2+c*S+(lab?200:0),H=Y*2+r*S+gap;let s='';
+  if(opts.and){/* two arrays side by side in one picture, so the dots are the same size */
+    /* each fact is written under its array, and there's a gap between the two */
+    const [r2,c2]=opts.and,a=arrayPic(r,c),b=arrayPic(r2,c2),wh=x=>x.match(/viewBox="0 0 (\S+) (\S+)"/).slice(1).map(Number),
+      [w1,h1]=wh(a),[w2,h2]=wh(b),G=40,H=Math.max(h1,h2)+(lab?40:0),inner=x=>x.replace(/^<svg[^>]*>|<\/svg>$/g,''),
+      fact=(rr,cc,x,w)=>lab?`<text x="${x+w/2}" y="${H-10}" class="ap-l" text-anchor="middle">${rr} × ${cc} = ${rr*cc}</text>`:'';
+    return`<svg viewBox="0 0 ${w1+G+w2} ${H}" class="vis arpic" style="max-width:${w1+G+w2}px" role="img" aria-label="Two arrays: ${rowsW(r)} of ${c}, and ${rowsW(r2)} of ${c2}.">${inner(a)}<g transform="translate(${w1+G} 0)">${inner(b)}</g>${fact(r,c,0,w1)}${fact(r2,c2,w1+G,w2)}</svg>`}
+  const W=X*2+c*S+(lab?190:0),H=Y*2+r*S+gap;let s='';
   for(let i=0;i<r;i++)for(let j=0;j<c;j++){const y=Y+i*S+(cut&&i>=cut?gap:0)+S/2;s+=`<circle cx="${X+j*S+S/2}" cy="${y}" r="11" class="ap-d ${cut&&i>=cut?'pb':'pa'}"/>`}
   if(cut){const y=Y+cut*S+gap/2;s+=`<line x1="${X-6}" y1="${y}" x2="${X+c*S+6}" y2="${y}" class="ap-cut"/>`}
   const fact=(n,top)=>`<text x="${X+c*S+18}" y="${top+n*S/2+9}" class="ap-l">${n} × ${c} = ${n*c}</text>`;
