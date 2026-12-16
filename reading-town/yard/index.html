@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en" data-world="read" data-link="https://alphatosh.github.io/learning-academy/reading-town/yard/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Builder's Yard · Reading Town</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="../shared/reading.js"></script>
+<style>
+/* VOICE: a friendly site foreman: no clock, every word spoken, praise for trying.
+   IDEA: a picture and empty slots; put letter blocks in the slots to build its word; each word adds a block to the tower.
+   PICTURE: wooden letter blocks, dashed slots, and a tower of coloured bricks that grows.
+   COLOUR and TYPE: Reading Town purple accent, brick reds and yellows; Baloo 2 + Nunito.
+   LAYOUT: level list; then a level is Learn (one card per vowel or digraph) → Practice (5) → Build the tower (8). */
+.intro{max-width:66ch;font-size:19px;margin-top:10px}
+.who{margin:18px 0 6px}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px;margin-top:18px}
+.lvl{display:grid;gap:4px;align-content:start;padding:18px;border-radius:20px;background:var(--card);border:2px solid var(--line);color:var(--ink);text-decoration:none}
+a.lvl:hover{border-color:var(--accent)}
+.lvl b{font:800 24px/1.1 'Baloo 2',sans-serif}
+.lvl .lets{font:800 22px/1.25 'Baloo 2',sans-serif;color:var(--accent2)}
+.lvl.off{opacity:.6}.lvl.off .lets{color:var(--soft)}
+.lvl .stars{font-size:26px;color:light-dark(#a36f00,#ffcf3d);letter-spacing:2px}
+.tag{justify-self:start;font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--sun);color:#2e2300}
+.tag.tk{background:#b5401f;color:#fff}.tag.soon{background:var(--line);color:var(--ink)}
+.pick{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:16px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.steps a{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 18px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 19px 'Baloo 2',sans-serif;text-decoration:none}
+.steps a[aria-current]{background:var(--accent);border-color:var(--accent);color:#fff}
+.steps i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(127,127,127,.18)}
+.pic{display:inline-grid;place-items:center;width:80px;height:80px;line-height:1}
+.pic svg{width:100%;height:100%}
+.emo{font-size:62px;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
+/* Learn */
+.ltabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.ltabs a{display:inline-grid;place-items:center;min-width:64px;height:52px;padding:0 10px;border-radius:26px;border:2px solid var(--line);font:800 26px 'Baloo 2',sans-serif;color:var(--ink);text-decoration:none}
+.ltabs a[aria-current]{background:var(--accent);border-color:var(--accent);color:#fff}
+.big{font:800 clamp(80px,16vw,130px)/1 'Baloo 2',sans-serif;color:var(--accent2)}
+.lsay{font-size:22px;margin:0}
+.wcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:16px}
+.wcard{display:grid;justify-items:center;gap:8px;padding:12px 6px;border-radius:18px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font:inherit}
+.wcard:hover{border-color:var(--accent)}
+.mini{display:flex;gap:4px}
+.mini span{display:grid;place-items:center;min-width:34px;height:38px;padding:0 4px;border-radius:8px;background:#f3c77a;color:#3a2400;border:2px solid #b5833a;font:800 22px/1 'Baloo 2',sans-serif}
+.mini span.fam{background:#ffe28a}
+.mini span.lit,.slot.lit{background:var(--accent);border-color:var(--accent);color:#fff;transform:translateY(-3px)}
+.lnext{margin-top:20px}
+@media(max-width:600px){#lvTitle{font-size:28px}.steps{gap:6px;margin:10px 0}.steps a{min-height:44px;padding:2px 12px;font-size:16px}}
+/* Questions */
+.qcard{display:grid;gap:14px;justify-items:center;text-align:center}
+.prompt{display:flex;align-items:center;gap:12px;justify-content:center}
+.prompt p{font:800 clamp(22px,3vw,28px)/1.2 'Baloo 2',sans-serif;margin:0}
+.target{display:grid;place-items:center;padding:10px 18px;border-radius:20px;border:0;background:light-dark(#fff1dc,#3a2c1a);cursor:pointer;color:inherit}
+.target .pic{width:120px;height:120px}.target .emo{font-size:96px}
+.slots,.tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.slot{width:76px;height:84px;border-radius:14px;border:3px dashed var(--soft);background:transparent;color:var(--ink);font:800 44px/1 'Baloo 2',sans-serif;cursor:pointer;display:grid;place-items:center;padding:0;transition:transform .15s}
+.slot.full{border-style:solid;border-color:#b5833a;background:#f3c77a;color:#3a2400}
+.slot.over{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent)}
+.slot.good{border-color:var(--good);background:light-dark(#d6f5d9,#1f4a27);color:var(--ink)}
+.tile{width:72px;height:72px;border-radius:14px;border:2px solid #b5833a;background:#f3c77a;color:#3a2400;font:800 40px/1 'Baloo 2',sans-serif;cursor:grab;box-shadow:0 5px 0 #b5833a;touch-action:none;user-select:none;-webkit-user-select:none}
+.tile:active{cursor:grabbing}
+.tile.used{visibility:hidden}
+.tile:focus-visible,.slot:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+.ghost{position:fixed;z-index:50;pointer-events:none;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:14px;border:2px solid #b5833a;background:#f3c77a;color:#3a2400;font:800 40px/72px 'Baloo 2',sans-serif;text-align:center;box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.sprout .slot{width:86px;height:94px;font-size:50px}.sprout .tile{width:82px;height:82px;font-size:46px}
+@media(max-width:400px){.slot{width:66px;height:74px;font-size:38px}.tile{width:62px;height:62px;font-size:34px}.sprout .slot{width:74px;height:82px}.sprout .tile{width:70px;height:70px}}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.note{margin:0;font-weight:700;color:var(--good)}
+.fb{display:grid;gap:12px;justify-items:center;min-height:30px;max-width:560px}
+.fb .yes{font:800 26px 'Baloo 2',sans-serif;color:var(--good);margin:0}
+.exp{display:flex;gap:12px;align-items:center;text-align:left}
+.exp .pic{width:56px;height:56px;flex:none}.exp .emo{font-size:46px}
+.dots{display:flex;gap:8px}
+.dots i{width:24px;height:24px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--good)}.dots i.try{background:var(--sun)}
+/* The tower */
+.tower{display:flex;flex-direction:column-reverse;align-items:center;gap:3px;padding:8px 14px 0;border-bottom:8px solid light-dark(#8a5a35,#5a3a22)}
+.tower i{width:96px;height:16px;border-radius:4px;border:2px dashed var(--line)}
+.tower i:nth-child(even){width:84px}
+.tower i.on{border:0;background:var(--c);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
+.tower i.new{animation:drop .5s ease-out}
+@keyframes drop{from{transform:translateY(-40px);opacity:0}}
+.done{display:grid;gap:12px;justify-items:center;background:var(--sun);color:#2e2300;border-radius:20px;padding:22px;width:100%;max-width:560px}
+.done h2{color:#2e2300}
+.done .btn.alt{background:#fff;color:#2e2300;border-color:#fff}
+.bigstars{font-size:54px;letter-spacing:6px;color:#6b4800}
+@media(prefers-reduced-motion:reduce){.tower i.new{animation:none}.slot{transition:none}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Town</a><span class="ttl">🧱 Builder's Yard</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Builder's Yard</h1>
+    <p class="intro">Every word is made of sounds. Hear the word, put the letter blocks in the slots to build it, and press <b>Blend it!</b> Each word you build adds a brick to the tower. Build 8 words to finish a level.</p>
+    <div class="who row"><b>Play as:</b>
+      <div class="seg" id="band"><button data-b="sprout">Sprouts (3–5): just the blocks you need</button><button data-b="rookie">Rookies (5–7): some extra blocks</button></div></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: say each word slowly together, sound by sound, then fast. With the sound on, each word is spoken; with it off, only pictures with one clear name are used. Levels open in order; you can unlock them all at the bottom of the <a href="../index.html">town page</a>.</p>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,R=Reading,Y=R.yard,$=s=>document.querySelector(s),GOAL=5,TOWER=8;
+const COLS=['#e8412c','#ffb000','#1f6fc0','#55a447','#8a5ae0','#e07a1f','#d94fc4','#14958f'];
+let lv=null,mode='',q=null,busy=false,done=0,res=[],built=0,made=0,misses=0,qi=0,last=null,timers=[],craned=false,pr={},slots=[],tiles=[],drag=null,noClick=false,sayId=0;
+/* Delayed steps are cancelled when the screen changes, and check they still belong to the screen that started them. */
+function later(fn,ms){const n=lv&&lv.n,m=mode;timers.push(setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
+function stopTimers(){timers.forEach(clearTimeout);timers=[];sayId++}
+const band=()=>A.get('read-band','sprout');
+const tokenId=()=>'read.crane.'+lv.n;
+const levelName=L=>L.name||'Level '+L.n;
+const famText=L=>L.n===6?'a i o u e, mixed':L.n===7?'sh ch th ck':'short '+L.fams[0];
+/* Rookies start with only the blocks they need, then get one extra block, then two. Sprouts always get just their blocks. */
+function extras(){if(band()==='sprout')return 0;
+  if(mode==='practice')return[0,0,1,1,2][Math.min(done,4)];
+  return made<2?0:made<5?1:2}
+
+function paintBand(){document.querySelectorAll('#band button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===band()));document.body.classList.toggle('sprout',band()==='sprout')}
+$('#band').onclick=e=>{const b=e.target.closest('button');if(!b)return;A.set('read-band',b.dataset.b);paintBand()};
+
+const isOpen=L=>L.n===1||A.get('read-unlock',false)||(A.get('read-yard-best',{})[L.n-1]||0)>0;
+const levelOfFam=f=>Y.LEVELS.find(x=>x.n!==6&&x.fams.includes(f));
+function levels(){const best=A.get('read-yard-best',{}),tk=A.tokens();
+  $('#levels').innerHTML=Y.LEVELS.map(L=>{
+    if(!isOpen(L))return`<div class="lvl off"><span class="tag soon">🔒 Build the level ${L.n-1} tower first</span><b>${levelName(L)}</b><span class="lets">${famText(L)}</span></div>`;
+    const b=best[L.n]||0,t=tk['read.crane.'+L.n]||0;
+    return`<a class="lvl" href="#${L.n}">${t?`<span class="tag tk">🏗️ ${t} Crane${t>1?'s':''}</span>`:''}<b>${levelName(L)}</b><span class="lets">${famText(L)}</span><span class="stars" aria-label="Best: ${b} of 3 stars">${'★'.repeat(b)}${'☆'.repeat(3-b)}</span></a>`}).join('');
+  const w=A.weakest('read.build.'),f=w&&w.split('.')[2],L=f&&levelOfFam(f);
+  $('#pick').innerHTML=L&&isOpen(L)?`<p style="margin:0"><b>Coach's pick:</b> words with <b>${f}</b> were tricky last time.</p><a class="btn" href="#${L.n}-learn-${f}">Look at ${f} words again</a>`:''}
+
+function steps(cur){const n=lv.n,s=[['learn','Learn','#'+n],['practice','Practice','#'+n+'-practice'],['play','Build the tower','#'+n+'-play']];
+  $('#steps').innerHTML=s.map(([k,t,h],i)=>`<a href="${h}"${k===cur?' aria-current="step"':''}><i>${i+1}</i>${t}</a>`).join('')}
+const mini=(o,f)=>`<span class="mini" aria-hidden="true">${o.tiles.map(t=>`<span class="${t===f?'fam':''}">${t}</span>`).join('')}</span>`;
+
+/* Light up blocks one by one (saying each sound only if the grown-up chose sounds), then say the whole word. */
+function blendShow(els,tl,word,then){const id=++sayId;let i=0;
+  const step=()=>{if(id!==sayId){els.forEach(e=>e.classList.remove('lit'));if(then&&busy)then();return}els.forEach(e=>e.classList.remove('lit'));
+    if(i<els.length){els[i].classList.add('lit');const s=Y.tileSound(tl[i]);if(s)A.say(s,{rate:.7});i++;setTimeout(step,A.reduce?400:520)}
+    else{els.forEach(e=>e.classList.add('lit'));if(word)A.say(word);setTimeout(()=>{if(id!==sayId)return;els.forEach(e=>e.classList.remove('lit'));if(then)then()},750)}};
+  step()}
+
+/* ---------- Learn: one card per vowel or digraph ---------- */
+function learn(f){mode='learn';steps('learn');const fs=lv.fams,id=fs.includes(f)?f:fs[0],i=fs.indexOf(id),F=Y.FAMS[id],ws=Y.WORDS.filter(o=>o.fam===id),t=Y.learn(id);
+  $('#stage').innerHTML=`<div class="card">
+    ${fs.length>1?`<div class="ltabs">${fs.map(k=>`<a href="#${lv.n}-learn-${k}" aria-label="Words with ${k}"${k===id?' aria-current="true"':''}>${k}</a>`).join('')}</div>`:''}
+    <p class="muted" style="margin:0 0 4px">${F.vowel?'The sound in the middle':'Two letters, one sound'}</p>
+    <div class="big" aria-hidden="true">${id}</div>
+    <div class="prompt" style="justify-content:start"><button class="spk" id="lSay" aria-label="Hear the words">🔊</button><p class="lsay">${t.text}</p></div>
+    <p class="muted" style="margin:10px 0 0">Tap a picture to see its word blended, block by block.</p>
+    <div class="wcards">${ws.map((o,k)=>`<button class="wcard" data-k="${k}" aria-label="Blend ${o.w}">${R.pic(o)}${mini(o,id)}</button>`).join('')}</div>
+    <div class="row lnext">${i>0?`<a class="btn alt" href="#${lv.n}-learn-${fs[i-1]}">&larr; ${fs[i-1]}</a>`:''}${i<fs.length-1?`<a class="btn acc" href="#${lv.n}-learn-${fs[i+1]}">Next: ${fs[i+1]} &rarr;</a>`:`<a class="btn" href="#${lv.n}-practice">Start practice &rarr;</a>`}</div></div>`;
+  $('#lSay').onclick=()=>{sayId++;A.say(t.say)};
+  $('#stage').querySelectorAll('.wcard').forEach(b=>b.onclick=()=>{const o=ws[+b.dataset.k];blendShow([...b.querySelectorAll('.mini span')],o.tiles,o.w)});
+  A.say(t.say)}
+
+/* ---------- Practice and Play share one question card ---------- */
+function frame(){$('#stage').innerHTML=`<div class="card qcard">
+    ${mode==='practice'?'<div class="dots" id="dots" role="img"></div>':'<div class="tower" id="tower" role="img"></div>'}
+    <p class="note" id="note"></p>
+    <div class="prompt" id="qPrompt"><button class="spk" id="qSay" aria-label="Hear the word">🔊</button><p id="qText"></p></div>
+    <div id="qShow"></div>
+    <div class="slots" id="slots" aria-label="Slots for the word"></div>
+    <div class="tiles" id="tiles" aria-label="Letter blocks"></div>
+    <div class="acts" id="acts"><button class="btn acc" id="blend" disabled>Blend it! 🧱</button><button class="btn alt" id="clear">Clear</button></div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="done" id="done" hidden></div></div>`;
+  $('#qSay').onclick=()=>{sayId++;A.say(q.speak)};
+  $('#qShow').onclick=e=>{if(e.target.closest('.target')){sayId++;A.say(q.W.w)}};
+  $('#tiles').onclick=e=>{const b=e.target.closest('.tile');if(!b)return;if(noClick){noClick=false;return}place(+b.dataset.i)};
+  $('#tiles').onpointerdown=startDrag;
+  $('#slots').onclick=e=>{const b=e.target.closest('.slot');if(b)unplace(+b.dataset.s)};
+  $('#blend').onclick=check;
+  $('#clear').onclick=()=>{if(busy)return;slots=slots.map(()=>null);paint();focusTile()}}
+function paintDots(){const d=$('#dots');if(!d)return;d.setAttribute('aria-label',`Question ${Math.min(done+1,GOAL)} of ${GOAL}`);
+  d.innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${res[i]===1?'on':res[i]===0?'try':''}"></i>`).join('')}
+function paintTower(grow){const d=$('#tower');if(!d)return;d.setAttribute('aria-label',`${built} of ${TOWER} bricks on the tower`);
+  d.innerHTML=Array.from({length:TOWER},(_,i)=>`<i class="${i<built?'on':''}${grow&&i===built-1?' new':''}" style="--c:${COLS[i]}"></i>`).join('')}
+
+function startPractice(){mode='practice';steps('practice');done=0;res=[];pr={};qi=0;last=null;frame();paintDots();nextQ()}
+function startPlay(){mode='play';steps('play');built=0;made=0;misses=0;qi=0;last=null;frame();
+  /* The Crane is only used up when the tower is finished, so leaving or reloading never wastes it. */
+  craned=(A.tokens()[tokenId()]||0)>0;if(craned){built=2;$('#note').textContent='🏗️ Crane: 2 bricks are already on the tower!'}
+  paintTower(false);nextQ()}
+
+function nextQ(){busy=false;stopTimers();
+  const m=A.get('miss',{}),focus=lv.fams.filter(f=>m['read.build.'+f]);
+  /* With the sound off, the word can't be heard, so only pictures with one clear name are used. */
+  q=Y.question({lv,extra:extras(),last,plain:!A.soundOn(),focus});last=q.W.w;qi++;
+  slots=Array(q.slots).fill(null);tiles=q.tiles;
+  $('#qText').textContent=A.soundOn()?'Listen, then build the word.':'Build the word for this picture.';
+  $('#qShow').innerHTML=`<button class="target" aria-label="Hear the word">${R.pic(q.W)}</button>`;
+  $('#fb').innerHTML='';$('#acts').hidden=false;
+  paint();focusTile();A.say(q.speak)}
+
+function paint(){
+  $('#slots').innerHTML=slots.map((ti,s)=>ti==null?`<button class="slot" data-s="${s}" aria-label="Slot ${s+1}, empty"></button>`
+    :`<button class="slot full" data-s="${s}" aria-label="Slot ${s+1}: ${tiles[ti]}. Tap to take it out">${tiles[ti]}</button>`).join('');
+  $('#tiles').innerHTML=tiles.map((t,i)=>`<button class="tile${slots.includes(i)?' used':''}" data-i="${i}" aria-label="Block ${t}"${slots.includes(i)?' tabindex="-1" aria-hidden="true"':''}>${t}</button>`).join('');
+  $('#blend').disabled=busy||slots.includes(null)}
+function focusTile(){const t=$('#tiles .tile:not(.used)');if(t&&slots.includes(null))t.focus({preventScroll:true});else $('#blend').focus({preventScroll:true})}
+/* Put block i in slot s (or the first empty slot). A block already there goes back to the pile. */
+function place(i,s){if(busy||slots.includes(i))return;if(s==null)s=slots.indexOf(null);if(s<0)return;
+  slots[s]=i;paint();sayId++;A.say(Y.tileSay(tiles[i]));focusTile()}
+function unplace(s){if(busy||slots[s]==null)return;slots[s]=null;paint();const b=$(`#slots .slot[data-s="${s}"]`);if(b)b.focus()}
+
+/* Drag a block onto a slot. A short tap is a click (handled above); keyboard uses Enter or Space. */
+function startDrag(e){const b=e.target.closest('.tile');if(!b||busy||e.button>0)return;
+  drag={i:+b.dataset.i,x:e.clientX,y:e.clientY,on:false,el:null,over:null};
+  const move=ev=>{if(!drag)return;
+    if(!drag.on){if(Math.hypot(ev.clientX-drag.x,ev.clientY-drag.y)<8)return;drag.on=true;
+      drag.el=document.createElement('div');drag.el.className='ghost';drag.el.setAttribute('aria-hidden','true');drag.el.textContent=tiles[drag.i];document.body.appendChild(drag.el)}
+    ev.preventDefault();drag.el.style.left=ev.clientX+'px';drag.el.style.top=ev.clientY+'px';
+    const t=document.elementFromPoint(ev.clientX,ev.clientY),sl=t&&t.closest('.slot');
+    if(drag.over&&drag.over!==sl)drag.over.classList.remove('over');if(sl)sl.classList.add('over');drag.over=sl};
+  const up=ev=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+    const d=drag;drag=null;if(!d||!d.on)return;noClick=true;setTimeout(()=>{noClick=false},0);d.el.remove();
+    if(d.over&&ev.type==='pointerup'){d.over.classList.remove('over');place(d.i,+d.over.dataset.s)}};
+  addEventListener('pointermove',move,{passive:false});addEventListener('pointerup',up);addEventListener('pointercancel',up)}
+
+/* Blend it: the blocks light up in order, then the word is checked. */
+function check(){if(busy||slots.includes(null))return;busy=true;paint();
+  const els=[...$('#slots').querySelectorAll('.slot')],tl=slots.map(i=>tiles[i]),word=tl.join(''),ok=word===q.W.tiles.join('');
+  document.querySelectorAll('#tiles .tile,#clear').forEach(x=>x.disabled=true);
+  /* Finish the check even if the blend is cut short (🔊 tapped), but never on a screen that has since changed. */
+  const Q=q,n=lv.n,m=mode,mine=f=>()=>{if(q===Q&&busy&&lv&&lv.n===n&&mode===m&&document.contains(els[0]))f()};
+  if(ok)blendShow(els,tl,q.W.w,mine(()=>right(els)));
+  else blendShow(els,tl,'',mine(()=>wrong(els,word)))}
+function right(els){if(q.checked)return;q.checked=1;els.forEach(x=>x.classList.add('good'));const p=A.pick(['Yes!','Great building!','You built it!','Super!']);
+  $('#fb').innerHTML=`<p class="yes">${p} ${R.cap(q.W.w)}!</p>`;A.say(`${p} ${q.W.w}!`);$('#acts').hidden=true;
+  if(mode==='practice'){res[done]=1;done++;pr[q.skill]=pr[q.skill]||'ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1300)}
+  else{built++;made++;paintTower(true);later(built>=TOWER?finishPlay:nextQ,A.reduce?1100:1400)}}
+function wrong(els,word){if(q.checked)return;q.checked=1;els.forEach(x=>A.shake(x));A.miss(q.skill);
+  if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
+  /* Show the right word built, block by block, in the slots. */
+  els.forEach((x,k)=>{x.textContent=q.W.tiles[k];x.setAttribute('aria-label',`Slot ${k+1}: ${q.W.tiles[k]}`);x.classList.remove('full');x.classList.add('good')});
+  const other=word!==q.W.w&&Y.KNOWN.has(word)?`You built <b>${word}</b>. `:'';
+  $('#fb').innerHTML=`<div class="exp">${R.pic(q.W)}<p class="explain">Not quite. ${other}${q.explain}</p></div><button class="btn acc" id="go">Next &rarr;</button>`;
+  $('#acts').hidden=true;A.say('Not quite. '+(other?`You built ${word}. `:'')+q.explainSay);
+  $('#go').onclick=()=>mode==='practice'&&done>=GOAL?finishPractice():nextQ();$('#go').focus()}
+
+function finish(html,speak){['#qPrompt','#qShow','#slots','#tiles','#acts','#fb','#note'].forEach(s=>$(s).hidden=true);
+  const d=$('#done');d.innerHTML=html;d.hidden=false;A.confetti();A.say(speak);d.querySelector('.btn').focus()}
+/* Misses are cleared only for skills answered right, with no slips, in this practice. */
+function finishPractice(){const got=A.trained(tokenId(),Object.keys(pr).filter(k=>pr[k]==='ok'),1);A.addStars(1);
+  const r=res.filter(x=>x===1).length;
+  finish(`<h2>Practice done!</h2><p>You built ${r} of ${GOAL}. You earned a ⭐ star${got?' and a 🏗️ <b>Crane</b>.<br>A Crane lifts 2 bricks onto your next tower.':'. You already have a 🏗️ Crane waiting for this tower.'}</p>
+    <div class="row" style="justify-content:center"><a class="btn acc" href="#${lv.n}-play">Build the tower &rarr;</a><button class="btn alt" id="again">Practice again</button></div>`,
+    got?'Practice done! You earned a star and a crane.':'Practice done! You earned a star.');
+  $('#again').onclick=()=>{startPractice();$('#stage').scrollIntoView({block:'start'})}}
+function finishPlay(){if(craned)A.useToken([tokenId()]);const s=misses<=1?3:misses<=3?2:1;A.addStars(s);
+  const best=A.get('read-yard-best',{});best[lv.n]=Math.max(best[lv.n]||0,s);A.set('read-yard-best',best);
+  const dn=A.get('read-done',{});dn.yard=true;A.set('read-done',dn);
+  const nx=Y.LEVELS[lv.n];
+  finish(`<h2>Your tower is built!</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>
+    <p>Your tower has 8 bricks. You earned ${s} star${s>1?'s':''}.${s<3?' Practice the words to build with fewer tries.':''}</p>
+    <div class="row" style="justify-content:center">${nx?`<a class="btn acc" href="#${nx.n}">Next: ${levelName(nx)} &rarr;</a>`:''}<button class="btn ${nx?'alt':'acc'}" id="again">Build again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Back to town</a></div>`,
+    `Your tower is built! You earned ${s} star${s>1?'s':''}.`);
+  $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}
+
+/* Sound turned off mid-question on a picture that needs its word heard: swap in a plain picture. */
+document.addEventListener('academy-sound',()=>{if((mode==='practice'||mode==='play')&&!busy&&q){$('#qText').textContent=A.soundOn()?'Listen, then build the word.':'Build the word for this picture.';
+  if(!A.soundOn()&&q.W.hard){qi--;nextQ()}}});
+
+function route(){stopTimers();A.hush();busy=false;q=null;const [n,step,arg]=location.hash.slice(1).split('-');const L=Y.LEVELS.find(x=>String(x.n)===n&&isOpen(x));
+  if(!L){lv=null;mode='';$('#vLevel').hidden=true;$('#vLevels').hidden=false;levels()}
+  else{lv=L;$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').textContent=L.name?`${L.name}: ${famText(L)}`:`Level ${L.n}: ${famText(L)}`;
+    if(step==='practice')startPractice();else if(step==='play')startPlay();else learn(arg)}
+  if(lv&&(step==='practice'||step==='play'))$('#stage').scrollIntoView({block:'start'});else scrollTo({top:0})}
+addEventListener('hashchange',route);paintBand();route();
+}
+</script>
+</body>
+</html>
