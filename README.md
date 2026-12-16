@@ -11,13 +11,13 @@ Free, interactive learning games for kids, built as plain web pages. Each subjec
 | `index.html` | **Academy hub** | Links to every world and shows the stars collected in each |
 | `math-arcade/` | **Math Arcade** (ages ~5–11) | `race/` Kart Cup (Rookie Cup and Pro Circuit), `arena/` Training Arena (9 skill bays), `pond/` Hoppy's Number Pond |
 | `reading-town/` | **Reading Town** (ages ~3–7) | `garden/` 🌻 Sound Garden (letter sounds), `garden/sounds.html` letter-sound check for grown-ups, `harbor/` ⛵ Rhyme Harbor (rhymes) |
-| `music-studio/` | **Music Studio** (ages ~5–10) | Stage 1: `keys/` 🎹 Keyboard Corner (finding keys), `notes/` 🎼 Note Reader (treble staff, middle C to top F), `rhythm/` 🥁 Rhythm Drum (ta, ti-ti, ta-a, shh and a tap-along drum parade), `ear/` 👂 Ear Games (higher or lower, same or different, tiny steps, short tunes) |
+| `music-studio/` | **Music Studio** (ages ~5–10) | Stage 1: `keys/` 🎹 Keyboard Corner (finding keys), `notes/` 🎼 Note Reader (treble staff, middle C to top F), `rhythm/` 🥁 Rhythm Drum (ta, ti-ti, ta-a, shh and a tap-along drum parade), `ear/` 👂 Ear Games (higher or lower, same or different, tiny steps, short tunes), `play/` 🎤 Play Along (listens to a real piano through the mic; `play/test.html` is the grown-ups' listening check) |
 
 Each world keeps its own shared files in its `shared/` folder:
 
 - `math-arcade/shared/arcade.css`, `arcade.js`: look, saving, question generators and drawings for the arcade.
 - `reading-town/shared/academy.css`, `academy.js`, `reading.js`: the Academy look and core (saving per player, stars, speech) plus the reading content.
-- `music-studio/shared/academy.css`, `academy.js`, `music.css`, `music.js`: the Academy look and core (with kid profiles) plus the music content, the browser-made instrument sounds and the room engine.
+- `music-studio/shared/academy.css`, `academy.js`, `music.css`, `music.js`: the Academy look and core (with kid profiles) plus the music content, the browser-made instrument sounds and the room engine. `listen.js` is the listening engine (YIN pitch detection, loudness gate, new-note detection, tuning); nothing heard is recorded, saved or sent.
 
 The root `shared/` folder holds what every world uses: `profiles.js` (kid profiles, used by the Math Arcade, Reading Town and Music Studio).
 

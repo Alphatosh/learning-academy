@@ -11,7 +11,7 @@
 <script src="shared/music.js"></script>
 <style>
 /* VOICE: a bright, friendly practice studio: one room at a time, no clock.
-   IDEA: four rooms for Stage 1 (keys, notes, rhythm, ear games); the rooms that listen through the mic come later on the live website.
+   IDEA: four rooms for Stage 1 (keys, notes, rhythm, ear games) and Play Along (Stage 2), which listens to a real piano through the mic.
    PICTURE: a piano keyboard, a staff with notes and a drum on a berry-pink wall.
    COLOUR and TYPE: Music Studio berry pink, sunny yellow; Baloo 2 + Nunito.
    LAYOUT: hero; the rooms; coach's pick; notes for grown-ups. */
@@ -47,7 +47,7 @@ a.rm:hover{border-color:var(--accent)}
   <div>
     <a class="up" href="../index.html">&larr; Learning Academy</a>
     <h1>Music Studio</h1>
-    <p>Find the keys on a piano, read notes on the staff, keep the beat on a drum and train your ears. Every right answer earns stars.</p>
+    <p>Find the keys on a piano, read notes on the staff, keep the beat on a drum and train your ears, then play along on a real piano. Every right answer earns stars.</p>
     <div class="row"><button data-player></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars collected</span><button class="sound" data-sound></button></div>
   </div>
   <svg class="scene" viewBox="0 0 520 260" role="img" aria-label="A piano keyboard, a staff with musical notes and a drum">
@@ -85,7 +85,7 @@ a.rm:hover{border-color:var(--accent)}
     <li><b>Rookies</b> (about ages 5 to 7) get fewer choices and every question read aloud, with a 🔊 button to hear it again. <b>Pros</b> (about ages 8 to 10) pick from all 7 letters, play the drum parade a little faster, and hear smaller steps with a "Same" choice in Ear Games. Choose in each room; each player keeps their own choice.</li>
     <li><b>Players:</b> each child taps their own animal on the "Who's playing?" screen and keeps their own stars and progress. The players are shared with the rest of the Academy.</li>
     <li>Instrument sounds are made by the browser itself and questions are read with the device's built-in voice. The 🔊 button turns both off; everything still works with pictures and words, though the drum parade is easier with sound, and Ear Games shows notes on the staff instead of playing them.</li>
-    <li>Later stages will <b>listen</b> to a real piano or to your child singing, using the microphone. That needs the live website, not a preview, and nothing heard will ever be recorded, saved or sent.</li>
+    <li><b>Play Along</b> listens to a real piano or keyboard through the microphone, so your child can play songs while the studio checks each note. It needs the live website (not a preview). The sound is checked inside the browser and thrown away: <b>nothing heard is ever recorded, saved or sent</b>, and the microphone turns off when you leave the room. A <a href="play/test.html">listening check page</a> lets you try it on your own piano first.</li>
     <li>Stars and progress are saved only in this browser on this device. No names or accounts are collected.</li>
   </ul>
   <label class="unlock"><input type="checkbox" id="unlock"> Unlock every level in every room (skip the order)</label>
@@ -97,8 +97,8 @@ if(window.Profiles&&Profiles.canSave&&!Profiles.picked())Profiles.picker({requir
 {
 const A=Academy,M=Music,$=s=>document.querySelector(s);
 const LATER=[
- {icon:'🎤',name:'Play Along and Sing Studio',skill:'The studio listens to a real piano or to your singing',chip:'🔜 Later, on the live website'}];
-function rooms(){const html=['keys','notes','rhythm','ear'].map(id=>{const R=M.ROOMS[id],best=A.get(id+'-best',{}),got=R.levels.reduce((s,L)=>s+(best[L.n]||0),0),max=R.levels.length*3;
+ {icon:'🎙️',name:'Sing Studio',skill:'The studio listens to your singing and shows your voice as a line',chip:'🔜 Coming later'}];
+function rooms(){const html=['keys','notes','rhythm','ear','play'].map(id=>{const R=M.ROOMS[id],best=A.get(id+'-best',{}),got=R.levels.reduce((s,L)=>s+(best[L.n]||0),0),max=R.levels.length*3;
     return`<a class="rm" href="${R.page}"><div class="art" aria-hidden="true">${R.icon}</div><div class="txt"><span class="chip open">Open</span><h3>${R.name}</h3><p class="muted" style="margin:0">${R.skill}. ${R.levels.length} levels.</p>
       <span class="stars" aria-label="${got} of ${max} game stars">${got?'★'.repeat(got)+'☆'.repeat(max-got):''}</span><span class="go">Go in &rarr;</span></div></a>`}).join('')
    +LATER.map(r=>`<div class="rm shut"><div class="art" aria-hidden="true">${r.icon}</div><div class="txt"><span class="chip">${r.chip}</span><h3>${r.name}</h3><p class="muted" style="margin:0">${r.skill}.</p></div></div>`).join('');
