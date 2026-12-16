@@ -104,3 +104,11 @@ a.lvl:hover{border-color:var(--accent)}
 .done .btn.alt{background:#fff;color:#2e2300;border-color:#fff}
 .bigstars{font-size:54px;letter-spacing:6px;color:#6b4800}
 @media(max-width:600px){#lvTitle{font-size:28px}.steps{gap:6px;margin:10px 0}.steps a{min-height:44px;padding:2px 12px;font-size:16px}.ltext{font-size:19px}.choice{min-width:72px;height:72px;font-size:34px}}
+/* Ear Games: numbered dots for note 1 and note 2 (or tune 1 and tune 2), and arrow choices */
+.beats.nums i{display:grid;place-items:center;width:40px;height:40px;font:800 20px 'Baloo 2',sans-serif;color:var(--ink);font-style:normal}
+.beats.nums i.on{color:#fff}
+.beats.nums.tunes i{width:64px;border-radius:20px}
+.choice .arw{display:block;font-size:34px;line-height:1.1}
+.choice.ear2{min-width:140px;height:auto;min-height:96px;padding:8px 18px;font-size:26px;display:grid;place-items:center;gap:2px}
+.fb .reveal{width:100%}
+.fb .reveal .kb{margin:0 auto}

@@ -10,11 +10,14 @@ const A=Academy;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- Sound ---------- */
-const Sound=(()=>{let ctx=null,out=null;
+const Sound=(()=>{let ctx=null,out=null,comp=null;
+  function fresh(){out=ctx.createGain();out.gain.value=.55;out.connect(comp)}
+  /* Silence every note already scheduled (leaving a question, or turning the sound off). */
+  function stop(){if(!ctx||!out)return;try{out.disconnect()}catch(e){}fresh()}
   function ac(){if(!A.soundOn())return null;
     if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
       try{ctx=new C({latencyHint:'interactive'})}catch(e){try{ctx=new C()}catch(e2){return null}}
-      out=ctx.createGain();out.gain.value=.55;const comp=ctx.createDynamicsCompressor();out.connect(comp);comp.connect(ctx.destination)}
+      comp=ctx.createDynamicsCompressor();comp.connect(ctx.destination);fresh()}
     if(ctx.state==='suspended')ctx.resume();return ctx}
   const time=()=>{const c=ac();return c?c.currentTime:0};
   /* How long after scheduling a sound the ear actually hears it (Bluetooth speakers add a lot). */
@@ -31,8 +34,8 @@ const Sound=(()=>{let ctx=null,out=null;
   const clap=t=>blip(330,t,.12,.7,'triangle',110);   /* the sound of a rhythm note ("ta") */
   const drum=t=>blip(190,t,.18,.9,'sine',55);           /* the child's own drum tap */
   /* Play a list of notes, one after another. */
-  function melody(ms,gap=.42){const c=ac();if(!c)return 0;const t0=c.currentTime+.05;ms.forEach((m,i)=>tone(m,t0+i*gap,gap*2.2,.45));return ms.length*gap}
-  return{ac,time,lag,tone,click,clap,drum,melody,hz}})();
+  function melody(ms,gap=.42){const c=ac();if(!c)return 0;const t0=c.currentTime+.05;ms.forEach((m,i)=>{if(m!=null)tone(m,t0+i*gap,gap*2.2,.45)});return ms.length*gap} /* null = a rest */
+  return{ac,time,lag,tone,click,clap,drum,melody,hz,stop}})();
 
 /* ---------- Notes and the keyboard ---------- */
 const NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -241,13 +244,100 @@ const ROOMS={
     const ex={q:['q','q','q','q'],r:['q','r','q','r'],ee:['q','ee','q','ee'],h:['q','q','h']}[id];
     return{title:`This is ${U[id].name}`,unit:id,bar:ex,text:`${U[id].what} Tap <b>Play it</b> and say it out loud: <b>${ex.map(u=>U[u].name).join(' ')}</b>.`,
       say:`${U[id].what} Listen and say it with me.`}},
-  tabLabel:id=>id==='beat'?'1 2 3 4':U[id].name,tabAria:id=>id==='beat'?'The steady beat':U[id].name}};
+  tabLabel:id=>id==='beat'?'1 2 3 4':U[id].name,tabAria:id=>id==='beat'?'The steady beat':U[id].name},
+
+ /* Ear Games: two notes (or two short tunes) are played; the child says higher, lower, same or different.
+    Question types: hl (higher or lower, big jumps), sd (same or different), step (higher or lower, tiny steps), tune (same or different tunes).
+    With the sound off, each one becomes a looking question: the same idea shown as notes on the staff. */
+ ear:{id:'ear',name:'Ear Games',icon:'👂',page:'ear/index.html',skill:'Hearing higher, lower, same and different',
+  intro:'Listen closely! Is the second note higher or lower? Are two notes the same or different? Every right answer wakes up a bird in the song tree.',
+  play:'Wake the birds',token:{name:'Feather',icon:'🪶',head:2,gives:'wakes up 2 birds when your next song tree starts'},
+  levels:[
+   {n:1,name:'Higher or lower',sub:'Big jumps up and down',tabs:['up','down'],order:['hl','hl','hl','hl','hl'],playTypes:['hl']},
+   {n:2,name:'Same or different',sub:'Two notes: the same, or not?',tabs:['same','diff'],order:['sd','sd','hl','sd','sd'],playTypes:['sd','sd','hl']},
+   {n:3,name:'Tiny steps',sub:'Small steps and short tunes',tabs:['step','tune'],order:['step','tune','step','tune','step'],playTypes:['step','tune']}],
+  order:['hl'],playTypes:['hl'],
+  skillOf:t=>'music.ear.'+({hl:'up',sd:'same'}[t]||t),
+  levelOfSkill:s=>({up:1,same:2,step:3,tune:3}[s.split('.')[2]]||1),
+  question(lv,{type,band}){const pro=band==='pro',on=A.soundOn(),t=!on&&type==='tune'?'step':type;return earQ(t,pro,on,this.skillOf(t))},
+  learn(lv,id){
+    if(id==='up')return{title:'Going up',kb:{lit:{60:'hl',67:'hl'}},melody:[60,67],
+      text:'When the second note is <b>higher</b>, the music goes <b>up</b>, like climbing stairs. Higher notes live on the <b>right</b> of the piano. Tap <b>Play it</b> and point up when you hear the jump.',
+      say:'When the second note is higher, the music goes up, like climbing stairs. Higher notes live on the right of the piano.'};
+    if(id==='down')return{title:'Going down',kb:{lit:{72:'hl',64:'hl'}},melody:[72,64],
+      text:'When the second note is <b>lower</b>, the music goes <b>down</b>, like sliding down a slide. Lower notes live on the <b>left</b> of the piano. Tap <b>Play it</b> and point down when you hear it fall.',
+      say:'When the second note is lower, the music goes down, like sliding down a slide. Lower notes live on the left of the piano.'};
+    if(id==='same')return{title:'The same',kb:{lit:{64:'hl'}},melody:[64,64],
+      text:'<b>Same</b> means you hear the very same sound twice: the same key played two times. Tap <b>Play it</b>.',
+      say:'Same means you hear the very same sound twice: the same key played two times.'};
+    if(id==='diff')return{title:'Different',kb:{lit:{64:'hl',69:'hl'}},melody:[64,69],
+      text:'<b>Different</b> means the second note moved, up or down. Even a small move makes it different. Tap <b>Play it</b>.',
+      say:'Different means the second note moved, up or down. Even a small move makes it different.'};
+    if(id==='step')return{title:'Tiny steps',kb:{lit:{64:'hl',65:'hl',67:'hl'}},melody:[64,65,67,65,64],
+      text:'Some steps are <b>tiny</b>: just one or two keys away. Listen to tiny steps going <b>up</b>, then back <b>down</b>. Small steps are harder to hear, so listen closely.',
+      say:'Some steps are tiny: just one or two keys away. Listen to tiny steps going up, then back down.'};
+    return{title:'Same tune or different?',kb:{lit:{60:'hl',64:'hl',67:'hl',65:'hl'}},melody:[60,64,67,null,60,65,67],
+      text:'A <b>tune</b> is a few notes in a row. You will hear a tune twice. If even one note changes, the tunes are <b>different</b>. Tap <b>Play it</b>: the second time, the middle note is different.',
+      say:'A tune is a few notes in a row. You will hear a tune twice. If even one note changes, the tunes are different. Listen: the second time, the middle note is different.'}},
+  tabLabel:id=>({up:'⬆',down:'⬇',same:'=',diff:'≠',step:'Steps',tune:'Tunes'}[id]||id),
+  tabAria:id=>({up:'Going up',down:'Going down',same:'The same',diff:'Different',step:'Tiny steps',tune:'Same tune or different'}[id]||id)}};
+
+/* ---------- Ear Games questions ---------- */
+const EAR=[60,76];                 /* sounds: middle C up to the E at the top of the staff */
+const STAFFW=whitesIn(60,77);      /* looking questions: white notes on the treble staff */
+const ORD=['first','second','third'];
+const HL=[{v:'up',html:'<span class="arw" aria-hidden="true">⬆️</span>Higher',label:'Higher',cls:'ear2'},{v:'down',html:'<span class="arw" aria-hidden="true">⬇️</span>Lower',label:'Lower',cls:'ear2'}];
+const SAME={v:'same',html:'<span class="arw" aria-hidden="true">🟰</span>Same',label:'Same',cls:'ear2'},DIFF={v:'diff',html:'<span class="arw" aria-hidden="true">↕️</span>Different',label:'Different',cls:'ear2'};
+/* Two notes `min` to `max` semitones apart, going up (dir 1), down (-1), or the same note twice (0). */
+function earPair(min,max,dir){const [lo,hi]=EAR;if(!dir){const a=A.rnd(lo,hi);return[a,a]}
+  for(;;){const a=A.rnd(lo,hi),b=a+dir*A.rnd(min,max);if(b>=lo&&b<=hi)return[a,b]}}
+/* The same, as white notes on the staff, `min` to `max` lines-and-spaces apart. */
+function staffPair(min,max,dir){const n=STAFFW.length;if(!dir){const a=A.pick(STAFFW);return[a,a]}
+  for(;;){const i=A.rnd(0,n-1),j=i+dir*A.rnd(min,max);if(j>=0&&j<n)return[STAFFW[i],STAFFW[j]]}}
+const dirOf=(a,b)=>b>a?'up':b<a?'down':'same';
+const earPic=(a,b)=>keyboard({from:EAR[0],to:EAR[1],lit:{[a]:'hl',[b]:'good'},aria:a===b?`A piano keyboard with ${name(a)} lit up green, played twice`:`A piano keyboard: the first note, ${name(a)}, lit blue and the second, ${name(b)}, lit green`});
+function earQ(type,pro,on,skill){
+  if(!on&&type==='tune')type='step';  /* a tune can't be shown well without sound: ask about tiny steps instead */
+  const ask={id:type,skill,icon:on?'👂':'👀'};
+  if(type==='hl'||type==='step'){const small=type==='step',withSame=pro;
+    const dir=A.pick(withSame?[1,-1,1,-1,0]:[1,-1]);
+    const choices=withSame?[...HL,SAME]:HL.slice();
+    const q3=withSame?'higher, lower or the same':'higher or lower';
+    if(!on){const [a,b]=small?staffPair(1,1,dir):staffPair(3,6,dir),ans=dirOf(a,b);
+      return Object.assign(ask,{look:true,notes:[a,b],text:`Look at the two notes. Is the second one ${q3}?`,speak:`Look at the two notes. Is the second one ${q3}?`,
+        show:staff([a,b],{aria:`Two notes on the staff: first ${letter(a)}, second ${letter(b)}`})+'<p class="muted" style="margin:0">Higher on the staff means higher in sound.</p>',answer:'choices',choices,ans,
+        explain:ans==='same'?'Both notes sit in the very same place, so they are the same.':`The second note sits ${ans==='up'?'higher':'lower'} on the staff, so it sounds ${ans==='up'?'higher':'lower'}.`,
+        explainSay:ans==='same'?'Both notes sit in the very same place, so they are the same.':`The second note sits ${ans==='up'?'higher':'lower'} on the staff, so it sounds ${ans==='up'?'higher':'lower'}.`,
+        reveal:staff([a,b],{labels:true,aria:`The two notes: first ${letter(a)}, second ${letter(b)}`})})}
+    const [a,b]=small?(pro?earPair(1,2,dir):earPair(2,3,dir)):(pro?earPair(3,12,dir):earPair(5,12,dir)),ans=dirOf(a,b);
+    const why={up:'The second note was higher: the music went up, like climbing stairs.',down:'The second note was lower: the music went down, like a slide.',same:'Both notes were the very same sound.'}[ans];
+    return Object.assign(ask,{notes:[a,b],text:`Listen. Was the second note ${q3}?`,speak:`Listen. Was the second note ${q3}?`,ear:{notes:[[a],[b]]},replay:{notes:[[a],[b]]},
+      answer:'choices',choices,ans,explain:`${why} ${ans==='same'?'It is the green key.':'The first note is blue and the second is green.'}`,explainSay:why,reveal:earPic(a,b)})}
+  if(type==='sd'){const dir=A.pick([1,-1,0,0]),ans=dir?'diff':'same';
+    if(!on){const [a,b]=staffPair(pro?1:2,4,dir);
+      return Object.assign(ask,{look:true,notes:[a,b],text:'Look at the two notes. Are they the same or different?',speak:'Look at the two notes. Are they the same or different?',
+        show:staff([a,b],{aria:`Two notes on the staff: first ${letter(a)}, second ${letter(b)}`}),answer:'choices',choices:[SAME,DIFF],ans,
+        explain:dir?'The second note sits in a different place, so the notes are different.':'Both notes sit in the very same place, so they are the same.',
+        explainSay:dir?'The second note sits in a different place, so the notes are different.':'Both notes sit in the very same place, so they are the same.',reveal:staff([a,b],{labels:true,aria:`The two notes: first ${letter(a)}, second ${letter(b)}`})})}
+    const [a,b]=earPair(pro?1:3,7,dir);
+    const why=dir?`They were different: the second note went ${dir>0?'up':'down'}.`:'They were the same: the very same sound twice.';
+    return Object.assign(ask,{notes:[a,b],text:'Listen. Were the two notes the same or different?',speak:'Listen. Were the two notes the same or different?',ear:{notes:[[a],[b]]},replay:{notes:[[a],[b]]},
+      answer:'choices',choices:[SAME,DIFF],ans,explain:`${why} ${dir?'The first note is blue and the second is green.':'It is the green key.'}`,explainSay:why,reveal:earPic(a,b)})}
+  /* tune: three notes from C D E F G A B C, then the same tune or one note moved */
+  const scale=whitesIn(60,72),t1=[A.pick(scale),A.pick(scale),A.pick(scale)],t2=t1.slice(),same=Math.random()<.5;let i=-1;
+  if(!same){i=A.rnd(0,2);const opts=scale.filter(m=>m!==t1[i]&&Math.abs(m-t1[i])>=(pro?1:3)&&Math.abs(m-t1[i])<=(pro?4:7));t2[i]=A.pick(opts)}
+  const why=same?'The two tunes were exactly the same.':`They were different: the ${ORD[i]} note changed. It went ${t2[i]>t1[i]?'up':'down'}.`;
+  return Object.assign(ask,{tunes:[t1,t2],text:'Listen to two tunes. Were they the same or different?',speak:'Listen to two tunes. Were they the same or different?',
+    ear:{notes:[t1,t2],gap:.42,pause:.7},replay:{notes:[t1,t2],gap:.42,pause:.7},answer:'choices',choices:[SAME,DIFF],ans:same?'same':'diff',
+    explain:`${why} First: <b>${t1.map(letter).join(' ')}</b>. Then: <b>${t2.map(letter).join(' ')}</b>.`,explainSay:why})}
 
 /* Coach's pick for the whole studio, or one room. Returns {room, level, id, html} or null. */
-function coach(only){const w=A.weakest('music.'+(only==='keys'?'key.':only==='notes'?'note.':only==='rhythm'?'rhythm.':''));if(!w)return null;
-  const kind=w.split('.')[1],R=ROOMS[{key:'keys',note:'notes',rhythm:'rhythm'}[kind]];if(!R)return null;
+const KIND={keys:'key',notes:'note',rhythm:'rhythm',ear:'ear'};
+function coach(only){const w=A.weakest('music.'+(only&&KIND[only]?KIND[only]+'.':''));if(!w)return null;
+  const kind=w.split('.')[1],R=ROOMS[{key:'keys',note:'notes',rhythm:'rhythm',ear:'ear'}[kind]];if(!R)return null;
   const n=R.levelOfSkill(w),id=w.split('.')[2];if(!isOpen(R,n))return null;
-  const what=kind==='key'?`finding the <b>${id}</b> key`:kind==='note'?`reading <b>${letter(+id)}</b> on the staff`:`the <b>${U[id].name}</b> rhythm`;
+  const what=kind==='key'?`finding the <b>${id}</b> key`:kind==='note'?`reading <b>${letter(+id)}</b> on the staff`:kind==='ear'?{up:'hearing <b>higher or lower</b>',same:'hearing <b>same or different</b>',step:'hearing <b>tiny steps</b>',tune:'spotting a <b>changed tune</b>'}[id]:`the <b>${U[id].name}</b> rhythm`;
+  if(!what)return null;
   return{room:R,n,id,what,href:`${R.id}/index.html#${n}-learn-${id}`,local:`#${n}-learn-${id}`}}
 const isOpen=(R,n)=>n===1||A.get('unlock',false)||(A.get(R.id+'-best',{})[n-1]||0)>0;
 
@@ -298,6 +388,13 @@ function room(R,hooks={}){
   addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA/.test(e.target.tagName)||document.querySelector('.pf-ov'))return;
     const ch=e.key.toLowerCase(),m=q&&q.answer==='keys'&&(mode==='practice'||mode==='play')?LETTERKEY[ch]:KEYMAP[ch];if(m==null)return;const k=$('#stage .kb.play');if(!k||busy)return;const b=k.querySelector(`[data-m="${m}"]`);if(b&&!b.disabled){e.preventDefault();k._hit(b)}});
 
+  /* What a listening question plays: a bar of rhythm, or (Ear Games) groups of notes, {notes:[[..],[..]]}. */
+  function playEar(ear,el){if(ear&&ear.notes)return playNotes(ear,el);(hooks.playBar||playBar)(ear,el)}
+  /* Groups of notes one after another; the numbered dots light up with the group that's playing. */
+  function playNotes(ear,el){const c=Sound.ac(),gap=ear.gap||.9,pause=ear.pause||.25,dots=[...el.querySelectorAll('#beats i')],me=q;let t=0;
+    ear.notes.forEach((g,i)=>{const s=t;if(c)g.forEach((m,j)=>Sound.tone(m,c.currentTime+.1+s+j*gap,Math.min(gap*1.8,1.4),.5));
+      const len=g.length*gap;setTimeout(()=>{if(q===me)dots.forEach((d,k)=>d.classList.toggle('on',k===i))},100+s*1000);
+      setTimeout(()=>{if(q===me)dots[i]&&dots[i].classList.remove('on')},100+(s+len)*1000);t+=len+pause})}
   /* A bar of rhythm played out loud, with the note being played lit up. */
   function playBar(bar,el,o={}){const c=Sound.ac(),bpm=o.bpm||80,beat=60/bpm;const t0=c?c.currentTime+.15:0,start=performance.now()+150;
     if(c)for(let b=0;b<4;b++)Sound.click(t0+b*beat,b===0);
@@ -316,7 +413,7 @@ function room(R,hooks={}){
       <div class="fb" id="fb" aria-live="polite"></div>
       <div class="done" id="done" hidden></div></div>`;
     $('#qSay').onclick=()=>A.say(q.speak);
-    $('#qShow').onclick=e=>{if(e.target.closest('#ear'))(hooks.playBar||playBar)(q.ear,$('#qShow'))}}
+    $('#qShow').onclick=e=>{if(e.target.closest('#ear'))playEar(q.ear,$('#qShow'))}}
   function paintDots(){const d=$('#dots');if(!d)return;d.setAttribute('aria-label',`Question ${Math.min(done+1,GOAL)} of ${GOAL}`);
     d.innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${res[i]===1?'on':res[i]===0?'try':''}"></i>`).join('')}
   function paintMeter(grow){const m=$('#meter');if(!m)return;m.setAttribute('aria-label',hooks.meterLabel(got.length,FULL));m.innerHTML=hooks.meter(got,FULL,grow)}
@@ -329,17 +426,18 @@ function room(R,hooks={}){
     paintMeter(false);nextQ()}
 
   function nextQ(){busy=false;
-    const type=mode==='practice'?R.order[qi%R.order.length]:A.pick(R.playTypes);qi++;
+    const order=lv.order||R.order,type=mode==='practice'?order[qi%order.length]:A.pick(lv.playTypes||R.playTypes);qi++;
     q=R.question(lv,{type,band:band(),last});last=q.id;
     $('#qText').textContent=q.text;$('#qIcon').textContent=q.icon||'';
-    $('#qShow').innerHTML=q.ear?'<button class="ear" id="ear" aria-label="Play the rhythm again">👂<span>Play it again</span></button><div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>':(q.show||'');
+    $('#qShow').innerHTML=q.ear?(q.ear.notes?`<button class="ear" id="ear" aria-label="Play the ${q.ear.notes[0].length>1?'tunes':'notes'} again">👂<span>Play it again</span></button><div class="beats nums${q.ear.notes[0].length>1?' tunes':''}" id="beats" aria-hidden="true">${q.ear.notes.map((g,i)=>`<i>${i+1}</i>`).join('')}</div>`
+      :'<button class="ear" id="ear" aria-label="Play the rhythm again">👂<span>Play it again</span></button><div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>'):(q.show||'');
     $('#qShow').hidden=!q.ear&&!q.show;
     if(q.answer==='keys'){$('#qAns').innerHTML=keyboard(Object.assign({play:true},q.kb));const k=$('#qAns .kb');wireKeys(k,(m,b)=>answerKey(m,b))}
     else{$('#qAns').innerHTML=`<div class="choices big${q.wide?' wide':''}${q.choices.length===7?' keypad':''}" id="qCh">${q.choices.map(c=>`<button class="choice ${c.cls||''}" data-v="${esc(c.v)}" aria-label="${esc(c.label)}">${c.html}</button>`).join('')}</div>`;
       $('#qCh').onclick=answer}
     $('#fb').innerHTML='';
     const f=$('#qAns button');if(f)f.focus({preventScroll:true});
-    if(q.ear){const me=q,go=()=>{if(q===me)(hooks.playBar||playBar)(me.ear,$('#qShow'))};A.hush();
+    if(q.ear){const me=q,go=()=>{if(q===me)playEar(me.ear,$('#qShow'))};A.hush();
       /* Rookies hear the question first, then the rhythm. */
       if(!(band()==='rookie'&&A.say(q.speak,{onend:()=>setTimeout(go,250)})))setTimeout(go,350)}
     else if(band()==='rookie')A.say(q.speak)}
@@ -351,7 +449,7 @@ function room(R,hooks={}){
     if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
     $('#fb').innerHTML=`${extra}<p class="explain">Not quite. ${explain}</p><div class="row" style="justify-content:center">${q.replay?'<button class="btn alt" id="again2">▶ Hear it</button>':''}<button class="btn acc" id="go">Next &rarr;</button></div>`;
     A.say('Not quite. '+say);
-    const ag=$('#again2');if(ag)ag.onclick=()=>{const box=$('#fb .reveal')||$('#qShow');(hooks.playBar||playBar)(q.replay,box)};
+    const ag=$('#again2');if(ag)ag.onclick=()=>{const box=q.replay.notes?$('#qShow'):$('#fb .reveal')||$('#qShow');playEar(q.replay,box)};
     $('#go').onclick=()=>mode==='practice'&&done>=GOAL?finishPractice():nextQ();$('#go').focus()}
   function answer(e){const b=e.target.closest('button');if(!b||b.disabled||busy)return;busy=true;
     const all=[...$('#qCh').querySelectorAll('button')],r=all.find(x=>x.dataset.v===q.ans);
@@ -384,9 +482,9 @@ function room(R,hooks={}){
     if(hooks.afterPlay)hooks.afterPlay(got)}
 
   /* If the sound is turned off during a listening question, swap in a looking question. */
-  document.addEventListener('academy-sound',()=>{if((mode==='practice'||mode==='play')&&!busy&&q&&q.ear&&!A.soundOn()){qi--;nextQ()}});
+  document.addEventListener('academy-sound',()=>{if(!A.soundOn())Sound.stop();if((mode==='practice'||mode==='play')&&!busy&&q&&q.ear&&!A.soundOn()){qi--;nextQ()}});
 
-  function route(){A.hush();clearTimeout(timer);if(hooks.stop)hooks.stop();const [n,step,arg]=location.hash.slice(1).split('-');const L=R.levels.find(x=>String(x.n)===n&&isOpen(R,x.n));
+  function route(){A.hush();Sound.stop();q=null;busy=false;clearTimeout(timer);if(hooks.stop)hooks.stop();const [n,step,arg]=location.hash.slice(1).split('-');const L=R.levels.find(x=>String(x.n)===n&&isOpen(R,x.n));
     if(!L){lv=null;mode='';$('#vLevel').hidden=true;$('#vLevels').hidden=false;levels()}
     else{lv=L;$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').textContent=`Level ${L.n}: ${L.name}`;
       if(step==='practice')startPractice();else if(step==='play')startPlay();else learn(arg)}

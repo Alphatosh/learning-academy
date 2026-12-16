@@ -20,6 +20,7 @@ const RATES={slow:.7,normal:.9,fast:1.1};
 const voiceCfg=()=>Object.assign({on:true,rate:'normal'},A.get('lab-voice',{}));
 const setVoice=o=>A.set('lab-voice',Object.assign(voiceCfg(),o));
 function spoken(t){return String(t).replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ')
+  .replace(/(\d+)\u2044(\d+)/g,(m,n,d)=>window.LabTools&&LabTools.fracWords?LabTools.fracWords(+n,+d):n+' over '+d)
   .replace(/÷ sign/g,'divide sign').replace(/× sign/g,'times sign').replace(/(\d)\/(\d)/g,'$1 of $2').replace(/ones → 1 ten/g,'ones for 1 ten').replace(/→/g,' into ').replace(/✕/g,' x ').replace(/＋/g,' plus ')
   .replace(/(\d)\s*r\s*(\d)/g,'$1 remainder $2').replace(/÷/g,' divided by ').replace(/×/g,' times ').replace(/=/g,' equals ')
   .replace(/−/g,' minus ').replace(/\p{Extended_Pictographic}|\uFE0F/gu,'').replace(/\s+/g,' ').trim()}
@@ -106,11 +107,12 @@ function play(L,mount,opts={}){
     post(H[H.length-1]||'Try again.','nudge')}
 
   function finish(){hush();tool&&tool.lock(true);setBar();$('i',$('.lp-bar',mount)).style.width='100%';
-    const c=A.CONCEPTS[L.concept];A.addStars(1);A.trained(L.concept);markDone(L.id);A.confetti();
-    msgs.innerHTML='';post([`<b>Lesson done!</b> You earned a star ⭐ and a Turbo Token for ${c?c.skill:'this skill'}.`],'good');
+    /* a skill with cup 'lab' (fractions) has no race yet: a star, but no Turbo Token and no "Race with it" */
+    const c=A.CONCEPTS[L.concept],race=!c||c.cup!=='lab';A.addStars(1);if(race)A.trained(L.concept);markDone(L.id);A.confetti();
+    msgs.innerHTML='';post([race?`<b>Lesson done!</b> You earned a star ⭐ and a Turbo Token for ${c?c.skill:'this skill'}.`:`<b>Lesson done!</b> You earned a star ⭐.`],'good');
     const nx=opts.next&&opts.next(L);
     ctl.innerHTML=`<div class="row">${nx?`<button class="btn lp-nx">Next lesson: ${nx.title} ▶</button>`:''}<button class="btn alt lp-again">Do it again</button>
-      <a class="btn alt" href="../race/index.html#${c&&c.cup==="rookie"?"rookie":"pro"}">Race with it</a><button class="btn alt lp-all">All lessons</button></div>`;
+      ${race?`<a class="btn alt" href="../race/index.html#${c&&c.cup==="rookie"?"rookie":"pro"}">Race with it</a>`:''}<button class="btn alt lp-all">All lessons</button></div>`;
     if(nx)$('.lp-nx',ctl).onclick=()=>opts.onNext&&opts.onNext(nx);
     $('.lp-again',ctl).onclick=()=>{tool&&tool.destroy();tool=null;toolEl.innerHTML='';steps=L.make();i=0;show()};$('.lp-all',ctl).onclick=()=>opts.onExit&&opts.onExit();
     focusFirst();opts.onDone&&opts.onDone(L)}

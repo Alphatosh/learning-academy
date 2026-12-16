@@ -1,0 +1,240 @@
+/* Writing Workshop content and the tracing checker. Load after shared/academy.js (it also runs on its own in node
+   for tests/tracekeys.js).
+
+   LETTERS are plain upright ball-and-stick print on a 4-line guide, in grid units:
+     top line y=0, dashed middle line y=50, baseline y=100, descender line y=150. x runs 0..100.
+   Each letter has one or more accepted ways to write it (variants). A variant is a list of strokes, and a stroke is a
+   tiny path:  M x y (start)  L x y (line)  A cx cy rx ry a0 a1 (arc, angles in degrees: 0 = right, 90 = down, so
+   going from 0 to 90 turns clockwise on screen)  D x y (a dot).  "~" marks a cross bar that may go either way.
+   Every stroke is turned into points 2 units apart (STEP); the guide, the arrows and the checker all use them. */
+(function(root){
+const STEP=2;
+
+/* ---------- Letters ---------- */
+/* name: how the voice says the letter's name (spelled out, because some voices read a lone "a" as "uh").
+   word / pic: the example word (mostly Reading Town's picture words). */
+const L={
+ a:{v:[['A45 75 25 25 -25 -385','M70 50 L70 100'],['A45 75 25 25 -25 -385 L70 50 L70 100']],word:'apple',pic:'🍎'},
+ b:{v:[['M25 0 L25 100 L25 75 A50 75 25 25 180 540']],word:'bee',pic:'🐝'},
+ c:{v:[['A50 75 25 25 -40 -320']],word:'car',pic:'🚗'},
+ d:{v:[['A45 75 25 25 -25 -385','M70 0 L70 100'],['A45 75 25 25 -25 -385 L70 0 L70 100']],word:'duck',pic:'🦆'},
+ e:{v:[['M22 75 L72 75 A47 75 25 25 0 -315']],word:'egg',pic:'🥚'},
+ f:{v:[['A50 15 15 15 -30 -180 L35 100','~M20 50 L55 50']],word:'fish',pic:'🐟'},
+ g:{v:[['A45 75 25 25 -25 -385','M70 50 L70 135 A55 135 15 15 0 160'],['A45 75 25 25 -25 -385 L70 50 L70 135 A55 135 15 15 0 160']],word:'goat',pic:'🐐'},
+ h:{v:[['M25 0 L25 100 L25 72 A47.5 72 22.5 22.5 180 360 L70 100']],word:'hat',pic:'🎩'},
+ i:{v:[['M50 50 L50 100','D50 28']],word:'igloo',pic:'🧊'},
+ j:{v:[['M55 50 L55 135 A40 135 15 15 0 160','D55 28']],word:'juice',pic:'🧃'},
+ k:{v:[['M25 0 L25 100','M65 50 L25 78 L65 100']],word:'kite',pic:'🪁'},
+ l:{v:[['M50 0 L50 100']],word:'lion',pic:'🦁'},
+ m:{v:[['M20 50 L20 100 L20 70 A35 70 15 15 180 360 L50 100 L50 70 A65 70 15 15 180 360 L80 100']],word:'moon',pic:'🌙'},
+ n:{v:[['M25 50 L25 100 L25 72 A47.5 72 22.5 22.5 180 360 L70 100']],word:'nose',pic:'👃'},
+ o:{v:[['A50 75 25 25 -60 -420']],word:'octopus',pic:'🐙'},
+ p:{v:[['M25 50 L25 150 L25 75 A50 75 25 25 180 540']],word:'pig',pic:'🐷'},
+ q:{v:[['A45 75 25 25 -25 -385','M70 50 L70 150'],['A45 75 25 25 -25 -385 L70 50 L70 150']],word:'queen',pic:'👸'},
+ r:{v:[['M30 50 L30 100 L30 72 A52.5 72 22.5 22.5 180 305']],word:'rocket',pic:'🚀'},
+ s:{v:[['A50 62.5 18 12.5 -30 -270 A50 87.5 18 12.5 -90 150']],word:'sun',pic:'☀️'},
+ t:{v:[['M50 10 L50 100','~M30 50 L70 50']],word:'tent',pic:'⛺'},
+ u:{v:[['M25 50 L25 77.5 A47.5 77.5 22.5 22.5 180 0 L70 50 L70 100']],word:'umbrella',pic:'☂️'},
+ v:{v:[['M25 50 L50 100 L75 50']],word:'van',pic:'🚐'},
+ w:{v:[['M10 50 L27.5 100 L45 50 L62.5 100 L80 50']],word:'watermelon',pic:'🍉'},
+ x:{v:[['M25 50 L70 100','M70 50 L25 100'],['M70 50 L25 100','M25 50 L70 100']],word:'box',pic:'📦',end:true},
+ y:{v:[['M25 50 L47.5 100','M70 50 L25 150']],word:'yo-yo',pic:'🪀'},
+ z:{v:[['M25 50 L70 50 L25 100 L70 100']],word:'zebra',pic:'🦓'},
+
+ A:{v:[['M50 0 L15 100','M50 0 L85 100','~M29 60 L71 60']],word:'apple',pic:'🍎'},
+ B:{v:[['M25 0 L25 100','M25 0 L50 0 A50 25 23 25 -90 90 L25 50 L55 50 A55 75 25 25 -90 90 L25 100']],word:'bee',pic:'🐝'},
+ C:{v:[['A55 50 40 50 -45 -315']],word:'car',pic:'🚗'},
+ D:{v:[['M25 0 L25 100','M25 0 L45 0 A45 50 38 50 -90 90 L25 100']],word:'duck',pic:'🦆'},
+ E:{v:[['M25 0 L25 100','~M25 0 L75 0','~M25 50 L65 50','~M25 100 L75 100'],['M25 0 L25 100 L75 100','~M25 0 L75 0','~M25 50 L65 50']],word:'egg',pic:'🥚'},
+ F:{v:[['M25 0 L25 100','~M25 0 L75 0','~M25 50 L65 50']],word:'fish',pic:'🐟'},
+ G:{v:[['A55 50 40 50 -45 -360 L70 50']],word:'goat',pic:'🐐'},
+ H:{v:[['M20 0 L20 100','M80 0 L80 100','~M20 50 L80 50']],word:'hat',pic:'🎩'},
+ I:{v:[['M50 0 L50 100','~M25 0 L75 0','~M25 100 L75 100']],word:'igloo',pic:'🧊'},
+ J:{v:[['M65 0 L65 70 A40 70 25 30 0 160']],word:'juice',pic:'🧃'},
+ K:{v:[['M25 0 L25 100','M75 0 L25 55 L75 100']],word:'kite',pic:'🪁'},
+ L:{v:[['M25 0 L25 100 L75 100']],word:'lion',pic:'🦁'},
+ M:{v:[['M15 0 L15 100','M15 0 L50 70 L85 0 L85 100']],word:'moon',pic:'🌙'},
+ N:{v:[['M20 0 L20 100','M20 0 L80 100 L80 0']],word:'nose',pic:'👃'},
+ O:{v:[['A50 50 40 50 -60 -420']],word:'octopus',pic:'🐙'},
+ P:{v:[['M25 0 L25 100','M25 0 L50 0 A50 25 25 25 -90 90 L25 50']],word:'pig',pic:'🐷'},
+ Q:{v:[['A50 50 40 50 -60 -420','M58 70 L88 105']],word:'queen',pic:'👸'},
+ R:{v:[['M25 0 L25 100','M25 0 L50 0 A50 25 25 25 -90 90 L25 50 L45 50 L80 100']],word:'rocket',pic:'🚀'},
+ S:{v:[['A50 25 28 25 -30 -270 A50 75 28 25 -90 150']],word:'sun',pic:'☀️'},
+ T:{v:[['M50 0 L50 100','~M20 0 L80 0'],['~M20 0 L80 0','M50 0 L50 100']],word:'tent',pic:'⛺'},
+ U:{v:[['M20 0 L20 60 A50 60 30 40 180 0 L80 0']],word:'umbrella',pic:'☂️'},
+ V:{v:[['M15 0 L50 100 L85 0']],word:'van',pic:'🚐'},
+ W:{v:[['M5 0 L27.5 100 L50 0 L72.5 100 L95 0']],word:'watermelon',pic:'🍉'},
+ X:{v:[['M20 0 L80 100','M80 0 L20 100'],['M80 0 L20 100','M20 0 L80 100']],word:'box',pic:'📦',end:true},
+ Y:{v:[['M20 0 L50 50','M80 0 L50 50 L50 100']],word:'yo-yo',pic:'🪀'},
+ Z:{v:[['M20 0 L80 0 L20 100 L80 100']],word:'zebra',pic:'🦓'},
+
+ 0:{v:[['A50 50 30 50 -90 -450']],word:'zero'},
+ 1:{v:[['M50 0 L50 100']],word:'one'},
+ 2:{v:[['A50 28 26 28 200 380 L22 100 L80 100']],word:'two'},
+ 3:{v:[['A48 25 25 25 210 450 A48 75 27 25 -90 150']],word:'three'},
+ 4:{v:[['M30 0 L30 60 L80 60','M65 0 L65 100']],word:'four'},
+ 5:{v:[['M28 0 L28 50 A48 70 27 30 224 500','~M28 0 L75 0']],word:'five'},
+ 6:{v:[['A62 52 34 50 -60 -180 L28 74 A54 74 26 26 180 -180']],word:'six'},
+ 7:{v:[['M20 0 L80 0 L40 100']],word:'seven'},
+ 8:{v:[['A50 25 22 25 -30 -270 A50 75 26 25 -90 270 A50 25 22 25 90 -30']],word:'eight'},
+ 9:{v:[['A45 28 25 28 -10 -370 L70 100']],word:'nine'}
+};
+const NAME={a:'ay',b:'bee',c:'see',d:'dee',e:'ee',f:'eff',g:'jee',h:'aitch',i:'eye',j:'jay',k:'kay',l:'el',m:'em',n:'en',o:'oh',p:'pee',
+  q:'cue',r:'ar',s:'ess',t:'tee',u:'you',v:'vee',w:'double you',x:'ex',y:'why',z:'zee'};
+
+const LEVELS=[
+ {n:1,name:'Straight lines',sub:'l i t',chars:'lit'},
+ {n:2,name:'Round like c',sub:'c o a d g q',chars:'coadgq'},
+ {n:3,name:'Down, up and over',sub:'r n m h b p',chars:'rnmhbp'},
+ {n:4,name:'Curves and hooks',sub:'u j f e s',chars:'ujfes'},
+ {n:5,name:'Slanted lines',sub:'v w x y k z',chars:'vwxykz'},
+ {n:6,name:'Capitals: straight',sub:'L I T E F H',chars:'LITEFH'},
+ {n:7,name:'Capitals: curves',sub:'C O Q G D P B R U J S',chars:'COQGDPBRUJS'},
+ {n:8,name:'Capitals: slants',sub:'V W X Y K Z A M N',chars:'VWXYKZAMN'},
+ {n:9,name:'Numbers',sub:'0 1 2 3 4 5 6 7 8 9',chars:'0123456789'},
+ {n:10,name:'Review',sub:'Every letter and number',chars:'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',review:true}];
+LEVELS.forEach(l=>l.list=[...l.chars]);
+const ALL=LEVELS[9].list;
+const levelOf=ch=>(LEVELS.find(l=>!l.review&&l.list.includes(ch))||LEVELS[9]).n;
+
+/* ---------- Turning a stroke into points ---------- */
+function parse(src){const cross=src[0]==='~',t=(cross?src.slice(1):src).trim().split(/\s+/),segs=[];let i=0;
+  while(i<t.length){const c=t[i][0],nums=[];let rest=t[i].slice(1);if(rest)nums.push(+rest);i++;
+    const need={M:2,L:2,D:2,A:6}[c];while(nums.length<need)nums.push(+t[i++]);segs.push([c,...nums])}
+  return{segs,cross}}
+const deg=Math.PI/180;
+function sampleStroke(src){const {segs,cross}=parse(src);const raw=[];let dot=null;
+  for(const s of segs){
+    if(s[0]==='M')raw.push([s[1],s[2]]);
+    else if(s[0]==='D'){dot=[s[1],s[2]];raw.push(dot)}
+    else if(s[0]==='L'){const a=raw[raw.length-1],b=[s[1],s[2]],d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(d/0.5));
+      for(let k=1;k<=n;k++)raw.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}
+    else if(s[0]==='A'){const [,cx,cy,rx,ry,a0,a1]=s,n=Math.max(2,Math.ceil(Math.abs(a1-a0)*Math.max(rx,ry)*deg/0.5));
+      for(let k=raw.length?1:0;k<=n;k++){const a=(a0+(a1-a0)*k/n)*deg;raw.push([cx+rx*Math.cos(a),cy+ry*Math.sin(a)])}}}
+  const pts=dot?[dot]:resample(raw,STEP);
+  return{src,segs,cross,dot:!!dot,pts,len:dot?0:(pts.length-1)*STEP}}
+/* Points evenly spaced along a path (the last point is always kept). */
+function resample(raw,step){if(!raw.length)return[];const out=[raw[0].slice()];let carry=0;
+  for(let i=1;i<raw.length;i++){let [ax,ay]=raw[i-1];const [bx,by]=raw[i];let d=Math.hypot(bx-ax,by-ay);
+    while(carry+d>=step){const t=(step-carry)/d;ax+=(bx-ax)*t;ay+=(by-ay)*t;out.push([ax,ay]);d=Math.hypot(bx-ax,by-ay);carry=0}
+    carry+=d}
+  const last=raw[raw.length-1],o=out[out.length-1];if(Math.hypot(last[0]-o[0],last[1]-o[1])>step*0.3)out.push(last.slice());
+  return out}
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const plen=p=>{let s=0;for(let i=1;i<p.length;i++)s+=dist(p[i-1],p[i]);return s};
+
+/* ---------- Spoken and written help ---------- */
+function where(p,g){const y=p[1],x=p[0];
+  const v=y<14?'at the top':y<40?(g.low?'just above the middle line':'near the top'):y<56?'at the middle line':y<88?'just below the middle line':y<112?'at the bottom line':'below the bottom line';
+  const h=x<g.cx-12?' on the left':x>g.cx+12?' on the right':'';return v+h}
+function dirOf(dx,dy){if(Math.abs(dy)>6*Math.abs(dx))return dy>0?'down':'up';if(Math.abs(dx)>3*Math.abs(dy))return'across';return (dy>0?'slant down':'slant up')+(dx<0?' to the left':' to the right')}
+/* A bar "crosses" when another stroke passes through its middle (t, f), not just touches its ends (E, A, H). */
+function crosses(st,g){const P=st.pts,n=P.length;return g.variants[0].some(o=>o!==st&&o.pts.some((q,j)=>j>3&&j<o.pts.length-4&&P.some((p,i)=>i>3&&i<n-4&&dist(p,q)<2.5)))}
+function talk(st,g){if(st.dot)return'Add the dot.';if(st.cross&&crosses(st,g))return'Cross it.';const ws=[];let pos=null;
+  for(const s of st.segs){let w=null;
+    if(s[0]==='M'){pos=[s[1],s[2]];continue}
+    if(s[0]==='L'){w=dirOf(s[1]-pos[0],s[2]-pos[1]);pos=[s[1],s[2]]}
+    else{w=s[6]<s[5]?'round to the left':'round to the right';const a=s[6]*deg;pos=[s[1]+s[3]*Math.cos(a),s[2]+s[4]*Math.sin(a)]}
+    const prev=ws[ws.length-1];if(prev===w||(w==='up'&&prev==='back up'))continue;if(w==='up'&&prev==='down')w='back up';ws.push(w)}
+  const go=ws.join(', then ');
+  return`Start ${where(st.pts[0],g)}. Go ${go}.`}
+
+/* ---------- Glyphs ---------- */
+const cache={};
+function glyph(ch){if(cache[ch])return cache[ch];const d=L[ch];if(!d)return null;
+  const kind=/[a-z]/.test(ch)?'small':/[A-Z]/.test(ch)?'capital':'number';
+  const variants=d.v.map(v=>v.map(sampleStroke));
+  const all=variants.flat().flatMap(s=>s.pts),xs=all.map(p=>p[0]),ys=all.map(p=>p[1]);
+  const g={ch,kind,word:d.word,pic:d.pic||'',variants,end:!!d.end,cx:(Math.min(...xs)+Math.max(...xs))/2,
+    low:kind==='small'&&Math.min(...ys)>=40,desc:Math.max(...ys)>110,box:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};
+  g.say=kind==='number'?g.word:(kind==='capital'?'capital ':'small ')+NAME[ch.toLowerCase()];
+  g.label=kind==='number'?`the number ${ch}`:`${kind==='capital'?'capital':'small'} ${ch}`;
+  g.example=kind==='number'?`${ch}, ${d.word}`:`${ch} as in ${d.word}`;
+  g.exampleSay=kind==='number'?d.word:`${NAME[ch.toLowerCase()]}, as in ${d.word}`;
+  variants.forEach(v=>v.forEach(s=>{s.talk=talk(s,g)}));
+  return cache[ch]=g}
+
+/* ---------- The checker ---------- */
+/* Tolerances in grid units (letter height 100, so they're the same on a phone and a big screen). */
+const TOL={rookie:{start:15,path:13,on:.80,cov:.85,gap:12},pro:{start:11,path:9,on:.85,cov:.90,gap:8}};
+const AHEAD=16,BACK=3,SLACK=4; /* samples: how far ahead a pen point may match; backwards wobble allowed */
+
+/* Match a pen line to one stroke. Returns how it went:
+   start: began at the start dot; on: share of pen points near the path; cov: share of the stroke passed;
+   back: share of pen points that went backwards along the stroke; reach: index of the furthest point reached. */
+function match(st,pen,T){const G=st.pts,n=G.length;
+  if(st.dot){const near=dist(pen[0],G[0])<=T.start*1.2,small=plen(pen)<=25&&pen.every(p=>dist(p,G[0])<=T.start*1.6);
+    return{start:near,on:small?1:0,cov:near&&small?1:0,back:0,reach:0,pass:near&&small}}
+  const P=resample(pen,STEP);const start=dist(P[0],G[0])<=T.start;
+  /* Each pen point is matched to a nearby point of the stroke, looking only a little behind and ahead of how far
+     the pen has got. Where the stroke goes back over itself (n, h, b) or turns sharply (v, w, N), the point whose
+     direction matches the pen's direction wins, so going down and back up is followed correctly. */
+  const tan=G.map((p,j)=>{const a=G[Math.max(0,j-1)],b=G[Math.min(n-1,j+1)],l=dist(a,b)||1;return[(b[0]-a[0])/l,(b[1]-a[1])/l]});
+  let cur=0,peak=0,on=0,back=0,last=0;
+  P.forEach((p,i)=>{const q=P[Math.max(0,i-3)],ml=dist(p,q),mv=ml>1?[(p[0]-q[0])/ml,(p[1]-q[1])/ml]:null;
+    let best=-1,bs=1e9;const lo=Math.max(0,cur-BACK),hi=Math.min(n-1,peak+AHEAD);
+    for(let j=lo;j<=hi;j++){const d=dist(p,G[j]);if(d>T.path)continue;const sc=d-(mv?3*(mv[0]*tan[j][0]+mv[1]*tan[j][1]):0);if(sc<bs){bs=sc;best=j}}
+    if(best<0)return;on++;if(best<peak-SLACK)back++;cur=best;if(best>peak){peak=best;last=i}});
+  /* how far the pen kept going after its last step forward along the stroke (closing a c into an o, say) */
+  const tail=plen(P.slice(last));
+  /* "all the way": most of the stroke, and the bit left over is no longer than a short gap (short strokes) */
+  const left=(n-1-peak)*STEP,r={start,on:on/P.length,cov:n>1?peak/(n-1):1,back:back/P.length,reach:peak,left,tail};
+  r.full=r.cov>=T.cov||left<=T.gap;r.extra=tail>T.gap*1.5;
+  r.pass=r.start&&r.on>=T.on&&r.full&&r.back<=.2&&!r.extra;return r}
+const reversed=st=>Object.assign({},st,{pts:st.pts.slice().reverse()});
+function check(st,pen,T){const r=match(st,pen,T);if(r.pass||!st.cross||st.dot)return r;
+  const b=match(reversed(st),pen,T);return b.pass?b:r}
+
+/* One letter being traced. Strokes are given one at a time with attempt(pen); it works out which accepted
+   way (variant) the child is writing, and lets Rookies lift their finger part-way and carry on. */
+function Tracer(g,band){const T=TOL[band]||TOL.rookie;
+  const t={g,T,band,k:0,live:g.variants.map((_,i)=>i),done:false,partial:null,fails:0,strokeFails:0,
+    get variant(){return g.variants[t.live[0]]},
+    get stroke(){return t.variant[t.k]},
+    attempt(pen){if(t.done||!pen.length)return{pass:false,reason:'done'};
+      let used=pen;
+      if(t.partial){if(dist(pen[0],t.partial[t.partial.length-1])<=T.start)used=t.partial.concat(pen);t.partial=null}
+      const res=t.live.map(i=>({i,r:check(g.variants[i][t.k],used,T)}));
+      const ok=res.filter(x=>x.r.pass);
+      if(ok.length){t.live=ok.map(x=>x.i);t.k++;t.strokeFails=0;
+        const fin=t.live.find(i=>g.variants[i].length===t.k);
+        if(fin!=null){t.live=[fin];t.done=true}
+        else t.live=t.live.filter(i=>g.variants[i].length>t.k);
+        return{pass:true,done:t.done,reach:1}}
+      const main=res[0].r,st=g.variants[res[0].i][t.k];
+      /* Rookies: on the path and going the right way, but not finished yet: keep it and carry on from there. */
+      if(t.band==='rookie'&&!st.dot&&main.start&&main.on>=T.on&&main.back<=.2&&!main.full&&!main.extra&&plen(used)>=4){
+        t.partial=used;return{pass:false,partial:true,reach:main.cov,stop:used[used.length-1]}}
+      t.fails++;t.strokeFails++;
+      return{pass:false,reason:reason(st,used,main),reach:0}},
+    /* start this stroke again (drops a half-done Rookie stroke) */
+    reset(){t.partial=null}};
+  function reason(st,pen,r){
+    if(!st.dot&&!st.cross&&check(reversed(st),pen,T).pass)return'backwards';
+    const later=t.live.flatMap(i=>g.variants[i].slice(t.k+1));
+    if(!r.start&&later.some(s=>dist(pen[0],s.pts[0])<=T.start&&dist(s.pts[0],st.pts[0])>T.start))return'order';
+    if(!r.start&&!st.dot&&dist(pen[0],st.pts[st.pts.length-1])<=T.start)return'backwards';
+    if(!r.start)return'start';if(r.on<T.on)return'off';if(r.back>.2)return'backwards';if(r.extra)return'extra';return'short'}
+  return t}
+
+/* What to say after a wrong stroke. */
+const WHY={start:'Start at the green dot.',backwards:'Go the other way. Follow the arrows.',order:'Not that one yet. Start at the green dot.',
+  off:'Stay on the path.',extra:'Stop at the end of the path.',short:'Keep going, all the way to the end.'};
+
+/* ---------- Picking letters (missed ones come up more often) ---------- */
+function pickChar(list,miss,last){const pool=[];list.forEach(c=>{if(c===last&&list.length>1)return;const m=miss['write.trace.'+c]||0;for(let i=0;i<1+Math.min(m,3)*2;i++)pool.push(c)});
+  return pool[Math.floor(Math.random()*pool.length)]}
+
+/* For "Where do you start?": the right start dot plus two wrong dots (other ends and starts on the letter). */
+function startQuestion(g,shuffle){const v=g.variants[0],s0=v[0],right=s0.pts[0],cand=[];
+  const add=p=>{if(cand.every(c=>dist(c,p)>22)&&dist(p,right)>22)cand.push(p)};
+  add(s0.pts[s0.pts.length-1]);v.slice(1).forEach(s=>{add(s.pts[0]);add(s.pts[s.pts.length-1])});
+  const mid=s0.pts[Math.floor(s0.pts.length/2)];add(mid);
+  /* every other accepted first stroke must not be a wrong choice */
+  const firsts=g.variants.map(x=>x[0].pts[0]);const wrong=cand.filter(p=>firsts.every(f=>dist(f,p)>22)).slice(0,2);
+  const dots=[{p:right,ok:true},...wrong.map(p=>({p,ok:false}))];return shuffle?shuffle(dots):dots}
+
+const W={STEP,LETTERS:L,NAME,LEVELS,ALL,levelOf,glyph,sampleStroke,resample,match,check,Tracer,TOL,WHY,pickChar,startQuestion,dist,plen,where};
+if(typeof module!=='undefined'&&module.exports)module.exports=W;
+root.Writing=W;
+})(typeof window!=='undefined'?window:globalThis);
