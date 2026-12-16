@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" data-world="code" data-link="https://alphatosh.github.io/learning-academy/code-quest/binary/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Binary Bulbs · Code Quest</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/code.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="bulbs.js"></script>
+<script src="../shared/code.js"></script>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Code Quest</a><span class="ttl">💡 Binary Bulbs</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Binary Bulbs</h1>
+    <div class="prompt" style="margin-top:10px"><button class="spk" id="introSay" aria-label="Hear this">🔊</button><p class="intro" style="margin:0">Computers keep every number as tiny switches that are on or off. Light up bulbs to make numbers the way a computer does!</p></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: Binary Bulbs is for about ages 6 to 10. It's place value with 1, 2, 4, 8 and 16 instead of ones, tens and hundreds, so it pairs well with Tens and Ones in the Math Arcade's Hands-on Lab. The trick taught here is "biggest bulb that fits first". Every number has exactly one way to light it.</p>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,C=Code,BL=Bulbs,$=s=>document.querySelector(s),esc=C.esc;
+$('#introSay').onclick=()=>A.say('Computers keep every number as tiny switches that are on or off. Light up bulbs to make numbers the way a computer does! Then pick a level.');
+const BULB=`<svg viewBox="0 0 60 80" aria-hidden="true"><path class="glass" d="M30 4 C14 4 6 16 6 28 C6 40 16 46 18 56 H42 C44 46 54 40 54 28 C54 16 46 4 30 4Z"/><path class="wire" d="M24 56 V40 L30 46 L36 40 V56"/><rect class="base" x="18" y="58" width="24" height="7" rx="2"/><rect class="base" x="20" y="67" width="20" height="6" rx="2"/><rect class="base" x="25" y="74" width="10" height="4" rx="2"/></svg>`;
+/* A row of bulbs. on: true/false per bulb. o.still: can't tap. o.bits: show 1 / 0 under each. o.mark: the bulbs the child lit; each bulb is marked good if it matched, miss if it didn't. */
+function bulbs(k,on,o={}){const vals=BL.values(k);
+  return`<div class="bulbs${o.still?' still':''}" role="group" aria-label="${k} bulbs">${vals.map((v,i)=>`<button class="bulb${o.mark?o.mark[i]===!!on[i]?' good':' miss':''}" data-i="${i}" aria-pressed="${!!on[i]}" aria-label="${v} bulb${o.still?`, ${on[i]?'on':'off'}`:''}${o.mark&&o.mark[i]!==!!on[i]?`, you had it ${o.mark[i]?'on':'off'}`:''}"${o.still?' tabindex="-1" aria-disabled="true"':''}>${BULB}<span>${v}</span>${o.bits?`<span class="bit" aria-hidden="true">${on[i]?1:0}</span>`:''}</button>`).join('')}</div>`}
+const totalHTML=(on,show=true)=>{const n=BL.valueOf(on);return show?`<p class="total" aria-live="polite">${n}<small>${n?BL.sumWords(on)+' = '+n:'All the bulbs are off: 0'}</small></p>`:''};
+/* Tapping bulbs: each tap turns one on or off. */
+function wire(box,on,cb){box.querySelector('.bulbs').onclick=e=>{const b=e.target.closest('.bulb');if(!b||b.disabled||b.getAttribute('aria-disabled'))return;const i=+b.dataset.i;on[i]=!on[i];b.setAttribute('aria-pressed',on[i]);C.Sfx.play(on[i]?'on':'off');const bit=b.querySelector('.bit');if(bit)bit.textContent=on[i]?1:0;cb&&cb(on)}}
+const said=s=>s.replace(/\+/g,'plus').replace(/=/g,'is');
+
+/* ---------- Learn ---------- */
+const BIG={1:6,2:11,3:21};
+function tabs(lv){return lv.n<4?[{id:'bulbs',label:'Each bulb has a number'},{id:'add',label:'Add the lit bulbs'},{id:'big',label:'Biggest first'}]
+  :[{id:'code',label:'On is 1, off is 0'},{id:'read',label:'Read a code'},{id:'why',label:'Why 1s and 0s?'}]}
+function learn(lv,id){const k=lv.bulbs,vals=BL.values(k).join(', '),box=$('#lbody');let c;
+  if(id==='bulbs')c={title:'Each bulb has a number',text:`These bulbs are worth ${vals}. ${k>3?'Each bulb is worth double the one to its right. ':''}Tap a bulb to turn it on. Every lit bulb adds its number.`,on:BL.bitsOf(0,k),tap:true,total:true};
+  if(id==='add'){const n={1:5,2:13,3:22}[lv.n],on=BL.bitsOf(n,k);c={title:'Add the lit bulbs',text:`To read the bulbs, add up the lit ones: ${BL.sumWords(on)} = ${n}. The dark bulbs count as nothing.`,on,total:true}}
+  if(id==='big'){const n=BIG[lv.n];c={title:'Biggest first',text:`To make ${n}, start with the biggest bulb that fits, then see what's left. Press ▶ to watch.`,on:BL.bitsOf(0,k),watch:n,total:true}}
+  if(id==='code')c={title:'On is 1, off is 0',text:'Computers write a lit bulb as 1 and a dark bulb as 0. Tap the bulbs and watch the code change.',on:BL.bitsOf(0,k),tap:true,total:true,bits:true};
+  if(id==='read'){const on=BL.bitsOf(22,k);c={title:'Read a code',text:`The code ${BL.code(on)} means: the 16 bulb is on, the 8 is off, the 4 and 2 are on, and the 1 is off. 16 + 4 + 2 = 22.`,on,total:true,bits:true,code:BL.code(on)}}
+  if(id==='why'){const on=BL.bitsOf(13,k);c={title:'Why 1s and 0s?',text:'Inside a computer are millions of tiny switches, each one on or off, like these bulbs. Computers keep every number, letter and picture as patterns of 1s and 0s.',on,bits:true,total:true}}
+  const say=c.title+'. '+said(c.text);
+  box.innerHTML=`<div class="prompt"><button class="spk" id="lSay" aria-label="Hear this">🔊</button><h2 class="ltitle">${c.title}</h2></div><p class="ltext">${c.text}</p>
+    <div class="qcard" style="margin-top:16px">${c.code?`<p class="codebox" aria-label="Code ${c.code.split('').join(' ')}">${c.code}</p>`:''}<div id="lb" style="width:100%">${bulbs(k,c.on,{still:!c.tap,bits:c.bits})}</div><div id="lt">${totalHTML(c.on)}</div>
+    ${c.watch?'<button class="btn acc" id="lw">▶ Watch</button><p class="msg" id="lmsg" aria-live="polite"></p>':''}</div>`;
+  $('#lSay').onclick=()=>A.say(say);A.say(say);
+  if(c.tap)wire($('#lb'),c.on,on=>{$('#lt').innerHTML=totalHTML(on)});
+  if(c.watch)$('#lw').onclick=()=>{const n=c.watch,on=BL.bitsOf(0,k),v=BL.values(k),lines=[];let left=n,i=0;$('#lw').disabled=true;
+    const step=()=>{if(i>=k||left===0){$('#lmsg').textContent=`Done! ${BL.sumWords(on)} = ${n}.`;A.say(`Done! ${said(BL.sumWords(on))} is ${n}.`);$('#lw').disabled=false;return}
+      const fits=v[i]<=left,t=fits?`Does ${v[i]} fit in ${left}? Yes! Light it. ${left} take away ${v[i]} leaves ${left-v[i]}.`:`Does ${v[i]} fit in ${left}? No, it's too big. Leave it off.`;
+      if(fits){on[i]=true;left-=v[i];C.Sfx.play('on')}$('#lb').innerHTML=bulbs(k,on,{still:true});$('#lt').innerHTML=totalHTML(on);$('#lmsg').textContent=t;
+      i++;const me=gen;let went=false;const go=()=>{if(went||me!==gen)return;went=true;setTimeout(()=>{if(me===gen)step()},300)};
+      if(!A.say(t,{onend:go}))setTimeout(go,2200);else setTimeout(go,9000)};
+    step()}}
+let gen=0;
+
+/* ---------- Practice and Play share one question card ---------- */
+let q=null,busy=false;
+function card(api,meter){api.$('#game').innerHTML=`<div class="card qcard">${meter}<p class="note" id="note"></p>
+  <div class="prompt" style="justify-content:center"><button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p id="qText"></p></div>
+  <div id="qShow" style="width:100%;display:grid;gap:12px;justify-items:center"></div><div id="qAns" style="width:100%;display:grid;justify-items:center"></div><div class="fb" id="fb" aria-live="polite"></div></div>`;
+  api.$('#qSay').onclick=()=>q&&A.say(q.speak)}
+function ask(api,lv,type,last,live,done){busy=false;q=BL.question(lv,type,last);const k=lv.bulbs;api.$('#qText').textContent=q.text;api.$('#fb').innerHTML='';
+  if(q.answer==='bulbs'){const on=BL.bitsOf(0,k);
+    api.$('#qShow').innerHTML=`<div id="qb" style="width:100%">${bulbs(k,on,{bits:lv.n===4})}</div><div id="qt">${live?totalHTML(on):''}</div>`;
+    api.$('#qAns').innerHTML='<button class="btn acc go" id="check">✔ Check</button>';
+    wire(api.$('#qShow'),on,o=>{if(live)api.$('#qt').innerHTML=totalHTML(o)});
+    api.$('#check').onclick=()=>{if(busy)return;busy=true;const n=BL.valueOf(on),ok=n===q.n;
+      api.$('#qb').innerHTML=bulbs(k,ok?on:q.target,{still:true,bits:lv.n===4,mark:ok?null:on.slice()});api.$('#qt').innerHTML=totalHTML(ok?on:q.target);api.$('#check').remove();
+      ok?right():wrong(`${n===0?'No bulbs were on.':`Your bulbs made ${n}.`} ${q.explain}`)}}
+  else{api.$('#qShow').innerHTML=q.code?`<p class="codebox" aria-label="Code ${q.code.split('').join(' ')}">${q.code}</p>${bulbs(k,BL.bitsOf(0,k),{still:true,bits:false})}`:bulbs(k,q.on,{still:true});
+    api.$('#qAns').innerHTML=`<div class="choices big" id="qCh">${q.choices.map(v=>`<button class="choice" data-v="${v}">${v}</button>`).join('')}</div>`;
+    api.$('#qCh').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||busy)return;busy=true;const all=[...api.$('#qCh').querySelectorAll('button')],r=all.find(x=>+x.dataset.v===q.ans);
+      all.forEach(x=>x.disabled=true);r.classList.add('good');
+      if(b===r)right();else{A.shake(b);if(q.code)api.$('#qShow').innerHTML=`<p class="codebox" aria-label="Code ${q.code.split('').join(' ')}">${q.code}</p>${bulbs(k,BL.bitsOf(q.n,k),{still:true,bits:true})}`;wrong(q.explain)}}}
+  const f=api.$('#qAns button');if(f)f.focus({preventScroll:true});A.say(q.speak);
+  function right(){C.Sfx.play('gem');const p=A.pick(['Yes!','Bright work!','You got it!','Super!','Lights on!']);api.$('#fb').innerHTML=`<p class="yes">${p}</p>`;A.say(p);done(true)}
+  function wrong(text){A.miss(q.skill);api.$('#fb').innerHTML=`<p class="explain">Not quite. ${esc(text)}</p><button class="btn acc" id="go">Next &rarr;</button>`;
+    A.say('Not quite. '+q.explainSay);done(false,api.$('#go'))}
+  return q}
+
+function practice(lv,api){const N=lv.order.length,res=[],pr={};let i=0,last=null;
+  card(api,`<div class="dots" id="dots" role="img"></div>`);
+  const dots=()=>{const d=api.$('#dots');d.setAttribute('aria-label',`Question ${Math.min(i+1,N)} of ${N}`);d.innerHTML=Array.from({length:N},(_,k)=>`<i class="${res[k]===1?'on':res[k]===0?'try':k===i?'now':''}"></i>`).join('')};
+  const next=()=>{if(i>=N){const n=res.filter(x=>x===1).length;return api.finishPractice(n,N,Object.keys(pr).filter(k=>pr[k]==='ok'))}dots();
+    const qq=ask(api,lv,lv.order[i],last,true,(ok,btn)=>{res[i]=ok?1:0;pr[qq.skill]=ok?pr[qq.skill]||'ok':'miss';i++;dots();if(ok)api.later(next,1300);else btn.onclick=next});last=qq.n};
+  next()}
+
+function play(lv,api){const FULL=10,tid=api.tokenId(),boosted=(A.tokens()[tid]||0)>0;let lit=boosted?2:0,misses=0,last=null;
+  card(api,`<div class="city" id="city" role="img"></div>`);
+  if(boosted)api.$('#note').textContent='💡 Bright Idea: 2 windows are already lit!';
+  const city=grow=>{const c=api.$('#city');c.setAttribute('aria-label',`${lit} of ${FULL} windows lit`);c.innerHTML=Array.from({length:FULL},(_,k)=>`<span class="${k<lit?'on':''}${grow&&k===lit-1?' grow':''}"></span>`).join('')};
+  city(false);
+  const next=()=>{if(lit>=FULL)return end();const qq=ask(api,lv,A.pick(lv.playTypes),last,false,(ok,btn)=>{if(ok){lit++;city(true);api.later(next,1300)}else{misses++;btn.onclick=next}});last=qq.n};
+  function end(){if(boosted)A.useToken([tid]);const s=misses<=1?3:misses<=3?2:1,best=A.get('bin-best',{});best[lv.n]=Math.max(best[lv.n]||0,s);A.set('bin-best',best);
+    api.finishPlay({s,add:s,title:'The whole city is lit!',extra:`<p>You earned ${s} star${s>1?'s':''}.${s<3?' Practice helps you earn more next time.':''}</p>`,say:`The whole city is lit! You earned ${s} star${s>1?'s':''}.`})}
+  next()}
+
+const R={id:'bin',title:'Binary Bulbs · Code Quest',levels:BL.LEVELS,play:'Light the city',doneTitle:'The whole city is lit!',
+  token:{icon:'💡',name:'Bright Idea',gives:'lights 2 windows for you at the start of Light the city'}};
+C.room(R,{learnTabs:tabs,learn:(lv,id)=>learn(lv,id),practice,play,
+  card:lv=>{const b=C.levelStars('bin',lv);return`<span class="stars" aria-label="Best game: ${b} of 3 stars">${b?'★'.repeat(b)+'☆'.repeat(3-b):''}</span>`},
+  stop:()=>{q=null;busy=false;gen++}});
+}
+</script>
+</body>
+</html>

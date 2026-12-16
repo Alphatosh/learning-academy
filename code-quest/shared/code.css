@@ -1,0 +1,104 @@
+/* Code Quest room styles: the level list and Learn → Practice → Play steps (from Music Studio's music.css),
+   the Robot Path program strip, arrow tiles and hints, and the Binary Bulbs row. Loaded after shared/academy.css. */
+.intro{max-width:66ch;font-size:19px;margin-top:10px}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;margin-top:18px}
+.lvl{display:grid;gap:4px;align-content:start;padding:18px;border-radius:20px;background:var(--card);border:2px solid var(--line);color:var(--ink);text-decoration:none}
+a.lvl:hover{border-color:var(--accent)}
+.lvl b{font:800 24px/1.1 'Baloo 2',sans-serif}
+.lvl .sub{color:var(--soft)}
+.lvl.off{opacity:.6}
+.lvl .stars{font-size:22px;color:light-dark(#a36f00,#ffcf3d);letter-spacing:2px}
+.tag{justify-self:start;font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--sun);color:#2e2300}
+.tag.tk{background:#2a7a36;color:#fff}.tag.ok{background:var(--line);color:var(--ink)}.tag.soon{background:var(--line);color:var(--ink)}
+.pick{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:16px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.steps a{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 18px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 19px 'Baloo 2',sans-serif;text-decoration:none}
+.steps a[aria-current]{background:var(--accent);border-color:var(--accent);color:#fff}
+.steps i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(127,127,127,.18)}
+.ltabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.ltabs a{display:inline-grid;place-items:center;min-width:52px;padding:0 14px;height:52px;border-radius:26px;border:2px solid var(--line);font:800 24px 'Baloo 2',sans-serif;color:var(--ink);text-decoration:none}
+.ltabs a[aria-current]{background:var(--accent);border-color:var(--accent);color:#fff}
+.lnext{margin-top:20px}
+.prompt{display:flex;align-items:center;gap:12px}
+.prompt p,.prompt h2{font:800 clamp(22px,3vw,30px)/1.2 'Baloo 2',sans-serif;margin:0}
+.ltext{font-size:20px;max-width:62ch;margin:10px 0 0}
+.dots{display:flex;gap:8px}
+.dots i{width:24px;height:24px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--good)}.dots i.try{background:var(--sun)}.dots i.now{outline:3px solid var(--accent);outline-offset:2px}
+.done{display:grid;gap:12px;justify-items:center;background:var(--sun);color:#2e2300;border-radius:20px;padding:22px;width:100%;max-width:640px;margin:0 auto;text-align:center}
+.done h2{color:#2e2300}.done a:not(.btn){color:#2e2300}
+.done .btn.alt{background:#fff;color:#2e2300;border-color:#fff}
+.bigstars{font-size:54px;letter-spacing:6px;color:#6b4800}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- Robot Path ---------- */
+.game{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 26px;align-items:start}
+.game .left{display:grid;gap:12px;justify-items:center}
+.game .right{display:grid;gap:14px;align-content:start}
+.bwrap{width:100%;max-width:min(460px,60vh)}
+.bwrap.small{max-width:min(320px,50vh)}
+.goalline{margin:0;font-weight:700}
+.prog{display:flex;flex-wrap:wrap;gap:8px;min-height:72px;padding:10px;border-radius:18px;border:3px dashed var(--line);background:var(--bg);align-content:flex-start}
+.prog .empty{align-self:center;color:var(--soft);font-weight:700;padding:0 6px}
+.tile{position:relative;display:grid;place-items:center;width:56px;height:56px;padding:0;border-radius:14px;border:0;background:var(--c);cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.tile .arw{width:38px;height:38px}
+.tile .num{position:absolute;top:-8px;left:-6px;min-width:22px;height:22px;border-radius:11px;background:var(--card);color:var(--ink);border:2px solid var(--line);font:800 13px/18px 'Baloo 2',sans-serif;text-align:center}
+.tile.now{outline:5px solid var(--sun);outline-offset:2px;transform:translateY(-3px)}
+.tile.sel{outline:5px dashed var(--ink);outline-offset:3px}
+.tile.bad{animation:flashBad .5s 4 alternate}
+.tile.bad,.tile.badstill{outline:5px solid #e8412c;outline-offset:2px}
+.tile.ghost{opacity:.4}
+@keyframes flashBad{to{opacity:.35}}
+.tile[disabled]{cursor:default}
+.pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:400px}
+.pad .tile{width:auto;height:76px}.pad .tile .arw{width:50px;height:50px}
+.pad .tile span.lbl{position:absolute;bottom:3px;font:800 12px 'Baloo 2',sans-serif;color:#fff;opacity:.95}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.go{min-width:130px;font-size:22px}
+.msg{font-size:19px;margin:0;padding:12px 16px;border-radius:16px;background:var(--bg);min-height:52px}
+.msg.good{background:light-dark(#dff3e2,#183c20)}.msg.oops{background:light-dark(#fff1c7,#3d3210)}
+.msg:empty{display:none}
+.hints{display:flex;flex-wrap:wrap;gap:10px}
+.hints:empty{display:none}
+.plan{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.plan .tile{width:42px;height:42px;border-radius:10px;cursor:default}.plan .tile .arw{width:28px;height:28px}
+.compare{display:grid;gap:12px}
+.compare .opt{display:grid;gap:8px;padding:12px;border-radius:16px;border:2px solid var(--line)}
+.compare .opt.won{border-color:var(--good)}.compare .opt.lost{border-color:#e8412c}
+.compare .opt b{font:800 20px 'Baloo 2',sans-serif}
+.count{font-weight:700;color:var(--soft)}
+.puzzlehead{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-bottom:12px}
+@media(max-width:760px){.game{grid-template-columns:minmax(0,1fr)}.bwrap{max-width:min(420px,52vh)}.tile{width:50px;height:50px}.tile .arw{width:34px;height:34px}.pad .tile{height:68px}}
+@media(prefers-reduced-motion:reduce){.tile.now{transform:none}.tile.bad{animation:none}}
+
+/* ---------- Binary Bulbs ---------- */
+.bulbs{display:flex;gap:clamp(6px,2vw,16px);justify-content:center;flex-wrap:nowrap;width:100%}
+.bulb{display:grid;justify-items:center;gap:2px;flex:1;max-width:110px;min-width:0;padding:8px 4px 10px;border-radius:20px;border:3px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font:800 24px/1 'Baloo 2',sans-serif}
+.bulb svg{width:100%;max-width:76px;height:auto}
+.bulb .glass{fill:light-dark(#e6e8ee,#2c2f38);stroke:light-dark(#9aa0ad,#5b6170);stroke-width:3}
+.bulb .base{fill:light-dark(#9aa0ad,#5b6170)}
+.bulb .wire{fill:none;stroke:light-dark(#9aa0ad,#6c717c);stroke-width:3}
+.bulb[aria-pressed=true]{border-color:#e0a100;background:light-dark(#fff7d1,#3a3212)}
+.bulb[aria-pressed=true] .glass{fill:#ffd84d;stroke:#c98f00}
+.bulb[aria-pressed=true] .wire{stroke:#a36f00}
+.bulb[aria-pressed=true] svg{filter:drop-shadow(0 0 10px rgba(255,207,61,.9))}
+.bulb .bit{font:800 20px 'Baloo 2',sans-serif;color:var(--soft)}
+.bulb[aria-pressed=true] .bit{color:light-dark(#8a5a00,#ffcf3d)}
+.bulb.good{border-color:var(--good);border-style:solid}
+.bulb.miss{border-color:#e8412c;border-style:dashed}
+.bulb:disabled{cursor:default}
+.bulbs.still .bulb{cursor:default}
+.total{font:800 clamp(30px,6vw,44px)/1 'Baloo 2',sans-serif;text-align:center;margin:0}
+.total small{display:block;font:700 17px Nunito,sans-serif;color:var(--soft);margin-top:4px}
+.codebox{font:800 clamp(40px,10vw,64px)/1 'Baloo 2',monospace;letter-spacing:.18em;text-align:center;margin:0;color:var(--accent2)}
+.qcard{display:grid;gap:16px;justify-items:center;text-align:center}
+.choices.big{justify-content:center;gap:14px}
+.choice{min-width:90px;height:80px;font-size:38px}
+.fb{display:grid;gap:12px;justify-items:center;min-height:30px;max-width:620px;width:100%}
+.fb .yes{font:800 26px 'Baloo 2',sans-serif;color:var(--good);margin:0}
+.city{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;width:100%;max-width:600px;padding:10px;border-radius:18px;background:light-dark(#15334a,#0b1a26)}
+.city span{aspect-ratio:3/4;border-radius:6px;background:#2c4a63;display:grid;place-items:center;font-size:clamp(12px,3vw,20px)}
+.city span.on{background:#ffd84d;box-shadow:0 0 10px 2px rgba(255,216,77,.7)}
+.city span.grow{animation:pop .5s}
+.note{margin:0;font-weight:700;color:var(--good)}.note:empty{display:none}
+@media(max-width:600px){#lvTitle{font-size:28px}.steps{gap:6px;margin:10px 0}.steps a{min-height:44px;padding:2px 12px;font-size:16px}.ltext{font-size:18px}.choice{min-width:72px;height:72px;font-size:32px}.bulb{font-size:19px;border-radius:14px}.bulb .bit{font-size:16px}}
