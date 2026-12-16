@@ -60,6 +60,7 @@ const A=Academy,M=Music,L=Listen,mic=L.mic,R=M.ROOMS.play,$=s=>document.querySel
 document.getElementById('intro').textContent=R.intro;
 /* The app's own notes and voice are not the child playing: ignore the mic while they sound. */
 mic.busy=()=>M.Sound.busy()||!!(window.speechSynthesis&&speechSynthesis.speaking);
+mic.opts={glide:false,every:false}; /* a piano: only key presses count */
 const anyOct=()=>A.get('anyOct',A.get('band','rookie')==='rookie');
 let tuning=null,api=null,G=null;
 
@@ -70,14 +71,15 @@ const PROBLEM={
   nomic:'No microphone was found on this device, so the studio can\'t listen here.',
   noaudio:'This browser can\'t listen to sound.',
   failed:'Listening couldn\'t start. Try again, or reload the page.',
+  inuse:'Another app is using the microphone. Close it (or end the call), then try again.',
   ended:'The microphone was turned off. Tap Turn on listening to try again.'};
 function tuneWords(c){return !c?'in tune':`${Math.abs(c)} cents ${c<0?'flat (a little low)':'sharp (a little high)'}`}
 function paintMic(){const b=$('#micbar'),link=document.documentElement.dataset.link;b.classList.toggle('on',mic.on);
   if(mic.on)b.innerHTML=`<span class="live"><span class="dot" aria-hidden="true"></span>Listening</span><span class="muted">I hear:</span><span class="heard" id="heard" aria-live="polite">…</span><span class="lvl" aria-hidden="true"><i id="lvl"></i></span>
     <button class="btn alt" id="tuneBtn">🎹 Tune to my piano</button><button class="btn alt" id="micOff">Stop listening</button>
-    <p class="msg muted">${mic.tune?`Tuned to your piano (${tuneWords(mic.tune)}). `:''}Nothing is recorded or saved.</p>${tuning?'<div class="tunebox" id="tuneBox"></div>':''}`;
+    <p class="msg muted">${mic.tune?`Tuned to your piano (${tuneWords(mic.tune)}). `:''}I don't listen while I'm talking or playing a note. Nothing is recorded or saved.</p>${tuning?'<div class="tunebox" id="tuneBox"></div>':''}`;
   else{const e=mic.error||mic.problem();
-    b.innerHTML=`<button class="btn acc" id="micOn"${e&&e!=='denied'&&e!=='failed'&&e!=='ended'?' disabled':''}>🎤 Turn on listening</button>
+    b.innerHTML=`<button class="btn acc" id="micOn"${e==='insecure'||e==='noaudio'?' disabled':''}>🎤 Turn on listening</button>
       <p class="msg">${e?`<b>${PROBLEM[e]||PROBLEM.failed}</b> `:''}${e==='insecure'||e==='denied'?`<a href="${link}" target="_blank" rel="noopener">Open the live page</a>. `:''}<span class="muted">The studio listens to your piano. Nothing is recorded or saved. No microphone? Tap the keys on the screen.</span></p>`}
   const on=$('#micOn');if(on)on.onclick=async()=>{on.disabled=true;on.textContent='Starting…';await mic.start();paintMic()};
   const off=$('#micOff');if(off)off.onclick=()=>{tuning&&tuning();tuning=null;mic.stop();paintMic()};
@@ -99,14 +101,14 @@ function startTune(){if(tuning)return;let off=null;tuning=()=>{if(off)off()};pai
 mic.onFrame(f=>{const l=$('#lvl');if(l)l.style.width=Math.max(0,Math.min(100,(20*Math.log10(f.rms+1e-9)+60)/50*100))+'%'});
 mic.onNote(e=>{const h=$('#heard');if(h)h.textContent=e.name.replace(/\d+$/,'');
   if(tuning)return;
-  if(G)return G.hear(e.midi);
+  if(G)return G.hear(e);
   if(!api)return;
   if(api.mode==='practice'&&api.q&&api.q.listen)return hearPractice(e);
   if(api.mode==='learn'){const k=$('#stage .kb.play [data-m="'+e.note+'"]');if(k){k.classList.add('heard');setTimeout(()=>k.classList.remove('heard'),700)}
     const s=$('#kbSaid');if(s)s.textContent=`🎤 I heard ${M.name(e.note)}${k?'':' (outside this keyboard)'}.`}});
 /* A heard note that is right except for being out of tune: don't call it wrong, suggest tuning. */
 function outOfTune(e,target,any){const n=e.note;return n===target||(any&&M.letter(n)===M.letter(target)&&M.isWhite(n))}
-function hearPractice(e){const q=api.q;if(api.busy)return;const r=L.match(e.midi,q.note,{anyOctave:q.anyOctave});
+function hearPractice(e){const q=api.q;if(api.busy)return;const r=L.matchNote(e,q.note,{anyOctave:q.anyOctave});
   if(r.ok){if(r.octave)$('#note').textContent=`That was ${M.letter(q.note)} ${r.octave>0?'higher':'lower'} on the piano, and it counts!`;api.answerKey(q.note)}
   else if(outOfTune(e,q.note,q.anyOctave))$('#note').textContent=`That ${M.letter(q.note)} sounded a little out of tune. Try 🎹 Tune to my piano at the top.`;
   else api.answerKey(e.note)}
@@ -132,18 +134,22 @@ function startPlay(a){stopGame();const lv=a.lv,S=M.SONGS[lv.song],seq=S.lines.fl
   function paint(){$('#song').innerHTML=M.songLines(S.lines,{labels:!pro,cls:seq.map((m,k)=>k<g.i?'ok':k===g.i?'cur':'')});
     const m=seq[g.i];
     $('#next').innerHTML=pro?`Note ${g.i+1} of ${seq.length}`:`Next: <b>${M.letter(m)}</b> (finger ${M.FINGER[m]}) · note ${g.i+1} of ${seq.length}`;
-    $('#kbBox').innerHTML=M.keyboard({from:60,to:72,play:true,lit:pro?{}:{[m]:'hl'}});
+    M.light(kb,pro?{}:{[m]:'hl'});
     const cur=$('#song .head.cur');if(cur&&cur.scrollIntoView&&g.i>0)cur.closest('svg').scrollIntoView({block:'nearest',behavior:A.reduce?'auto':'smooth'})}
-  $('#kbBox').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-m]');if(!b)return;e.preventDefault();M.Sound.tone(+b.dataset.m);g.hear(+b.dataset.m)});
-  $('#kbBox').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b&&e.detail===0){M.Sound.tone(+b.dataset.m);g.hear(+b.dataset.m)}});
-  g.hear=midi=>{if(G!==g||g.i>=seq.length)return;const want=seq[g.i],r=L.match(midi,want,{anyOctave:any}),n=Math.round(midi);
+  /* The keys on the screen: drawn once (so keyboard focus stays put), played by tap, click, Enter/Space or a letter key. */
+  $('#kbBox').innerHTML=M.keyboard({from:60,to:72,play:true});const kb=$('#kbBox .kb');
+  kb._hit=b=>{const m=+b.dataset.m;M.Sound.tone(m);b.classList.remove('tap');void b.offsetWidth;b.classList.add('tap');g.hear(m)};
+  kb.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-m]');if(!b)return;e.preventDefault();kb._hit(b)});
+  kb.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b&&e.detail===0)kb._hit(b)});
+  /* x: a note heard by the mic ({midi, ringing}) or a key tapped on the screen (a number) */
+  g.hear=x=>{const e=typeof x==='number'?{midi:x}:x;if(G!==g||g.i>=seq.length)return;const want=seq[g.i],r=L.matchNote(e,want,{anyOctave:any}),n=Math.round(e.midi);
     if(r.ok){g.i++;$('#fb').innerHTML=r.octave?`<p class="yes" style="font-size:20px">Right note, ${r.octave>0?'higher':'lower'} on the piano. That counts!</p>`:'';
       if(g.i>=seq.length)return finish();paint();return}
     if(outOfTune({note:n},want,any)){$('#fb').innerHTML=`<p class="explain">That ${M.letter(want)} sounded a little out of tune. Try 🎹 Tune to my piano at the top.</p>`;return}
     if(!g.missed.has(g.i)){g.missed.add(g.i);if(g.free>0)g.free--;else g.misses++;A.miss(R.skillOf(M.letter(want)))}
     const k=$('#kbBox [data-m="'+n+'"]');if(k){k.classList.add('bad');setTimeout(()=>k.classList.remove('bad'),700)}A.shake($('#next'));
     const t=`That was ${M.name(n)}. Find ${M.letter(want)}: ${M.WHERE[M.letter(want)]}`;
-    $('#fb').innerHTML=`<p class="explain">${t}</p>`;A.say(`That was ${M.name(n).replace('♯',' sharp')}. Find ${M.SAYL[M.letter(want)]}.`)};
+    $('#fb').innerHTML=`<p class="explain">${t}</p>`;if(!pro)A.say(`Find ${M.SAYL[M.letter(want)]}.`)};
   function finish(){const s=g.misses<=1?3:g.misses<=3?2:1,mi=g.misses;G=null;
     ['.prompt','#song','#next','#kbBox','#fb','#ctl','#note'].forEach(x=>{const e=$(x);if(e)e.hidden=true});
     a.finishPlay(s,`<p style="margin:0">You played all ${seq.length} notes of ${S.title}${mi?` with ${mi} wrong note${mi>1?'s':''}`:' with no wrong notes'}!</p><button class="btn acc" id="hearMine">▶ Hear the song</button>`,`You played ${S.title}! `);

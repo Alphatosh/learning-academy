@@ -76,8 +76,9 @@ label{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:700}
 <script>
 {
 const L=Listen,mic=L.mic,$=s=>document.querySelector(s);let n=0,tuneOff=null;
+mic.opts={glide:false}; /* the same note rules as Play Along (key presses only), with the pitch shown every frame */
 const sel=$('#target');for(let m=48;m<=84;m++)sel.insertAdjacentHTML('beforeend',`<option value="${m}"${m===60?' selected':''}>${L.noteName(m)}${m===60?' (middle C)':''}</option>`);
-const PROBLEM={insecure:'Listening needs the live website (https). Open the link at the top of the Play Along page.',denied:'The microphone is blocked. Allow it from the 🔒 or ⓘ next to the web address, then reload.',
+const PROBLEM={inuse:'Another app is using the microphone.',insecure:'Listening needs the live website (https). Open the link at the top of the Play Along page.',denied:'The microphone is blocked. Allow it from the 🔒 or ⓘ next to the web address, then reload.',
   nomic:'No microphone was found.',noaudio:'This browser can\'t listen to sound.',failed:'Listening couldn\'t start.',ended:'The microphone was turned off.'};
 function status(){$('#go').hidden=mic.on;$('#stop').hidden=!mic.on;
   $('#status').textContent=mic.on?`Listening at ${mic.sampleRate} Hz${mic.label?' with '+mic.label:''}. Tuning: ${mic.tune?mic.tune+' cents':'standard (A = 440 Hz)'}.`:(mic.error||mic.problem()?PROBLEM[mic.error||mic.problem()]:'Not listening.');
@@ -95,8 +96,8 @@ mic.onFrame(f=>{const db=20*Math.log10(f.rms+1e-9),gd=20*Math.log10(f.gate+1e-9)
   if(f.midi!=null){const r=Math.round(f.midi),c=Math.round((f.midi-r)*100);$('#name').textContent=L.noteName(r);$('#detail').textContent=`${f.hz.toFixed(1)} Hz · ${c>0?'+':''}${c} cents`;
     $('#needle').style.left=(50+Math.max(-50,Math.min(50,c)))+'%'}
   else if(!f.loud){$('#detail').innerHTML='&nbsp;'}});
-mic.onNote(e=>{const t=+sel.value,r=L.match(e.midi,t,{anyOctave:$('#anyOct').checked});n++;
-  $('#log').insertAdjacentHTML('afterbegin',`<tr><td>${n}</td><td><b>${e.name}</b></td><td>${e.cents>0?'+':''}${e.cents}</td><td>${e.hz.toFixed(1)}</td><td>${e.how==='strike'?'key press':'pitch moved'}</td><td class="${r.ok?'ok':'no'}">${r.ok?(r.octave?`✓ right note, ${r.octave>0?'+':''}${r.octave} octave`:'✓ right'):`✗ (${L.noteName(t)} wanted)`}</td></tr>`)});
+mic.onNote(e=>{const t=+sel.value,r=L.matchNote(e,t,{anyOctave:$('#anyOct').checked});n++;
+  $('#log').insertAdjacentHTML('afterbegin',`<tr><td>${n}</td><td><b>${e.name}</b></td><td>${e.cents>0?'+':''}${e.cents}</td><td>${e.hz.toFixed(1)}</td><td>${e.how==='strike'?(e.ringing?'key press, another note ringing (±60¢ allowed)':'key press'):'pitch moved'}</td><td class="${r.ok?'ok':'no'}">${r.ok?(r.octave?`✓ right note, ${r.octave>0?'+':''}${r.octave} octave`:'✓ right'):`✗ (${L.noteName(t)} wanted)`}</td></tr>`)});
 status();
 }
 </script>

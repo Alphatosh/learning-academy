@@ -31,6 +31,7 @@ const Sound=(()=>{let ctx=null,out=null,comp=null,until=0;
     const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+dur);g.connect(out);
     [[1,1,'triangle'],[2,.35,'sine'],[3,.14,'sine'],[4,.06,'sine']].forEach(([h,a,ty])=>{const o=c.createOscillator(),og=c.createGain();o.type=ty;o.frequency.value=hz(m)*h;og.gain.value=a;o.connect(og);og.connect(g);o.start(t);o.stop(t+dur+.05)})}
   function blip(f,t,dur,vol,ty='sine',f2){const c=ac();if(!c)return;t=t==null?c.currentTime+.02:t;
+    until=Math.max(until,performance.now()/1000+(t-c.currentTime)+dur+.1);
     const o=c.createOscillator(),g=c.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
     g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+dur);o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.02)}
   const click=(t,accent)=>blip(accent?1760:1200,t,.05,accent?.5:.32,'square');
@@ -437,7 +438,7 @@ function room(R,hooks={}){
     function hit(b){const m=+b.dataset.m;Sound.tone(m);b.classList.remove('tap');void b.offsetWidth;b.classList.add('tap');cb(m,b)}
     k._hit=hit}
   addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA/.test(e.target.tagName)||document.querySelector('.pf-ov'))return;
-    const ch=e.key.toLowerCase(),m=q&&q.answer==='keys'&&(mode==='practice'||mode==='play')?LETTERKEY[ch]:KEYMAP[ch];if(m==null)return;const k=$('#stage .kb.play');if(!k||busy)return;const b=k.querySelector(`[data-m="${m}"]`);if(b&&!b.disabled){e.preventDefault();k._hit(b)}});
+    const ch=e.key.toLowerCase(),m=(q&&q.answer==='keys'&&(mode==='practice'||mode==='play'))||(mode==='play'&&!q)?LETTERKEY[ch]:KEYMAP[ch];if(m==null)return;const k=$('#stage .kb.play');if(!k||!k._hit||busy)return;const b=k.querySelector(`[data-m="${m}"]`);if(b&&!b.disabled){e.preventDefault();k._hit(b)}});
 
   /* What a listening question plays: a bar of rhythm, or (Ear Games) groups of notes, {notes:[[..],[..]]}. */
   function playEar(ear,el){if(ear&&ear.notes)return playNotes(ear,el);(hooks.playBar||playBar)(ear,el)}

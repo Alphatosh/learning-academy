@@ -11,7 +11,9 @@ const hz=(m,cents=0)=>440*Math.pow(2,(m-69)/12+cents/1200);
    Leave it out for the sustain pedal (the note rings on). */
 function piano(buf,start,f,dur,amp=.3,off){const B=.0004,A=[1,.9,.55,.4,.25,.18,.12,.08];
   for(let k=1;k<=8;k++){const fk=k*f*Math.sqrt(1+B*k*k);if(fk>SR/2.2)break;const tau=1.1/(1+.35*(k-1)),ph=rand()*6.28;
-    for(let i=0;i<dur*SR&&start+i<buf.length;i++){const t=i/SR,env=Math.min(1,t/.004)*Math.exp(-t/tau)*(off!=null&&t>off?Math.exp(-(t-off)/.03):1);buf[start+i]+=amp*A[k-1]*env*Math.sin(6.2832*fk*t+ph)}}}
+    for(let i=0;i<dur*SR&&start+i<buf.length;i++){const t=i/SR,env=Math.min(1,t/.004)*Math.exp(-t/tau)*(off!=null&&t>off?Math.exp(-(t-off)/.03):1);buf[start+i]+=amp*A[k-1]*env*Math.sin(6.2832*fk*t+ph)}}
+  /* the knock of the hammer: a very short, bright noise */
+  for(let i=0;i<SR*.012&&start+i<buf.length;i++)buf[start+i]+=amp*.25*(rand()*2-1)*Math.exp(-i/(SR*.003))}
 function sine(buf,start,f0,f1,dur,amp=.2){let ph=0;for(let i=0;i<dur*SR&&start+i<buf.length;i++){const t=i/SR,f=f0+(f1-f0)*Math.min(1,t/(dur*.3))+3*Math.sin(6.28*5.5*t)*f0/440;
   ph+=6.2832*f/SR;buf[start+i]+=amp*Math.min(1,t/.05)*Math.sin(ph)}}
 function hiss(buf,amp=.0015,from=0,to=buf.length){for(let i=from;i<to;i++)buf[i]+=amp*(rand()*2-1)}
@@ -77,8 +79,41 @@ for(const gap of [.7,.55,.4]){const b=new Float32Array(SR*(HCB.length*gap+1.5));
 {const b=new Float32Array(SR*3.2);hiss(b);piano(b,SR*.3|0,hz(72),2.5);piano(b,SR*2.2|0,hz(64),.9);
   const ev=run(b,{at:(tr,t)=>{if(Math.abs(t-.3)<.02)tr.quiet(.9)}});ok(notes(ev)==='64',`app sound ignored: ${notes(ev)}`)}
 
+/* 9b. Piano mode, as Play Along uses it (only key presses count, pitch worked out only when needed).
+       Two notes ringing together (pedal or fingers left down) must give just the two notes, for many random starts. */
+const PIANO={tracker:{glide:false,every:false}};
+for(let sd=1;sd<=(+process.env.SEEDS||12);sd++){seed=sd*7919;
+  for(const [a,b2,name] of [[60,64,'C then E'],[64,65,'E then F'],[60,67,'C then G'],[67,60,'G then C'],[62,60,'D then C']]){
+    const b=new Float32Array(SR*3.5);hiss(b);piano(b,SR*.3|0,hz(a),3.2);piano(b,SR*.9|0,hz(b2),2.5);const ev=run(b,PIANO);
+    ok(notes(ev)===a+' '+b2,`pedal ${name} (seed ${sd}): ${notes(ev)}`)}
+  {const b=new Float32Array(SR*2.5);hiss(b);piano(b,SR*.3|0,hz(60),2,.3,.75);piano(b,SR*.9|0,hz(67),1.5,.3,1);const ev=run(b,PIANO);
+    ok(notes(ev)==='60 67',`C then G, fingers overlapping 150 ms (seed ${sd}): ${notes(ev)}`)}
+  {const b=new Float32Array(SR*3.5);hiss(b);for(let i=0;i<4;i++)piano(b,SR*(.3+i*.6)|0,hz(60),3-i*.6);const ev=run(b,PIANO);
+    ok(notes(ev)==='60 60 60 60',`C C C C with the pedal (seed ${sd}): ${notes(ev)}`)}
+  {const song=[64,64,65,67,67,65,64,62],b=new Float32Array(SR*6);hiss(b);song.forEach((m,i)=>piano(b,SR*(.3+i*.6)|0,hz(m),2.5));const ev=run(b,PIANO);
+    ok(notes(ev)===song.join(' '),`Ode to Joy with the pedal (seed ${sd}): ${notes(ev)}`)}
+  {const b=new Float32Array(SR*(HCB.length*.55+1.5));hiss(b);HCB.forEach((m,i)=>piano(b,SR*(.3+i*.55)|0,hz(m),1.5,.3,HCB[i+1]===m?.45:.61));
+    const ev=run(b,PIANO);ok(notes(ev)===HCB.join(' '),`Hot Cross Buns in piano mode (seed ${sd}): ${notes(ev)}`)}}
+/* Wait mode, matching as Play Along does (matchNote). With the pedal held all the way through Ode to Joy and every
+   note left ringing at full length, each note must still match within ±40 cents; and a wrong key (F♯ for F) must
+   still be heard as wrong. */
+for(let sd=1;sd<=(+process.env.SEEDS||12);sd++){seed=sd*104729;
+  const song=[64,64,65,67,67,65,64,62,60,60,62,64,64,62,62],b=new Float32Array(SR*(song.length*.6+3));hiss(b);song.forEach((m,i)=>piano(b,SR*(.3+i*.6)|0,hz(m),4));
+  let i=0;
+  /* the page moves on when the right note is heard; replay that here */
+  const got=[],tr=L.Tracker({glide:false,every:false,onNote:e=>{if(i<song.length&&L.matchNote(e,song[i]).ok)i++;got.push(e)}});
+  for(let end=WIN;end<=b.length;end+=HOP)tr.frame(b.subarray(end-WIN,end),end/SR,SR);
+  ok(i===song.length&&got.length===song.length,`Ode to Joy, pedal held, wait mode (seed ${sd}): matched ${i} of ${song.length}; heard ${got.map(e=>e.name+(e.cents>0?'+':'')+e.cents+(e.ringing?'r':'')).join(' ')}`);
+  const w=new Float32Array(SR*2.5);hiss(w);piano(w,SR*.3|0,hz(64),2.2);piano(w,SR*.9|0,hz(66),1.5);let k2=0;const g2=[];
+  const t2=L.Tracker({glide:false,every:false,onNote:e=>{g2.push(e);if(L.matchNote(e,[64,65][k2]).ok)k2++}});
+  for(let end=WIN;end<=w.length;end+=HOP)t2.frame(w.subarray(end-WIN,end),end/SR,SR);
+  ok(g2.length===2&&g2[1].note===66&&k2===1,`F♯ played when F is wanted (seed ${sd}): ${g2.map(e=>e.name+' '+e.cents).join(', ')}`)}
+
+/* A broken frame (NaN) doesn't stop listening. */
+{const b=new Float32Array(SR*2);hiss(b);b[SR*.2|0]=NaN;b[(SR*.2|0)+1]=Infinity;piano(b,SR*.6|0,hz(64),1.2);const ev=run(b);ok(notes(ev)==='64',`after a broken frame: ${notes(ev)}`)}
+
 /* 10. Matching: ±40 cents, and the right note in another octave only when asked. */
-ok(L.match(64.39,64).ok&&!L.match(64.41,64).ok&&L.match(63.61,64).ok&&!L.match(63.59,64).ok,'±40 cents edges');
+ok(L.matchNote({midi:64.55,ringing:true},64).ok&&!L.matchNote({midi:64.55,ringing:false},64).ok&&!L.matchNote({midi:64.65,ringing:true},64).ok&&L.match(64.39,64).ok&&!L.match(64.41,64).ok&&L.match(63.61,64).ok&&!L.match(63.59,64).ok,'±40 cents edges');
 ok(!L.match(76,64).ok&&L.match(76,64,{anyOctave:true}).ok&&L.match(76,64,{anyOctave:true}).octave===1,'octave up');
 ok(L.match(52.2,64,{anyOctave:true}).octave===-1&&!L.match(53,64,{anyOctave:true}).ok,'octave down, and F is not E in any octave');
 ok(L.match(88,64,{anyOctave:true}).octave===2,'two octaves');
