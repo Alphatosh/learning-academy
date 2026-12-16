@@ -22,7 +22,7 @@ const setVoice=o=>A.set('lab-voice',Object.assign(voiceCfg(),o));
 function spoken(t){return String(t).replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ')
   .replace(/(\d+)\u2044(\d+)/g,(m,n,d)=>window.LabTools&&LabTools.fracWords?LabTools.fracWords(+n,+d):n+' over '+d)
   .replace(/÷ sign/g,'divide sign').replace(/× sign/g,'times sign').replace(/(\d)\/(\d)/g,'$1 of $2').replace(/ones → 1 ten/g,'ones for 1 ten').replace(/→/g,' into ').replace(/✕/g,' x ').replace(/＋/g,' plus ')
-  .replace(/([+−=]\s*)\?/g,'$1 what number ').replace(/\?(\s*[+−=])/g,' what number $1').replace(/≠/g,' is not equal to ').replace(/(\d)\s*r\s*(\d)/g,'$1 remainder $2').replace(/÷/g,' divided by ').replace(/×/g,' times ').replace(/=/g,' equals ')
+  .replace(/([+−=]\s*)\?(?!\s*[+−=])/g,'$1 what number?').replace(/([+−=]\s*)\?/g,'$1 what number ').replace(/\?(\s*[+−=])/g,' what number $1').replace(/≠/g,' is not equal to ').replace(/(\d)\s*r\s*(\d)/g,'$1 remainder $2').replace(/÷/g,' divided by ').replace(/×/g,' times ').replace(/=/g,' equals ')
   .replace(/−/g,' minus ').replace(/\p{Extended_Pictographic}|\uFE0F|[↻▲▼◀▶]/gu,'').replace(/\s+/g,' ').trim()}
 function pickVoice(){const vs=synth.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang));
   return vs.find(v=>/en[-_]US/i.test(v.lang)&&v.localService)||vs.find(v=>/en[-_]US/i.test(v.lang))||vs[0]||null}

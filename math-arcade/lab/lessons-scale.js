@@ -17,7 +17,7 @@ const split=(n,not=[])=>{for(let g=0;g<50;g++){const u=rnd(1,n-1),v=n-u;if(!not.
 /* "is it true?": l = r, with the scale showing it but no sums written */
 const isTrue=(l,r,quick,lead)=>{const L=sum(l),R=sum(r),ok=L===R;
   const whyNo=l.length===1?`${ex(r)} is ${R}, not ${L}.`:r.length===1?`${ex(l)} is ${L}, not ${R}.`:`${ex(l)} is ${L}, but ${ex(r)} is ${R}.`;
-  return{quick,say:lead||`Is <b>${ex(l)} = ${ex(r)}</b> true?`,tool:'scale',setup:{left:l,right:r,hideCounts:true},
+  return{quick,say:lead||`Is it true that <b>${ex(l)} = ${ex(r)}</b>?`,tool:'scale',setup:{left:l,right:r,hideCounts:true},
     ask:{ans:ok?YES:NO,choices:[YES,NO]},
     hints:[`Look at the scale. Is it level?`,`Work out each side. Are they the same amount?`],
     watch:{say:ok?`Both sides are ${L}. The scale is level, so it’s true.`:`One side is ${L} and the other is ${R}. The scale tips, so it isn’t true.`,show:'totals'},
@@ -25,10 +25,12 @@ const isTrue=(l,r,quick,lead)=>{const L=sum(l),R=sum(r),ok=L===R;
 /* the child puts ones on side `side` until it balances */
 const balanceIt=(l,r,side,quick,lead,supply=[1])=>{const s=side==='left'?l:r,o=side==='left'?r:l,need=sum(o)-sum(s);
   return{quick,say:lead||`Put weights on the <b>${side} side</b> until the scale balances.`,
-    tool:'scale',setup:{left:l,right:r,edit:side,supply},goal:{kind:'balance'},
-    done:side==='left'?`Balanced! ${ex(l)} + ${need} = ${ex(r)}.`:`Balanced! ${ex(l)} = ${r.length?ex(r)+' + ':''}${need}.`,
-    hints:[`The other side is ${sum(o)}. This side has ${sum(s)}.`,`Count on from ${sum(s)} to ${sum(o)} as you put weights on.`],
-    switchTo:{say:`Here it is as dots: ${sum(s)} yellow dots, and the blue dots it takes to make ${sum(o)}.`,pic:D(sum(s),need)}}};
+    /* hideAdded: on the question after this step, the amount put on shows as ? (it's the answer) */
+    tool:'scale',setup:{left:l,right:r,edit:side,supply,hideAdded:true},goal:{kind:'balance'},done:`Balanced! Both sides are ${sum(o)}.`,
+    hints:sum(s)?[`The other side is ${sum(o)}. This side has ${sum(s)}.`,`Count on from ${sum(s)} to ${sum(o)} as you put weights on.`]
+      :[`The other side is ${sum(o)}. Put on weights that make ${sum(o)}.`,`Add weights until this side is ${sum(o)} too.`],
+    switchTo:sum(s)?{say:`Here it is as dots: ${sum(s)} yellow dots, and the blue dots it takes to make ${sum(o)}.`,pic:D(sum(s),need)}
+      :{say:`Here are ${sum(o)} dots. Put on weights that make ${sum(o)}.`,pic:D(sum(o),0)}}};
 
 /* ---- the lessons ---- */
 lesson({id:'scale-equals',group:'scale',title:'What “=” means',icon:'⚖️',concept:'equals',ages:'6–8',
@@ -53,25 +55,27 @@ lesson({id:'scale-balance',group:'scale',title:'Balance both sides',icon:'↔️
   make(){const pickABC=()=>{for(;;){const a=rnd(2,8),b=rnd(2,8),c=rnd(2,a+b-2);if(c!==a&&c!==b&&a+b<=14)return[a,b,c]}};
     const [a,b,c]=pickABC(),x=a+b-c;let [p,q,r]=pickABC();while(p===a&&q===b&&r===c)[p,q,r]=pickABC();const y=p+q-r;
     const s=rnd(2,7),t=rnd(2,7),[u,v0]=split(s+t,[s,t]),same=rnd(0,1)===1,v=same?v0:v0+pick([1,-1].filter(k=>v0+k>=1));
+    /* the a + b side is on the left or the right, so "which side is heavier?" isn't always the left */
+    const flip=rnd(0,1)===1,big=flip?'right':'left',small=flip?'left':'right',L=flip?[c]:[a,b],Rt=flip?[a,b]:[c];
     return[
-      {say:[`Now both sides can have numbers added together.`,`The left side has <b>${a} + ${b}</b>. The right side has <b>${c}</b>.`],
-        tool:'scale',setup:{left:[a,b],right:[c],hideCounts:true}},
-      {say:`Which side is heavier?`,ask:{ans:'The left side',choices:['The left side','The right side','They’re the same']},
+      {say:[`Now both sides can have numbers added together.`,`The ${big} side has <b>${a} + ${b}</b>. The ${small} side has <b>${c}</b>.`],
+        tool:'scale',setup:{left:L,right:Rt,hideCounts:true}},
+      {say:`Which side is heavier?`,ask:{ans:`The ${big} side`,choices:['The left side','The right side','They’re the same']},
         hints:[`The heavier side goes down.`,`${a} + ${b} = ${a+b}. Is that more than ${c}?`],
-        watch:{say:`The left side went down, so it’s heavier: ${a+b} is more than ${c}.`,show:'totals'},
+        watch:{say:`The ${big} side went down, so it’s heavier: ${a+b} is more than ${c}.`,show:'totals'},
         why:`${a} + ${b} = ${a+b}, and ${a+b} is more than ${c}. The heavier side goes down.`},
-      balanceIt([a,b],[c],'right',null,`Put ones on the <b>right side</b>, next to the ${c}, until the scale balances.`),
-      {say:`So <b>${a} + ${b} = ${c} + ?</b>`,ask:{ans:x,choices:opts(x,[a+b,c,x+1,x-1])},
-        hints:[`How many did you put on the right side?`,`Count on from ${c} to ${a+b}.`],
+      balanceIt(L,Rt,small,null,`Put ones on the <b>${small} side</b>, next to the ${c}, until the scale balances.`),
+      {say:flip?`So <b>${c} + ? = ${a} + ${b}</b>`:`So <b>${a} + ${b} = ${c} + ?</b>`,ask:{ans:x,choices:opts(x,[a+b,c,x+1,x-1])},
+        hints:[`How many did you put on the ${small} side?`,`Count on from ${c} to ${a+b}.`],
         watch:{say:`Count what you added: ${Array.from({length:x},(_,k)=>k+1).join(', ')}. That’s <b>${x}</b>.`,show:'added'},
-        why:`${a} + ${b} = ${c} + ${x}. Both sides are ${a+b}.`},
+        why:flip?`${c} + ${x} = ${a} + ${b}. Both sides are ${a+b}.`:`${a} + ${b} = ${c} + ${x}. Both sides are ${a+b}.`},
       {say:[`The = sign is like the balance scale: both sides must be the <b>same amount</b>.`,`${a} + ${b} is ${a+b}, and ${c} + ${x} is ${a+b}. Balanced!`]},
       balanceIt([p,q],[r],'right',[1,2],`Make it balance: <b>${p} + ${q} = ${r} + ?</b> Put ones on the right side.`),
       {quick:[1,2],say:`So <b>${p} + ${q} = ${r} + ?</b>`,ask:{ans:y,choices:opts(y,[p+q,r,y+1,y-1])},
         hints:[`How many did you put on the right side?`,`${p} + ${q} = ${p+q}. Count on from ${r} to ${p+q}.`],
         watch:{say:`Count on from ${r}: ${from(r,y)}. That’s <b>${y}</b> more.`,show:'counton'},
         why:`${p} + ${q} = ${r} + ${y}. Both sides are ${p+q}.`},
-      isTrue([s,t],[u,v],[2,2],`Does <b>${s} + ${t} = ${u} + ${v}</b> balance? Is it true?`)]}});
+      isTrue([s,t],[u,v],[2,2],`Does it balance? Is it true that <b>${s} + ${t} = ${u} + ${v}</b>?`)]}});
 
 lesson({id:'scale-missing',group:'scale',title:'Missing numbers',icon:'🎁',concept:'equals',ages:'7–11',
   blurb:'8 + ? = 13. Balance the scale to find the number in the mystery box.',

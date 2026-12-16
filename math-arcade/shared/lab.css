@@ -215,7 +215,7 @@ button.fb-p{cursor:pointer}button.fb-p:hover:not(.on){background:var(--bg)}
 .ap-l{font:800 24px 'Baloo 2',sans-serif;fill:var(--ink)}
 
 /* Balance scale */
-:root{--wt:light-dark(#5b6170,#8a90a0);--wt2:light-dark(#3d424e,#5b6170);--wt1:light-dark(#e07a1f,#f0903a);--wt12:light-dark(#a8560f,#b8661a);--boxc:#8a5ae0;--boxc2:#5f36b0}
+:root{--wt:light-dark(#5b6170,#8a90a0);--wt2:light-dark(#3d424e,#5b6170);--wt1:light-dark(#c4650e,#b85c0a);--wt12:light-dark(#8a4508,#7d3e06);--boxc:#8a5ae0;--boxc2:#5f36b0}
 .sc{display:grid;gap:12px}
 .sc-cap{font:800 22px/1.35 'Baloo 2',sans-serif;min-height:30px}
 .sc-ex u{text-decoration:none;border-bottom:4px solid var(--wt1)}

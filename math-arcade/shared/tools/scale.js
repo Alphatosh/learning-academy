@@ -12,6 +12,7 @@
        box          the number hidden in the mystery box
        edit         which side the child can change: 'left', 'right' or 'both' (leave out: nothing to change)
        supply       the weights to add (default [1]);  max: the most weights on one side (default 20)
+       hideAdded    once the tool is locked (the question after building), show the amount the child added as ?
        hideCounts   don't write the sums or whether it balances (the scale still tips): for "is it true?" questions
      api.nudge(text, el)  called right away when a move isn't allowed;  api.goal()  the current step's goal
    tool.check(goal) -> {ok, msg}   goal: {kind:'balance'}            both sides are the same amount
@@ -33,7 +34,7 @@ function scale(el,setup,api={}){
   const supply=setup.supply||[1],MAXW=setup.max||20,BOX=setup.box||0;
   const mk=(v,fixed)=>v==='?'?{v:BOX,box:true,fixed:true}:{v:+v,fixed};
   const S=[(setup.left||[]).map(v=>mk(v,true)),(setup.right||[]).map(v=>mk(v,true))];
-  let locked=false,dead=false,marks=null,focusNext=null,drag=null,skipClick=false,note='',busy=false,shown=0;
+  let locked=false,dead=false,marks=null,focusNext=null,drag=null,skipClick=false,note='',shown=0;
   const nudge=(t,x)=>{api.nudge&&api.nudge(t,x)};
   const goal=()=>api.goal&&api.goal();
   const goals=()=>{const g=goal();return[].concat(g&&g.kind==='all'?g.goals:g||[])};
@@ -43,8 +44,9 @@ function scale(el,setup,api={}){
   const only=()=>canEdit[0]&&!canEdit[1]?0:canEdit[1]&&!canEdit[0]?1:-1;   /* the one side the child changes, or -1 */
 
   /* ---- drawing ---- */
+  const veil=()=>setup.hideAdded&&locked&&!marks;
   function expr(s){const f=S[s].filter(w=>w.fixed).map(w=>w.box&&!(marks&&marks.open)?'?':w.v),a=added(s).reduce((x,w)=>x+w.v,0);
-    const t=[...f,...(added(s).length?[`<u>${a}</u>`]:[])];return t.length?t.join(' + '):'0'}
+    const t=[...f,...(added(s).length?[`<u>${veil()?'?':a}</u>`]:[])];return t.length?t.join(' + '):'0'}
   function cap(){if(setup.hideCounts)return note;const L=tot(0),R=tot(1),bal=L===R;
     return`<span class="sc-ex">${expr(0)}</span> <b class="sc-rel ${bal?'eq':'ne'}">${bal?'=':'≠'}</b> <span class="sc-ex">${expr(1)}</span>
       <span class="sc-st">${bal?'Balanced!':`The ${NAME[L>R?0:1]} is heavier.`}</span>${note?`<br><span class="sc-note">${note}</span>`:''}`}
@@ -57,9 +59,14 @@ function scale(el,setup,api={}){
     const inner=`<span>${lab}</span>${m!=null?`<b class="sc-m">${m}</b>`:''}`;
     if(!locked&&canEdit[s]&&!w.fixed)return`<button class="${cls}"${st} data-s="${s}" data-k="${k}" aria-label="${w.v} on the ${NAME[s]}. Take it off">${inner}</button>`;
     return`<span class="${cls}"${st} data-s="${s}" data-k="${k}">${inner}</span>`}
+  /* where the beam and pans sit: deg tips it (the heavier side lower); the pans ride on the beam's ends, a quarter of the width from the middle */
+  const degOf=()=>{const d=tot(0)-tot(1);return d?Math.sign(d)*Math.min(11,4+Math.abs(d)*.8):0};
+  const pose=(deg,w)=>{const dy=(w||320)*.25*Math.sin(deg*Math.PI/180);return{beam:`rotate(${-deg}deg)`,l:`translateY(${dy}px)`,r:`translateY(${-dy}px)`}};
   function render(){if(dead)return;const L=tot(0),R=tot(1);
-    const pans=[0,1].map(s=>{const t=setup.hideCounts&&!(marks&&marks.totals)?'':hasBox(s)?'?':tot(s);
-      return`<div class="sc-side${canEdit[s]&&!locked?' sc-ed':''}" data-side="${s}"><div class="sc-load">${S[s].map((w,k)=>weight(w,s,k)).join('')||'<span class="sc-empty">empty</span>'}</div>
+    /* each drawing starts where the beam was (shown), then moves; measuring before the new HTML is in keeps it from jumping back to level */
+    const w=el.clientWidth,from=pose(shown,w);
+    const pans=[0,1].map(s=>{const t=setup.hideCounts&&!(marks&&marks.totals)?'':hasBox(s)||veil()&&added(s).length?'?':tot(s);
+      return`<div class="sc-side${canEdit[s]&&!locked?' sc-ed':''}" data-side="${s}" style="transform:${s?from.r:from.l}"><div class="sc-load">${S[s].map((w,k)=>weight(w,s,k)).join('')||'<span class="sc-empty">empty</span>'}</div>
         <div class="sc-plate"></div><div class="sc-post"></div>${t!==''?`<span class="sc-tot">${t}</span>`:''}</div>`}).join('');
     let ctl='';
     if(!locked)for(const s of [0,1])if(canEdit[s])ctl+=`<div class="sc-sup" role="group" aria-label="${Name[s]}: add or take off weights"><span class="sc-l">${Name[s]}:</span>
@@ -67,7 +74,7 @@ function scale(el,setup,api={}){
       <button class="sc-b sc-off" data-take="1" data-s="${s}"${added(s).length?'':' disabled'}>− Take one off</button></div>`;
     el.innerHTML=`<div class="sc${locked?' locked':''}"><div class="sc-cap" aria-live="polite">${cap()}</div>
       <div class="sc-stage" role="img" aria-label="${aria()}"><div class="sc-pans">${pans}</div>
-        <div class="sc-beam"></div><svg class="sc-stand" viewBox="0 0 100 60" aria-hidden="true"><path d="M50 4 L82 58 H18Z"/><circle cx="50" cy="8" r="7"/></svg></div>
+        <div class="sc-beam" style="transform:${from.beam}"></div><svg class="sc-stand" viewBox="0 0 100 60" aria-hidden="true"><path d="M50 4 L82 58 H18Z"/><circle cx="50" cy="8" r="7"/></svg></div>
       ${ctl?`<div class="sc-ctl">${ctl}</div>`:''}</div>`;
     /* the stage holds buttons, so it can't be one picture: give it the group role when it has any */
     if(el.querySelector('.sc-stage button'))el.querySelector('.sc-stage').setAttribute('role','group');
@@ -75,13 +82,9 @@ function scale(el,setup,api={}){
     if(focusNext){const fs=[].concat(focusNext,'.sc-ctl button');focusNext=null;let t=null;for(const f of fs){t=el.querySelector(f+':not(:disabled)');if(t)break}
       (t||el.closest('.lp')?.querySelector('.lp-done'))?.focus({preventScroll:true})}}
   /* tip the beam: the heavier side goes down. The pans sit on the ends of the beam, a quarter of the width from the middle. */
-  function tilt(fresh){const st=el.querySelector('.sc-stage');if(!st)return;const L=tot(0),R=tot(1),d=L-R;
-    const deg=d?Math.sign(d)*Math.min(11,4+Math.abs(d)*.8):0,arm=(st.getBoundingClientRect().width||320)*.25,dy=arm*Math.sin(deg*Math.PI/180);
-    const sides=st.querySelectorAll('.sc-side'),beam=st.querySelector('.sc-beam');
-    /* a fresh drawing starts where the beam was, then moves, so the tipping is seen */
-    const go=()=>{beam.style.transform=`rotate(${-deg}deg)`;sides[0].style.transform=`translateY(${dy}px)`;sides[1].style.transform=`translateY(${-dy}px)`};
-    if(fresh&&shown!==deg&&!reduce()){const a=arm*Math.sin(shown*Math.PI/180);beam.style.transform=`rotate(${-shown}deg)`;sides[0].style.transform=`translateY(${a}px)`;sides[1].style.transform=`translateY(${-a}px)`;
-      void st.offsetWidth;requestAnimationFrame(()=>{if(!dead)go()})}else go();
+  function tilt(fresh){const st=el.querySelector('.sc-stage');if(!st)return;const deg=degOf(),p=pose(deg,el.clientWidth);
+    const go=()=>{const sides=st.querySelectorAll('.sc-side'),beam=st.querySelector('.sc-beam');if(!beam)return;beam.style.transform=p.beam;sides[0].style.transform=p.l;sides[1].style.transform=p.r};
+    if(fresh&&shown!==deg&&!reduce())requestAnimationFrame(()=>{if(!dead&&st.isConnected)go()});else go();
     shown=deg}
   const changed=()=>{render();api.changed&&api.changed(state())};
 
@@ -91,14 +94,14 @@ function scale(el,setup,api={}){
       if(g.kind==='balance'&&only()===s&&tot(s)>tot(o))return`Too much! Now the ${NAME[s]} is heavier: it went down. Take a weight off.`;
       if(g.kind==='side'&&g.side===s&&tot(s)>g.n)return`That’s more than ${g.n} on the ${NAME[s]}. Take a weight off.`}return''}
   function add(s,v,how){if(!canEdit[s])return;if(S[s].length>=MAXW){nudge('That’s plenty of weights on that side!',el.querySelector(`[data-side="${s}"]`));return}
-    S[s].push({v,fixed:false});note='';focusNext=how==='key'?[`[data-add="${v}"][data-s="${s}"]`,`[data-s="${s}"]`]:null;changed();
+    S[s].push({v,fixed:false});note='';focusNext=how==='key'?[`[data-add="${v}"][data-s="${s}"]`,`button[data-s="${s}"]`]:null;changed();
     const m=overMsg(s);if(m)nudge(m,el.querySelector(`[data-side="${s}"]`))}
   function take(s,k,how,sel){const w=S[s][k];if(!w||w.fixed)return;S[s].splice(k,1);note='';
     focusNext=how==='key'?[].concat(sel||[],`.sc-w.mine[data-s="${s}"]`,`[data-take][data-s="${s}"]`,`[data-add][data-s="${s}"]`):null;changed()}
   const lastMine=s=>{for(let k=S[s].length-1;k>=0;k--)if(!S[s][k].fixed)return k;return-1};
 
   /* the click that ends a drag is skipped (a key press never is) */
-  el.addEventListener('click',e=>{if(dead)return;const how=e.detail===0?'key':'tap';if(skipClick&&how==='tap'){skipClick=false;return}if(locked||busy)return;
+  el.addEventListener('click',e=>{if(dead)return;const how=e.detail===0?'key':'tap';if(skipClick&&how==='tap'){skipClick=false;return}if(locked)return;
     const b=e.target.closest('button');
     if(b&&el.contains(b)&&b.dataset.s!=null){const s=+b.dataset.s;
       if(b.dataset.add){add(s,+b.dataset.add,how);return}
@@ -113,7 +116,7 @@ function scale(el,setup,api={}){
 
   /* dragging a weight from the buttons onto a pan */
   const sideAt=(x,y)=>{const t=document.elementFromPoint(x,y);if(!t||!el.contains(t))return null;const s=t.closest('.sc-side');return s?+s.dataset.side:null};
-  el.addEventListener('pointerdown',e=>{if(dead||locked||busy||e.button>0)return;const b=e.target.closest('[data-add]');if(!b||b.disabled)return;
+  el.addEventListener('pointerdown',e=>{if(dead||locked||e.button>0)return;const b=e.target.closest('[data-add]');if(!b||b.disabled)return;
     drag={s:+b.dataset.s,v:+b.dataset.add,x:e.clientX,y:e.clientY,id:e.pointerId,on:false}});
   const onMove=e=>{if(!drag||e.pointerId!==drag.id)return;
     if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;drag.on=true;
@@ -156,7 +159,8 @@ function scale(el,setup,api={}){
     if(kind==='added'||kind==='counton'){marks={num:{}};
       for(const s of [0,1]){if(!added(s).length)continue;let run=kind==='counton'?S[s].filter(w=>w.fixed).reduce((a,w)=>a+w.v,0):0;
         for(let k=0;k<S[s].length;k++)if(!S[s][k].fixed){run+=kind==='counton'?S[s][k].v:1;await put(s,k,run)}}
-      await wait(900)}
+      /* the last count stays up for a moment, even with reduced motion */
+      await new Promise(r=>setTimeout(r,1500))}
     /* the totals and the opened box are still pictures, so they stay up for a moment even with reduced motion */
     if(kind==='totals'){marks={num:{},totals:true};render();await new Promise(r=>setTimeout(r,2600))}
     if(kind==='open'){marks={num:{},open:true,totals:true};render();await new Promise(r=>setTimeout(r,2800))}
@@ -166,7 +170,7 @@ function scale(el,setup,api={}){
   render();
   return{check,auto,highlight,state,lock(on){locked=!!on;render()},
     focus(){el.querySelector('.sc-ctl button:not(:disabled)')?.focus({preventScroll:true})},
-    destroy(){dead=true;ro&&ro.disconnect();window.removeEventListener('pointermove',onMove);window.removeEventListener('pointerup',onUp);window.removeEventListener('pointercancel',onUp);el.innerHTML=''}};
+    destroy(){dead=true;if(drag&&drag.g)drag.g.remove();drag=null;ro&&ro.disconnect();window.removeEventListener('pointermove',onMove);window.removeEventListener('pointerup',onUp);window.removeEventListener('pointercancel',onUp);el.innerHTML=''}};
 }
 
 Object.assign(window.LabTools,{scale});
