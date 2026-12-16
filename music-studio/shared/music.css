@@ -112,3 +112,23 @@ a.lvl:hover{border-color:var(--accent)}
 .choice.ear2{min-width:140px;height:auto;min-height:96px;padding:8px 18px;font-size:26px;display:grid;place-items:center;gap:2px}
 .fb .reveal{width:100%}
 .fb .reveal .kb{margin:0 auto}
+/* Play Along: the listening bar, song lines, the note to play next */
+.micbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 18px;padding:14px 16px;border-radius:18px;background:var(--card);border:2px solid var(--line)}
+.micbar.on{border-color:var(--good)}
+.micbar .live{display:inline-flex;align-items:center;gap:8px;font:800 19px 'Baloo 2',sans-serif}
+.micbar .dot{width:14px;height:14px;border-radius:50%;background:var(--line);flex:none}
+.micbar.on .dot{background:#e8412c;box-shadow:0 0 0 4px rgba(232,65,44,.25)}
+.micbar .heard{font:800 24px 'Baloo 2',sans-serif;min-width:3.2em;color:var(--accent2)}
+.micbar .lvl{position:relative;width:90px;height:12px;border-radius:6px;background:var(--line);overflow:hidden;flex:none}
+.micbar .lvl i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--good)}
+.micbar .msg{flex-basis:100%;margin:0}
+.micbar .btn{min-height:44px;padding:4px 16px;font-size:17px}
+.song{display:grid;gap:4px;width:100%;justify-items:center}
+.song .staff{width:min(100%,420px)}
+.staff .head.cur{fill:var(--sun);stroke:#8a6200}
+.staff .head.ok{fill:var(--good);stroke:var(--good)}
+.staff .head.bad{fill:#e8412c;stroke:#e8412c}
+.nextnote{font:800 24px 'Baloo 2',sans-serif;margin:0}
+.nextnote b{color:var(--accent2);font-size:34px}
+.qshow .bigl{font-size:96px}
+.kb .wk.heard,.kb .bk.heard{background:var(--good);color:#fff;box-shadow:none}
