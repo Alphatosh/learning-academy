@@ -10,13 +10,20 @@ const SAME='They’re the same';
 function many(n,mk){const out=[],seen=new Set();let g=0;while(out.length<n&&g++<300){const v=mk(),k=String(v);if(!seen.has(k)){seen.add(k);out.push(v)}}return out}
 /* fraction answer choices: the answer plus likely mistakes. A mistake is never the same amount as the answer (2⁄4 next to ½). */
 function fopts(ans,mistakes){const [an,ad]=ans,out=[F(an,ad)],seen=new Set([an+'/'+ad]);
-  for(const [n,d] of mistakes){if(out.length>=4)break;if(!(n>=1&&d>=2&&n<=d&&d<=12)||seen.has(n+'/'+d)||n*ad===an*d)continue;seen.add(n+'/'+d);out.push(F(n,d))}
+  for(const [n,d] of mistakes){if(out.length>=4)break;if(!(n>=1&&d>=2&&n<d&&d<=12)||seen.has(n+'/'+d)||n*ad===an*d)continue;seen.add(n+'/'+d);out.push(F(n,d))}
   return shuffle(out)}
 /* two fractions that look clearly different when lined up (at least 1⁄12 of a bar apart) */
 const partName=d=>LabTools.partName(d,true);
 const apart=(a,b,c,d)=>Math.abs(a/b-c/d)>=1/12;
 /* which is bigger: a⁄b or c⁄d? The two fractions in a random order, then "They're the same" */
-const bigger=(a,b,c,d,quick)=>{const big=a*d>c*b?[a,b]:[c,d],small=big[0]===a&&big[1]===b?[c,d]:[a,b];
+const bigger=(a,b,c,d,quick)=>{
+  /* the same amount (½ and 2⁄4): the colour ends in the same place */
+  if(a*d===c*b)return{quick,say:`Which is bigger, <b>${F(a,b)}</b> or <b>${F(c,d)}</b>?`,ask:{ans:SAME,choices:[...shuffle([F(a,b),F(c,d)]),SAME]},
+    hints:[`Look at where the colour stops on each bar.`,`Does one colour reach further, or do they stop in the same place?`],
+    watch:{say:`Look at the dashed lines: the colour ends in the same place. ${F(a,b)} and ${F(c,d)} are the same amount.`,show:'edges'},
+    switchTo:{say:`Here are the two bars lined up, with a dashed line where each colour ends.`,pic:P([{n:a,d:b},{n:c,d:d}],{edges:true,labels:false})},
+    why:`${F(a,b)} = ${F(c,d)}. The colour ends in the same place, so they’re the same amount.`};
+  const big=a*d>c*b?[a,b]:[c,d],small=big[0]===a&&big[1]===b?[c,d]:[a,b];
   const why=b===d?`The parts are the same size, and ${F(big[0],big[1])} has more of them coloured.`
     :a===c?`Both have ${a} coloured, but ${partName(big[1])} are bigger parts than ${partName(small[1])}.`
     :`Lined up, the colour for ${F(big[0],big[1])} reaches further.`;
@@ -67,6 +74,8 @@ lesson({id:'bars-compare',group:'bars',title:'Which is bigger? Line them up',ico
     const [a,b,c,d]=(()=>{for(;;){const b=rnd(2,6),d=pick([3,4,5,6,8].filter(x=>x!==b)),a=rnd(1,b-1),c=rnd(1,d-1);if(apart(a,b,c,d))return[a,b,c,d]}})();
     /* quick check 1: same bottom number;  quick check 2: same top number, and the bars need lining up first */
     const qd=rnd(5,8),[q1,q2]=shuffle(Array.from({length:qd-1},(_,k)=>k+1)).slice(0,2);
+    /* about 1 time in 3, quick check 1 is two equal fractions instead, so "They’re the same" is sometimes right */
+    const eq=rnd(1,3)===1?pick(EQ):null,Q1=eq?shuffle([[eq[0],eq[1]],[eq[0]*eq[2]/eq[1],eq[2]]]):[[q1,qd],[q2,qd]];
     const [sn,sd1,sd2]=(()=>{for(;;){const n=rnd(1,3),x=rnd(n+1,8),y=rnd(n+1,8);if(x!==y&&apart(n,x,n,y))return[n,x,y]}})();
     return[
       {say:[`Which is more of a bar, ${F(1,2)} or ${F(1,4)}? To compare fractions, we <b>line the bars up</b>.`,`The bars must be the same size, and their left ends must start at the same place.`],
@@ -82,8 +91,8 @@ lesson({id:'bars-compare',group:'bars',title:'Which is bigger? Line them up',ico
         hints:[`Top bar: colour ${a} ${a===1?'part':'parts'}. Bottom bar: colour ${c}.`,`Tap a part to colour up to it. Tap the last coloured part to take it back.`],
         switchTo:{say:`Here’s what they look like. Make yours the same.`,pic:P([{n:a,d:b},{n:c,d}],{labels:false})}},
       bigger(a,b,c,d),
-      {...bigger(q1,qd,q2,qd,[1,2]),tool:'bars',setup:{bars:[{d:qd,n:q1},{d:qd,n:q2}]}},
-      {quick:[2,2],say:`Line these bars up first. Drag the bottom bar to the left, or tap <b>Slide to line up</b>.`,
+      {...bigger(Q1[0][0],Q1[0][1],Q1[1][0],Q1[1][1],[1,2]),tool:'bars',setup:{bars:Q1.map(([n,d])=>({d,n}))}},
+      {say:`Last one! Line these bars up first. Drag the bottom bar to the left, or tap <b>Slide to line up</b>.`,
         tool:'bars',setup:{bars:[{d:sd1,n:sn},{d:sd2,n:sn,off:.22}]},goal:{kind:'lined'},done:`Lined up!`,
         hints:[`Drag the bottom bar to the left until the left ends match.`,`Or tap the <b>◀ Slide to line up</b> button.`]},
       bigger(sn,sd1,sn,sd2,[2,2])]}});

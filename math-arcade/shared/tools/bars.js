@@ -84,12 +84,16 @@ function bars(el,setup,api={}){
   function render(){if(dead)return;
     el.innerHTML=`<div class="fb${locked?' locked':''}"><div class="fb-cap" aria-live="polite">${note}</div>
       <div class="fb-bars">${B.map(row).join('')}${guides()}</div></div>`;
+    /* keep keyboard focus where it was; if that button is now off (＋ at a full bar), use the next one in the list */
+    if(focusNext){const fs=[].concat(focusNext,'.fb-ctl button');focusNext=null;let t=null;for(const f of fs){t=el.querySelector(f+':not(:disabled)');if(t)break}
+      /* nothing left to press in the tool (a bar just slid home): go to the lesson's "I'm done" button */
+      (t||el.closest('.lp')?.querySelector('.lp-done'))?.focus({preventScroll:true})}
+    placeGuides()}
+  function placeGuides(){
     /* the dashed lines run from the top of the first bar to the bottom of the last one */
     const gs=el.querySelectorAll('.fb-guide');if(gs.length){const box=el.querySelector('.fb-bars').getBoundingClientRect(),bs=el.querySelectorAll('.fb-bar'),
       top=bs[0].getBoundingClientRect().top-box.top-8,bot=box.bottom-bs[bs.length-1].getBoundingClientRect().bottom-8;
-      gs.forEach(g=>{g.style.top=top+'px';g.style.bottom=bot+'px'})}
-    /* keep keyboard focus where it was; if that button is now off (＋ at a full bar), use the next one in the list */
-    if(focusNext){const fs=[].concat(focusNext,'.fb-ctl button');focusNext=null;for(const f of fs){const t=el.querySelector(f+':not(:disabled)');if(t){t.focus({preventScroll:true});break}}}}
+      gs.forEach(g=>{g.style.top=top+'px';g.style.bottom=bot+'px'})}}
   const changed=()=>{render();api.changed&&api.changed(state())};
 
   /* ---- moves ---- */
@@ -131,6 +135,8 @@ function bars(el,setup,api={}){
   const onUp=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(!d.on)return;skipClick=true;setTimeout(()=>skipClick=false,60);
     const b=B[d.i];if(b.off<.035)b.off=0;note=!b.off&&lined()?'Lined up! Now the left ends match.':b.off?'Keep going, all the way to the left.':'';changed()};
   window.addEventListener('pointermove',onMove,{passive:false});window.addEventListener('pointerup',onUp);window.addEventListener('pointercancel',onUp);
+  /* turning a phone moves the bars: put the dashed lines back in place */
+  const ro=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(!dead)placeGuides()}):null;if(ro)ro.observe(el);
 
   /* ---- checking what was built ---- */
   function check(g){
@@ -169,7 +175,8 @@ function bars(el,setup,api={}){
   async function highlight(kind){marks={num:{}};
     if(kind==='parts'||kind==='shaded')for(let i=0;i<B.length;i++){const b=B[i],upto=kind==='parts'?b.d:b.n;marks.num[i]={};
       for(let k=0;k<upto&&!dead;k++){marks.num[i][k]=k+1;render();await wait(420)}await wait(300)}
-    if(kind==='edges'){marks.edges=true;render();await wait(2400)}
+    /* the dashed lines are a still picture, so they stay up even with reduced motion */
+    if(kind==='edges'){marks.edges=true;render();await new Promise(r=>setTimeout(r,2400))}
     else await wait(700);
     marks=null;render()}
 
@@ -177,7 +184,7 @@ function bars(el,setup,api={}){
   render();
   return{check,auto,highlight,state,lock(on){locked=!!on;render()},
     focus(){el.querySelector('.fb-ctl button:not(:disabled)')?.focus({preventScroll:true})},
-    destroy(){dead=true;window.removeEventListener('pointermove',onMove);window.removeEventListener('pointerup',onUp);window.removeEventListener('pointercancel',onUp);el.innerHTML=''}};
+    destroy(){dead=true;ro&&ro.disconnect();window.removeEventListener('pointermove',onMove);window.removeEventListener('pointerup',onUp);window.removeEventListener('pointercancel',onUp);el.innerHTML=''}};
 }
 
 /* a picture of bars lined up, one under the other: {n, d} (d equal parts, n coloured from the left) or

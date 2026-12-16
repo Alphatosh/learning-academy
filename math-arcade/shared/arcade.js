@@ -28,7 +28,8 @@ function miss(c){const m=get('miss',{});m[c]=(m[c]||0)+1;set('miss',m)}
 function trained(c){const m=get('miss',{});delete m[c];set('miss',m);const t=get('tokens',{});t[c]=(t[c]||0)+1;set('tokens',t)}
 function tokens(){return get('tokens',{})}
 function useToken(cs){const t=get('tokens',{}),c=cs.find(x=>t[x]>0);if(!c)return null;t[c]--;set('tokens',t);return c}
-function weakest(){const e=Object.entries(get('miss',{})).sort((a,b)=>b[1]-a[1])[0];return e&&e[1]>0?e[0]:null}
+/* skills only in the Lab (cup 'lab') have no Arena bay, so they're never the coach's pick */
+function weakest(){const e=Object.entries(get('miss',{})).filter(([c])=>!CONCEPTS[c]||CONCEPTS[c].cup!=='lab').sort((a,b)=>b[1]-a[1])[0];return e&&e[1]>0?e[0]:null}
 
 const CONCEPTS={
  'count-on':{name:'Counting on',skill:'Adding up to 10',cup:'rookie'},
