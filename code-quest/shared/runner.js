@@ -100,7 +100,7 @@ const ROCK=`<path class="rock" d="M18 74 Q12 50 30 36 Q40 20 60 26 Q82 30 86 54 
 const GEM=`<g class="gem-in"><path class="gem-a" d="M50 20 L74 42 L50 82 L26 42Z"/><path class="gem-b" d="M50 20 L60 42 L50 82 L40 42Z"/><path class="gem-c" d="M26 42 H74"/></g>`;
 const PAD=`<rect class="pad" x="12" y="12" width="76" height="76" rx="18"/><path class="pad-bolt" d="M55 20 L34 54 H49 L44 80 L67 44 H52Z"/>`;
 const CSS=`.board{width:100%;height:auto;display:block;touch-action:manipulation;overflow:visible}
-.board .cell{fill:light-dark(#e7f3f8,#1c2a32)}.board .cell.alt{fill:light-dark(#d6ebf3,#22333d)}
+.board .cell{fill:light-dark(#e7f3f8,#2b4552)}.board .cell.alt{fill:light-dark(#d6ebf3,#36545f)}
 .board .cell.flash{fill:var(--sun,#ffcf3d)}
 .board .rock{fill:light-dark(#8b8f99,#6c717c);stroke:light-dark(#5b6170,#454a55);stroke-width:3}.board .rock-hi{stroke:rgba(255,255,255,.45)}
 .board .gem-a{fill:#d6336c;stroke:#8e1c45;stroke-width:3;stroke-linejoin:round}.board .gem-b{fill:#f27aa3}.board .gem-c{stroke:#8e1c45;stroke-width:2}

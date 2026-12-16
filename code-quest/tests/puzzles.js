@@ -36,6 +36,10 @@ for(const L of LEVELS){
       const res=R.run(p,s.prog);if(!res.ok||res.len!==s.len||res.extra)bad(p.id,'the solver’s program does not work when run');
       if(s.len>MAX_TILES)bad(p.id,`best is ${s.len} steps, more than the ${MAX_TILES} tiles the strip holds`);
       if(s.len<2)bad(p.id,'too easy (one step)');
+      /* Sized for ages 5–7: Gem quest boards get a little longer level by level. */
+      const most=kind==='practice'?(L.n<4?7:10):[0,8,9,11,12][L.n]||12;if(s.len>most)bad(p.id,`best is ${s.len} steps; level ${L.n} ${kind} boards should take at most ${most}`);
+      if(p.start&&p.start.length>11)bad(p.id,'bug-hunt programs should be at most 11 steps');
+      if(L.n===3&&!p.start)bad(p.id,'every Bug hunt board starts with a buggy program');
       if(p.best!==s.len){if(WRITE){const re=new RegExp(`(id:'${p.id}'[^\\n]*?best:)\\d+`);if(!re.test(src))bad(p.id,'could not write best');src=src.replace(re,`$1${s.len}`)}
         else bad(p.id,`best is saved as ${p.best} but the fewest steps is ${s.len} (run with --write)`)}
       /* Nothing shorter than best can work: check every program of length best−1 for small puzzles. */

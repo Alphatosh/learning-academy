@@ -13,6 +13,9 @@ const LEVELS=[
   {id:'order',title:'Order matters',map:['B.#','..G'],compare:[['right','down','right'],['right','right','down']],
    text:'These two programs have the same arrows in a different order. Watch both. Only one gets Bolt to the charger!',
    say:'These two programs have the same arrows in a different order. Watch both. Only one gets Bolt to the charger!'},
+  {id:'gem',title:'Shiny gems',map:['B*.','..G'],demo:['right','right','down'],
+   text:'In the Gem quest, Bolt picks up a gem by stepping on it. Get the gem first, then go to the charger. Watch!',
+   say:'In the Gem quest, Bolt picks up a gem by stepping on it. Get the gem first, then go to the charger. Watch!'},
   {id:'try',title:'Your turn',map:['B..','..G'],try:true,
    text:'Tap the arrows to tell Bolt where to go. Then press ▶. If Bolt goes the wrong way, that’s fine: change an arrow and try again.',
    say:'Tap the arrows to tell Bolt where to go. Then press play. If Bolt goes the wrong way, that’s fine. Change an arrow and try again.'}],
@@ -45,9 +48,9 @@ const LEVELS=[
   {id:'2-4',map:['B#..','....','#.#G'],best:5},
   {id:'2-5',map:['...G','.##.','B...'],best:5}],
  play:[
-  {id:'2-p1',map:['B.#..','.*#..','...*.','##...','G....'],best:10},
-  {id:'2-p2',map:['..*.G','.#.#.','B..#.','.#...','*....'],best:10},
-  {id:'2-p3',map:['G.#*.','..#..','#...#','.*#..','...#B'],best:14}]},
+  {id:'2-p1',map:['B#*.','....','.#.G'],best:7},
+  {id:'2-p2',map:['B..*','##.#','G...'],best:8},
+  {id:'2-p3',map:['*.#G','.#..','B..#'],best:9}]},
 
 {n:3,name:'Bug hunt',sub:'Find the wrong step and fix it',skill:'code.path.3',icon:'🐞',
  learn:[
@@ -68,8 +71,8 @@ const LEVELS=[
   {id:'3-5',map:['G..','#.#','..B'],start:['left','up','up','up','left'],best:4}],
  play:[
   {id:'3-p1',map:['B...','.##*','....','*..G'],start:['down','down','down','up','up','right','right','up','down','down'],best:10},
-  {id:'3-p2',map:['*..#G','.#...','.#.#.','B..#*'],start:['up','up','up','right','right','right','right','right','down','down','up','up','up'],best:13},
-  {id:'3-p3',map:['B.#..','..#*.','*....','.##..','...#G'],best:10}]},
+  {id:'3-p2',map:['*..#G','.#...','B..#*'],start:['up','up','right','right','right','right','right','down','up','up'],best:10},
+  {id:'3-p3',map:['B.#.','..#*','*...','.#.G'],start:['down','down','right','up','right','up','down','down'],best:8}]},
 
 {n:4,name:'Gem hunt',sub:'Collect every gem in the fewest steps',skill:'code.path.4',icon:'💎',
  learn:[
@@ -89,8 +92,8 @@ const LEVELS=[
   {id:'4-4',map:['B.#*','..#.','*...','...G'],best:10},
   {id:'4-5',map:['.*..','B##G','..*.'],best:9}],
  play:[
-  {id:'4-p1',map:['B..*.','.#...','*..#.','...#.','.*..G'],best:14},
+  {id:'4-p1',map:['B.*.','.#..','*..G','..#*'],best:11},
   {id:'4-p2',map:['*...*','.#.#.','..B..','.#.#.','....G'],best:12},
-  {id:'4-p3',map:['G...*','.##..','*....','..#.#','....B'],best:14}]}];
+  {id:'4-p3',map:['G..#*','.#...','*..#.','.#..B'],best:11}]}];
 root.PathLevels=LEVELS;if(typeof module!=='undefined'&&module.exports)module.exports=LEVELS;
 })(typeof window!=='undefined'?window:globalThis);

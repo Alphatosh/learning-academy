@@ -27,7 +27,7 @@
 <main class="band"><div class="wrap">
   <section id="vLevels">
     <div class="lvhead"><span id="heroBolt"></span><div><h1>Robot Path</h1>
-    <p class="intro">Bolt the robot does exactly what you say. Tap arrows to make a program, press ▶, and watch Bolt follow your steps to the charger.</p></div></div>
+    <div class="prompt" style="margin-top:10px"><button class="spk" id="introSay" aria-label="Hear this">🔊</button><p class="intro" style="margin:0">Bolt the robot does exactly what you say. Tap arrows to make a program, press ▶, and watch Bolt follow your steps to the charger.</p></div></div></div>
     <div class="pick" id="pick"></div>
     <div class="levels" id="levels"></div>
     <p class="muted" style="margin-top:22px">Grown-ups: Robot Path is for about ages 5 to 7, and every instruction can be read aloud with 🔊. Levels open in order once the one before has been practised; you can unlock them all at the bottom of the <a href="../index.html">Code Quest page</a>. On a computer, the arrow keys add steps, Backspace takes one away and Enter on ▶ runs the program.</p>
@@ -44,6 +44,7 @@
 <script>
 {
 const A=Academy,C=Code,RN=Runner,LV=PathLevels,MAXT=16,$=s=>document.querySelector(s),esc=C.esc;
+document.getElementById('introSay').onclick=()=>A.say('Bolt the robot does exactly what you say. Tap arrows to make a program, press play, and watch Bolt follow your steps to the charger. Then pick a level.');
 document.getElementById('heroBolt').innerHTML=Bolt.svg({cls:'hero-bolt',label:'Bolt the robot waving hello'});
 const WORD={up:'up',down:'down',left:'left',right:'right'};
 const tileHTML=(d,i,o={})=>`<button class="tile${o.cls?' '+o.cls:''}" style="--c:${C.DIR[d].c}" ${o.data||''} aria-label="${esc(o.label||C.DIR[d].name)}"${o.disabled?' disabled':''}${o.pressed!=null?` aria-pressed="${o.pressed}"`:''}>${C.arrow(d)}${i!=null?`<span class="num" aria-hidden="true">${i+1}</span>`:''}${o.lbl?`<span class="lbl" aria-hidden="true">${o.lbl}</span>`:''}</button>`;
@@ -73,7 +74,7 @@ function puzzle(el,p,opt={}){
       <div class="prompt"><button class="spk" id="pSay" aria-label="Hear what to do">🔊</button><p class="goalline">${goalWords(p)}${p.start?' This program has a bug. Watch it, then fix it!':''}</p></div>
       ${opt.best?`<p class="count" style="margin:0">⭐ Extra star: get there in ${steps(p.best)}.</p>`:''}
       <div><b>Your program</b> <span class="count" id="len"></span></div>
-      <div class="prog" id="prog" role="list" aria-label="Your program"></div>
+      <div class="prog" id="prog" role="group" aria-label="Your program"></div>
       <div class="pad" id="pad" role="group" aria-label="Arrow tiles"></div>
       <div class="acts"><button class="btn acc go" id="run">▶ Play</button><button class="btn alt" id="undo">⌫ Undo</button><button class="btn alt" id="clear">🗑 Clear</button></div>
       <p class="msg" id="msg" aria-live="polite"></p>
@@ -83,16 +84,17 @@ function puzzle(el,p,opt={}){
   const q=s=>el.querySelector(s),B=RN.board(q('#board'),p,{sound:C.Sfx.play});
   q('#pSay').onclick=()=>A.say(goalSay(p)+(p.start?' This program has a bug. Watch it, then fix it!':''));
   function paint(){const pg=q('#prog');
-    pg.innerHTML=prog.length?prog.map((d,i)=>tileHTML(d,i,{data:`data-i="${i}" role="listitem"`,cls:i===sel?'sel':'',pressed:i===sel,label:`Step ${i+1}: ${WORD[d]}. ${i===sel?'Chosen: tap an arrow to change it':'Tap to change it'}`})).join('')
+    pg.innerHTML=prog.length?prog.map((d,i)=>tileHTML(d,i,{data:`data-i="${i}"`,cls:i===sel?'sel':'',pressed:i===sel,label:`Step ${i+1}: ${WORD[d]}. ${i===sel?'Chosen: tap an arrow to change it':'Tap to change it'}`})).join('')
       :'<span class="empty">Tap the arrows below to add steps.</span>';
     q('#len').textContent=prog.length?`(${steps(prog.length)})`:'';
     q('#pad').innerHTML=tiles.map(d=>tileHTML(d,null,{data:`data-d="${d}"`,lbl:C.DIR[d].name,label:sel!=null?`Change step ${sel+1} to ${WORD[d]}`:`Add ${WORD[d]}`,disabled:sel==null&&prog.length>=MAXT})).join('');
     q('#undo').innerHTML=sel!=null?`✖ Take away step ${sel+1}`:'⌫ Undo';q('#undo').disabled=!prog.length;q('#clear').disabled=!prog.length;
     if(sel==null&&prog.length>=MAXT)say(`That's ${MAXT} steps, the most Bolt can hold. Try a shorter path!`)}
   function say(t,cls=''){const m=q('#msg');m.textContent=t;m.className='msg '+cls}
-  function edited(){if(B.busy)stopRun();B.reset();q('#prog').querySelectorAll('.bad').forEach(x=>x.classList.remove('bad'));if(!solved)say('')}
-  function add(d){if(B.busy)return;if(sel!=null){prog[sel]=d;sel=null}else if(prog.length<MAXT)prog.push(d);else return;edited();paint();C.Sfx.play('on')}
-  function undo(){if(B.busy)return;if(sel!=null){prog.splice(sel,1);sel=null}else prog.pop();edited();paint();C.Sfx.play('off');q('#undo').focus()}
+  function edited(){if(B.busy)stopRun();B.reset();q('#prog').querySelectorAll('.bad').forEach(x=>x.classList.remove('bad'));say('')}
+  function add(d,fromKey){if(B.busy)return;if(sel!=null){prog[sel]=d;sel=null}else if(prog.length<MAXT)prog.push(d);else return;edited();paint();C.Sfx.play('on');
+    if(!fromKey){const t=q(`#pad [data-d="${d}"]`);if(t&&!t.disabled)t.focus();else q('#run').focus()}}
+  function undo(fromKey){if(B.busy)return;if(sel!=null){prog.splice(sel,1);sel=null}else prog.pop();edited();paint();C.Sfx.play('off');if(!fromKey)(q('#undo').disabled?q('#pad .tile'):q('#undo')).focus()}
   q('#pad').onclick=e=>{const b=e.target.closest('[data-d]');if(b&&!b.disabled)add(b.dataset.d)};
   q('#prog').onclick=e=>{const b=e.target.closest('[data-i]');if(!b||B.busy)return;const i=+b.dataset.i;sel=sel===i?null:i;paint();
     const t=q(`#prog [data-i="${i}"]`);if(t)t.focus();if(sel!=null)say(`Step ${i+1} is chosen. Tap an arrow to change it, or take it away.`)};
@@ -103,15 +105,17 @@ function puzzle(el,p,opt={}){
   function runIt(speed='normal',program=prog,onDone){res=RN.run(p,program);sel=null;paint();q('#run').textContent='⏹ Stop';say(speed==='slow'?'Watching again, slowly…':'');
     B.play(res,{speed,onStep:st=>lit(st.src[0]),onDone:r=>{q('#run').textContent='▶ Play';(onDone||report)(r)}})}
   q('#run').onclick=()=>{if(B.busy){stopRun();B.reset();say('Stopped. Press ▶ to start again.');return}if(!prog.length){say(whatHappened(p,{reason:'empty'}),'oops');A.say('Tap some arrows first.');return}
-    runs++;q('#watch').innerHTML='';runIt()};
+    runs++;runIt()};
+  const sameAsStart=()=>!!p.start&&prog.join()===p.start.join();
   function report(r){lit(-1);
     if(r.ok){solved=true;const fewest=!r.extra&&prog.length<=p.best;
-      const t=r.extra?`Bolt made it at step ${r.stopAt+1}! The steps after that weren't needed. Take them away for a shorter program.`
+      const t=watched&&opt.best?`🎉 You did it! Bolt showed you the way, so this board gets 1 star. Play again to earn all 3.`:r.extra?`Bolt made it at step ${r.stopAt+1}! The steps after that weren't needed. Take them away for a shorter program.`
         :`🎉 You did it! Bolt is charging. Your program has ${steps(prog.length)}.${opt.best?fewest?' That’s the fewest steps!':` It can be done in ${steps(p.best)}.`:''}`;
       say(t,'good');A.say(t.replace('🎉 ',''));q('#hints').innerHTML='';
       if(opt.onSolved)opt.onSolved({len:prog.length,fewest,watched,fails,first:fails===0});return}
-    fails++;if(fails===1&&opt.onFirstFail)opt.onFirstFail();
-    const t=whatHappened(p,r);say(t,'oops');A.say(t);
+    /* Running the bug program as it came is watching the bug, which is what we asked for: not a mistake. */
+    const watching=sameAsStart();if(!watching){fails++;if(fails===1&&opt.onFirstFail)opt.onFirstFail()}
+    const t=watching?`${whatHappened(p,r)} That's the bug! Find the wrong step and fix it.`:whatHappened(p,r);say(t,'oops');A.say(t);
     if(r.reason==='bump'){const tl=q(`#prog [data-i="${r.steps[r.stopAt].src[0]}"]`);if(tl)tl.classList.add('bad')}
     hints()}
   /* The help ladder: watch again slowly → look at one step → watch Bolt do it. Never costs stars except "Watch me" in a game. */
@@ -123,36 +127,40 @@ function puzzle(el,p,opt={}){
       else if(kind==='look'){const r=RN.run(p,prog),L=lookAt(p,r);say(L.text,'oops');A.say(L.text);
         if(L.k!=null){const tl=q(`#prog [data-i="${r.steps[L.k].src[0]}"]`);if(tl){tl.classList.remove('bad');void tl.offsetWidth;tl.classList.add('bad')}B.flash(r.steps[L.k].from.x,r.steps[L.k].from.y,2000)}hints()}
       else watchMe()};
-    const cb=q('#cell');if(cb)cb.onclick=()=>{if(B.busy)return;opt.useToken();fixOne();hints()}}
+    const cb=q('#cell');if(cb)cb.onclick=()=>{if(B.busy)return;if(fixOne())opt.useToken();else say('Your program already works! Press ▶ to see.','good');hints()}}
   /* Bolt shows a working path, then the child builds it. */
   function watchMe(){const s=RN.solve(p);watched=true;sel=null;paint();if(opt.onWatch)opt.onWatch();
     q('#watch').innerHTML=`<p style="margin:0 0 6px"><b>Here's one way that works:</b></p>${plan(s.prog)}`;
     const r=RN.run(p,s.prog);say('Watch Bolt…');A.say('Watch me! Here is one way that works.');q('#run').textContent='⏹ Stop';
     B.play(r,{speed:'normal',onDone:()=>{q('#run').textContent='▶ Play';B.trail(r.steps);say('Now you try! Make your program match the dotted path.','good');A.say('Now you try!');hints()}})}
   /* A Power Cell fixes the first step that goes off track (or adds the next step). */
-  function fixOne(){const r=RN.run(p,prog),k=r.ok?null:(r.firstOff!=null?r.firstOff:r.steps.length);if(k==null)return;
+  function fixOne(){const r=RN.run(p,prog),k=r.ok?null:(r.firstOff!=null?r.firstOff:r.steps.length);if(k==null)return false;
     const before=k>0?r.steps[k-1]:null,s={x:before?before.to.x:g.start.x,y:before?before.to.y:g.start.y,dir:before?before.dir:g.dir},m=before?before.mask:0,d0=RN.dist(p,s,m);
     const t=tiles.find(d=>{const mv=RN.MOVES[d],x=s.x+mv[0],y=s.y+mv[1];if(x<0||y<0||x>=g.w||y>=g.h||g.walls.has(x+','+y))return false;
       const gi=g.gems.findIndex(o=>o.x===x&&o.y===y);return RN.dist(p,{x,y,dir:d},gi>=0?m|(1<<gi):m)===d0-1});
-    if(!t)return;const i=r.steps[k]?r.steps[k].src[0]:prog.length;if(i<prog.length)prog[i]=t;else if(prog.length<MAXT)prog.push(t);edited();paint();
-    const tl=q(`#prog [data-i="${i}"]`);if(tl)tl.classList.add('bad');say(`⚡ Power Cell! Step ${i+1} is now ${WORD[t]}. Press ▶ to try it.`,'good');A.say(`Power cell! Step ${i+1} is now ${WORD[t]}.`)}
+    if(!t)return false;const i=r.steps[k]?r.steps[k].src[0]:prog.length;if(i<prog.length)prog[i]=t;else if(prog.length<MAXT)prog.push(t);else return false;edited();paint();
+    const tl=q(`#prog [data-i="${i}"]`);if(tl)tl.classList.add('bad');say(`⚡ Power Cell! Step ${i+1} is now ${WORD[t]}. Press ▶ to try it.`,'good');A.say(`Power cell! Step ${i+1} is now ${WORD[t]}.`);return true}
   paint();
-  active={add,undo,get busy(){return B.busy},run:()=>q('#run').click(),el};
+  active={add:d=>add(d,true),undo:()=>undo(true),get busy(){return B.busy},el};
   return{stop:()=>B.stop(),get prog(){return prog}}}
 
 /* Computer keys: arrow keys add steps, Backspace takes one away. */
-addEventListener('keydown',e=>{if(!active||!document.body.contains(active.el)||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('.pf-ov')||/INPUT|TEXTAREA/.test(e.target.tagName))return;
+/* Only when focus is on the page itself or inside the puzzle, and the puzzle is showing; a held-down key adds one step. */
+addEventListener('keydown',e=>{if(!active||e.repeat||!document.body.contains(active.el)||active.el.offsetParent===null||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('.pf-ov'))return;
+  const t=e.target;if(!(t===document.body||t===document.documentElement||active.el.contains(t)))return;
   const d={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}[e.key];
   if(d){e.preventDefault();active.add(d)}else if(e.key==='Backspace'){e.preventDefault();active.undo()}});
 
 /* ---------- Learn ---------- */
-function learn(lv,id){const t=lv.learn.find(x=>x.id===id),body=$('#lbody');active=null;
+let learnB=null;
+function stopLearn(){if(learnB)learnB.stop();learnB=null;if(cur)cur.stop();cur=null;active=null}
+function learn(lv,id){stopLearn();const t=lv.learn.find(x=>x.id===id),body=$('#lbody');
   body.innerHTML=`<div class="prompt"><button class="spk" id="lSay" aria-label="Hear this">🔊</button><h2 class="ltitle">${esc(t.title)}</h2></div><p class="ltext">${esc(t.text)}</p><div id="lgame" style="margin-top:16px"></div>`;
   $('#lSay').onclick=()=>A.say(t.say);A.say(t.say);
   const box=$('#lgame');
-  if(t.try){puzzle(box,t,{small:true,onSolved:()=>{}});return}
+  if(t.try){cur=puzzle(box,t,{small:true,onSolved:()=>{}});return}
   box.innerHTML=`<div class="game"><div class="left"><div class="bwrap small" id="lb"></div></div><div class="right" id="lr"></div></div>`;
-  const B=RN.board($('#lb'),t,{sound:C.Sfx.play}),lr=$('#lr');
+  const B=learnB=RN.board($('#lb'),t,{sound:C.Sfx.play}),lr=$('#lr');
   const strip=(prog,clickable)=>`<div class="prog" id="lp">${prog.map((d,i)=>tileHTML(d,i,{data:`data-i="${i}"`,disabled:!clickable,label:`Step ${i+1}: ${WORD[d]}${clickable?'. Tap if this is the wrong step':''}`})).join('')}</div>`;
   const lit=(wrap,k)=>wrap.querySelectorAll('.tile').forEach((x,i)=>x.classList.toggle('now',i===k));
   if(t.demo||t.bug){const prog=t.demo||t.bug;
@@ -209,7 +217,7 @@ C.room(R,{
   learn:(lv,id)=>learn(lv,id),
   practice,play,
   card:lv=>{const got=C.levelStars('path',lv),max=lv.play.length*3;return`<span class="stars" aria-label="Gem quest: ${got} of ${max} stars">${got?`★ ${got} / ${max}`:''}</span>`},
-  stop:()=>{if(cur)cur.stop();cur=null;active=null}});
+  stop:stopLearn});
 }
 </script>
 </body>
