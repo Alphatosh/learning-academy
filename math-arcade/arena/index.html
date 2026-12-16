@@ -114,7 +114,10 @@ $('#pCh').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||busy
 $('#pHint').onclick=()=>{$('#pVis').innerHTML=A.visual(pq);$('#pHint').hidden=true};
 $('#exNew').onclick=newEx;
 $('#again').onclick=()=>open(cur);
-function route(){const h=location.hash.slice(1);if(C[h]){$('#list').hidden=true;$('#lesson').hidden=false;open(h)}else{$('#lesson').hidden=true;$('#list').hidden=false;list()}scrollTo({top:0})}
+function route(){const h=location.hash.slice(1);
+  /* a Lab-only skill (fractions) has no bay here: open it in the Lab */
+  if(C[h]&&C[h].cup==='lab'){location.replace('../lab/index.html#'+h);return}
+  if(C[h]){$('#list').hidden=true;$('#lesson').hidden=false;open(h)}else{$('#lesson').hidden=true;$('#list').hidden=false;list()}scrollTo({top:0})}
 addEventListener('hashchange',route);route();
 }
 </script>
