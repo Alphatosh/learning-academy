@@ -11,7 +11,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#f3f4f6,#14151a);--ink:light-dark(#1d1f24,#eceef2);--soft:light-dark(#596070,#a3a8b3);
 --card:light-dark(#ffffff,#1f2128);--line:light-dark(#dde1e8,#353843);
---red:#e8412c;--purple:#7b4fd6;--berry:#c2338a;--teal:#14866d;--sky:#1f6fc0;--sun:#ffcf3d;--grass:#55a447}
+--red:#e8412c;--purple:#7b4fd6;--berry:#c2338a;--teal:#14866d;--sky:#1f6fc0;--sun:#ffcf3d;--grass:#55a447;--write:#14958f}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.btn{font-family:'Baloo 2',Nunito,sans-serif}
@@ -81,7 +81,7 @@ footer{color:var(--soft);font-size:14px;text-align:center;padding:0 20px 30px}
         <span class="chip">Reading · ages 3–7</span>
         <h3>Reading Town</h3>
         <p>Plant a garden of letter sounds and sail rhyming boats out of the harbor.</p>
-        <span class="muted stars" data-world-stars="academy-stars"></span>
+        <span class="muted stars" data-world="academy-" data-world-stars="academy-stars"></span>
         <span class="go">Visit &rarr;</span>
       </div>
     </a>
@@ -95,6 +95,16 @@ footer{color:var(--soft);font-size:14px;text-align:center;padding:0 20px 30px}
         <span class="go">Play &rarr;</span>
       </div>
     </a>
+    <a class="world" href="writing-workshop/index.html" style="--c:var(--write)">
+      <div class="art" aria-hidden="true">✏️</div>
+      <div class="txt">
+        <span class="chip">Writing · ages 5–9</span>
+        <h3>Writing Workshop</h3>
+        <p>Trace letters and numbers with your finger: start at the green dot, follow the arrows and fill a jar with fireflies.</p>
+        <span class="muted stars" data-world="write-" data-world-stars="write-stars"></span>
+        <span class="go">Write &rarr;</span>
+      </div>
+    </a>
   </div>
 
   <section class="grown">
@@ -102,7 +112,7 @@ footer{color:var(--soft);font-size:14px;text-align:center;padding:0 20px 30px}
     <ul>
       <li>Progress is saved in this browser on this device only. Nothing is sent anywhere.</li>
       <li>There are no timers and no ads. Wrong answers show the right one with a short explanation.</li>
-      <li>Reading Town and Music Studio speak words aloud using the device's built-in voice, and Music Studio plays notes made by the browser. You can turn the sound off on every page.</li>
+      <li>Reading Town, Music Studio and Writing Workshop speak words aloud using the device's built-in voice, and Music Studio plays notes made by the browser. You can turn the sound off on every page.</li>
     </ul>
   </section>
 </div></main>

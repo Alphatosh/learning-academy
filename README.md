@@ -16,10 +16,10 @@ Free, interactive learning games for kids, built as plain web pages. Each subjec
 Each world keeps its own shared files in its `shared/` folder:
 
 - `math-arcade/shared/arcade.css`, `arcade.js`: look, saving, question generators and drawings for the arcade.
-- `reading-town/shared/academy.css`, `academy.js`, `reading.js`: the Academy look and core (saving, stars, speech) plus the reading content.
+- `reading-town/shared/academy.css`, `academy.js`, `reading.js`: the Academy look and core (saving per player, stars, speech) plus the reading content.
 - `music-studio/shared/academy.css`, `academy.js`, `music.css`, `music.js`: the Academy look and core (with kid profiles) plus the music content, the browser-made instrument sounds and the room engine. `listen.js` is the listening engine (YIN pitch detection, loudness gate, new-note detection, tuning); nothing heard is recorded, saved or sent.
 
-The root `shared/` folder holds what every world uses: `profiles.js` (kid profiles, used by the Math Arcade and Music Studio).
+The root `shared/` folder holds what every world uses: `profiles.js` (kid profiles, used by the Math Arcade, Reading Town and Music Studio).
 
 Every page uses **relative links only**, so the same files work on GitHub Pages, from a local web server, and straight from a folder on a computer.
 

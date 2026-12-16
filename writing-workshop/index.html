@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" data-world="write" data-link="https://alphatosh.github.io/learning-academy/writing-workshop/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Writing Workshop</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/academy.css">
+<script src="../shared/profiles.js"></script>
+<script src="shared/academy.js"></script>
+<script src="shared/writing.js"></script>
+<style>
+/* VOICE: a calm, bright writing desk: one thing at a time, no clock.
+   IDEA: four benches in teaching order: trace letters, build sentences, fix punctuation, make a story.
+   PICTURE: lined writing paper with a traced letter, its start dot and arrow, and a pencil, on a teal wall.
+   COLOUR and TYPE: Writing Workshop teal, sunny yellow; Baloo 2 + Nunito.
+   LAYOUT: hero; the benches; coach's pick; notes for grown-ups. */
+.hero{background:var(--accent);color:#fff;overflow:hidden}
+.hero .up{display:inline-flex;align-items:center;min-height:44px;margin-bottom:2px;color:#fff;font-weight:700;opacity:.9;text-decoration:none}
+.hero .up:hover,.hero .up:focus-visible{opacity:1;text-decoration:underline}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
+.hero p{font-size:19px;opacity:.95;max-width:44ch;margin-top:12px}
+.hero .row{margin-top:16px}
+.scene{width:100%;max-width:520px;height:auto;display:block;justify-self:center}
+.who{margin:0 0 20px}
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px}
+.rm{display:grid;grid-template-rows:auto 1fr;border-radius:22px;overflow:hidden;background:var(--card);border:3px solid var(--line);color:var(--ink);text-decoration:none}
+a.rm:hover{border-color:var(--accent)}
+.rm .art{height:120px;display:grid;place-items:center;font-size:66px;line-height:1;background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.rm .txt{padding:12px 16px 16px;display:grid;gap:4px;align-content:start}
+.rm h3{font-size:24px;margin:0}
+.rm .go{font:800 17px 'Baloo 2',sans-serif;color:var(--accent2)}
+.rm.shut{opacity:.72;border-style:dashed}.rm.shut .art{filter:grayscale(.5)}
+.rm .stars{color:light-dark(#a36f00,#ffcf3d);font-size:20px;letter-spacing:2px}
+.chip{justify-self:start;font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--line);color:var(--ink)}
+.chip.open{background:#2a7a36;color:#fff}
+.coach{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:22px}
+.grown{border-top:2px solid var(--line)}
+.grown ul{max-width:78ch;padding-left:20px;margin:8px 0 0}
+.grown li{margin-bottom:6px}
+.unlock{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:700;min-height:44px}
+.unlock input{width:28px;height:28px;flex:none}
+@media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="hero band"><div class="wrap">
+  <div>
+    <a class="up" href="../index.html">&larr; Learning Academy</a>
+    <h1>Writing Workshop</h1>
+    <p>Trace letters and numbers, build sentences, fix the punctuation and make your own stories. Every letter you write earns stars.</p>
+    <div class="row"><button data-player></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars collected</span><button class="sound" data-sound></button></div>
+  </div>
+  <svg class="scene" viewBox="0 0 520 280" role="img" aria-label="Lined writing paper with a letter a being traced from its green start dot, the letter b, and a yellow pencil">
+    <g opacity=".22" fill="#fff"><circle cx="470" cy="40" r="26"/><circle cx="40" cy="250" r="16"/></g>
+    <g transform="rotate(-4 220 150)">
+      <rect x="40" y="30" width="360" height="230" rx="14" fill="#fffdf6"/>
+      <g stroke="#9cc9c5" stroke-width="2"><path d="M60 80H380M60 200H380"/></g>
+      <g stroke="#9cc9c5" stroke-width="2" stroke-dasharray="8 8"><path d="M60 140H380"/></g>
+      <circle cx="140" cy="170" r="30" fill="none" stroke="#bfe3e0" stroke-width="18"/>
+      <path d="M170 140V200" stroke="#bfe3e0" stroke-width="18" stroke-linecap="round"/>
+      <path d="M163 150 A30 30 0 1 0 163 190" fill="none" stroke="#14958f" stroke-width="7" stroke-linecap="round"/><path d="M170 142V176" stroke="#14958f" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="163" cy="150" r="9" fill="#2a7a36" stroke="#fff" stroke-width="3"/>
+      <text x="240" y="200" font-family="'Baloo 2',sans-serif" font-weight="800" font-size="120" fill="#1d1f24" opacity=".85">b</text>
+      
+    </g>
+    <g transform="translate(452 60) rotate(30)">
+      <rect x="-14" y="0" width="28" height="150" rx="4" fill="#ffcf3d"/>
+      <rect x="-14" y="0" width="28" height="22" rx="4" fill="#e8618c"/>
+      <rect x="-14" y="20" width="28" height="8" fill="#c9cbd1"/>
+      <path d="M-14 150 L0 186 L14 150Z" fill="#f3d7a7"/><path d="M-5 174 L0 186 L5 174Z" fill="#1d1f24"/>
+    </g>
+  </svg>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <div class="who row"><b>Who's writing?</b>
+    <div class="seg" id="band"><button data-b="rookie">Rookies (5–7)</button><button data-b="pro">Pros (8–9)</button></div></div>
+  <h2 style="margin-bottom:16px">The benches</h2>
+  <div class="rooms" id="rooms"></div>
+  <div class="coach" id="coach"></div>
+</div></main>
+
+<section class="band grown"><div class="wrap">
+  <h3>For grown-ups</h3>
+  <ul>
+    <li><b>A good order:</b> lowercase letters first (levels 1 to 5, grouped by how the pencil moves), then capitals, then numbers. Ten minutes a day is plenty.</li>
+    <li><b>The letters</b> are plain upright print (straight lines and circles), the style most schools start with. If your school uses a slanted or joined style, the shapes will look a little different.</li>
+    <li><b>Tracing is checked</b> stroke by stroke: it must start at the green dot, follow the arrows the right way, stay on the path and reach the end, in the right order. Cross bars (t, f, A, H, E…) may go either way, so left-handers aren't marked wrong. Letters taught more than one way (a, d, g, q, x, E, X) accept both.</li>
+    <li><b>Rookies</b> (about ages 5 to 7) get a wide path, every question read aloud, and can lift a finger part-way and carry on. <b>Pros</b> (about ages 8 to 9) get a narrower path, and in the game the arrows and dots fade away.</li>
+    <li><b>Mistakes:</b> a moving dot shows the stroke again (slower after two tries), and after three tries a Skip button appears. There are no timers.</li>
+    <li><b>Players:</b> each child taps their own animal on the "Who's playing?" screen and keeps their own stars and progress. The players are shared with the rest of the Academy.</li>
+    <li>Tracing needs a finger, mouse or pen (a stylus works well on tablets). With a keyboard you can watch each letter being written stroke by stroke and answer the "Where do you start?" questions.</li>
+    <li>Words are read with the device's built-in voice, and the 🔊 button turns it off. Stars and progress are saved only in this browser on this device. No names or accounts are collected.</li>
+  </ul>
+  <label class="unlock"><input type="checkbox" id="unlock"> Unlock every level (skip the order)</label>
+</div></section>
+
+<script>
+/* Ask "Who's playing?" once each time the workshop is opened (not on every page). */
+if(window.Profiles&&Profiles.canSave&&!Profiles.picked())Profiles.picker({required:true,reload:true});
+{
+const A=Academy,Wr=Writing,$=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const band=()=>A.get('band','rookie')==='pro'?'pro':'rookie';
+const LATER=[
+ {icon:'🧩',name:'Sentence Builder',skill:'Put word tiles in order to make a sentence'},
+ {icon:'🔧',name:'Punctuation Fix-It',skill:'Find the missing capital, full stop or question mark'},
+ {icon:'📖',name:'Make Your Own Story',skill:'Pick a hero, a place and a problem, then write the story'}];
+const isOpen=n=>{const b=A.get('trace-best',{});return n===1||A.get('unlock',false)||(b[n-1]||0)>0||(band()==='pro'&&(b[1]||0)>0)};
+function rooms(){const b=A.get('trace-best',{}),got=Wr.LEVELS.reduce((s,L)=>s+(b[L.n]||0),0),max=Wr.LEVELS.length*3;
+  $('#rooms').innerHTML=`<a class="rm" href="trace/index.html"><div class="art" aria-hidden="true">✏️</div><div class="txt"><span class="chip open">Open</span><h3>Trace a Letter</h3>
+      <p class="muted" style="margin:0">Trace a to z, A to Z and 0 to 9 with your finger. ${Wr.LEVELS.length} levels.</p>
+      <span class="stars" aria-label="${got} of ${max} game stars">${got?'★'.repeat(got):''}</span><span class="go">Go in &rarr;</span></div></a>`
+   +LATER.map(r=>`<div class="rm shut"><div class="art" aria-hidden="true">${r.icon}</div><div class="txt"><span class="chip">🚧 Being built</span><h3>${r.name}</h3><p class="muted" style="margin:0">${r.skill}.</p></div></div>`).join('')}
+function coach(){const w=A.weakest('write.trace.'),ch=w&&w.slice(12),g=ch&&Wr.glyph(ch),n=g&&Wr.levelOf(ch);
+  $('#coach').innerHTML=g&&isOpen(n)?`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Coach's pick:</b> ${esc(g.label)} was tricky last time. A quick look in ✏️ Trace a Letter helps.</p><a class="btn" href="trace/index.html#${n}-learn-${ch}">Learn it again</a>`
+    :'<p class="muted" style="margin:0">New here? Start with ✏️ Trace a Letter, level 1.</p>';
+  const cs=$('#coachSay');if(cs)cs.onclick=()=>A.say(`Coach's pick: the ${g.say} was tricky last time. Learn it again in Trace a Letter.`)}
+function paintBand(){document.querySelectorAll('#band button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===band()))}
+$('#band').onclick=e=>{const b=e.target.closest('button');if(!b)return;A.set('band',b.dataset.b);paintBand();coach()};
+$('#unlock').checked=A.get('unlock',false);
+$('#unlock').onchange=e=>{A.set('unlock',e.target.checked);coach()};
+paintBand();rooms();coach();
+}
+</script>
+</body>
+</html>

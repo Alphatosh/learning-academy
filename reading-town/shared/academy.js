@@ -2,9 +2,28 @@
    tokens, misses, confetti, shake, helpers) plus speech: say(), a sound on/off switch and voice settings.
    Subject content (questions, explanations, pictures) lives in each world's own file, e.g. shared/reading.js. */
 window.Academy=(()=>{
-const P='academy-';
-const get=(k,d)=>{try{const v=localStorage.getItem(P+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
-const set=(k,v)=>{try{localStorage.setItem(P+k,JSON.stringify(v))}catch(e){}};
+/* Kid profiles (../../shared/profiles.js, loaded before this file): each player's stars, tokens and progress are
+   saved under their own keys (academy-p1.stars, academy-p2.read-best ...). Old saves from before profiles move into
+   the first player once. Device settings stay shared by every player: the voice and sound switch, and the grown-up's
+   letter-sound check. */
+const W='academy-',DEVICE=['sound','voice','rate','read-soundstyle','read-soundcheck'],PR=window.Profiles;
+if(PR)PR.adopt(W,{keep:DEVICE});
+/* Saves an old page (from before profiles, e.g. a tab left open during an update) wrote after the move would be
+   out of sight: move each into this player if they don't have it yet. Stars are added together. Nothing is deleted
+   unless the copy is confirmed. */
+if(PR&&PR.isAdopted(W))try{const me=PR.prefix(W);
+  for(const k of Object.keys(localStorage)){if(!k.startsWith(W))continue;const rest=k.slice(W.length);
+    if(!rest||DEVICE.includes(rest)||/^p\d+\./.test(rest)||['profiles','player-picked','test'].includes(rest))continue;
+    const to=me+rest,v=localStorage.getItem(k),old=localStorage.getItem(to);let nv=null;
+    if(old==null)nv=v;else if(rest==='stars')nv=String((+old||0)+(+v||0));
+    else{/* both kept a record (best stars, tokens, misses, finished buildings): keep the higher of each */
+      let a,b;try{a=JSON.parse(old);b=JSON.parse(v)}catch(e){}
+      if(a&&b&&typeof a==='object'&&typeof b==='object'&&!Array.isArray(a)){for(const[x,y]of Object.entries(b))
+        if(typeof y==='number')a[x]=Math.max(+a[x]||0,y);else if(y===true)a[x]=true;nv=JSON.stringify(a)}}
+    if(nv==null)continue;localStorage.setItem(to,nv);if(localStorage.getItem(to)===nv)localStorage.removeItem(k)}}catch(e){}
+const P=k=>DEVICE.includes(k)||!PR?W:PR.prefix(W);
+const get=(k,d)=>{try{const v=localStorage.getItem(P(k)+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const set=(k,v)=>{try{localStorage.setItem(P(k)+k,JSON.stringify(v))}catch(e){}};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
