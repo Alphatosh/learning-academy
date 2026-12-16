@@ -12,7 +12,7 @@ const NS='http://www.w3.org/2000/svg';
 function Pad(box,g,o={}){
   const band=o.band==='pro'?'pro':'rookie',T=Wr.TOL[band],tr=Wr.Tracer(g,band);
   const top=-18,bot=g.desc?162:120,H=bot-top,ROAD=f(T.path*1.7);
-  let guides=o.guides||'full',pid=null,pen=[],inkD='',raf=0,demoRun=0,demoBusy=false;
+  let guides=o.guides||'full',pid=null,pen=[],inkD='',inkBase='',raf=0,demoRun=0,demoBusy=false,frozen=false;
   box.innerHTML=`<div class="pad${guides==='none'?' locked':''}" style="--ar:${120/H}">
     <svg viewBox="-10 ${top} 120 ${H}" role="img" aria-label="Tracing space for ${g.label}. ${g.variants[0].map((s,i)=>`Stroke ${i+1}: ${s.talk}`).join(' ')}">
       <g aria-hidden="true">
@@ -50,20 +50,24 @@ function Pad(box,g,o={}){
   function keepAt(p){Lkeep.innerHTML=p?`<circle class="keep" cx="${f(p[0])}" cy="${f(p[1])}" r="7"/>`:''}
 
   /* ---------- tracing ---------- */
-  const locked=()=>guides==='none'||demoBusy||tr.done||(o.locked&&o.locked());
+  const locked=()=>frozen||guides==='none'||demoBusy||tr.done||(o.locked&&o.locked());
   function toSvg(e){const m=svg.getScreenCTM();if(!m)return null;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());return[p.x,p.y]}
   function add(e){const p=toSvg(e);if(!p)return;const l=pen[pen.length-1];if(l&&Wr.dist(l,p)<0.4)return;inkD+=(pen.length?' L':' M')+f(p[0])+' '+f(p[1]);pen.push(p)}
   function live(){raf=0;if(!pen.length||tr.done)return;const s=tr.stroke;if(s.dot)return;
     const m=Wr.match(s,tr.partial?tr.partial.concat(pen):pen,T);setProg(m.start||tr.partial?m.reach:0);ink.setAttribute('d',inkD)}
   svg.addEventListener('pointerdown',e=>{if(locked()||pid!=null||!e.isPrimary||e.button>0)return;e.preventDefault();
     pid=e.pointerId;try{svg.setPointerCapture(pid)}catch(_){}
-    if(!tr.partial)inkD='';ink.classList.remove('bad','gone');pen=[];add(e);ink.setAttribute('d',inkD);A.hush()});
+    if(!tr.partial)inkD='';inkBase=inkD;ink.classList.remove('bad','gone');pen=[];add(e);ink.setAttribute('d',inkD);A.hush()});
   svg.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;e.preventDefault();
     (e.getCoalescedEvents?e.getCoalescedEvents():[e]).forEach(add);if(!raf)raf=requestAnimationFrame(live)});
-  const up=e=>{if(e.pointerId!==pid)return;pid=null;cancelAnimationFrame(raf);raf=0;if(!pen.length||tr.done)return;
+  /* drop the line just drawn, keeping a Rookie's half-done stroke */
+  const drop=()=>{inkD=inkBase;ink.setAttribute('d',inkD);pen=[];setProg(tr.partial?Wr.match(tr.stroke,tr.partial,T).reach:0)};
+  const up=e=>{if(e.pointerId!==pid)return;pid=null;cancelAnimationFrame(raf);raf=0;if(!pen.length||tr.done||frozen)return;
+    /* the browser took the touch away (a scroll, a call, a system gesture): not the child's try */
+    if(e.type==='pointercancel'){drop();return}
     const s=tr.stroke;ink.setAttribute('d',inkD);
-    /* a tap on a line (not a dot) isn't a try: remind them to slide */
-    if(!s.dot&&!tr.partial&&Wr.plen(pen)<3){inkD='';ink.setAttribute('d','');pen=[];if(o.onTap)o.onTap();return}
+    /* a tap on a line (not a dot) isn't a try: remind them to slide (a half-done stroke is kept) */
+    if(!s.dot&&Wr.plen(pen)<3){drop();if(o.onTap)o.onTap();return}
     const r=tr.attempt(pen);pen=[];
     if(r.pass){inkD='';ink.setAttribute('d','');keepAt(null);render();if(r.done){if(o.onDone)o.onDone()}else if(o.onPass)o.onPass();return}
     if(r.partial){keepAt(r.stop);if(o.onPartial)o.onPartial();return}
@@ -97,10 +101,12 @@ function Pad(box,g,o={}){
   function show(i){stop();const v=tr.variant;Ldemo.innerHTML=v.slice(0,i+1).map(s=>s.dot?`<circle class="demoD" cx="${f(s.pts[0][0])}" cy="${f(s.pts[0][1])}" r="5"/>`:`<path class="demoS" d="${dOf(s.pts)}"/>`).join('')
     +(v[i]&&!v[i].dot?`<circle class="pen" r="5.5" cx="${f(v[i].pts[v[i].pts.length-1][0])}" cy="${f(v[i].pts[v[i].pts.length-1][1])}"/>`:'')}
   function setGuides(gd){guides=gd;pad.classList.toggle('locked',gd==='none');render()}
-  function reset(){stop();tr.reset();inkD='';pen=[];ink.setAttribute('d','');keepAt(null);render()}
-  function restart(){const t2=Wr.Tracer(g,band);Object.assign(tr,{k:0,live:t2.live,done:false,partial:null,fails:0,strokeFails:0});reset()}
+  /* stop taking tracing (after Skip) */
+  function freeze(){frozen=true;pid=null}
+  function reset(){stop();tr.reset();inkD='';inkBase='';pen=[];ink.setAttribute('d','');keepAt(null);render()}
+  function restart(){const t2=Wr.Tracer(g,band);Object.assign(tr,{k:0,live:t2.live,done:false,partial:null,fails:0,strokeFails:0});frozen=false;reset()}
   render();
-  return{el:pad,svg,tr,g,render,demo,stop,show,setGuides,reset,restart,get guides(){return guides},
+  return{el:pad,svg,tr,g,render,demo,stop,show,setGuides,reset,restart,freeze,get guides(){return guides},
     /* position of a drawing point as a share of the pad's box, for buttons laid over it */
     place:p=>({left:(p[0]+10)/120*100,top:(p[1]-top)/H*100})}}
 return Pad})();

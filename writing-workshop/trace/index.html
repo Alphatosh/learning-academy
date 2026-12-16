@@ -24,7 +24,7 @@
 <main class="band"><div class="wrap">
   <section id="vLevels">
     <h1>Trace a Letter</h1>
-    <p class="intro">Start at the green dot, follow the arrows and stay on the path. Learn each letter, practise five, then light up the night in <b>Firefly Night</b>.</p>
+    <div class="prompt left"><button class="spk" id="introSay" aria-label="Hear this">🔊</button><p class="intro" style="margin:0">Start at the green dot, follow the arrows and stay on the path. Learn each letter, practise five, then light up the night in <b>Firefly Night</b>.</p></div>
     <div class="who row"><b>Choose your band:</b>
       <div class="seg" id="band"><button data-b="rookie">Rookies (5–7): wide path, words read aloud</button><button data-b="pro">Pros (8–9): narrow path, the arrows fade in the game</button></div></div>
     <div class="pick" id="pick"></div>
@@ -55,7 +55,7 @@ const skill=ch=>`write.trace.${ch}`;
 let lv=null,mode='',run=0,timer=0,pad=null;
 function later(fn,ms){const r=run;clearTimeout(timer);timer=setTimeout(()=>{if(r===run)fn()},ms)}
 /* keyboard users get a Skip button on tracing questions */
-addEventListener('keydown',e=>{if(e.key==='Tab')document.body.classList.add('kbd')});
+addEventListener('keydown',e=>{if(e.key!=='Tab')return;document.body.classList.add('kbd');const sk=document.getElementById('skip');if(sk&&!sk.dataset.used)sk.hidden=false});
 addEventListener('pointerdown',()=>document.body.classList.remove('kbd'));
 
 function paintBand(){document.querySelectorAll('#band button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===band()))}
@@ -67,7 +67,9 @@ function levels(){const b=best(),tk=A.tokens();
     if(!isOpen(L.n))return`<div class="lvl off"><span class="tag soon">🔒 Finish level ${L.n-1} first</span><b>Level ${L.n}: ${L.name}</b>${sub}</div>`;
     const s=b[L.n]||0,t=tk[tokenId(L.n)]||0;
     return`<a class="lvl" href="#${L.n}">${t?`<span class="tag tk">${TOKEN.icon} ${TOKEN.name}</span>`:''}<b>Level ${L.n}: ${L.name}</b>${sub}<span class="stars" aria-label="Best Firefly Night: ${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</span></a>`}).join('');
-  const c=coach();$('#pick').innerHTML=c?`<p style="margin:0"><b>Coach's pick:</b> ${esc(c.g.label)} was tricky last time.</p><a class="btn" href="#${c.n}-learn-${c.ch}">Learn it again</a>`:''}
+  const c=coach();$('#pick').innerHTML=c?`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Coach's pick:</b> ${esc(c.g.label)} was tricky last time.</p><a class="btn" href="#${c.n}-learn-${c.ch}">Learn it again</a>`:'';
+  if(c)$('#coachSay').onclick=()=>A.say(`Coach's pick: the ${c.g.say} was tricky last time. Learn it again.`)}
+$('#introSay').onclick=()=>A.say('Start at the green dot, follow the arrows and stay on the path. Learn each letter, practise five, then light up the night in Firefly Night. Rookies get a wide path. Pros get a narrow path.')
 
 function steps(cur){const n=lv.n,s=[['learn','Learn','#'+n],['practice','Practice','#'+n+'-practice'],['play','Firefly Night','#'+n+'-play']];
   $('#steps').innerHTML=s.map(([k,t,h],i)=>`<a href="${h}"${k===cur?' aria-current="step"':''}><i>${i+1}</i>${t}</a>`).join('')}
@@ -98,8 +100,8 @@ function learn(arg){mode='learn';steps('learn');const ids=lv.list,ch=ids.include
   const mark=k=>lis.forEach((li,j)=>li.classList.toggle('now',j===k));
   pad=Pad($('#padBox'),g,{band:band(),guides:'full',
     onPass:()=>{fb.innerHTML='';mark(pad.tr.k)},
-    onPartial:()=>{fb.innerHTML='<p>Keep going from the yellow ring.</p>'},
-    onTap:()=>{fb.innerHTML='<p>Press on the green dot and slide along the path.</p>'},
+    onPartial:()=>tell('Keep going from the yellow ring.'),
+    onTap:()=>tell('Press on the green dot and slide along the path.'),
     onFail:(r,st)=>{const w=why(r,st);fb.innerHTML=`<p class="explain">Not quite. ${esc(w)} Watch:</p>`;A.say('Not quite. '+w);pad.demo(pad.tr.k,pad.tr.k+1,{slow:pad.tr.strokeFails>=2})},
     onDone:()=>{mark(-1);const p=A.pick(['You did it!','Beautiful writing!','Great tracing!']);
       fb.innerHTML=`<p class="yes">${p}</p><div class="row" style="justify-content:center;margin-top:8px"><button class="btn alt" id="again">Trace it again</button>${i<ids.length-1?`<a class="btn acc" href="#${lv.n}-learn-${ids[i+1]}">Next letter &rarr;</a>`:`<a class="btn" href="#${lv.n}-practice">Start practice &rarr;</a>`}</div>`;
@@ -130,33 +132,38 @@ function paintDots(){const d=$('#dots');if(!d)return;d.setAttribute('aria-label'
 function paintJar(grow){const j=$('#jar');if(!j)return;j.setAttribute('aria-label',`${got} of ${FULL} fireflies in the jar`);
   j.innerHTML=Array.from({length:FULL},(_,i)=>`<i class="${i<got?'on':''}${grow&&i===got-1?' grow':''}">${i<got?'✨':''}</i>`).join('')}
 
+/* Show a short message; Rookies also hear it. */
+function tell(text){$('#fb').innerHTML=`<p>${esc(text)}</p>`;if(band()==='rookie')A.say(text)}
 function ask(text,speak){item.speak=speak;$('#qText').textContent=text;if(band()==='rookie'||mode==='learn')A.say(speak)}
 
 /* A tracing question. guides: full / dot / ghost. Calls back with whether it was right first time. */
-function traceItem(g,guides,cb){const fb=$('#fb');fb.innerHTML='';let slips=0,skipped=false;item={g};$('#done').hidden=true;
+function traceItem(g,guides,cb){const fb=$('#fb');fb.innerHTML='';let slips=0,skipped=false;item={g};
+  /* answer once, and only while this screen is still showing (leaving mid-demo must not run it later) */
+  const r0=run;let fired=false;const answer=ok=>{if(fired||r0!==run)return;fired=true;cb(ok)};$('#done').hidden=true;
   ask(`Trace ${g.label}.`,`Trace the ${g.say}.${guides==='ghost'?'':' Start at the green dot.'}`);
   pad=Pad($('#padBox'),g,{band:band(),guides,
-    onPartial:()=>{fb.innerHTML='<p>Keep going from the yellow ring.</p>'},
-    onTap:()=>{fb.innerHTML='<p>Press on the start and slide along the path.</p>'},
+    onPartial:()=>tell('Keep going from the yellow ring.'),
+    onTap:()=>tell('Press on the start and slide along the path.'),
     onPass:()=>{fb.innerHTML=''},
     onFail:(r,st)=>{slips++;const w=why(r,st);
       /* after a slip, the full guides come back for this letter */
       if(pad.guides!=='full')pad.setGuides('full');
       fb.innerHTML=`<p class="explain">Not quite. ${esc(w)} Watch, then try again.</p>`;A.say('Not quite. '+w);
       pad.demo(pad.tr.k,pad.tr.k+1,{slow:pad.tr.strokeFails>=2});if(slips>=3)$('#skip').hidden=false},
-    onDone:()=>{const ok=slips===0&&!skipped;const p=A.pick(ok?['Yes!','Great writing!','Super tracing!','Perfect!']:['You did it!','Well done!','Got it!']);
-      fb.innerHTML=`<p class="yes">${p}</p>`;$('#tools').innerHTML='';cb(ok)}});
+    onDone:()=>{if(skipped||fired)return;const ok=slips===0;const p=A.pick(ok?['Yes!','Great writing!','Super tracing!','Perfect!']:['You did it!','Well done!','Got it!']);
+      fb.innerHTML=`<p class="yes">${p}</p>`;$('#tools').innerHTML='';answer(ok)}});
   $('#tools').innerHTML=`<button class="btn alt" id="watch">👀 Watch it</button><button class="btn alt" id="clear">↺ Start again</button><button class="btn alt kbonly" id="skip"${slips>=3?'':' hidden'}>Skip this letter</button>`;
   $('#watch').onclick=()=>pad.demo(0,null,{speak:true});
   $('#clear').onclick=()=>pad.reset();
   /* the Skip button shows after 3 slips, or always for keyboard users */
   const sk=$('#skip');sk.classList.remove('kbonly');sk.hidden=!document.body.classList.contains('kbd');
-  sk.onclick=()=>{if(skipped)return;skipped=true;pad.stop();fb.innerHTML=`<p class="explain">Here's how ${esc(g.label)} goes.</p>`;$('#tools').innerHTML='';
-    pad.demo(0,null,{speak:false,keep:true}).then(()=>later(()=>cb(false),600))};
+  sk.onclick=()=>{if(skipped)return;skipped=true;sk.dataset.used=1;pad.stop();pad.freeze();tell(`Here's how ${g.label} goes.`);$('#tools').innerHTML='';
+    pad.demo(0,null,{speak:false,keep:true}).then(()=>later(()=>answer(false),600))};
   fb.innerHTML=''}
 
 /* "Where do you start?": tap the right dot. */
-function startItem(g,cb){const fb=$('#fb');fb.innerHTML='';item={g};$('#done').hidden=true;$('#tools').innerHTML='';
+function startItem(g,cb){const fb=$('#fb');fb.innerHTML='';item={g};
+  const r0=run;let fired=false;const answer=(ok,now)=>{if(fired||r0!==run)return;fired=true;cb(ok,now)};$('#done').hidden=true;$('#tools').innerHTML='';
   ask(`Where do you start ${g.label}?`,`Where do you start the ${g.say}? Tap the dot.`);
   pad=Pad($('#padBox'),g,{band:band(),guides:'none'});
   const dots=Wr.startQuestion(g,A.shuffle);
@@ -166,9 +173,9 @@ function startItem(g,cb){const fb=$('#fb');fb.innerHTML='';item={g};$('#done').h
   bs.forEach(b=>b.onclick=()=>{bs.forEach(x=>x.disabled=true);const d=dots[+b.dataset.i],r=bs[dots.findIndex(x=>x.ok)],where=Wr.where(r?dots.find(x=>x.ok).p:d.p,g);
     r.classList.add('good');
     if(d.ok){const p=A.pick(['Yes!','Right there!','You got it!']);fb.innerHTML=`<p class="yes">${p}</p>`;A.say(p);
-      pad.demo(0,1).then(()=>cb(true))}
+      pad.demo(0,1).then(()=>answer(true))}
     else{A.shake(b);const st=g.variants[0][0];fb.innerHTML=`<p class="explain">Not quite. ${esc(g.label[0].toUpperCase()+g.label.slice(1))} starts ${esc(where)}. ${esc(st.talk.replace(/^Start [^.]*\. /,''))}</p><div class="row" style="justify-content:center;margin-top:10px"><button class="btn acc" id="go">Next &rarr;</button></div>`;
-      A.say(`Not quite. You start ${where}.`);pad.demo(0,1,{keep:true});const go=$('#go');go.onclick=()=>cb(false,true);go.focus({preventScroll:true})}})}
+      A.say(`Not quite. You start ${where}.`);pad.demo(0,1,{keep:true});const go=$('#go');go.onclick=()=>answer(false,true);go.focus({preventScroll:true})}})}
 
 /* ---------- Practice ---------- */
 function startPractice(){mode='practice';steps('practice');done=0;res=[];pr={};last=null;frame();paintDots();nextPractice()}
@@ -189,7 +196,7 @@ function nextPlay(){const ch=Wr.pickChar(lv.list,A.get('miss',{}),last);last=ch;
   traceItem(g,guides,(ok)=>{if(!ok){misses++;A.miss(skill(ch))}got++;paintJar(true);later(got>=FULL?finishPlay:nextPlay,1300)})}
 
 /* ---------- Finishing ---------- */
-function finish(html,speak){['#padBox','#tools','#fb'].forEach(s=>{const e=$(s);if(e)e.hidden=true});const pq=$('.qcard .prompt');if(pq)pq.hidden=true;
+function finish(html,speak){['#padBox','#tools','#fb','#note'].forEach(s=>{const e=$(s);if(e)e.hidden=true});const pq=$('.qcard .prompt');if(pq)pq.hidden=true;
   const d=$('#done');d.innerHTML=html;d.hidden=false;A.confetti();A.say(speak);const f=d.querySelector('.btn');if(f)f.focus()}
 /* Misses are cleared only for letters done right, with no slips, in this practice. */
 function finishPractice(){const got1=A.trained(tokenId(lv.n),Object.keys(pr).filter(k=>pr[k]==='ok'),1);A.addStars(1);

@@ -60,7 +60,7 @@ const L={
  Q:{v:[['A50 50 40 50 -60 -420','M58 70 L88 105']],word:'queen',pic:'👸'},
  R:{v:[['M25 0 L25 100','M25 0 L50 0 A50 25 25 25 -90 90 L25 50 L45 50 L80 100']],word:'rocket',pic:'🚀'},
  S:{v:[['A50 25 28 25 -30 -270 A50 75 28 25 -90 150']],word:'sun',pic:'☀️'},
- T:{v:[['M50 0 L50 100','~M20 0 L80 0']],word:'tent',pic:'⛺'},
+ T:{v:[['M50 0 L50 100','~M20 0 L80 0'],['~M20 0 L80 0','M50 0 L50 100']],word:'tent',pic:'⛺'},
  U:{v:[['M20 0 L20 60 A50 60 30 40 180 0 L80 0']],word:'umbrella',pic:'☂️'},
  V:{v:[['M15 0 L50 100 L85 0']],word:'van',pic:'🚐'},
  W:{v:[['M5 0 L27.5 100 L50 0 L72.5 100 L95 0']],word:'watermelon',pic:'🍉'},
@@ -125,16 +125,18 @@ const plen=p=>{let s=0;for(let i=1;i<p.length;i++)s+=dist(p[i-1],p[i]);return s}
 
 /* ---------- Spoken and written help ---------- */
 function where(p,g){const y=p[1],x=p[0];
-  const v=y<14?'at the top':y<40?(g.low?'just above the middle line':'near the top'):y<62?'at the middle line':y<88?'just below the middle line':y<112?'at the bottom line':'below the bottom line';
+  const v=y<14?'at the top':y<40?(g.low?'just above the middle line':'near the top'):y<56?'at the middle line':y<88?'just below the middle line':y<112?'at the bottom line':'below the bottom line';
   const h=x<g.cx-12?' on the left':x>g.cx+12?' on the right':'';return v+h}
-function dirOf(dx,dy){if(Math.abs(dy)>3*Math.abs(dx))return dy>0?'down':'up';if(Math.abs(dx)>3*Math.abs(dy))return'across';return dy>0?'slant down':'slant up'}
-function talk(st,g){if(st.dot)return'Add the dot.';if(st.cross)return'Cross it.';const ws=[];let pos=null;
+function dirOf(dx,dy){if(Math.abs(dy)>6*Math.abs(dx))return dy>0?'down':'up';if(Math.abs(dx)>3*Math.abs(dy))return'across';return (dy>0?'slant down':'slant up')+(dx<0?' to the left':' to the right')}
+/* A bar "crosses" when another stroke passes through its middle (t, f), not just touches its ends (E, A, H). */
+function crosses(st,g){const P=st.pts,n=P.length;return g.variants[0].some(o=>o!==st&&o.pts.some((q,j)=>j>3&&j<o.pts.length-4&&P.some((p,i)=>i>3&&i<n-4&&dist(p,q)<2.5)))}
+function talk(st,g){if(st.dot)return'Add the dot.';if(st.cross&&crosses(st,g))return'Cross it.';const ws=[];let pos=null;
   for(const s of st.segs){let w=null;
     if(s[0]==='M'){pos=[s[1],s[2]];continue}
     if(s[0]==='L'){w=dirOf(s[1]-pos[0],s[2]-pos[1]);pos=[s[1],s[2]]}
-    else{w='round';const a=s[6]*deg;pos=[s[1]+s[3]*Math.cos(a),s[2]+s[4]*Math.sin(a)]}
+    else{w=s[6]<s[5]?'round to the left':'round to the right';const a=s[6]*deg;pos=[s[1]+s[3]*Math.cos(a),s[2]+s[4]*Math.sin(a)]}
     const prev=ws[ws.length-1];if(prev===w||(w==='up'&&prev==='back up'))continue;if(w==='up'&&prev==='down')w='back up';ws.push(w)}
-  const go=ws.length>1?ws.slice(0,-1).join(', ')+' and '+ws[ws.length-1]:ws[0];
+  const go=ws.join(', then ');
   return`Start ${where(st.pts[0],g)}. Go ${go}.`}
 
 /* ---------- Glyphs ---------- */
