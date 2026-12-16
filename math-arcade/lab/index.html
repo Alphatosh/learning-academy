@@ -13,17 +13,20 @@
 <script src="../shared/tools/blocks.js"></script>
 <script src="../shared/tools/line.js"></script>
 <script src="../shared/tools/bars.js"></script>
+<script src="../shared/tools/array.js"></script>
 <script src="../shared/lab.js"></script>
 <script src="lessons.js"></script>
 <script src="lessons-tens.js"></script>
 <script src="lessons-line.js"></script>
 <script src="lessons-bars.js"></script>
+<script src="lessons-array.js"></script>
 <style>
 /* VOICE: a friendly workshop where you do the math with your hands; Pip the owl talks you through it.
    IDEA: a pond of fish and rope rings: make groups, share fairly, and see what's left over.
          Then green base-ten blocks on a mat: build numbers, carry and borrow.
          Then Hoppy the frog on a number line: hop to add and take away, skip count, groups as jumps.
          Then fraction bars: split a bar into equal parts, line bars up to compare, find equal fractions.
+         Then arrays of dots: build rows × columns, turn an array, break a big times fact apart.
    PICTURE: orange fish in a blue pond, dropped into blue rings.
    COLOUR and TYPE: arcade palette, pond blue for the Lab; Baloo 2 + Nunito.
    LAYOUT: lesson cards by topic; a lesson is Pip's messages, the tool, then answer buttons. */
@@ -39,7 +42,7 @@
 <main class="band"><div class="wrap">
   <section id="list">
     <h1>Do the math with your hands</h1>
-    <p class="muted intro">Move fish into rings to make groups, hop Hoppy the frog along a number line, build numbers with ten rods and one cubes, or cut fraction bars into equal parts. Pip the owl talks you through each step, and helps when you’re stuck. Finish a lesson to earn a star, plus a <b>Turbo Token</b> for skills you can race.</p>
+    <p class="muted intro">Move fish into rings to make groups, hop Hoppy the frog along a number line, build numbers with ten rods and one cubes, cut fraction bars into equal parts, or build arrays of dots in rows and columns. Pip the owl talks you through each step, and helps when you’re stuck. Finish a lesson to earn a star, plus a <b>Turbo Token</b> for skills you can race.</p>
     <div id="groups"></div>
     <section class="grown">
       <h3>For grown-ups</h3>
@@ -51,6 +54,7 @@
         <li><b>Tens and Ones Lab:</b> blocks are added with ＋ Ten and ＋ One, tapped or dragged. Trading has its own buttons, and also works by dragging a cube onto the Tens side or a rod onto the Ones side. When taking away, Pip shows how to break a ten when there aren’t enough ones, then shows the same sum written in columns.</li>
         <li><b>Number Line Lab:</b> Hoppy the frog is moved with the hop buttons, by dragging, or by tapping a number on the line. Every hop is drawn as an arc. <b>Hop to add</b> and <b>Hop back to take away</b> build counting on and counting back (8 + 5, 13 − 4). <b>Skip counting</b> uses jumps of 2, 5 and 10. <b>Groups of 5 are jumps of 5</b> links rings of fish to jumps on the line (3 × 5 = 15). When stuck, Pip shows the same sum with dots or rings.</li>
         <li><b>Fraction Bars Lab:</b> a bar is one whole. Your child splits it into equal parts by tapping a number (2 to 8), and colours parts by tapping them (colour always fills from the left) or with ＋ Colour one / − One less. <b>Split a bar into equal parts</b> names halves to eighths and what the top and bottom numbers mean. <b>Which is bigger? Line them up</b> slides bars so their left ends match, then compares where the colour ends (½ and ¼, 3⁄8 and 5⁄8, 2⁄3 and 2⁄5). <b>Equal fractions</b> splits ½ into quarters and eighths and the colour stays the same: ½ = 2⁄4 = 4⁄8. Fraction lessons earn a star; there’s no fraction race yet, so they don’t give a Turbo Token.</li>
+        <li><b>Array Lab:</b> an array is dots in rows (across) and columns (down). Your child builds one with ＋ and − next to Rows and Columns, or by tapping or dragging to a dot to make it the corner. <b>Build rows × columns</b> links 3 rows of 4 to 3 × 4 and counting by the row. <b>Turn an array</b> turns it on its side to show 3 × 4 = 4 × 3. <b>The break-apart trick</b> cuts a big array under row 5 (tap a dot in that row, or use ▲ / ▼): 7 × 6 = 5 × 6 + 2 × 6. When stuck, Pip counts the rows on screen or shows the rows as jumps on a number line.</li>
         <li><b>Build a number</b> and <b>Trade 10 ones for a ten</b> build place value. <b>Carrying</b> and <b>Borrowing</b> build 2-digit adding and taking away (27 + 15, 42 − 15).</li>
         <li><b>Make equal groups</b> builds times facts. <b>How many groups?</b>, <b>Leftovers</b> and <b>Share fairly</b> build division, including remainders (17 ÷ 5 = 3 r 2).</li>
       </ul>
@@ -65,7 +69,8 @@ const A=Arcade,$=s=>document.querySelector(s),L=Lab.LESSONS,C=A.CONCEPTS;
 const GROUPS=[{id:'groups',title:'Grouping Lab',sub:'Groups, sharing and leftovers, with counters and rings. About ages 5 to 9.'},
   {id:'line',title:'Number Line Lab',sub:'Hop forward to add, hop back to take away, skip count, and see groups as jumps. About ages 5 to 9.'},
   {id:'tens',title:'Tens and Ones Lab',sub:'Build numbers with ten rods and one cubes, then carry and borrow. About ages 6 to 9.'},
-  {id:'bars',title:'Fraction Bars Lab',sub:'Cut bars into equal parts, line them up to compare, and find equal fractions. About ages 7 to 11.'}];
+  {id:'bars',title:'Fraction Bars Lab',sub:'Cut bars into equal parts, line them up to compare, and find equal fractions. About ages 7 to 11.'},
+  {id:'array',title:'Array Lab',sub:'Build rows and columns of dots, turn an array, and break big times facts into easy pieces. About ages 7 to 10.'}];
 const groupOf=l=>l.group||'groups';
 let run=null;
 function card(l,done,miss){return`<button class="labc" data-id="${l.id}"><span class="ic" aria-hidden="true">${l.icon}</span><b>${l.title}</b>
