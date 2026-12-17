@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en" data-world="code" data-link="https://alphatosh.github.io/learning-academy/code-quest/block-builder/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Block Builder · Code Quest</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/code.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="../shared/bolt.js"></script>
+<script src="../shared/runner.js"></script>
+<script src="puzzles.js"></script>
+<script src="../shared/code.js"></script>
+<style>
+/* VOICE: Bolt, now able to turn and to look before it moves: "I can check for rocks myself!"
+   IDEA: drag-together blocks (Blockly) that become the same command list as the arrow tiles. Bolt faces a way:
+   move forward, turn left, turn right. Then 🔁 repeat, then ❓ "if there's a rock ahead". Stars count BLOCKS.
+   LAYOUT: level list; then a level is Learn → Practice (5 boards) → Block quest (3 boards with gems, fewest-blocks star). */
+.hero-bolt{width:90px;height:90px;flex:none}
+.lvhead{display:flex;gap:14px;align-items:center}
+.bb .right{gap:12px}
+.bly{height:440px;width:100%;border-radius:18px;border:3px solid var(--line);overflow:hidden;background:var(--bg);position:relative}
+.bly.wait{display:grid;place-items:center;text-align:center;padding:18px;font-weight:700;color:var(--soft)}
+.nobly{display:grid;gap:10px;padding:16px 18px;border-radius:18px;background:light-dark(#fff1c7,#3d3210);border:3px solid #e0a100}
+.nobly p{margin:0}
+.now{min-height:30px;margin:0;font:800 18px 'Baloo 2',sans-serif;color:var(--accent2)}
+.now:empty{visibility:hidden}
+.tapadd{border:2px solid var(--line);border-radius:16px;padding:4px 12px 10px;background:var(--card)}
+.tapadd summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.tapadd .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.tapadd .btn{min-height:48px;padding:6px 14px;font-size:17px}
+.tapadd .btn[aria-pressed=true]{outline:4px dashed var(--ink);outline-offset:2px}
+.addb{color:#fff;border:0}
+.k-fwd{background:#1f6fc0}.k-turn{background:#7a4fd0}.k-rep{background:#2f8a3d}.k-if{background:#c4501b}.k-start{background:#0a7ea4}
+/* Read-only programs (Learn and "Watch me"): blocks drawn in HTML, the same colours as the real ones. */
+.pplan{display:grid;gap:4px;justify-items:start;font:800 17px/1.2 'Baloo 2',sans-serif}
+.pb{display:inline-block;padding:7px 14px;border-radius:10px;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.pb.box{padding:0;display:grid;justify-items:start;border-radius:12px}
+.pb.box>.pbh{padding:7px 14px;display:flex;gap:8px;align-items:center}
+.pb.box>.pbi{display:grid;gap:4px;justify-items:start;margin:0 0 8px 18px;padding:6px 8px 6px 10px;border-radius:0 10px 10px 0;background:var(--card);min-width:120px;border-left:6px solid rgba(0,0,0,.18)}
+.pb.now,.pb.box.now>.pbh{outline:5px solid var(--sun);outline-offset:2px}
+.pb .lap{font:800 13px 'Baloo 2',sans-serif;color:#2e2300;background:var(--sun);border-radius:8px;padding:0 6px}
+.pb .lap:empty{display:none}
+.pb.bad{outline:5px solid #e8412c;outline-offset:2px}
+.watchbox{display:grid;gap:10px;padding:12px;border-radius:16px;border:2px dashed var(--accent)}
+@media(max-width:760px){.bly{height:380px}}
+@media(max-width:420px){.bly{height:340px}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Code Quest</a><span class="ttl">🧩 Block Builder</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <div class="lvhead"><span id="heroBolt"></span><div><h1>Block Builder</h1>
+    <div class="prompt" style="margin-top:10px"><button class="spk" id="introSay" aria-label="Hear this">🔊</button><p class="intro" style="margin:0">Snap blocks together to program Bolt. Now Bolt faces a way and can turn. Then teach Bolt to repeat, and to look out for rocks!</p></div></div></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: Block Builder is for about ages 7 to 10, after 🔁 Loop Land. Children drag blocks together (or add them with buttons), and the blocks become the same program Bolt runs in the other rooms. New ideas: Bolt <b>faces a way</b> (move forward, turn left, turn right), a <b>repeat</b> block that holds other blocks, and an <b>if</b> block (“if there’s a rock ahead”), where Bolt looks before it acts. Stars count <b>blocks</b>, not steps. It works best on a tablet or computer; dragging on a small phone is fiddly, so the “Add blocks with buttons” panel helps there and for keyboard users. The blocks tool (Blockly, free and open source) is downloaded from a public code library (jsDelivr) when the page opens, so this room needs the internet; programs still run only in this browser. Levels open in order once the one before has been practised; you can unlock them all at the bottom of the <a href="../index.html">Code Quest page</a>.</p>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,C=Code,RN=Runner,LV=BlockLevels,$=s=>document.querySelector(s),esc=C.esc;
+const MAXB=16,MAXBODY=4,MAXBR=2; /* the workspace holds 16 blocks, a repeat holds 4, an if holds 2 (tests/puzzles.js uses the same numbers) */
+$('#introSay').onclick=()=>A.say('Snap blocks together to program Bolt. Now Bolt faces a way and can turn. Then teach Bolt to repeat, and to look out for rocks! Then pick a level.');
+$('#heroBolt').innerHTML=Bolt.svg({cls:'hero-bolt',label:'Bolt the robot waving hello'});
+
+/* ---------- Words and pictures for blocks ---------- */
+const NAME={fwd:'move forward',turnL:'turn left',turnR:'turn right',repeat:'repeat',if:'if there’s a rock ahead'};
+const LABEL={fwd:'⬆ move forward',turnL:'↺ turn left',turnR:'↻ turn right'};
+const KIND={fwd:'k-fwd',turnL:'k-turn',turnR:'k-turn'};
+const COL={fwd:'#1f6fc0',turn:'#7a4fd0',repeat:'#2f8a3d',if:'#c4501b',start:'#0a7ea4'};
+const blocks=n=>`${n} block${n===1?'':'s'}`;
+const progWords=prog=>prog.length?prog.map(c=>typeof c==='string'?NAME[c]:c.repeat?`repeat ${c.repeat} times: ${progWords(c.body)||'nothing'} (end of repeat)`:`if there’s a rock ahead: ${progWords(c.then)||'nothing'} (end of if)`).join('; '):'';
+const goalWords=p=>{const g=RN.grid(p);return(g.gems.length?`Get ${g.gems.length===1?'the gem':`all ${g.gems.length} gems`}, then go to the charger.`:'Get Bolt to the charger.')+` Bolt starts facing ${g.dir}.`};
+const optsOf=lv=>({moves:['fwd','turnL','turnR'],counts:lv.blocks.includes('repeat')?lv.counts:[],ifs:lv.blocks.includes('if')?['if']:[],maxBody:MAXBODY,maxBranch:MAXBR,cap:MAXB});
+const needOk=(lv,prog)=>lv.need==='repeat'?RN.hasLoop(prog):lv.need==='if'?RN.hasIf(prog):true;
+const needWords=lv=>lv.need==='repeat'?'a 🔁 repeat block':'an ❓ if block';
+
+/* A read-only program in HTML (Learn and "Watch me"). data-src is the block's place, as in the runner's steps. */
+function planHTML(prog,path=[]){return prog.map((c,i)=>{const p=path.concat(i),src=p.join('/');
+  if(typeof c==='string')return`<div class="pb ${KIND[c]}" data-src="${src}">${LABEL[c]}</div>`;
+  if(c.repeat)return`<div class="pb box k-rep" data-src="${src}"><div class="pbh">🔁 repeat ${c.repeat} times <span class="lap"></span></div><div class="pbi">${planHTML(c.body,p)}</div></div>`;
+  return`<div class="pb box k-if" data-src="${src}"><div class="pbh">❓ if there’s a rock 🪨 ahead</div><div class="pbi">${planHTML(c.then,p.concat('then'))}</div></div>`}).join('')}
+const plan=prog=>`<div class="pplan" role="img" aria-label="${esc(blocks(RN.blocks(prog))+': '+progWords(prog))}"><div class="pb k-start">▶ when Play is pressed</div>${planHTML(prog)}</div>`;
+/* Which lap each step is on: a lap starts whenever a repeat's first block runs (or its first if looks). */
+function laps(prog,res){const n={};return res.steps.map(st=>{const t=st.src[0],c=prog[t];if(!c||!c.repeat)return 0;if(st.src.length===2&&st.src[1]===0)n[t]=(n[t]||0)+1;return n[t]||1})}
+function lightPlan(wrap,prog,st,lap){wrap.querySelectorAll('.pb.now').forEach(e=>e.classList.remove('now'));wrap.querySelectorAll('.lap').forEach(e=>e.textContent='');if(!st)return;
+  const e=wrap.querySelector(`[data-src="${st.src.join('/')}"]`);if(e)e.classList.add('now');
+  const c=prog[st.src[0]];if(c&&c.repeat){const L=wrap.querySelector(`[data-src="${st.src[0]}"] .lap`);if(L)L.textContent=`lap ${lap} of ${c.repeat}`}}
+function stepName(prog,st){if(st.cmd==='check')return NAME.if;return NAME[st.cmd]}
+
+/* ---------- Loading Blockly (from a CDN; a second CDN if the first fails) ---------- */
+const CDNS=['https://cdn.jsdelivr.net/npm/blockly@11.2.2/blockly.min.js','https://unpkg.com/blockly@11.2.2/blockly.min.js'];
+let loading=null,defined=false,COUNTS=[2,3,4,5];
+function addScript(src,ms){return new Promise(res=>{const s=document.createElement('script');let over=false;
+  const fin=v=>{if(over)return;over=true;clearTimeout(t);if(!v)s.remove();res(v)};const t=setTimeout(()=>fin(false),ms);
+  s.src=src;s.onload=()=>fin(true);s.onerror=()=>fin(false);document.head.appendChild(s)})}
+function loadBlockly(){if(window.Blockly&&Blockly.inject){define();return Promise.resolve(true)}if(loading)return loading;
+  loading=(async()=>{for(const u of CDNS){if(await addScript(u,20000)&&window.Blockly&&Blockly.inject){try{define();return true}catch(e){console.error(e);break}}}loading=null;return false})();return loading}
+function define(){if(defined)return;defined=true;const B=Blockly.Blocks;
+  const simple=(type,text,col,tip)=>{B[type]={init(){this.appendDummyInput().appendField(text);this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(col);this.setTooltip(tip)}}};
+  B.bb_start={init(){this.appendDummyInput().appendField('▶ when Play is pressed');this.setNextStatement(true);this.setColour(COL.start);this.setDeletable(false);this.hat='cap';this.setTooltip('Bolt does the blocks under this one, top to bottom.')}};
+  simple('bb_fwd',LABEL.fwd,COL.fwd,'Bolt moves one square the way it faces.');
+  simple('bb_turnL',LABEL.turnL,COL.turn,'Bolt turns left on the spot. It doesn’t move.');
+  simple('bb_turnR',LABEL.turnR,COL.turn,'Bolt turns right on the spot. It doesn’t move.');
+  B.bb_repeat={init(){this.appendDummyInput().appendField('🔁 repeat').appendField(new Blockly.FieldDropdown(()=>COUNTS.map(n=>[String(n),String(n)])),'N').appendField('times');
+    this.appendStatementInput('DO');this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(COL.repeat);this.setTooltip('Does the blocks inside it again and again.');
+    if(COUNTS.includes(3))this.setFieldValue('3','N')}};
+  B.bb_if={init(){this.appendDummyInput().appendField('❓ if there’s a rock 🪨 ahead');this.appendStatementInput('DO');this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(COL.if);
+    this.setTooltip('Bolt looks at the square in front. If it is a rock, Bolt does the blocks inside. If not, it skips them.')}}}
+const themes={};
+function theme(dark){const k=dark?'cq-dark':'cq-light';if(themes[k])return themes[k];
+  return themes[k]=Blockly.Theme.defineTheme(k,{base:Blockly.Themes.Classic,
+    componentStyles:dark?{workspaceBackgroundColour:'#14151a',flyoutBackgroundColour:'#1f2128',flyoutOpacity:1,scrollbarColour:'#5b6170',insertionMarkerColour:'#ffffff',insertionMarkerOpacity:.4,toolboxBackgroundColour:'#1f2128'}
+      :{workspaceBackgroundColour:'#f3f4f6',flyoutBackgroundColour:'#e6e9ef',flyoutOpacity:1,scrollbarColour:'#9aa0ad',insertionMarkerColour:'#000000',insertionMarkerOpacity:.3,toolboxBackgroundColour:'#e6e9ef'},
+    fontStyle:{family:'Nunito, sans-serif',weight:'bold',size:13}})}
+
+/* ---------- The workspace: make it, read the program from it, put a program into it ---------- */
+function makeWS(div,lv){COUNTS=lv.counts.length?lv.counts:[2,3,4,5];const dark=matchMedia('(prefers-color-scheme: dark)').matches,small=innerWidth<600;
+  const ws=Blockly.inject(div,{toolbox:{kind:'flyoutToolbox',contents:lv.blocks.map(b=>({kind:'block',type:'bb_'+b}))},renderer:'zelos',theme:theme(dark),
+    trashcan:false,sounds:false,maxBlocks:MAXB+1,move:{scrollbars:true,drag:true,wheel:false},zoom:{controls:true,wheel:false,startScale:small?.62:.78,maxScale:1.4,minScale:.4,scaleSpeed:1.15}});
+  ws.addChangeListener(Blockly.Events.disableOrphans);
+  const st=ws.newBlock('bb_start');st.initSvg();st.render();st.moveBy(24,24);ws.clearUndo();return ws}
+const startOf=ws=>ws.getTopBlocks(false).find(b=>b.type==='bb_start');
+/* The program under "when ▶ is pressed", where each block is (ids by place), its number top to bottom, and any problems. */
+function compile(ws){const ids={},num={},prob=[];let k=0;
+  function list(b,path,ctx){const out=[];for(let i=0;b;b=b.getNextBlock(),i++){const p=path.concat(i),key=p.join('/'),t=b.type.slice(3);ids[key]=b.id;num[key]=++k;
+    if(t==='fwd'||t==='turnL'||t==='turnR')out.push(t);
+    else if(t==='repeat'){if(ctx.iff)prob.push([b,'Only move and turn blocks fit inside an if. Drag the repeat out of it.']);else if(ctx.rep)prob.push([b,'A repeat can’t go inside another repeat. Drag it out.']);
+      const body=list(b.getInputTargetBlock('DO'),p,{...ctx,rep:true});if(!body.length)prob.push([b,'This repeat is empty. Put a block inside it.']);
+      else if(RN.blocks(body)>MAXBODY)prob.push([b,`A repeat holds ${MAXBODY} blocks at most. This one holds ${RN.blocks(body)}.`]);out.push({repeat:+b.getFieldValue('N'),body})}
+    else if(t==='if'){if(ctx.iff)prob.push([b,'An if can’t go inside another if. Drag it out.']);
+      const then=list(b.getInputTargetBlock('DO'),p.concat('then'),{...ctx,iff:true});if(!then.length)prob.push([b,'This if is empty. Put a turn inside it: what should Bolt do when there’s a rock?']);
+      else if(RN.blocks(then)>MAXBR)prob.push([b,`An if holds ${MAXBR} blocks at most.`]);out.push({if:'rock',then,else:[]})}}
+    return out}
+  const s=startOf(ws),prog=s?list(s.getNextBlock(),[],{}):[];
+  return{prog,ids,num,prob,loose:ws.getTopBlocks(false).filter(b=>b.type!=='bb_start').length}}
+function build(ws,prog){Blockly.Events.setGroup(true);
+  ws.getTopBlocks(false).forEach(b=>{if(b.type!=='bb_start')b.dispose(false)});const s=startOf(ws),kid=s.getNextBlock();if(kid)kid.dispose(false);
+  const make=c=>{const t=typeof c==='string'?c:c.repeat?'repeat':'if',b=ws.newBlock('bb_'+t);b.initSvg();if(c.repeat)b.setFieldValue(String(c.repeat),'N');
+    if(typeof c!=='string')chain(b.getInput('DO').connection,c.repeat?c.body:c.then);b.render();return b};
+  const chain=(conn,list)=>{for(const c of list){const b=make(c);conn.connect(b.previousConnection);conn=b.nextConnection}};
+  chain(s.nextConnection,prog);Blockly.Events.setGroup(false);ws.render&&ws.render()}
+
+/* ---------- One puzzle: board, blocks, ▶, hints ---------- */
+function puzzle(el,p,lv,opt={}){
+  const o=optsOf(lv),BEST=p.best!=null?p.best:(RN.solveBlocks(p,o)||{}).blocks;let ws=null,h=0,watched=false,fails=0,res=null,cmp=null,alive=true,addIn=false;
+  el.innerHTML=`<div class="game bb"><div class="left"><div class="bwrap${opt.small?' small':''}" id="board"></div><p class="now" id="now" aria-hidden="true"></p></div>
+    <div class="right">
+      <div class="prompt"><button class="spk" id="pSay" aria-label="Hear what to do">🔊</button><p class="goalline">${esc(goalWords(p))}</p></div>
+      ${opt.best?`<p class="count" style="margin:0">⭐ Extra star: use only ${blocks(BEST)}.</p>`:''}
+      <div><b>Your program</b> <span class="count" id="len"></span></div>
+      <div class="bly wait" id="bly">Loading the blocks…</div>
+      <p class="sr" id="words"></p>
+      <div class="acts"><button class="btn acc go" id="run" disabled>▶ Play</button><button class="btn alt" id="undo" disabled>↶ Undo</button><button class="btn alt" id="clear" disabled>🗑 Clear</button></div>
+      <details class="tapadd" id="tap" hidden><summary>➕ No dragging? Add blocks with buttons</summary>
+        <div class="row" id="addRow"></div>
+        <div class="row"><button class="btn alt" id="addIn" aria-pressed="false">📥 Add inside the last 🔁 / ❓</button></div></details>
+      <p class="msg" id="msg" aria-live="polite"></p>
+      <div class="hints" id="hints"></div>
+      <div id="watch"></div>
+    </div></div>`;
+  const q=s=>el.querySelector(s),B=RN.board(q('#board'),p,{sound:C.Sfx.play});
+  q('#pSay').onclick=()=>A.say(goalWords(p)+(opt.best?` For the extra star, use only ${blocks(BEST)}.`:''));
+  function say(t,cls=''){const m=q('#msg');m.textContent=t;m.className='msg '+cls}
+  function noBlocks(){q('#bly').outerHTML=`<div class="nobly" id="bly" role="alert"><p><b>🧩 The blocks couldn’t load.</b> Block Builder gets its blocks from the internet (a free tool called Blockly), and it didn’t arrive.</p>
+      <p>Check that this device is online, then press Try again. 🤖 Robot Path and 🔁 Loop Land work without it.</p>
+      <div class="row"><button class="btn acc" id="retry">Try again</button><a class="btn alt" href="../loop-land/index.html">🔁 Loop Land</a></div></div>`;
+    q('#retry').onclick=()=>{q('#bly').outerHTML='<div class="bly wait" id="bly">Loading the blocks…</div>';start()}}
+  function start(){loadBlockly().then(okay=>{if(!alive||!document.body.contains(el))return;if(!okay)return noBlocks();
+    const d=q('#bly');d.classList.remove('wait');d.textContent='';d.setAttribute('aria-label','Block workspace');ws=makeWS(d,lv);
+    ws.addChangeListener(e=>{if(e.isUiEvent)return;if(B.busy)stopRun();changed()});
+    q('#run').disabled=false;q('#undo').disabled=false;q('#clear').disabled=false;q('#tap').hidden=false;
+    q('#addRow').innerHTML=lv.blocks.map(b=>`<button class="btn addb ${b==='repeat'?'k-rep':b==='if'?'k-if':KIND[b]}" data-add="${b}">+ ${b==='repeat'?'🔁 repeat':b==='if'?'❓ if rock ahead':LABEL[b]}</button>`).join('');
+    if(opt.preload)build(ws,opt.preload);changed()})}
+  /* After any change: the block count, the program in words, and no old highlights. */
+  function changed(){if(!ws)return;cmp=compile(ws);const n=RN.blocks(cmp.prog);
+    q('#len').textContent=n?`(${blocks(n)})`:'';q('#words').textContent=cmp.prog.length?'Your program: '+progWords(cmp.prog):'Your program is empty.';
+    if(!B.busy){ws.highlightBlock(null);B.reset();q('#now').textContent=''}}
+  function stopRun(){B.stop();if(ws)ws.highlightBlock(null);q('#run').textContent='▶ Play';q('#now').textContent=''}
+  const where=(st,lap)=>{const key=st.src.join('/'),n=cmp.num[key],c=cmp.prog[st.src[0]];return`block ${n} (“${stepName(cmp.prog,st)}”${c&&c.repeat&&st.src.length>1?`, inside the repeat, lap ${lap}`:''})`};
+  const mark=(st,hold)=>{const id=cmp.ids[st.src.join('/')];if(!id||!ws)return;ws.highlightBlock(id);const b=ws.getBlockById(id);if(b&&ws.scrollBoundsIntoView)try{ws.scrollBoundsIntoView(b.getBoundingRectangle())}catch(e){}};
+  function whatHappened(r){const L=laps(cmp.prog,r);
+    if(r.reason==='empty')return cmp.loose?'Your blocks aren’t joined to “when ▶ is pressed”. Drag them up until they snap on.':'Snap some blocks under “when ▶ is pressed” first, then press ▶.';
+    if(r.reason==='bump'){const st=r.steps[r.stopAt];return`Bonk! At ${where(st,L[r.stopAt])}, Bolt was facing ${st.dir} and bumped into ${st.bump==='rock'?'a rock':'the edge of the board'}.`}
+    if(r.reason==='gems')return`Bolt reached the charger, but ${r.gemsLeft===1?'a gem is':r.gemsLeft+' gems are'} still out there. Bolt needs every gem first.`;
+    if(r.reason==='short')return'Bolt ran out of blocks before the charger. Add more blocks, or make a repeat go round more times!';
+    return`Bolt ended up in the wrong place.${r.gemsLeft&&RN.grid(p).gems.length?` ${r.gemsLeft===1?'A gem is':r.gemsLeft+' gems are'} still out there.`:''}`}
+  function lookAt(r){if(r.firstOff==null)return{st:null,text:'Every step so far is good! Bolt just needs more of them. Add blocks at the end, or make a repeat go round more times.'};
+    const L=laps(cmp.prog,r),st=r.steps[r.firstOff],g=RN.grid(p),aim=g.gems.length&&st.mask!==(1<<g.gems.length)-1?'the next gem':'the charger';
+    const what=st.bump?`moves Bolt ${st.dir}, into ${st.bump==='rock'?'a rock':'the edge'}`:st.cmd==='fwd'?`moves Bolt ${st.dir}, away from ${aim}`:`turns Bolt to face ${st.dir}, away from ${aim}`;
+    const inLoop=st.src.length>1&&cmp.prog[st.src[0]].repeat,inIf=st.src.includes('then');
+    return{st,text:`Look at ${where(st,L[r.firstOff])}: it ${what}.`+(inIf?' The blocks inside an if only run when there’s a rock right in front of Bolt. Is it the right turn?':inLoop?' A repeat does everything inside it on every lap. Maybe it goes round too many times, or a block inside it is wrong.':' Try a different block there.')}}
+  function runIt(speed='normal',onDone){if(!ws)return;cmp=compile(ws);res=RN.run(p,cmp.prog);const L=laps(cmp.prog,res);q('#run').textContent='⏹ Stop';say(speed==='slow'?'Watching again, slowly…':'');
+    B.play(res,{speed,onStep:(st,k)=>{mark(st);q('#now').textContent=st.cmd==='check'?`👀 Rock ahead? ${st.yes?'Yes!':'No.'}`:`${stepName(cmp.prog,st)}${L[k]?` · lap ${L[k]} of ${cmp.prog[st.src[0]].repeat}`:''}`},
+      onDone:r=>{q('#run').textContent='▶ Play';q('#now').textContent='';(onDone||report)(r)}})}
+  q('#run').onclick=()=>{if(!ws)return;if(B.busy){stopRun();B.reset();say('Stopped. Press ▶ to start again.');return}
+    cmp=compile(ws);if(cmp.prob.length){const [b,t]=cmp.prob[0];ws.highlightBlock(b.id);say(t,'oops');A.say(t);return}
+    if(!cmp.prog.length){const t=whatHappened({reason:'empty'});say(t,'oops');A.say(t);return}
+    q('#watch').innerHTML='';runIt()};
+  q('#undo').onclick=()=>{if(ws&&!B.busy)ws.undo(false)};
+  q('#clear').onclick=()=>{if(!ws||B.busy)return;build(ws,[]);changed();say('All clear. Drag blocks under “when ▶ is pressed” to start again.')};
+  q('#addIn').onclick=()=>{addIn=!addIn;q('#addIn').setAttribute('aria-pressed',addIn);say(addIn?'New blocks now go inside the last 🔁 repeat or ❓ if.':'New blocks now go at the end of the program.')};
+  /* Add a block with a button: at the end of the program, or inside the last repeat or if. */
+  q('#addRow').onclick=e=>{const btn=e.target.closest('[data-add]');if(!btn||!ws||B.busy)return;const t=btn.dataset.add;
+    let last=startOf(ws);while(last.getNextBlock())last=last.getNextBlock();let conn=last.nextConnection,into=null;
+    if(addIn){into=last.type==='bb_repeat'||last.type==='bb_if'?last:null;
+      if(into){const inner=into.getInputTargetBlock('DO');if(inner){let z=inner;while(z.getNextBlock())z=z.getNextBlock();
+        if(z.type==='bb_if'&&into.type==='bb_repeat'&&t!=='repeat'&&t!=='if'){const deep=z.getInputTargetBlock('DO');if(!deep)conn=z.getInput('DO').connection;else{let y=deep;while(y.getNextBlock())y=y.getNextBlock();conn=y.nextConnection}}
+        else conn=z.nextConnection}else conn=into.getInput('DO').connection}
+      else{say('There’s no 🔁 repeat or ❓ if at the end of the program, so the block went at the end.','oops')}}
+    if(ws.remainingCapacity()<1){say(`That’s ${MAXB} blocks, the most the workspace holds.`,'oops');return}
+    const b=ws.newBlock('bb_'+t);b.initSvg();b.render();conn.connect(b.previousConnection);changed();C.Sfx.play('on');
+    A.say(NAME[t]);btn.focus()};
+  function report(r){ws&&ws.highlightBlock(null);
+    if(r.ok){const used=RN.blocks(cmp.prog),fewest=used<=BEST,need=needOk(lv,cmp.prog);
+      const t=watched&&opt.best?`🎉 You did it! Bolt showed you the way, so this board gets 1 star. Play again to earn all 3.`
+        :`🎉 You did it! Your program has ${blocks(used)}.${r.extra?' Bolt reached the charger before the end, so the last blocks weren’t needed.':''}`+
+         (fewest?' That’s the fewest blocks!':!need&&lv.need?` Now try it with ${needWords(lv)}: it can be done in ${blocks(BEST)}.${opt.practice?' Next opens when you use one.':''}`:` It can be done in ${blocks(BEST)}.`)+
+         (cmp.loose?' (Grey blocks aren’t joined on, so Bolt skipped them.)':'');
+      say(t,'good');A.say(t.replace('🎉 ',''));q('#hints').innerHTML='';if(opt.practice&&!need&&lv.need){h=2;hints()}
+      if(opt.onSolved)opt.onSolved({blocks:used,fewest,need,watched,fails,first:fails===0});return}
+    fails++;if(fails===1&&opt.onFirstFail)opt.onFirstFail();
+    const t=whatHappened(r);say(t,'oops');A.say(t);if(r.reason==='bump')mark(r.steps[r.stopAt]);hints()}
+  /* The help ladder: watch again slowly → which block? → watch Bolt do it. */
+  function hints(){const hb=q('#hints');if(opt.hints===false)return;const T=opt.token&&opt.token();
+    const next=h===0?['slow','🐢 Watch Bolt again']:h===1?['look','🔎 Which block?']:['me',watched?'🤖 Watch me again':'🤖 Watch me'];
+    hb.innerHTML=`<button class="btn alt" id="hint">${next[1]}</button>${T?`<button class="btn" id="cell">${T}</button>`:''}`;
+    q('#hint').onclick=()=>{if(B.busy||!ws)return;const kind=next[0];if(h<2)h++;
+      if(kind==='slow')runIt('slow',r=>{ws.highlightBlock(null);say(whatHappened(r),'oops');hints()});
+      else if(kind==='look'){cmp=compile(ws);const r=RN.run(p,cmp.prog),Lk=lookAt(r);say(Lk.text,'oops');A.say(Lk.text);
+        if(Lk.st){mark(Lk.st);B.flash(Lk.st.from.x,Lk.st.from.y,2000)}hints()}
+      else watchMe()};
+    const cb=q('#cell');if(cb)cb.onclick=()=>{if(B.busy||!ws)return;if(magnet())opt.useToken();else say('Your program already starts the best way. Keep going!','good');hints()}}
+  const best=()=>RN.solveBlocks(p,o);
+  function watchMe(){const s=best();watched=true;if(opt.onWatch)opt.onWatch();
+    q('#watch').innerHTML=`<div class="watchbox"><p style="margin:0"><b>Here’s a way with ${blocks(s.blocks)}:</b></p>${plan(s.prog)}<div class="row"><button class="btn alt" id="copy">📥 Put these blocks in my program</button></div></div>`;
+    q('#copy').onclick=()=>{if(B.busy||!ws)return;build(ws,s.prog);changed();say('The blocks are in your program. Press ▶ to run them.','good');q('#run').focus()};
+    const r=RN.run(p,s.prog),L=laps(s.prog,r),pl=q('#watch .pplan');say('Watch Bolt…');A.say('Watch me! Here is one way that works.');q('#run').textContent='⏹ Stop';
+    B.play(r,{onStep:(st,k)=>lightPlan(pl,s.prog,st,L[k]),onDone:()=>{lightPlan(pl,s.prog,null);q('#run').textContent='▶ Play';B.trail(r.steps);say('Now you try! Build the same blocks in your program.','good');A.say('Now you try!');hints()}})}
+  /* A Magnet snaps in the start of a fewest-blocks program, up to and including its first repeat or if. */
+  function magnet(){const s=best();let k=s.prog.findIndex(c=>typeof c==='object');if(k<0)k=Math.max(0,Math.floor(s.prog.length/2)-1);const head=s.prog.slice(0,k+1);
+    cmp=compile(ws);if(JSON.stringify(cmp.prog.slice(0,head.length))===JSON.stringify(head))return false;
+    build(ws,head);changed();say(`🧲 Magnet! Your program now starts with the first ${blocks(RN.blocks(head))} of a short way. Finish it and press ▶.`,'good');A.say('Magnet! The first blocks are in place. Finish the program.');return true}
+  start();
+  return{stop:()=>{alive=false;B.stop();if(ws){try{ws.dispose()}catch(e){}ws=null}}}}
+
+/* ---------- Learn ---------- */
+let learnB=null,cur=null;
+function stopLearn(){if(learnB)learnB.stop();learnB=null;if(cur)cur.stop();cur=null}
+function learn(lv,id){stopLearn();const t=lv.learn.find(x=>x.id===id),body=$('#lbody');
+  body.innerHTML=`<div class="prompt"><button class="spk" id="lSay" aria-label="Hear this">🔊</button><h2 class="ltitle">${esc(t.title)}</h2></div><p class="ltext">${esc(t.text)}</p><div id="lgame" style="margin-top:16px"></div>`;
+  $('#lSay').onclick=()=>A.say(t.say);A.say(t.say);
+  const box=$('#lgame');
+  if(t.try){cur=puzzle(box,t,lv,{small:true});return}
+  box.innerHTML=`<div class="game"><div class="left"><div class="bwrap small" id="lb"></div></div><div class="right" id="lr"></div></div>`;
+  const B=learnB=RN.board($('#lb'),t,{sound:C.Sfx.play}),lr=$('#lr');
+  const say=(r,prog,who='')=>r.ok?`${who}Bolt reached the charger! ${blocks(RN.blocks(prog))}.`:`${who}${r.reason==='bump'?`Bonk! Bolt bumped into ${r.steps[r.stopAt].bump==='rock'?'a rock':'the edge'}.`:'Bolt didn’t reach the charger.'}`;
+  const watch=(prog,wrap,done)=>{const r=RN.run(t,prog),L=laps(prog,r);B.play(r,{onStep:(st,k)=>lightPlan(wrap,prog,st,L[k]),onDone:r=>{lightPlan(wrap,prog,null);if(!r.ok&&r.reason==='bump'){const e=wrap.querySelector(`[data-src="${r.steps[r.stopAt].src.join('/')}"]`);if(e)e.classList.add('bad')}done(r)}})};
+  if(t.demo){const prog=t.demo;
+    lr.innerHTML=`<div><b>The program</b> <span class="count">(${blocks(RN.blocks(prog))})</span></div>${plan(prog)}<div class="acts"><button class="btn acc go" id="lgo">▶ Watch</button></div><p class="msg" id="lmsg" aria-live="polite"></p>`;
+    $('#lgo').onclick=()=>{if(B.busy)return;watch(prog,lr.querySelector('.pplan'),r=>{const s=say(r,prog);$('#lmsg').textContent=s;$('#lmsg').className='msg '+(r.ok?'good':'oops');A.say(s)})}}
+  if(t.compare){const names=['A','B'];
+    lr.innerHTML=t.compare.map((prog,j)=>`<div class="opt" id="o${j}"><b>Program ${names[j]} <span class="count">(${blocks(RN.blocks(prog))})</span></b>${plan(prog)}<div class="acts"><button class="btn acc" data-j="${j}">▶ Watch ${names[j]}</button></div><p class="msg" aria-live="polite"></p></div>`).join('');
+    lr.classList.add('compare');
+    lr.onclick=e=>{const b=e.target.closest('[data-j]');if(!b||B.busy)return;const j=+b.dataset.j,prog=t.compare[j],o=$('#o'+j);o.querySelectorAll('.bad').forEach(x=>x.classList.remove('bad'));
+      watch(prog,o.querySelector('.pplan'),r=>{o.classList.toggle('won',r.ok);o.classList.toggle('lost',!r.ok);const s=say(r,prog,`Program ${names[j]}: `);o.querySelector('.msg').textContent=s;A.say(s)})}}}
+
+/* ---------- Practice: 5 boards. Any working program counts, but Next needs the level's new block. ---------- */
+function practice(lv,api){const list=lv.practice;let i=0,first=0;const ok=[];
+  function show(){api.$('#game').innerHTML=`<div class="card"><div class="puzzlehead"><div class="dots" role="img" aria-label="Puzzle ${i+1} of ${list.length}">${list.map((_,k)=>`<i class="${ok[k]===1?'on':ok[k]===0?'try':k===i?'now':''}"></i>`).join('')}</div><span class="count">Puzzle ${i+1} of ${list.length}</span></div><div id="pz"></div><div class="row" id="nextRow" style="margin-top:14px" hidden><button class="btn acc" id="next">${i<list.length-1?'Next puzzle &rarr;':'Finish practice &rarr;'}</button></div></div>`;
+    let slipped=false,without=false;
+    cur=puzzle(api.$('#pz'),list[i],lv,{small:true,practice:true,onFirstFail:()=>{if(!slipped){slipped=true;A.miss(lv.skill)}},
+      onSolved:info=>{if(ok[i]!=null)return;if(!info.need){without=true;return}ok[i]=info.first&&!without?1:0;if(ok[i])first++;api.$('#nextRow').hidden=false;api.$('#next').focus()}});
+    A.say(goalWords(list[i]));
+    api.$('#next').onclick=()=>{if(cur)cur.stop();i++;if(i<list.length){show();api.$('#game').scrollIntoView({block:'start'})}else api.finishPractice(first,list.length,[lv.skill])}}
+  show()}
+
+/* ---------- Block quest: 3 boards with gems. 3 stars for the fewest blocks, 2 for solving it, 1 after "Watch me". ---------- */
+function play(lv,api){const list=lv.play;let i=0;const got=[];const tid=api.tokenId();
+  const tokens=()=>A.tokens()[tid]||0;
+  function show(){const p=list[i];
+    api.$('#game').innerHTML=`<div class="card"><div class="puzzlehead"><div class="dots" role="img" aria-label="Board ${i+1} of ${list.length}">${list.map((_,k)=>`<i class="${got[k]!=null?'on':k===i?'now':''}"></i>`).join('')}</div><span class="count">Board ${i+1} of ${list.length}</span></div><div id="pz"></div><div class="row" id="nextRow" style="margin-top:14px" hidden><span class="bigstars" id="pstars" style="font-size:40px"></span><button class="btn acc" id="next">${i<list.length-1?'Next board &rarr;':'See my stars &rarr;'}</button></div></div>`;
+    let slipped=false;
+    cur=puzzle(api.$('#pz'),p,lv,{best:true,onFirstFail:()=>{if(!slipped){slipped=true;A.miss(lv.skill)}},
+      token:()=>tokens()?`🧲 Use a Magnet (${tokens()})`:'',useToken:()=>A.useToken([tid]),
+      onSolved:info=>{const s=Math.max(got[i]||0,info.watched?1:info.fewest?3:2);got[i]=s;api.$('#pstars').textContent='★'.repeat(s)+'☆'.repeat(3-s);api.$('#pstars').setAttribute('aria-label',`${s} of 3 stars`);
+        api.$('#nextRow').hidden=false;api.$('#next').focus()}});
+    A.say(goalWords(p)+` For the extra star, use only ${blocks(p.best)}.`);
+    api.$('#next').onclick=()=>{if(cur)cur.stop();i++;if(i<list.length){show();api.$('#game').scrollIntoView({block:'start'})}else end()}}
+  function end(){const best=A.get('blocks-best',{});let add=0;list.forEach((p,k)=>{const b=best[p.id]||0;if(got[k]>b){add+=got[k]-b;best[p.id]=got[k]}});A.set('blocks-best',best);
+    const total=got.reduce((s,x)=>s+x,0),s=Math.max(1,Math.round(total/list.length));
+    api.finishPlay({s,add,title:'Block quest done!',
+      extra:`<p>${list.map((p,k)=>`Board ${k+1}: ${'★'.repeat(got[k])}${'☆'.repeat(3-got[k])}`).join(' · ')}</p><p>${add?`You earned ${add} new star${add>1?'s':''}!`:'No new stars this time. Your best boards are saved.'}${got.some(x=>x<3)?' Try for the fewest blocks to earn every star.':''}</p>`,
+      say:`Block quest done! ${add?`You earned ${add} new star${add>1?'s':''}.`:''}`})}
+  show()}
+
+loadBlockly(); /* start downloading the blocks straight away */
+const R={id:'blocks',title:'Block Builder · Code Quest',levels:LV,play:'Block quest',doneTitle:'Block quest done!',
+  token:{icon:'🧲',name:'Magnet',gives:'snaps the first blocks of a short program into place for you in the Block quest, and you can still get every star'}};
+C.room(R,{
+  learnTabs:lv=>lv.learn.map(t=>({id:t.id,label:t.title,aria:t.title})),
+  learn:(lv,id)=>learn(lv,id),
+  practice,play,
+  card:lv=>{const got=C.levelStars('blocks',lv),max=lv.play.length*3;return`<span class="stars" aria-label="Block quest: ${got} of ${max} stars">${got?`★ ${got} / ${max}`:''}</span>`},
+  stop:stopLearn});
+}
+</script>
+</body>
+</html>

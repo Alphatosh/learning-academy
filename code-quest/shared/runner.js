@@ -9,20 +9,27 @@
        tiles: the tiles the child may use (default: the 4 arrows).
        start: a program already on the board (Bug hunt: one step is wrong).
    A program is a list of commands: 'up' 'down' 'left' 'right' (arrows: move one square that way),
-     'fwd' 'turnL' 'turnR' (for later stages: move the way Bolt faces, or turn), and {repeat:n, body:[...]}.
+     'fwd' 'turnL' 'turnR' (move the way Bolt faces, or turn on the spot), {repeat:n, body:[...]},
+     and {if:'rock', then:[...], else:[...]} (Block Builder): Bolt looks at the square in front of it (the way it faces);
+     if it is a rock, the 'then' list runs, otherwise the 'else' list. Only a rock counts: the edge of the board is not a rock.
+     A look is a step of its own in the run (cmd 'check', yes: true/false), so the if block lights up as Bolt looks.
 
    Rules: Bolt does the steps in order. A step into a rock or off the board is a bump: Bolt stays put and the run stops.
    Stepping on a gem collects it. The run is solved as soon as Bolt is on the charger with every gem collected.
 
    Pure parts (work in Node too, used by tests/puzzles.js):
      Runner.grid(p)       the parsed puzzle {w,h,walls,gems,start,goal}
-     Runner.flatten(prog) the steps in the order they run, each with src (where it is in the program: [i] or [i,j])
+     Runner.flatten(prog) the steps in the order they run, each with src (where it is in the program: [i] or [i,j]).
+                            Only for programs without ifs (an if depends on where Bolt is, so only run() can follow it).
      Runner.run(p,prog)   {ok, reason, steps, stopAt, firstOff, extra, len, end, gemsLeft}
                             reason: 'bump' | 'short' (needs more steps) | 'lost' (went the wrong way) | 'gems' (missed a gem) | 'empty'
                             firstOff: the first step that didn't bring Bolt closer (the step to look at), or null
      Runner.solve(p)      {len, prog}: a shortest solution (breadth-first search), or null if there is none
      Runner.tiles(prog)   how many tiles a program has (a repeat is 1 tile plus the tiles inside it)
      Runner.solveTiles(p,{counts,maxBody,early})  {tiles, steps, prog}: a solution with the fewest tiles, using repeats (Loop Land)
+     Runner.blocks(prog)  the same count for Block Builder: an if is 1 block plus the blocks in both its lists
+     Runner.solveBlocks(p,{moves,counts,ifs,maxBody,maxBranch})  {blocks, prog}: the fewest blocks, with repeats and ifs
+                            (Block Builder; see solveBlocks below for exactly which programs it searches)
    Browser part:
      Runner.board(el,p)   draws the grid with Bolt and plays a run step by step (see board() below). */
 (function(root){
@@ -55,6 +62,9 @@ function stepOf(g,s,cmd){let dir=s.dir,d;
   if(x<0||y<0||x>=g.w||y>=g.h)return{x:s.x,y:s.y,dir,bump:'edge',tx:x,ty:y};
   if(g.walls.has(x+','+y))return{x:s.x,y:s.y,dir,bump:'rock',tx:x,ty:y};
   return{x,y,dir}}
+/* Is there a rock in the square Bolt faces? (The edge of the board is not a rock.) */
+function ahead(g,s){const d=MOVES[s.dir];return{x:s.x+d[0],y:s.y+d[1]}}
+const rockAhead=(g,s)=>{const a=ahead(g,s);return g.walls.has(a.x+','+a.y)};
 const gemAt=(g,x,y)=>g.gems.findIndex(q=>q.x===x&&q.y===y);
 const full=g=>(1<<g.gems.length)-1;
 const done=(g,s,m)=>s.x===g.goal.x&&s.y===g.goal.y&&m===full(g);
@@ -77,8 +87,9 @@ function solve(p){const g=grid(p),prog=search(g,{x:g.start.x,y:g.start.y,dir:g.d
 /* ---------- Loop Land: counting tiles, not steps ----------
    A program's tiles are what the child placed: each arrow is 1 tile, and a repeat is 1 tile plus the tiles inside it.
    [{repeat:3, body:['right']}] is 2 tiles but runs 3 steps. */
-function tiles(prog){return(prog||[]).reduce((n,c)=>n+(c&&typeof c==='object'?1+tiles(c.body):1),0)}
-const hasLoop=prog=>(prog||[]).some(c=>c&&typeof c==='object');
+function tiles(prog){return(prog||[]).reduce((n,c)=>n+(c&&typeof c==='object'?1+tiles(c.body)+tiles(c.then)+tiles(c.else):1),0)}
+const hasLoop=prog=>(prog||[]).some(c=>c&&typeof c==='object'&&c.repeat!=null);
+const hasIf=prog=>(prog||[]).some(c=>c&&typeof c==='object'&&(c.if!=null||hasIf(c.body)));
 /* The fewest tiles that solve a puzzle, with the tiles Loop Land offers: arrows, and repeat tiles (not inside each other)
    holding 1 to o.maxBody arrows, repeated any of o.counts times. Uniform-cost search over Bolt's squares and gems.
    o.early: also count programs that reach the charger before their last step (the run stops there and the rest is
@@ -103,36 +114,89 @@ function solveTiles(p,o={}){const g=grid(p),counts=o.counts||[3],maxBody=o.maxBo
     if(c>40)break}
   return null}
 
-function run(p,prog){const g=grid(p),flat=flatten(prog),steps=[];
-  let s={x:g.start.x,y:g.start.y,dir:g.dir},m=0,ok=false,reason='',stopAt=null;
-  for(let k=0;k<flat.length;k++){const c=flat[k],n=stepOf(g,s,c.cmd);
-    const st={k,cmd:c.cmd,src:c.src,from:{x:s.x,y:s.y},to:{x:n.x,y:n.y},dir:n.dir,bump:n.bump||null,gem:null,mask:m};
-    if(n.bump){st.tx=n.tx;st.ty=n.ty;steps.push(st);reason='bump';stopAt=k;break}
+/* Run a program. Bolt follows it step by step; an if looks at the square ahead when the run gets there, so the same if
+   can turn on one lap and walk on the next. The run stops at a bump, or as soon as Bolt is on the charger with every gem.
+   After that the rest of the program is only counted (extra), never shown. */
+function run(p,prog){const g=grid(p),steps=[];
+  let s={x:g.start.x,y:g.start.y,dir:g.dir},m=0,ok=false,reason='',stopAt=null,total=0;
+  /* After the run stops (solved or bumped), the rest of the program is still walked, only to count it (len, extra). */
+  function one(cmd,src){if(total>=CAP)return false;total++;if(reason)return true;const n=stepOf(g,s,cmd);
+    if(ok){if(!n.bump)s={x:n.x,y:n.y,dir:n.dir};return true}
+    const st={k:steps.length,cmd,src,from:{x:s.x,y:s.y},to:{x:n.x,y:n.y},dir:n.dir,bump:n.bump||null,gem:null,mask:m};
+    if(n.bump){st.tx=n.tx;st.ty=n.ty;steps.push(st);reason='bump';stopAt=st.k;return true}
     s={x:n.x,y:n.y,dir:n.dir};const gi=gemAt(g,s.x,s.y);if(gi>=0&&!(m&(1<<gi))){m|=1<<gi;st.gem=gi}
-    st.mask=m;steps.push(st);
-    if(done(g,s,m)){ok=true;stopAt=k;break}}
-  /* The step to look at: the first one that didn't bring Bolt any closer to finishing. */
+    st.mask=m;steps.push(st);if(done(g,s,m)){ok=true;stopAt=st.k}return true}
+  function look(c,src){if(total>=CAP)return null;total++;const yes=c.if==='rock'?rockAhead(g,s):false;
+    if(!ok&&!reason){const a=ahead(g,s);steps.push({k:steps.length,cmd:'check',cond:c.if,yes,src,from:{x:s.x,y:s.y},to:{x:s.x,y:s.y},dir:s.dir,ax:a.x,ay:a.y,bump:null,gem:null,mask:m})}
+    return yes}
+  (function walk(list,path){for(let i=0;i<list.length;i++){const c=list[i],src=path.concat(i);
+      if(typeof c==='string'){if(!one(c,src))return false}
+      else if(c&&typeof c==='object'&&c.repeat>0){for(let r=0;r<c.repeat;r++)if(!walk(c.body||[],src))return false}
+      else if(c&&typeof c==='object'&&c.if!=null){const yes=look(c,src);if(yes==null)return false;if(!walk((yes?c.then:c.else)||[],src.concat(yes?'then':'else')))return false}}
+    return true})(prog||[],[]);
+  /* The step to look at: the first move or turn that didn't bring Bolt any closer to finishing (looks are skipped). */
   let firstOff=null;
   if(!ok){let d0=dist(g,{x:g.start.x,y:g.start.y,dir:g.dir},0);
-    for(const st of steps){const d1=st.bump?Infinity:dist(g,{x:st.to.x,y:st.to.y,dir:st.dir},st.mask);if(d1>=d0){firstOff=st.k;break}d0=d1}}
-  const atGoal=s.x===g.goal.x&&s.y===g.goal.y,gemsLeft=g.gems.length-steps.reduce((n,st)=>n+(st.gem!=null),0);
-  if(!ok&&!reason)reason=!flat.length?'empty':atGoal&&gemsLeft?'gems':firstOff==null?'short':'lost';
-  return{ok,reason,steps,stopAt,firstOff,extra:ok?flat.length-1-stopAt:0,len:flat.length,end:s,gemsLeft}}
+    for(const st of steps){if(st.cmd==='check')continue;const d1=st.bump?Infinity:dist(g,{x:st.to.x,y:st.to.y,dir:st.dir},st.mask);if(d1>=d0){firstOff=st.k;break}d0=d1}}
+  const end=steps.length?steps[steps.length-1]:null,at=end?(end.bump?end.from:end.to):g.start;
+  const atGoal=at.x===g.goal.x&&at.y===g.goal.y,gemsLeft=g.gems.length-steps.reduce((n,st)=>n+(st.gem!=null),0);
+  if(!ok&&!reason)reason=!total?'empty':atGoal&&gemsLeft?'gems':firstOff==null?'short':'lost';
+  return{ok,reason,steps,stopAt,firstOff,extra:ok?total-1-stopAt:0,len:total,end:{x:at.x,y:at.y,dir:end?end.dir:g.dir},gemsLeft}}
+
+/* ---------- Block Builder: the fewest blocks ----------
+   The programs the blocks can build: moves (o.moves, e.g. fwd turnL turnR); a repeat (counts o.counts) holding 1 to
+   o.maxBody blocks of moves and ifs (no repeat inside a repeat); an if holding 1 to o.maxBranch moves, and, when o.ifs
+   includes 'else', an otherwise list of 1 to o.maxBranch moves. o.ifs: [] (no ifs), ['if'] or ['if','else'].
+   Each block is 1, so a repeat is 1 plus what's inside it and an if is 1 plus both lists.
+   Every top-level piece moves Bolt from one place (and facing, and gems) to another, so a uniform-cost search over
+   those places finds the fewest blocks exactly. The run stops on the charger, so finishing partway through a repeat counts.
+   Returns {blocks, prog} or null. */
+function solveBlocks(p,o={}){const g=grid(p),moves=o.moves||['fwd','turnL','turnR'],counts=o.counts||[],ifs=o.ifs||[],maxBody=o.maxBody||4,maxBranch=o.maxBranch||2,cap=o.cap||16;
+  const seqs=L=>{let out=[[]],all=[];for(let n=1;n<=L;n++){out=out.flatMap(b=>moves.map(a=>b.concat(a)));all=all.concat(out)}return all};
+  const branch=seqs(maxBranch),ifItems=[];
+  if(ifs.includes('if'))for(const t of branch){ifItems.push({if:'rock',then:t,else:[]});if(ifs.includes('else'))for(const e of branch)ifItems.push({if:'rock',then:t,else:e})}
+  const cost=it=>tiles([it]),parts=moves.map(a=>({it:a,c:1})).concat(ifItems.map(it=>({it,c:cost(it)})));
+  /* Repeat bodies: lists of parts costing 1 to maxBody blocks in all. */
+  let bodies=[],grow=[{list:[],c:0}];
+  while(grow.length){const next=[];for(const b of grow)for(const q of parts)if(b.c+q.c<=maxBody){const n={list:b.list.concat([q.it]),c:b.c+q.c};bodies.push(n);next.push(n)}grow=next}
+  const items=parts.map(q=>({it:q.it,c:q.c}));
+  for(const b of bodies)for(const n of counts)items.push({it:{repeat:n,body:b.list},c:1+b.c});
+  const key=(s,m)=>`${s.x},${s.y},${s.dir},${m}`,s0={x:g.start.x,y:g.start.y,dir:g.dir};
+  /* Walk one top-level piece: the new place, {done:true}, or null (a bump). */
+  function walk(s0,m0,it){let s=s0,m=m0,fin=false,count=0;
+    const go=list=>{for(const c of list){if(fin)return true;
+      if(typeof c==='string'){if(++count>CAP)return false;const n=stepOf(g,s,c);if(n.bump)return false;s={x:n.x,y:n.y,dir:n.dir};const gi=gemAt(g,s.x,s.y);if(gi>=0)m|=1<<gi;if(done(g,s,m)){fin=true;return true}}
+      else if(c.repeat){for(let r=0;r<c.repeat&&!fin;r++)if(!go(c.body))return false}
+      else{if(++count>CAP)return false;if(!go(rockAhead(g,s)?c.then:c.else))return false}}return true};
+    if(!go([it]))return null;return fin?{done:true}:{s,m}}
+  const best=new Map([[key(s0,0),0]]),from=new Map(),buckets=[[{s:s0,m:0}]];
+  for(let c=0;c<=cap;c++){
+    if(best.has('done')&&best.get('done')<=c){const prog=[];let k='done';while(from.has(k)){const f=from.get(k);prog.unshift(f.it);k=f.k}
+      return{blocks:best.get('done'),prog:JSON.parse(JSON.stringify(prog))}}
+    for(const st of buckets[c]||[]){const k=key(st.s,st.m);if(best.get(k)!==c)continue;
+      for(const item of items){const nc=c+item.c;if(nc>cap)continue;const n=walk(st.s,st.m,item.it);if(!n)continue;const nk=n.done?'done':key(n.s,n.m);
+        if(best.has(nk)&&best.get(nk)<=nc)continue;best.set(nk,nc);from.set(nk,{k,it:item.it});if(!n.done)(buckets[nc]=buckets[nc]||[]).push(n)}}}
+  return null}
 
 /* ---------- The board (browser only) ---------- */
 const S=100;
 const pos=(x,y)=>`translate(${x*S}px,${y*S}px)`;
 /* What the board shows, in words, for screen readers. */
 function describe(p){const g=grid(p),at=c=>`row ${c.y+1}, column ${c.x+1}`,list=a=>a.map(at).join('; ');
-  return`A board ${g.w} squares wide and ${g.h} high. Bolt is at ${at(g.start)}. The charger is at ${at(g.goal)}.`+
+  return`A board ${g.w} squares wide and ${g.h} high. Bolt is at ${at(g.start)}${g.turtle?`, facing ${g.dir}`:''}. The charger is at ${at(g.goal)}.`+
     (g.walls.size?` Rocks at ${list([...g.walls].map(k=>{const [x,y]=k.split(',').map(Number);return{x,y}}))}.`:'')+
     (g.gems.length?` ${g.gems.length===1?'A gem':g.gems.length+' gems'} at ${list(g.gems)}.`:'')}
 const ROCK=`<path class="rock" d="M18 74 Q12 50 30 36 Q40 20 60 26 Q82 30 86 54 Q90 76 70 82 Q42 88 18 74Z"/><path class="rock-hi" d="M34 42 Q44 32 58 34" fill="none" stroke-width="5" stroke-linecap="round"/>`;
 const GEM=`<g class="gem-in"><path class="gem-a" d="M50 20 L74 42 L50 82 L26 42Z"/><path class="gem-b" d="M50 20 L60 42 L50 82 L40 42Z"/><path class="gem-c" d="M26 42 H74"/></g>`;
+/* The way Bolt faces (only on boards with facing moves): a yellow arrow beside Bolt. The clear circle keeps it turning round Bolt's middle. */
+const NOSE=`<g class="nose"><circle cx="50" cy="50" r="50" fill="none" stroke="none"/><path d="M86 38 L99 50 L86 62Z"/></g>`;
+const ROT={right:0,down:90,left:180,up:270};
 const PAD=`<rect class="pad" x="12" y="12" width="76" height="76" rx="18"/><path class="pad-bolt" d="M55 20 L34 54 H49 L44 80 L67 44 H52Z"/>`;
 const CSS=`.board{width:100%;height:auto;display:block;touch-action:manipulation;overflow:visible}
 .board .cell{fill:light-dark(#e7f3f8,#2b4552)}.board .cell.alt{fill:light-dark(#d6ebf3,#36545f)}
-.board .cell.flash{fill:var(--sun,#ffcf3d)}
+.board .cell.flash{fill:var(--sun,#ffcf3d)}.board .cell.peek{fill:light-dark(#bfe6f5,#2f7591);stroke:var(--accent,#0a7ea4);stroke-width:5;stroke-dasharray:10 8}
+.board .nose{transition:transform var(--turn,.3s) ease-in-out;transform-box:fill-box;transform-origin:center}
+.board .nose path{fill:#ffcf3d;stroke:#8a6400;stroke-width:3;stroke-linejoin:round}
 .board .rock{fill:light-dark(#8b8f99,#6c717c);stroke:light-dark(#5b6170,#454a55);stroke-width:3}.board .rock-hi{stroke:rgba(255,255,255,.45)}
 .board .gem-a{fill:#d6336c;stroke:#8e1c45;stroke-width:3;stroke-linejoin:round}.board .gem-b{fill:#f27aa3}.board .gem-c{stroke:#8e1c45;stroke-width:2}
 .board .gem{transition:opacity .3s,transform .3s;transform-box:fill-box;transform-origin:center}
@@ -144,7 +208,7 @@ const CSS=`.board{width:100%;height:auto;display:block;touch-action:manipulation
 .board .bolt-nudge.nudge{animation:boltNudge .42s ease-in-out}
 @keyframes boltNudge{45%{transform:translate(var(--nx),var(--ny))}}
 .board .bump{fill:none;stroke:#e8412c;stroke-width:7;stroke-dasharray:14 10}
-@media(prefers-reduced-motion:reduce){.board .bolt-at,.board .gem{transition:none}.board .bolt-nudge.nudge{animation:none}}`;
+@media(prefers-reduced-motion:reduce){.board .bolt-at,.board .gem,.board .nose{transition:none}.board .bolt-nudge.nudge{animation:none}}`;
 function style(){if(document.getElementById('runner-css'))return;const s=document.createElement('style');s.id='runner-css';s.textContent=CSS;document.head.appendChild(s)}
 
 /* Runner.board(el, puzzle) draws the board in el and returns:
@@ -153,6 +217,8 @@ function style(){if(document.getElementById('runner-css'))return;const s=documen
                                 speed: 'normal' | 'slow' (Watch again) | 'fast', or milliseconds per step
      trail(steps)               a dotted path through the squares the steps visit ("Watch me")
      flash(x,y)                 light up one square for a moment
+   On boards with facing moves (fwd, turnL, turnR) a yellow arrow beside Bolt shows the way it faces, and a look
+   (an if) outlines the square Bolt looks at.
      stop()                     stop a run that is playing
      busy                       true while a run is playing */
 function board(el,p,o={}){style();const g=grid(p),W=g.w*S,H=g.h*S;let timers=[],busy=false;
@@ -163,33 +229,37 @@ function board(el,p,o={}){style();const g=grid(p),W=g.w*S,H=g.h*S;let timers=[],
     ${[...g.walls].map(k=>{const [x,y]=k.split(',');return`<g transform="translate(${x*S} ${y*S})">${ROCK}</g>`}).join('')}
     ${g.gems.map((q,i)=>`<g transform="translate(${q.x*S} ${q.y*S})"><g class="gem" data-i="${i}">${GEM}</g></g>`).join('')}
     <path class="trail" d=""/><path class="bump" d="" />
-    <g class="bolt-at"><g class="bolt-nudge"><g class="bolt-flip">${window.Bolt?Bolt.inner():'<circle cx="50" cy="50" r="34" fill="#1594bd"/>'}</g></g></g></svg>`;
-  const svg=el.querySelector('svg'),bolt=svg.querySelector('.bolt-at'),nudge=svg.querySelector('.bolt-nudge'),trailEl=svg.querySelector('.trail'),bumpEl=svg.querySelector('.bump'),goalEl=svg.querySelector('.goal');
+    <g class="bolt-at"><g class="bolt-nudge"><g class="bolt-flip">${window.Bolt?Bolt.inner():'<circle cx="50" cy="50" r="34" fill="#1594bd"/>'}</g>${g.turtle?NOSE:''}</g></g></svg>`;
+  const svg=el.querySelector('svg'),bolt=svg.querySelector('.bolt-at'),noseEl=svg.querySelector('.nose'),nudge=svg.querySelector('.bolt-nudge'),trailEl=svg.querySelector('.trail'),bumpEl=svg.querySelector('.bump'),goalEl=svg.querySelector('.goal');
   const mood=m=>{svg.classList.remove('happy','bonk');if(m)svg.classList.add(m)};
   const look=d=>{svg.classList.remove('look-up','look-down','look-left','look-right');if(d)svg.classList.add('look-'+d)};
   const place=(x,y,ms)=>{bolt.style.setProperty('--step',(ms||0)/1000*.8+'s');bolt.style.transform=pos(x,y)};
+  /* Turn the facing arrow the short way round (rot keeps counting, so left → up never spins all the way back). */
+  let rot=0;const face=(d,ms)=>{if(!noseEl||ROT[d]==null)return;let t=ROT[d];while(t-rot>180)t-=360;while(rot-t>180)t+=360;rot=t;
+    noseEl.style.setProperty('--turn',(ms||0)/1000*.6+'s');noseEl.style.transform=`rotate(${rot}deg)`};
   function stop(){timers.forEach(clearTimeout);timers=[];busy=false;api.busy=false}
-  function reset(){stop();place(g.start.x,g.start.y,0);mood('');look('');svg.querySelectorAll('.gem').forEach(e=>e.classList.remove('got'));
-    trailEl.setAttribute('d','');bumpEl.setAttribute('d','');goalEl.classList.remove('lit');svg.querySelectorAll('.cell.flash').forEach(c=>c.classList.remove('flash'))}
-  function flash(x,y,ms=900){const c=svg.querySelector(`[data-c="${x},${y}"]`);if(!c)return;c.classList.add('flash');timers.push(setTimeout(()=>c.classList.remove('flash'),ms))}
+  function reset(){stop();place(g.start.x,g.start.y,0);rot=ROT[g.dir]||0;face(g.dir,0);mood('');look('');svg.querySelectorAll('.gem').forEach(e=>e.classList.remove('got'));
+    trailEl.setAttribute('d','');bumpEl.setAttribute('d','');goalEl.classList.remove('lit');svg.querySelectorAll('.cell.flash,.cell.peek').forEach(c=>c.classList.remove('flash','peek'))}
+  function flash(x,y,ms=900,cls='flash'){const c=svg.querySelector(`[data-c="${x},${y}"]`);if(!c)return;c.classList.add(cls);timers.push(setTimeout(()=>c.classList.remove(cls),ms))}
   function trail(steps){const pts=[g.start,...steps.filter(s=>!s.bump).map(s=>s.to)].map(c=>`${c.x*S+50} ${c.y*S+50}`);trailEl.setAttribute('d',pts.length>1?'M'+pts.join(' L'):'')}
   function play(res,opt={}){reset();busy=true;api.busy=true;
     const ms=typeof opt.speed==='number'?opt.speed:{slow:1250,fast:320}[opt.speed]||650;
     res.steps.forEach((st,i)=>timers.push(setTimeout(()=>{
-      look(MOVES[st.cmd]?st.cmd:st.dir);if(opt.onStep)opt.onStep(st,i);
-      if(st.bump){const d=MOVES[st.cmd]||MOVES[st.dir]||[0,0];nudge.style.setProperty('--nx',d[0]*30+'px');nudge.style.setProperty('--ny',d[1]*30+'px');
+      look(MOVES[st.cmd]?st.cmd:st.dir);face(st.dir,ms);if(opt.onStep)opt.onStep(st,i);
+      if(st.cmd==='check'){flash(st.ax,st.ay,ms*.85,'peek');if(o.sound)o.sound(st.yes?'rock':'clear')}
+      else if(st.bump){const d=MOVES[st.cmd]||MOVES[st.dir]||[0,0];nudge.style.setProperty('--nx',d[0]*30+'px');nudge.style.setProperty('--ny',d[1]*30+'px');
         nudge.classList.remove('nudge');void nudge.getBoundingClientRect();nudge.classList.add('nudge');mood('bonk');
         const tx=st.tx*S,ty=st.ty*S;if(st.bump==='rock')bumpEl.setAttribute('d',`M${tx+8} ${ty+8}h84v84h-84z`);
         else{const x=Math.max(-2,Math.min(W+2,st.from.x*S+50+d[0]*52)),y=Math.max(-2,Math.min(H+2,st.from.y*S+50+d[1]*52));bumpEl.setAttribute('d',d[0]?`M${x} ${y-40}V${y+40}`:`M${x-40} ${y}H${x+40}`)}
         if(o.sound)o.sound('bump')}
-      else{place(st.to.x,st.to.y,ms);if(o.sound)o.sound('step');
+      else{place(st.to.x,st.to.y,ms);if(o.sound)o.sound(st.cmd==='turnL'||st.cmd==='turnR'?'turn':'step');
         if(st.gem!=null)timers.push(setTimeout(()=>{const e=svg.querySelector(`.gem[data-i="${st.gem}"]`);if(e)e.classList.add('got');if(o.sound)o.sound('gem')},ms*.55))}},i*ms)));
     timers.push(setTimeout(()=>{busy=false;api.busy=false;
       if(res.ok){mood('happy');goalEl.classList.add('lit');if(o.sound)o.sound('win')}
       else if(res.reason!=='bump'){mood('');if(o.sound&&res.len)o.sound('stop')}
       if(opt.onDone)opt.onDone(res)},res.steps.length*ms+(res.steps.length?250:0)))}
-  const api={reset,play,trail,flash,stop,busy:false,svg,grid:g};reset();return api}
+  const api={reset,play,trail,flash:(x,y,ms)=>flash(x,y,ms),stop,busy:false,svg,grid:g};reset();return api}
 
-const R={grid,flatten,run,solve,tiles,hasLoop,solveTiles,dist:(p,s,m)=>dist(grid(p),s,m),describe,board,MOVES,ARROWS,CAP};
+const R={grid,flatten,run,solve,tiles,blocks:tiles,hasLoop,hasIf,solveTiles,solveBlocks,rockAhead:(p,s)=>rockAhead(grid(p),s),dist:(p,s,m)=>dist(grid(p),s,m),describe,board,MOVES,ARROWS,CAP};
 root.Runner=R;if(typeof module!=='undefined'&&module.exports)module.exports=R;
 })(typeof window!=='undefined'?window:globalThis);

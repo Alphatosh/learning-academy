@@ -1,11 +1,14 @@
 /* Puzzle check for Code Quest. Run from the repo root:
      node code-quest/tests/puzzles.js           check every puzzle
-     node code-quest/tests/puzzles.js --write   also write each puzzle's best length into robot-path/puzzles.js and loop-land/puzzles.js
+     node code-quest/tests/puzzles.js --write   also write each puzzle's best length into robot-path/, loop-land/ and block-builder/puzzles.js
    For every Robot Path puzzle it: reads the map, solves it (breadth-first search over every program), checks that the
    solution really works when run, checks the saved best length, the size for the age band and the program limit.
    Bug-hunt programs must fail and be fixable with one change. Learn demos must do what their words say.
    Loop Land counts TILES, not steps: it finds the fewest tiles with 🔁 repeat tiles, checks that a loop really makes the
    program shorter, and that no program that overshoots the charger inside a loop needs fewer tiles.
+   Block Builder counts BLOCKS: it finds the fewest blocks with repeats and "if there's a rock ahead" (solveBlocks), checks
+   that small boards have nothing shorter with a second, simpler search, that the level's new block really saves blocks,
+   and that Learn programs and words agree.
    Binary Bulbs: every number has exactly one set of bulbs, and every question has exactly one right answer. */
 const fs=require('fs'),path=require('path');
 const R=require('../shared/runner.js');
@@ -141,7 +144,74 @@ for(const L of LOOPS){const counts=L.counts;
     if(t.try){const s=R.solveTiles(t,{counts});const m=t.text.match(/in (\d+) tiles/);if(m&&s.tiles!==+m[1])bad(id,`words say ${m[1]} tiles, the fewest is ${s.tiles}`)}}}
 if(WRITE)fs.writeFileSync(LFILE,lsrc);
 
+/* ---------- Block Builder: blocks, Bolt's facing, and "if there's a rock ahead" ---------- */
+const BFILE=path.join(__dirname,'../block-builder/puzzles.js'),BLOCKS=require(BFILE);let bsrc=fs.readFileSync(BFILE,'utf8');
+const BB_MAX=16,BB_BODY=4,BB_BRANCH=2; /* block-builder/index.html: the workspace holds 16 blocks, a repeat holds 4, an if holds 2 */
+const MOVE3=['fwd','turnL','turnR'];
+const btxt=x=>x.map(c=>typeof c==='string'?({fwd:'F',turnL:'L',turnR:'R'})[c]:c.repeat?`🔁${c.repeat}(${btxt(c.body)})`:`if🪨(${btxt(c.then)})`).join(' ');
+/* Can the level's blocks build this program, inside the workspace's rules? */
+function bprog(prog,L){const ok=c=>typeof c==='string'?L.blocks.includes(c)&&MOVE3.includes(c):false;
+  const ifOk=c=>c&&c.if==='rock'&&L.blocks.includes('if')&&Array.isArray(c.then)&&c.then.length>=1&&c.then.length<=BB_BRANCH&&c.then.every(ok)&&(!c.else||!c.else.length);
+  const inner=c=>ok(c)||ifOk(c);
+  return Array.isArray(prog)&&R.blocks(prog)<=BB_MAX&&prog.every(c=>ok(c)||ifOk(c)||(c&&L.blocks.includes('repeat')&&L.counts.includes(c.repeat)&&Array.isArray(c.body)&&c.body.length>=1&&R.blocks(c.body)<=BB_BODY&&c.body.every(inner)))}
+const bopts=L=>({moves:MOVE3,counts:L.blocks.includes('repeat')?L.counts:[],ifs:L.blocks.includes('if')?['if']:[],maxBody:BB_BODY,maxBranch:BB_BRANCH,cap:BB_MAX});
+/* A second, simpler search to check solveBlocks: every program the blocks can build with fewer than n blocks fails. */
+function noneShorter(p,L,n){const o=bopts(L),moves=o.moves,branches=[];for(const a of moves){branches.push([a]);for(const b of moves)branches.push([a,b])}
+  const inner=[...moves.map(m=>[m,1]),...(o.ifs.length?branches.map(t=>[{if:'rock',then:t,else:[]},1+t.length]):[])];
+  const bodies=[];(function grow(list,c){if(list.length)bodies.push([list,c]);for(const [it,k] of inner)if(c+k<=BB_BODY)grow(list.concat([it]),c+k)})([],0);
+  const items=[...inner];for(const [b,c] of bodies)for(const k of o.counts)items.push([{repeat:k,body:b},1+c]);
+  let found=null;(function grow(list,c){if(found)return;if(list.length&&R.run(p,list).ok){found=list;return}for(const [it,k] of items)if(c+k<n)grow(list.concat([it]),c+k)})([],0);
+  return found}
+{const t={id:'if1',map:['B#','G.'],dir:'right'},y=R.run(t,[{if:'rock',then:['turnR'],else:[]},'fwd']);
+  if(!(y.ok&&y.steps[0].cmd==='check'&&y.steps[0].yes===true&&y.steps[1].cmd==='turnR'&&y.steps[2].to.y===1))bad('block rules','a rock ahead runs the if’s blocks');
+  const e=R.run({id:'if2',map:['B.G'],dir:'left'},[{if:'rock',then:['turnR'],else:[]}]);if(!e.steps.length||e.steps[0].yes!==false)bad('block rules','the edge of the board is not a rock');
+  const sp=R.run({id:'if3',map:['B..#','##.#','##G#'],dir:'right'},[{repeat:4,body:['fwd',{if:'rock',then:['turnR'],else:[]}]}]);
+  if(!sp.ok||sp.steps.filter(s=>s.cmd==='check').map(s=>s.yes).join()!=='false,true,false')bad('block rules','the same if looks again on every lap');
+  if(sp.steps.some(s=>s.cmd==='check'&&s.src.join()!=='0,1'))bad('block rules','a look lights its own if block');
+  const br=sp.steps.find(s=>s.cmd==='turnR');if(!br||br.src.join()!=='0,1,then,0')bad('block rules','blocks inside an if know where they are');
+  const fw=R.run({id:'fw',map:['B.','#G'],dir:'down'},['fwd']);if(fw.reason!=='bump'||fw.steps[0].bump!=='rock')bad('block rules','forward goes the way Bolt faces');
+  const sl=R.solveBlocks({id:'sb',map:['B..#','##.#','##G#'],dir:'right'},{counts:[2,3,4],ifs:['if']});if(!sl||sl.blocks!==4)bad('block rules','the fewest blocks with an if');
+  if(R.blocks([{repeat:3,body:['fwd',{if:'rock',then:['turnL','fwd'],else:[]}]}])!==5)bad('block rules','counting blocks')}
+for(const L of BLOCKS){const o=bopts(L);
+  if(!L.blocks.every(b=>[...MOVE3,'repeat','if'].includes(b)))bad(`block level ${L.n}`,'unknown block');
+  if(!L.counts.every(n=>Number.isInteger(n)&&n>=2&&n<=10))bad(`block level ${L.n}`,'repeat numbers are 2 to 10');
+  if(L.blocks.includes('repeat')!==!!L.counts.length)bad(`block level ${L.n}`,'a level with a repeat block needs counts');
+  for(const [kind,list,lim] of [['practice',L.practice,{count:5,most:8}],['play',L.play,{count:3,most:10}]]){
+    if(list.length!==lim.count)bad(`block level ${L.n}`,`${kind} should have ${lim.count} puzzles, has ${list.length}`);
+    for(const p of list){checked++;
+      if(ids.has(p.id))bad(p.id,'id used twice');ids.add(p.id);
+      let g;try{g=R.grid(p)}catch(e){bad(p.id,e.message);continue}
+      if(!['up','down','left','right'].includes(p.dir))bad(p.id,'every board says which way Bolt faces (dir)');
+      if(g.w>6||g.h>6)bad(p.id,`${g.w}×${g.h} is too big (most 6×6)`);
+      if(kind==='play'&&!g.gems.length)bad(p.id,'Play puzzles have gems to collect');
+      const t=R.solveBlocks(p,o),a=R.solve(p);if(!t||!a){bad(p.id,'cannot be solved with these blocks');continue}
+      const r=R.run(p,t.prog);if(!r.ok||R.blocks(t.prog)!==t.blocks)bad(p.id,'the fewest-blocks program does not work when run');
+      if(!bprog(t.prog,L))bad(p.id,'the solution uses something the blocks can’t build');
+      if(t.blocks>lim.most)bad(p.id,`best is ${t.blocks} blocks; ${kind} boards should take at most ${lim.most}`);
+      if(t.blocks<2)bad(p.id,'too easy (one block)');
+      if(L.need==='repeat'){const plain=R.solveBlocks(p,{...o,counts:[]});if(!R.hasLoop(t.prog))bad(p.id,'the fewest-blocks program has no repeat');if(plain&&plain.blocks<=t.blocks)bad(p.id,'a repeat doesn’t save any blocks')}
+      if(L.need==='if'){const plain=R.solveBlocks(p,{...o,ifs:[]});if(!R.hasIf(t.prog))bad(p.id,'the fewest-blocks program has no if');
+        if(plain&&plain.blocks<=t.blocks)bad(p.id,`an if doesn’t save any blocks (${plain.blocks} without)`)}
+      if(t.blocks<=6){const s2=noneShorter(p,L,t.blocks);if(s2)bad(p.id,`a shorter program works: ${btxt(s2)}`)}
+      if(p.best!==t.blocks){if(WRITE){const re=new RegExp(`(id:'${p.id}'[^\\n]*?best:)\\d+`);if(!re.test(bsrc))bad(p.id,'could not write best');bsrc=bsrc.replace(re,`$1${t.blocks}`)}
+        else bad(p.id,`best is saved as ${p.best} blocks but the fewest is ${t.blocks} (run with --write)`)}
+      table.push(`${p.id.padEnd(6)} ${String(g.w+'×'+g.h).padEnd(4)} gems ${g.gems.length}  blocks ${String(t.blocks).padStart(2)} (steps ${String(a.len).padStart(2)})  ${btxt(t.prog)}`)}}
+  for(const t of L.learn){checked++;const id=`block level ${L.n} learn "${t.id}"`;try{R.grid(t)}catch(e){bad(id,e.message);continue}
+    if(!R.solve(t))bad(id,'board cannot be solved');
+    for(const prog of [t.demo,...(t.compare||[])].filter(Boolean))if(!bprog(prog,L))bad(id,'a program uses something this level’s blocks can’t build');
+    if(t.demo&&!R.run(t,t.demo).ok)bad(id,'demo should work');
+    if(t.compare){const [a,b]=t.compare.map(q=>R.run(t,q)),[ka,kb]=t.compare.map(R.blocks);if(!b.ok)bad(id,'program B should work');
+      if(t.id==='turn'&&a.ok)bad(id,'program A should miss the turn');
+      if(t.id==='hold'||t.id==='long'){if(!a.ok)bad(id,'both programs should work');if(!(kb<ka))bad(id,'program B should have fewer blocks')}
+      if(t.id==='count'&&a.ok)bad(id,'program A goes round too many times, so it should fail');
+      for(const m of t.text.matchAll(/(\d+) blocks instead of (\d+)/g))if(+m[1]!==kb||+m[2]!==ka)bad(id,`words say ${m[1]} blocks instead of ${m[2]}, programs have ${kb} and ${ka}`);
+      const m2=t.text.match(/Program B is (\d+) blocks/);if(m2&&+m2[1]!==kb)bad(id,'block count in the words');
+      const m3=t.text.match(/goes round (\d+) times, (\d+) too many/);if(m3){const right=t.compare[1][0].repeat;if(+m3[1]!==t.compare[0][0].repeat||+m3[2]!==m3[1]-right)bad(id,'lap numbers in the words')}}
+    if(t.try){const s=R.solveBlocks(t,o);if(!s)bad(id,'try board cannot be solved');const m=t.text.match(/in (\d+) blocks/);if(s&&m&&s.blocks!==+m[1])bad(id,`words say ${m[1]} blocks, the fewest is ${s.blocks}`)}
+    const m=t.text.match(/all (\d+) stairs/);if(m&&t.demo&&t.demo[0].repeat!==+m[1])bad(id,'stairs count in the words')}}
+if(WRITE)fs.writeFileSync(BFILE,bsrc);
+
 if(WRITE)fs.writeFileSync(FILE,src);
 console.log(table.join('\n'));
-console.log(`\n${checked} puzzles, boards and numbers checked. ${fails.length?fails.length+' problem(s):\n'+fails.join('\n'):'No problems.'}${WRITE?'\nBest lengths written to robot-path/puzzles.js and loop-land/puzzles.js.':''}`);
+console.log(`\n${checked} puzzles, boards and numbers checked. ${fails.length?fails.length+' problem(s):\n'+fails.join('\n'):'No problems.'}${WRITE?'\nBest lengths written to robot-path/puzzles.js, loop-land/puzzles.js and block-builder/puzzles.js.':''}`);
 process.exit(fails.length?1:0);
