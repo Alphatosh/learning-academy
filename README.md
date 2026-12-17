@@ -12,14 +12,14 @@ Free, interactive learning games for kids, built as plain web pages. Each subjec
 | `math-arcade/` | **Math Arcade** (ages ~5–11) | `race/` Kart Cup (Rookie Cup and Pro Circuit), `arena/` Training Arena (9 skill bays), `pond/` Hoppy's Number Pond, `lab/` Hands-on Lab (Pip the owl's lessons with fish rings, a number line, base-ten blocks, fraction bars, arrays and a balance scale, Pip's Forest Fair story, a mini-game per Lab, and `lab/progress.html` for grown-ups), `tests/` answer-key and play-through checks |
 | `reading-town/` | **Reading Town** (ages ~3–7) | `garden/` 🌻 Sound Garden (letter sounds), `garden/sounds.html` letter-sound check for grown-ups, `harbor/` ⛵ Rhyme Harbor (rhymes), `yard/` 🧱 Builder's Yard (building words), `tests/` answer-key checks |
 | `music-studio/` | **Music Studio** (ages ~5–10) | Stage 1: `keys/` 🎹 Keyboard Corner (finding keys), `notes/` 🎼 Note Reader (treble staff, middle C to top F), `rhythm/` 🥁 Rhythm Drum (ta, ti-ti, ta-a, shh and a tap-along drum parade), `ear/` 👂 Ear Games (higher or lower, same or different, tiny steps, short tunes), `play/` 🎤 Play Along (listens to a real piano through the mic; `play/test.html` is the grown-ups' listening check) |
-| `code-quest/` | **Code Quest** (ages ~5–11) | Phase 1: `robot-path/` 🤖 Robot Path (tap arrow tiles to program Bolt the robot: order, rocks, bug hunt, gems; puzzles in `robot-path/puzzles.js`), `binary/` 💡 Binary Bulbs (make numbers with 16 8 4 2 1 bulbs) |
+| `code-quest/` | **Code Quest** (ages ~5–11) | Phase 1: `robot-path/` 🤖 Robot Path (tap arrow tiles to program Bolt the robot: order, rocks, bug hunt, gems; puzzles in `robot-path/puzzles.js`), Phase 2: `loop-land/` 🔁 Loop Land (a repeat tile makes programs shorter; stars count tiles, not steps), Phase 3: `block-builder/` 🧩 Block Builder (drag-together Blockly blocks: move forward, turns, repeat, "if there's a rock ahead"; stars count blocks), `kitchen/` 🍳 Algorithm Kitchen (recipe steps in order; sorting with the fewest swaps), `binary/` 💡 Binary Bulbs (make numbers with 16 8 4 2 1 bulbs) |
 
 Each world keeps its own shared files in its `shared/` folder:
 
 - `math-arcade/shared/arcade.css`, `arcade.js`: look, saving, question generators and drawings for the arcade.
 - `reading-town/shared/academy.css`, `academy.js`, `reading.js`: the Academy look and core (saving per player, stars, speech) plus the reading content.
 - `music-studio/shared/academy.css`, `academy.js`, `music.css`, `music.js`: the Academy look and core (with kid profiles) plus the music content, the browser-made instrument sounds and the room engine. `listen.js` is the listening engine (YIN pitch detection, loudness gate, new-note detection, tuning); nothing heard is recorded, saved or sent.
-- `code-quest/shared/academy.css`, `academy.js`, `code.css`, `code.js`, `bolt.js`, `runner.js`: the Academy look and core (with kid profiles), the room engine, Bolt the robot, and the command runner every Code Quest stage uses (arrow tiles, and later blocks and typed code, all become the same command list).
+- `code-quest/shared/academy.css`, `academy.js`, `code.css`, `code.js`, `bolt.js`, `runner.js`: the Academy look and core (with kid profiles), the room engine, Bolt the robot, and the command runner every Code Quest stage uses (arrow tiles, Blockly blocks and, later, typed code all become the same command list).
 
 The root `shared/` folder holds what every world uses: `profiles.js` (kid profiles, used by the Math Arcade, Reading Town, Music Studio and Code Quest).
 
@@ -45,7 +45,8 @@ Some worlds have answer-key checks that run with Node from the repo root:
 
 ```sh
 node music-studio/tests/keys.js
-node code-quest/tests/puzzles.js          # solves every Robot Path puzzle; add --write to save each puzzle's best length
+node code-quest/tests/kitchen.js          # every recipe and sorting puzzle (fewest swaps checked by brute force)
+node code-quest/tests/puzzles.js          # solves every Robot Path, Loop Land and Block Builder puzzle; add --write to save each puzzle's best length
 node math-arcade/tests/keys.js            # runs every Hands-on Lab lesson and mini-game many times and checks every answer key
 ```
 
