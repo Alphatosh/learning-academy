@@ -1,0 +1,198 @@
+/* Answer-key check for the Hands-on Lab. Run from the repo root:
+     node math-arcade/tests/keys.js            every lesson's make() 1,500 times
+     node math-arcade/tests/keys.js 5000       a different number of runs
+   It loads the real Lab files (engine, tools, lessons) with no browser, then for every step of every run checks:
+   - every answer is among its choices exactly once, the choices are all different, and no choice has a " in it
+   - number choices are whole numbers 0 or more, and no written choice (3 × 4, 2⁄4) is worth the same as the answer
+   - every sum written in the words is right: a × b = n, a + b = c + d, ½ = 2⁄4, 17 ÷ 5 = 3 r 2 (both in what Pip says
+     and in hints, "watch me" and "why"), and every question like "8 + ? = 13" or "What is 27 + 15?" is right with the answer
+   - Yes/No questions match the scale, mystery boxes balance, and "which is bigger?" matches the fractions
+   - every build can be done with that tool's setup (sizes, limits and goals fit), and every ask has hints and a "why"
+   - quick checks are numbered 1 … n in order, and no text has undefined, NaN or [object in it
+   Exits with code 1 and a list of problems if anything is wrong. */
+const fs=require('fs'),path=require('path'),vm=require('vm');
+const RUNS=+process.argv[2]||1500;
+const ROOT=path.join(__dirname,'..');
+
+/* ---------- load the Lab with a tiny stand-in for the browser ---------- */
+const store={};
+const ctx={console,Math,JSON,Promise,setTimeout,clearTimeout,Set,Map};
+ctx.window=ctx;
+ctx.localStorage={getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]},key:()=>null,length:0};
+ctx.matchMedia=()=>({matches:false});
+ctx.document={addEventListener(){},querySelectorAll:()=>[],querySelector:()=>null,documentElement:{dataset:{}}};
+vm.createContext(ctx);
+/* the same files, in the same order, as lab/index.html loads them (profiles.js needs a real page, and arcade.js works without it) */
+const html=fs.readFileSync(path.join(ROOT,'lab/index.html'),'utf8');
+const files=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>m[1]).filter(f=>!/profiles\.js$/.test(f));
+for(const f of files)vm.runInContext(fs.readFileSync(path.join(ROOT,'lab',f),'utf8'),ctx,{filename:f});
+const {Lab,LabTools,Arcade}=ctx;
+
+/* ---------- problems ---------- */
+const fails=[],seenFail=new Set();let steps=0,asks=0,builds=0,sums=0;
+function bad(where,msg,st){const k=where+'|'+msg.replace(/\d+/g,'#');if(seenFail.has(k))return;seenFail.add(k);
+  fails.push(`${where}: ${msg}${st?'\n      '+JSON.stringify(brief(st)).slice(0,400):''}`)}
+const brief=st=>({say:st.say,ask:st.ask,setup:st.setup,goal:st.goal});
+
+/* ---------- reading the words ---------- */
+const plain=t=>String(t).replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
+const texts=v=>v==null?[]:Array.isArray(v)?v.flatMap(texts):[String(v)];
+/* fractions as exact values: [top, bottom] */
+const VULGAR={'½':[1,2],'⅓':[1,3],'⅔':[2,3],'¼':[1,4],'¾':[3,4]};
+const num=s=>{s=s.trim();if(VULGAR[s])return VULGAR[s];const f=s.match(/^(\d+)⁄(\d+)$/);if(f)return[+f[1],+f[2]];return/^\d+$/.test(s)?[+s,1]:null};
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+const red=([n,d])=>{if(d<0){n=-n;d=-d}const g=gcd(n,d)||1;return[n/g,d/g]};
+const OPS={'+':(a,b)=>[a[0]*b[1]+b[0]*a[1],a[1]*b[1]],'−':(a,b)=>[a[0]*b[1]-b[0]*a[1],a[1]*b[1]],'×':(a,b)=>[a[0]*b[0],a[1]*b[1]],'÷':(a,b)=>[a[0]*b[1],a[1]*b[0]]};
+/* value of "5 × 6 + 2 × 6" (× and ÷ first), or null if it isn't plain arithmetic */
+function evalExpr(s){const t=s.trim().split(/\s+/);if(t.length%2===0)return null;
+  const vals=[],ops=[];for(let k=0;k<t.length;k++){if(k%2){if(!OPS[t[k]])return null;ops.push(t[k])}else{const v=num(t[k]);if(!v)return null;vals.push(v)}}
+  const v2=[vals[0]],o2=[];for(let k=0;k<ops.length;k++){if(ops[k]==='×'||ops[k]==='÷'){const a=v2.pop();if(ops[k]==='÷'&&vals[k+1][0]===0)return null;v2.push(red(OPS[ops[k]](a,vals[k+1])))}else{o2.push(ops[k]);v2.push(vals[k+1])}}
+  let r=v2[0];for(let k=0;k<o2.length;k++)r=red(OPS[o2[k]](r,v2[k+1]));return red(r)}
+const same=(a,b)=>a&&b&&a[0]*b[1]===b[0]*a[1];
+const show=v=>v[1]===1?String(v[0]):v[0]+'/'+v[1];
+const TERM='(?:\\d+⁄\\d+|\\d+|[½⅓⅔¼¾])',EXPR=`${TERM}(?: [+−×÷] ${TERM})*`;
+const EQN=new RegExp(`${EXPR}(?: = ${EXPR})+`,'g');
+const IS=new RegExp(`(?<![\\d⁄] ?[+−×÷]? ?)(${TERM}(?: [+−×÷] ${TERM})+) is (${TERM})(?![\\d⁄]| [+−×÷])`,'g');
+/* every "a op b = c" in the text must be right */
+function checkSums(where,text,st){let t=plain(text)
+    /* "4 parts × 2 = 8 parts", "2 coloured × 2 = 4 coloured": drop the unit words so the sum can be read */
+    .replace(/(\d) (?:parts?|coloured) (?=[+−×÷=] )/g,'$1 ').replace(/(= \d+) (?:parts?|coloured)\b/g,'$1');
+  /* remainders: 17 ÷ 5 = 3 r 2 */
+  t=t.replace(/(\d+) ÷ (\d+) = (\d+) r (\d+)/g,(m,a,b,q,r)=>{sums++;a=+a;b=+b;q=+q;r=+r;if(!(b>0&&q*b+r===a&&r<b))bad(where,`wrong remainder: ${m}`,st);return' ; '});
+  for(const m of t.matchAll(EQN)){const s=m[0],before=t.slice(0,m.index).trimEnd(),after=t.slice(m.index+s.length).trimStart();
+    /* part of a bigger sum we can't read ("? + 6 = 14", "13 = 9 + ?"): skip, the question check covers those */
+    if(/[+−×÷=⁄\d]$|(^|\s)\?$/.test(before)||/^[+−×÷=?⁄]/.test(after))continue;
+    const sides=s.split(' = ').map(evalExpr);if(sides.some(v=>!v))continue;sums++;
+    if(!sides.every(v=>same(v,sides[0])))bad(where,`wrong sum "${s}" (${sides.map(show).join(' vs ')})`,st)}
+  /* "4 + 5 is 9" */
+  for(const m of t.matchAll(IS)){const a=evalExpr(m[1]),b=evalExpr(m[2]);if(!a||!b)continue;sums++;if(!same(a,b))bad(where,`wrong sum "${m[0]}"`,st)}}
+
+/* ---------- the tools: can this goal be built with this setup? ---------- */
+const sum=a=>a.reduce((x,y)=>x+(y==='?'?0:y),0);
+function checkBuild(where,tool,setup,goal,st){builds++;const S=setup||{};
+  const need=(c,msg)=>{if(!c)bad(where,`build can't be done: ${msg}`,st)};
+  switch(tool){
+    case'rings':
+      if(goal==='equal'){need(S.size>0&&S.rings>0&&S.fish===S.size*S.rings,'equal groups need fish = size × rings')}
+      else if(goal==='groups'){need(S.size>0&&S.add&&S.fish>=S.size,'groups need ＋ New ring and at least one full group');
+        need(Math.floor(S.fish/S.size)<=(S.maxRings||6),'more groups than rings allowed')}
+      else if(goal==='share'){need(S.rings>0&&S.fish%S.rings===0&&S.fish>=S.rings,'fair sharing needs fish that share evenly')}
+      else need(false,'unknown rings goal '+JSON.stringify(goal));break;
+    case'blocks':{const v=(S.tens||0)*10+(S.ones||0);
+      if(goal.kind==='build')need(S.mode==='build'&&goal.n>=1&&goal.n<=99,'build needs mode build and 1–99');
+      else if(goal.kind==='tidy')need((S.ones||0)>=10||(S.tray&&(S.ones||0)+S.tray[1]>=10),'nothing to trade');
+      else if(goal.kind==='shape')need(goal.t*10+goal.o===v&&goal.t>=0&&goal.o>=0,'shape is a different number');
+      else if(goal.kind==='merge'||goal.kind==='add')need(S.mode==='add'&&S.tray&&v+S.tray[0]*10+S.tray[1]<=99,'add needs a tray and a total up to 99');
+      else if(goal.kind==='take')need(S.mode==='take'&&goal.t*10+goal.o<=v&&goal.t<=(S.tens||0),'take away more than the mat has');
+      else need(false,'unknown blocks goal');break}
+    case'line':{const from=S.from??0,to=S.to??20,start=S.start??from,steps=S.steps||[1],dir=S.dir||'both';
+      if(goal.kind==='at')need(goal.n>=from&&goal.n<=to,'number off the line');
+      else if(goal.kind==='move'){const end=start+goal.by;need(end>=from&&end<=to,'hops off the line');
+        need(goal.by>0?dir!=='back':dir!=='fwd','hops the wrong way for the buttons');need(steps.some(s=>Math.abs(goal.by)%s===0),'jump size doesn’t fit')}
+      else if(goal.kind==='skip')need(goal.n%goal.size===0&&goal.n<=to&&start===0&&steps.includes(goal.size),'skip count doesn’t fit the line');
+      else need(false,'unknown line goal');break}
+    case'bars':{const B=S.bars||[],parts=S.parts||[1,2,3,4,5,6,7,8];
+      const one=g=>{if(g.kind==='lined'){need(B.some(x=>x.off),'nothing to line up');return}
+        const b=B[g.bar];if(!b){need(false,'no bar '+g.bar);return}
+        if(g.kind==='split')need(b.split&&parts.includes(g.n),'split to '+g.n+' parts');
+        else if(g.kind==='shade'){need(b.shade&&g.n>=1&&g.n<=g.d&&(b.d===g.d||(b.split&&parts.includes(g.d))),`shade ${g.n}/${g.d}`)}
+        else if(g.kind==='same'){const a=B[g.as];need(a&&a.n!=null,'nothing to match');if(!a)return;const d=g.d||b.d;
+          need(b.shade&&(a.n*d)%a.d===0&&(g.d?b.split&&parts.includes(g.d):true),`same as ${a.n}/${a.d} with ${d} parts`)}
+        else need(false,'unknown bars goal')};
+      goal.kind==='all'?goal.goals.forEach(one):one(goal);break}
+    case'array':{const max=S.max||10;
+      const one=g=>{if(g.kind==='size')need(S.build&&g.r>=1&&g.c>=1&&g.r<=max&&g.c<=max,`size ${g.r} × ${g.c}`);
+        else if(g.kind==='turned')need(S.turn,'no Turn it button');
+        else if(g.kind==='cut')need(S.cut&&g.top>=1&&g.top<S.rows,'cut under row '+g.top);
+        else need(false,'unknown array goal')};
+      goal.kind==='all'?goal.goals.forEach(one):one(goal);break}
+    case'scale':{const L=S.left||[],R=S.right||[],max=S.max||20,box=S.box||0,v=a=>a.reduce((x,y)=>x+(y==='?'?box:y),0);
+      const one=g=>{if(g.kind==='balance'){const side=S.edit;need(side==='left'||side==='right'||side==='both','no side to put weights on');
+          if(side==='left'||side==='right'){const mine=side==='left'?L:R,other=side==='left'?R:L,gap=v(other)-v(mine),ones=(S.supply||[1]).includes(1);
+            need(gap>0,'the side to fill is already as heavy');need(ones||gap%Math.min(...(S.supply||[1]))===0,'weights can’t make '+gap);
+            need(mine.length+gap<=max||!ones,'more than '+max+' weights')}}
+        else if(g.kind==='side')need(g.n>=0,'side goal');else need(false,'unknown scale goal')};
+      goal.kind==='all'?goal.goals.forEach(one):one(goal);break}
+    default:need(false,'no tool for this build ('+tool+')')}}
+
+/* ---------- one step ---------- */
+const YES='Yes, it’s true',NO='No, it’s not true',SAMEF='They’re the same';
+/* what a tool is asked to show must fit on it (a tool quietly trims what doesn't, and then the words and picture disagree) */
+function checkSetup(where,tool,S,st){S=S||{};const need=(c,m)=>{if(!c)bad(where,'setup doesn’t fit the tool: '+m,st)};
+  if(tool==='array'){const max=S.max||10;need((S.rows||1)<=max&&(S.cols||1)<=max&&(S.rows||1)>=1&&(S.cols||1)>=1,`${S.rows} × ${S.cols} array (most is ${max})`);
+    if(S.at!=null)need(S.at>=1&&S.at<S.rows,'cut under row '+S.at)}
+  if(tool==='line'){const from=S.from??0,to=S.to??20,start=S.start??from,end=start+(S.jumps||[]).reduce((a,b)=>a+b,0);
+    need(start>=from&&start<=to&&end>=from&&end<=to,`Hoppy at ${start}, landing on ${end}, on a ${from}–${to} line`)}
+  if(tool==='scale'){const max=S.max||20,L=S.left||[],R=S.right||[];need(L.length<=max&&R.length<=max,'too many weights');
+    if(S.box!=null&&L.concat(R).includes('?')){const v=a=>a.reduce((x,y)=>x+(y==='?'?S.box:y),0);need(v(L)===v(R),'the mystery box doesn’t balance the scale')}}
+  if(tool==='blocks'){need((S.tens||0)<=9&&(S.tens||0)>=0&&(S.ones||0)>=0,'blocks')}
+  if(tool==='rings'){need(S.fish>=0&&(S.rings||0)<=(S.maxRings||6),'rings');if(S.filled)need(S.fish===S.size*S.rings,'filled rings need fish = size × rings')}
+  if(tool==='bars'){for(const b of S.bars||[])need(b.d>=1&&b.d<=8&&(b.n||0)<=b.d&&(b.n||0)>=0,`bar ${b.n}/${b.d}`)}}
+function checkStep(where,st,cur){steps++;if(st.tool)checkSetup(where,st.tool,st.setup,st);
+  const all=[...texts(st.say),...texts(st.hints),...texts(st.done),...texts(st.why),st.watch&&st.watch.say,st.switchTo&&st.switchTo.say,st.pic,st.switchTo&&st.switchTo.pic].filter(x=>x!=null);
+  for(const t of all)if(/undefined|NaN|\[object/.test(String(t)))bad(where,'text has undefined/NaN: '+plain(t).slice(0,120),st);
+  for(const t of all){const s=Lab.spoken(t);if(/[×÷−⁄≠]/.test(s))bad(where,'read-aloud leaves a symbol: '+s.slice(0,120),st)}
+  const yesNo=st.ask&&st.ask.choices.includes(YES);
+  /* sums in the words; an "is it true?" question is allowed to say a wrong sum */
+  for(const t of [...(yesNo?[]:texts(st.say)),...texts(st.hints),...texts(st.done),...texts(st.why),st.watch&&st.watch.say,st.switchTo&&st.switchTo.say].filter(Boolean))checkSums(where,t,st);
+  if(st.ask){asks++;const q=st.ask,ch=q.choices.map(String),ans=String(q.ans);
+    if(ch.filter(c=>c===ans).length!==1)bad(where,`answer ${ans} is in the choices ${ch.filter(c=>c===ans).length} times: ${ch.join(' | ')}`,st);
+    if(new Set(ch).size!==ch.length)bad(where,'two choices are the same: '+ch.join(' | '),st);
+    if(ch.length<2||ch.length>4)bad(where,ch.length+' choices',st);
+    if(ch.some(c=>c.includes('"')))bad(where,'a choice has a " in it (choices match by their HTML)',st);
+    if(q.choices.some(c=>typeof c==='number'&&!(Number.isInteger(c)&&c>=0)))bad(where,'a number choice is negative or not whole: '+ch.join(' | '),st);
+    /* a written choice must not be worth the same as the answer */
+    const av=evalExpr(plain(ans));
+    if(av)for(const c of ch)if(c!==ans){const cv=evalExpr(plain(c));if(cv&&same(cv,av)&&/[+−×÷⁄]/.test(plain(c)+plain(ans)))bad(where,`choice ${plain(c)} is worth the same as the answer ${plain(ans)}`,st)}
+    if(!texts(st.hints).length)bad(where,'ask has no hints',st);
+    /* a number answer must be the number Pip's "why" or "watch me" talks about (catches an answer that's off by one) */
+    if(typeof q.ans==='number'&&!new RegExp('(^|[^\\d])'+q.ans+'(?![\\d⁄])').test(plain(texts(st.why).join(' ')+' '+(st.watch?st.watch.say:''))))bad(where,`the answer ${q.ans} isn’t in the "why" or "watch me" words`,st);
+    if(!st.why)bad(where,'ask has no "why" (a wrong answer must show why)',st);
+    /* questions with a ? in a sum, or "what is …?": put the answer in and check the sum */
+    if(!yesNo&&av){const s=plain(texts(st.say).join(' '));
+      for(const m of s.matchAll(/(?:what is|so) ((?:[\d½⅓⅔¼¾⁄]+ [+−×÷] )+[\d½⅓⅔¼¾⁄]+)\?/gi)){sums++;const v=evalExpr(m[1]);if(v&&!same(v,av))bad(where,`"${m[0]}" is ${show(v)}, but the answer is ${plain(ans)}`,st)}
+      const filled=s.replace(/\?(?=\s*[+−×÷=])|(?<=[+−×÷=]\s*)\?/g,()=>plain(ans));
+      if(filled!==s)checkSums(where+' (with the answer in the ?)',filled,st)}
+    /* tool-based answers */
+    const T=cur.tool,S=cur.setup||{};
+    if(T==='scale'&&yesNo){const L=S.left||[],R=S.right||[],box=S.box||0,v=a=>a.reduce((x,y)=>x+(y==='?'?box:y),0);
+      if((v(L)===v(R))!==(ans===YES))bad(where,`Yes/No is ${ans} but the scale is ${v(L)} vs ${v(R)}`,st)}
+    if(T==='scale'&&S.box!=null&&(S.left||[]).concat(S.right||[]).includes('?')){const box=S.box;
+      if(!yesNo&&/box|missing/i.test(plain(texts(st.say).join(' ')))&&+ans!==box)bad(where,`the box holds ${box}, but the answer is ${ans}`,st)}
+    if(T==='blocks'&&S.hideCounts&&typeof q.ans==='number'&&q.ans!==(S.tens||0)*10+(S.ones||0))bad(where,'the blocks show a different number',st);
+    if(T==='bars'&&S.hideCounts&&S.bars&&S.bars.length===1){const b=S.bars[0];if(plain(ans)!==b.n+'⁄'+b.d)bad(where,`the bar shows ${b.n}/${b.d}, the answer is ${plain(ans)}`,st)}
+    if(T==='array'&&/[×+]/.test(ans)&&av&&!same(av,[(S.rows||0)*(S.cols||0),1]))bad(where,`the array has ${S.rows*S.cols} dots, the answer ${ans} doesn’t`,st);
+    if(T==='line'&&S.jumps&&S.hideCounts&&typeof q.ans==='number'){const end=(S.start||0)+S.jumps.reduce((a,b)=>a+b,0);
+      if(q.ans!==end&&q.ans!==S.jumps.length)bad(where,`Hoppy lands on ${end} after ${S.jumps.length} jumps, the answer is ${q.ans}`,st)}
+    /* which is bigger? */
+    if(ch.includes(SAMEF)){const fr=ch.filter(c=>c!==SAMEF).map(c=>num(plain(c)));
+      if(fr.length===2&&fr.every(Boolean)){const [a,b]=fr,cmp=a[0]*b[1]-b[0]*a[1],want=cmp===0?SAMEF:cmp>0?ch.find(c=>c!==SAMEF&&same(num(plain(c)),a)):ch.find(c=>c!==SAMEF&&same(num(plain(c)),b));
+        if(ans!==want)bad(where,`bigger: answer ${plain(ans)} but ${show(a)} vs ${show(b)}`,st)}}}
+  if(st.goal!=null){if(!cur.tool)bad(where,'a build step with no tool on screen',st);else checkBuild(where,cur.tool,cur.setup,st.goal,st);
+    if(!texts(st.hints).length)bad(where,'build has no hints',st)}
+  if(st.goal==null&&!st.ask&&!texts(st.say).length)bad(where,'a step with nothing to say',st)}
+
+/* ---------- a list of steps (a lesson run) ---------- */
+function checkRun(where,list){if(!Array.isArray(list)||!list.length){bad(where,'make() gave no steps');return}
+  const cur={tool:null,setup:null};const quick=[];
+  list.forEach((st,k)=>{if(st.tool){cur.tool=st.tool;cur.setup=st.setup}
+    checkStep(`${where} step ${k+1}`,st,cur);if(st.quick)quick.push(st.quick)});
+  if(quick.length){const n=quick[0][1],ks=[...new Set(quick.map(q=>q[0]))];
+    if(quick.some(q=>q[1]!==n)||ks.join()!==Array.from({length:n},(_,i)=>i+1).join()||quick.some((q,i)=>i&&q[0]<quick[i-1][0]))bad(where,'quick checks are numbered '+JSON.stringify(quick))}}
+
+/* ---------- run everything ---------- */
+const L=Lab.LESSONS,ids=new Set();
+if(L.length<21)bad('lessons',`only ${L.length} lessons loaded`);
+for(const l of L){if(ids.has(l.id))bad(l.id,'two lessons have this id');ids.add(l.id);
+  if(!Arcade.CONCEPTS[l.concept])bad(l.id,'unknown skill '+l.concept);
+  for(const f of ['title','icon','ages','blurb'])if(!l[f])bad(l.id,'no '+f);
+  checkSums(l.id+' blurb',l.blurb||'');
+  let quickSeen=false;
+  for(let r=0;r<RUNS;r++){const list=l.make();checkRun(l.id,list);if(list.some(s=>s.quick))quickSeen=true}
+  if(!quickSeen)bad(l.id,'no quick checks')}
+/* mini-games (Phase 6): each Lab game's rounds are checked the same way */
+for(const [gid,G] of Object.entries(Lab.GAMES||{}))for(let r=0;r<Math.ceil(RUNS/3);r++)checkRun(`game ${gid}`,G.rounds());
+
+console.log(`Checked ${L.length} lessons${Lab.GAMES?` and ${Object.keys(Lab.GAMES).length} mini-games`:''}, ${RUNS} runs each: ${steps} steps, ${asks} questions, ${builds} builds, ${sums} sums.`);
+if(fails.length){console.log(`\n${fails.length} problem${fails.length===1?'':'s'}:\n- `+fails.slice(0,60).join('\n- '));process.exit(1)}
+console.log('All answer keys are right.');

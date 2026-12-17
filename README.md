@@ -9,7 +9,7 @@ Free, interactive learning games for kids, built as plain web pages. Each subjec
 | Folder | World | What it has |
 |---|---|---|
 | `index.html` | **Academy hub** | Links to every world and shows the stars collected in each |
-| `math-arcade/` | **Math Arcade** (ages ~5–11) | `race/` Kart Cup (Rookie Cup and Pro Circuit), `arena/` Training Arena (9 skill bays), `pond/` Hoppy's Number Pond |
+| `math-arcade/` | **Math Arcade** (ages ~5–11) | `race/` Kart Cup (Rookie Cup and Pro Circuit), `arena/` Training Arena (9 skill bays), `pond/` Hoppy's Number Pond, `lab/` Hands-on Lab (Pip the owl's lessons with fish rings, a number line, base-ten blocks, fraction bars, arrays and a balance scale), `tests/` answer-key and play-through checks |
 | `reading-town/` | **Reading Town** (ages ~3–7) | `garden/` 🌻 Sound Garden (letter sounds), `garden/sounds.html` letter-sound check for grown-ups, `harbor/` ⛵ Rhyme Harbor (rhymes), `yard/` 🧱 Builder's Yard (building words), `tests/` answer-key checks |
 | `music-studio/` | **Music Studio** (ages ~5–10) | Stage 1: `keys/` 🎹 Keyboard Corner (finding keys), `notes/` 🎼 Note Reader (treble staff, middle C to top F), `rhythm/` 🥁 Rhythm Drum (ta, ti-ti, ta-a, shh and a tap-along drum parade), `ear/` 👂 Ear Games (higher or lower, same or different, tiny steps, short tunes), `play/` 🎤 Play Along (listens to a real piano through the mic; `play/test.html` is the grown-ups' listening check) |
 | `code-quest/` | **Code Quest** (ages ~5–11) | Phase 1: `robot-path/` 🤖 Robot Path (tap arrow tiles to program Bolt the robot: order, rocks, bug hunt, gems; puzzles in `robot-path/puzzles.js`), Phase 2: `loop-land/` 🔁 Loop Land (a repeat tile makes programs shorter; stars count tiles, not steps), Phase 3: `block-builder/` 🧩 Block Builder (drag-together Blockly blocks: move forward, turns, repeat, "if there's a rock ahead"; stars count blocks), `kitchen/` 🍳 Algorithm Kitchen (recipe steps in order; sorting with the fewest swaps), `binary/` 💡 Binary Bulbs (make numbers with 16 8 4 2 1 bulbs) |
@@ -47,6 +47,13 @@ Some worlds have answer-key checks that run with Node from the repo root:
 node music-studio/tests/keys.js
 node code-quest/tests/kitchen.js          # every recipe and sorting puzzle (fewest swaps checked by brute force)
 node code-quest/tests/puzzles.js          # solves every Robot Path, Loop Land and Block Builder puzzle; add --write to save each puzzle's best length
+node math-arcade/tests/keys.js            # runs every Hands-on Lab lesson 1,500 times and checks every answer key
+```
+
+The Hands-on Lab also has a play-through check that finishes every lesson in a real browser, on a phone-sized and a computer-sized screen, by getting things wrong first, so Pip's hints and "watch me" help run. It needs Playwright (`npm i -D playwright && npx playwright install chromium`):
+
+```sh
+node math-arcade/tests/playthrough.js     # add part of a lesson id, such as array-turn or scale, to play just those
 ```
 
 ## Turn on GitHub Pages
