@@ -82,33 +82,34 @@ const LABEL={fwd:'⬆ move forward',turnL:'↺ turn left',turnR:'↻ turn right'
 const KIND={fwd:'k-fwd',turnL:'k-turn',turnR:'k-turn'};
 const COL={fwd:'#1f6fc0',turn:'#7a4fd0',repeat:'#2f8a3d',if:'#c4501b',start:'#0a7ea4'};
 const blocks=n=>`${n} block${n===1?'':'s'}`;
-const progWords=prog=>prog.length?prog.map(c=>typeof c==='string'?NAME[c]:c.repeat?`repeat ${c.repeat} times: ${progWords(c.body)||'nothing'} (end of repeat)`:`if there’s a rock ahead: ${progWords(c.then)||'nothing'} (end of if)`).join('; '):'';
+const progWords=prog=>prog.length?prog.map(c=>typeof c==='string'?NAME[c]:isRep(c)?`repeat ${c.repeat} times: ${progWords(c.body)||'nothing'} (end of repeat)`:`if there’s a rock ahead: ${progWords(c.then)||'nothing'} (end of if)`).join('; '):'';
 const goalWords=p=>{const g=RN.grid(p);return(g.gems.length?`Get ${g.gems.length===1?'the gem':`all ${g.gems.length} gems`}, then go to the charger.`:'Get Bolt to the charger.')+` Bolt starts facing ${g.dir}.`};
 const optsOf=lv=>({moves:['fwd','turnL','turnR'],counts:lv.blocks.includes('repeat')?lv.counts:[],ifs:lv.blocks.includes('if')?['if']:[],maxBody:MAXBODY,maxBranch:MAXBR,cap:MAXB});
 const needOk=(lv,prog)=>lv.need==='repeat'?RN.hasLoop(prog):lv.need==='if'?RN.hasIf(prog):true;
+const isRep=c=>!!c&&typeof c==='object'&&c.repeat>0;
 const needWords=lv=>lv.need==='repeat'?'a 🔁 repeat block':'an ❓ if block';
 
 /* A read-only program in HTML (Learn and "Watch me"). data-src is the block's place, as in the runner's steps. */
 function planHTML(prog,path=[]){return prog.map((c,i)=>{const p=path.concat(i),src=p.join('/');
   if(typeof c==='string')return`<div class="pb ${KIND[c]}" data-src="${src}">${LABEL[c]}</div>`;
-  if(c.repeat)return`<div class="pb box k-rep" data-src="${src}"><div class="pbh">🔁 repeat ${c.repeat} times <span class="lap"></span></div><div class="pbi">${planHTML(c.body,p)}</div></div>`;
+  if(isRep(c))return`<div class="pb box k-rep" data-src="${src}"><div class="pbh">🔁 repeat ${c.repeat} times <span class="lap"></span></div><div class="pbi">${planHTML(c.body,p)}</div></div>`;
   return`<div class="pb box k-if" data-src="${src}"><div class="pbh">❓ if there’s a rock 🪨 ahead</div><div class="pbi">${planHTML(c.then,p.concat('then'))}</div></div>`}).join('')}
 const plan=prog=>`<div class="pplan" role="img" aria-label="${esc(blocks(RN.blocks(prog))+': '+progWords(prog))}"><div class="pb k-start">▶ when Play is pressed</div>${planHTML(prog)}</div>`;
 /* Which lap each step is on: a lap starts whenever a repeat's first block runs (or its first if looks). */
-function laps(prog,res){const n={};return res.steps.map(st=>{const t=st.src[0],c=prog[t];if(!c||!c.repeat)return 0;if(st.src.length===2&&st.src[1]===0)n[t]=(n[t]||0)+1;return n[t]||1})}
+function laps(prog,res){const n={};return res.steps.map(st=>{const t=st.src[0],c=prog[t];if(!isRep(c))return 0;if(st.src.length===2&&st.src[1]===0)n[t]=(n[t]||0)+1;return n[t]||1})}
 function lightPlan(wrap,prog,st,lap){wrap.querySelectorAll('.pb.now').forEach(e=>e.classList.remove('now'));wrap.querySelectorAll('.lap').forEach(e=>e.textContent='');if(!st)return;
   const e=wrap.querySelector(`[data-src="${st.src.join('/')}"]`);if(e)e.classList.add('now');
-  const c=prog[st.src[0]];if(c&&c.repeat){const L=wrap.querySelector(`[data-src="${st.src[0]}"] .lap`);if(L)L.textContent=`lap ${lap} of ${c.repeat}`}}
+  const c=prog[st.src[0]];if(isRep(c)){const L=wrap.querySelector(`[data-src="${st.src[0]}"] .lap`);if(L)L.textContent=`lap ${lap} of ${c.repeat}`}}
 function stepName(prog,st){if(st.cmd==='check')return NAME.if;return NAME[st.cmd]}
 
 /* ---------- Loading Blockly (from a CDN; a second CDN if the first fails) ---------- */
-const CDNS=['https://cdn.jsdelivr.net/npm/blockly@11.2.2/blockly.min.js','https://unpkg.com/blockly@11.2.2/blockly.min.js'];
-let loading=null,defined=false,COUNTS=[2,3,4,5];
+const CDNS=['https://cdn.jsdelivr.net/npm/blockly@11.2.2/','https://unpkg.com/blockly@11.2.2/'];
+let loading=null,media=CDNS[0]+'media/',defined=false,COUNTS=[2,3,4,5];
 function addScript(src,ms){return new Promise(res=>{const s=document.createElement('script');let over=false;
   const fin=v=>{if(over)return;over=true;clearTimeout(t);if(!v)s.remove();res(v)};const t=setTimeout(()=>fin(false),ms);
   s.src=src;s.onload=()=>fin(true);s.onerror=()=>fin(false);document.head.appendChild(s)})}
 function loadBlockly(){if(window.Blockly&&Blockly.inject){define();return Promise.resolve(true)}if(loading)return loading;
-  loading=(async()=>{for(const u of CDNS){if(await addScript(u,20000)&&window.Blockly&&Blockly.inject){try{define();return true}catch(e){console.error(e);break}}}loading=null;return false})();return loading}
+  loading=(async()=>{for(const u of CDNS){if(await addScript(u+'blockly.min.js',20000)&&window.Blockly&&Blockly.inject){media=u+'media/';try{define();return true}catch(e){console.error(e);break}}}loading=null;return false})();return loading}
 function define(){if(defined)return;defined=true;const B=Blockly.Blocks;
   const simple=(type,text,col,tip)=>{B[type]={init(){this.appendDummyInput().appendField(text);this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(col);this.setTooltip(tip)}}};
   B.bb_start={init(){this.appendDummyInput().appendField('▶ when Play is pressed');this.setNextStatement(true);this.setColour(COL.start);this.setDeletable(false);this.hat='cap';this.setTooltip('Bolt does the blocks under this one, top to bottom.')}};
@@ -130,7 +131,7 @@ function theme(dark){const k=dark?'cq-dark':'cq-light';if(themes[k])return theme
 /* ---------- The workspace: make it, read the program from it, put a program into it ---------- */
 function makeWS(div,lv){COUNTS=lv.counts.length?lv.counts:[2,3,4,5];const dark=matchMedia('(prefers-color-scheme: dark)').matches,small=innerWidth<600;
   const ws=Blockly.inject(div,{toolbox:{kind:'flyoutToolbox',contents:lv.blocks.map(b=>({kind:'block',type:'bb_'+b}))},renderer:'zelos',theme:theme(dark),
-    trashcan:false,sounds:false,maxBlocks:MAXB+1,move:{scrollbars:true,drag:true,wheel:false},zoom:{controls:true,wheel:false,startScale:small?.62:.78,maxScale:1.4,minScale:.4,scaleSpeed:1.15}});
+    trashcan:false,sounds:false,media,maxBlocks:MAXB+1,move:{scrollbars:true,drag:true,wheel:false},zoom:{controls:true,wheel:false,startScale:small?.62:.78,maxScale:1.4,minScale:.4,scaleSpeed:1.15}});
   ws.addChangeListener(Blockly.Events.disableOrphans);
   const st=ws.newBlock('bb_start');st.initSvg();st.render();st.moveBy(24,24);ws.clearUndo();return ws}
 const startOf=ws=>ws.getTopBlocks(false).find(b=>b.type==='bb_start');
@@ -149,8 +150,8 @@ function compile(ws){const ids={},num={},prob=[];let k=0;
   return{prog,ids,num,prob,loose:ws.getTopBlocks(false).filter(b=>b.type!=='bb_start').length}}
 function build(ws,prog){Blockly.Events.setGroup(true);
   ws.getTopBlocks(false).forEach(b=>{if(b.type!=='bb_start')b.dispose(false)});const s=startOf(ws),kid=s.getNextBlock();if(kid)kid.dispose(false);
-  const make=c=>{const t=typeof c==='string'?c:c.repeat?'repeat':'if',b=ws.newBlock('bb_'+t);b.initSvg();if(c.repeat)b.setFieldValue(String(c.repeat),'N');
-    if(typeof c!=='string')chain(b.getInput('DO').connection,c.repeat?c.body:c.then);b.render();return b};
+  const make=c=>{const t=typeof c==='string'?c:isRep(c)?'repeat':'if',b=ws.newBlock('bb_'+t);b.initSvg();if(isRep(c))b.setFieldValue(String(c.repeat),'N');
+    if(typeof c!=='string')chain(b.getInput('DO').connection,isRep(c)?c.body:c.then);b.render();return b};
   const chain=(conn,list)=>{for(const c of list){const b=make(c);conn.connect(b.previousConnection);conn=b.nextConnection}};
   chain(s.nextConnection,prog);Blockly.Events.setGroup(false);ws.render&&ws.render()}
 
@@ -167,7 +168,7 @@ function puzzle(el,p,lv,opt={}){
       <div class="acts"><button class="btn acc go" id="run" disabled>▶ Play</button><button class="btn alt" id="undo" disabled>↶ Undo</button><button class="btn alt" id="clear" disabled>🗑 Clear</button></div>
       <details class="tapadd" id="tap" hidden><summary>➕ No dragging? Add blocks with buttons</summary>
         <div class="row" id="addRow"></div>
-        <div class="row"><button class="btn alt" id="addIn" aria-pressed="false">📥 Add inside the last 🔁 / ❓</button></div></details>
+        <div class="row"${lv.blocks.includes('repeat')?'':' hidden'}><button class="btn alt" id="addIn" aria-pressed="false">📥 Add inside the last 🔁 / ❓</button></div></details>
       <p class="msg" id="msg" aria-live="polite"></p>
       <div class="hints" id="hints"></div>
       <div id="watch"></div>
@@ -190,7 +191,7 @@ function puzzle(el,p,lv,opt={}){
     q('#len').textContent=n?`(${blocks(n)})`:'';q('#words').textContent=cmp.prog.length?'Your program: '+progWords(cmp.prog):'Your program is empty.';
     if(!B.busy){ws.highlightBlock(null);B.reset();q('#now').textContent=''}}
   function stopRun(){B.stop();if(ws)ws.highlightBlock(null);q('#run').textContent='▶ Play';q('#now').textContent=''}
-  const where=(st,lap)=>{const key=st.src.join('/'),n=cmp.num[key],c=cmp.prog[st.src[0]];return`block ${n} (“${stepName(cmp.prog,st)}”${c&&c.repeat&&st.src.length>1?`, inside the repeat, lap ${lap}`:''})`};
+  const where=(st,lap)=>{const key=st.src.join('/'),n=cmp.num[key],c=cmp.prog[st.src[0]];return`block ${n} (“${stepName(cmp.prog,st)}”${isRep(c)&&st.src.length>1?`, inside the repeat, lap ${lap}`:''})`};
   const mark=(st,hold)=>{const id=cmp.ids[st.src.join('/')];if(!id||!ws)return;ws.highlightBlock(id);const b=ws.getBlockById(id);if(b&&ws.scrollBoundsIntoView)try{ws.scrollBoundsIntoView(b.getBoundingRectangle())}catch(e){}};
   function whatHappened(r){const L=laps(cmp.prog,r);
     if(r.reason==='empty')return cmp.loose?'Your blocks aren’t joined to “when ▶ is pressed”. Drag them up until they snap on.':'Snap some blocks under “when ▶ is pressed” first, then press ▶.';
@@ -201,7 +202,7 @@ function puzzle(el,p,lv,opt={}){
   function lookAt(r){if(r.firstOff==null)return{st:null,text:'Every step so far is good! Bolt just needs more of them. Add blocks at the end, or make a repeat go round more times.'};
     const L=laps(cmp.prog,r),st=r.steps[r.firstOff],g=RN.grid(p),aim=g.gems.length&&st.mask!==(1<<g.gems.length)-1?'the next gem':'the charger';
     const what=st.bump?`moves Bolt ${st.dir}, into ${st.bump==='rock'?'a rock':'the edge'}`:st.cmd==='fwd'?`moves Bolt ${st.dir}, away from ${aim}`:`turns Bolt to face ${st.dir}, away from ${aim}`;
-    const inLoop=st.src.length>1&&cmp.prog[st.src[0]].repeat,inIf=st.src.includes('then');
+    const inLoop=st.src.length>1&&isRep(cmp.prog[st.src[0]]),inIf=st.src.includes('then');
     return{st,text:`Look at ${where(st,L[r.firstOff])}: it ${what}.`+(inIf?' The blocks inside an if only run when there’s a rock right in front of Bolt. Is it the right turn?':inLoop?' A repeat does everything inside it on every lap. Maybe it goes round too many times, or a block inside it is wrong.':' Try a different block there.')}}
   function runIt(speed='normal',onDone){if(!ws)return;cmp=compile(ws);res=RN.run(p,cmp.prog);const L=laps(cmp.prog,res);q('#run').textContent='⏹ Stop';say(speed==='slow'?'Watching again, slowly…':'');
     B.play(res,{speed,onStep:(st,k)=>{mark(st);q('#now').textContent=st.cmd==='check'?`👀 Rock ahead? ${st.yes?'Yes!':'No.'}`:`${stepName(cmp.prog,st)}${L[k]?` · lap ${L[k]} of ${cmp.prog[st.src[0]].repeat}`:''}`},
