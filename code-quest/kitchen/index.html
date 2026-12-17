@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en" data-world="code" data-link="https://alphatosh.github.io/learning-academy/code-quest/kitchen/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Algorithm Kitchen · Code Quest</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/code.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="kitchen.js"></script>
+<script src="../shared/code.js"></script>
+<style>
+/* VOICE: a busy, friendly kitchen; Bolt is the cook's helper who follows steps exactly. Spills are funny, never failures.
+   IDEA: an algorithm is a list of steps in order. Levels 1–2: put recipe steps in order. Levels 3–4: sort by size with the fewest swaps.
+   LAYOUT: level list; then Learn → Practice (5) → Dinner rush (3, stars). */
+.slots{display:grid;gap:10px;counter-reset:s}
+.slot{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;min-height:68px;padding:8px 12px;border-radius:16px;border:3px dashed var(--line);background:var(--bg);color:var(--ink);font:700 19px Nunito,sans-serif;text-align:left;cursor:pointer;width:100%}
+.slot .no{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--line);font:800 22px 'Baloo 2',sans-serif}
+.slot.full{border-style:solid;border-color:var(--accent);background:var(--card)}
+.slot.next{border-color:var(--accent)}
+.slot.ok{border-color:var(--good);background:light-dark(#e3f5e6,#183c20)}.slot.ok .no{background:var(--good);color:#fff}
+.slot.fixed{border-color:#c98f00;background:light-dark(#fff4cc,#3d3210)}
+.slot.now{box-shadow:0 0 0 5px var(--sun)}
+.slot:disabled{cursor:default;opacity:1}
+.slot .em,.rcard .em{font-size:32px;line-height:1}
+.slot .tx{display:flex;gap:10px;align-items:center}
+.pile{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+.rcard{display:flex;gap:10px;align-items:center;min-height:68px;padding:8px 14px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 19px Nunito,sans-serif;text-align:left;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.rcard:hover{border-color:var(--accent)}
+.kwrap{display:grid;gap:16px}
+.ktwo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.ktwo .opt{display:grid;gap:10px;padding:12px;border-radius:16px;border:2px solid var(--line);align-content:start}
+.ktwo .opt.won{border-color:var(--good)}.ktwo .opt.lost{border-color:#e8412c}
+.ktwo .opt b{font:800 20px 'Baloo 2',sans-serif}
+.mini{display:grid;gap:6px;font-weight:700}.mini span{padding:6px 10px;border-radius:12px;background:var(--bg)}.mini span.now{box-shadow:0 0 0 4px var(--sun)}
+/* sorting */
+.ruler{display:flex;justify-content:space-between;font:800 16px 'Baloo 2',sans-serif;color:var(--soft);max-width:720px;margin:0 auto;width:100%}
+.krow{display:flex;gap:clamp(6px,1.6vw,14px);justify-content:center;align-items:flex-end;width:100%;max-width:720px;margin:0 auto}
+.kc{flex:1;min-width:0;max-width:120px;display:grid;justify-items:center;gap:4px;padding:8px 4px;border-radius:16px;border:3px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font:800 24px 'Baloo 2',sans-serif;transition:transform .25s}
+.kc svg{width:100%;height:auto;display:block}
+.kc[aria-pressed=true]{border-color:var(--accent);outline:4px dashed var(--accent);outline-offset:3px;transform:translateY(-8px)}
+.kc.home{border-color:var(--good)}
+.kc.hint{box-shadow:0 0 0 5px var(--sun)}
+.kc.swapped{animation:pop .45s}
+.kc:disabled{cursor:default}
+.kc .spot{font:700 13px Nunito,sans-serif;color:var(--soft)}
+.pan{fill:#e7a33e;stroke:#a7651a;stroke-width:3}.pan-top{fill:#f6c66b}.syrup{fill:#9c4a12;opacity:.8}
+.jar{fill:light-dark(#d8eef6,#2b4552);stroke:light-dark(#5b8aa0,#8fb9cc);stroke-width:3}.lid{fill:#d6336c}.jam{fill:#c2185b;opacity:.75}
+.swaps{font:800 22px 'Baloo 2',sans-serif;margin:0;text-align:center}
+@media(max-width:700px){.ktwo{grid-template-columns:minmax(0,1fr)}.slot,.rcard{font-size:17px}.kc{font-size:19px;border-radius:12px}}
+@media(prefers-reduced-motion:reduce){.kc{transition:none}.kc[aria-pressed=true]{transform:none}.kc.swapped{animation:none}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Code Quest</a><span class="ttl">🍳 Algorithm Kitchen</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Algorithm Kitchen</h1>
+    <div class="prompt" style="margin-top:10px"><button class="spk" id="introSay" aria-label="Hear this">🔊</button><p class="intro" style="margin:0">An algorithm is a list of steps, in order, that gets something done. Put recipe steps in order, then sort the kitchen with the fewest swaps!</p></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: Algorithm Kitchen is for about ages 6 to 9 and needs no typing. Levels 1–2 are sequencing: each recipe has one sensible order, and a wrong place gets a short reason ("you need a cup first"). Levels 3–4 are sorting: swap two cards at a time, smallest on the left. The trick taught is "smallest first", which always uses the fewest swaps. Steps with a knife, a stove or an oven say "a grown-up". Try a recipe together afterwards and read the steps aloud in order!</p>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,C=Code,K=Kitchen,$=s=>document.querySelector(s),esc=C.esc;
+$('#introSay').onclick=()=>A.say('An algorithm is a list of steps, in order, that gets something done. Put recipe steps in order, then sort the kitchen with the fewest swaps! Then pick a level.');
+const swapsW=n=>`${n} swap${n===1?'':'s'}`;
+let timers=[];const later=(f,ms)=>timers.push(setTimeout(f,ms));const clearT=()=>{timers.forEach(clearTimeout);timers=[]};
+const plain=s=>s.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,'').trim();
+
+/* ---------- Recipes: tap the cards in order ---------- */
+/* o.onDone({checks, tip}) when every card is right. o.tip(): true if a Chef's Tip was used (places step 1). */
+function recipe(el,name,o={}){const r=K.RECIPES[name],N=r.steps.length;let pile=K.shuffleOrder(N),slots=new Array(N).fill(null),lock=new Array(N).fill(''),checks=0,done=false;
+  el.innerHTML=`<div class="kwrap"><div class="prompt"><button class="spk" id="rSay" aria-label="Hear the recipe">🔊</button><p class="goalline">${r.icon} ${esc(r.name)}: put the ${N} steps in order.</p></div>
+    <div class="slots" id="slots" role="group" aria-label="Recipe steps in order"></div>
+    <div><b>Cards</b> <span class="count">(tap them in order)</span></div><div class="pile" id="pile" role="group" aria-label="Cards to place"></div>
+    <div class="acts"><button class="btn acc go" id="check" disabled>✔ Check</button>${o.token?'<span id="tok"></span>':''}</div>
+    <p class="msg" id="msg" aria-live="polite"></p></div>`;
+  const q=s=>el.querySelector(s);
+  const say=(t,c='')=>{q('#msg').textContent=t;q('#msg').className='msg '+c};
+  q('#rSay').onclick=()=>A.say(`${r.name}. Put the ${N} steps in order. The cards say: `+pile.map(k=>plain(r.steps[k].t)).join(' '));
+  const firstEmpty=()=>slots.indexOf(null);
+  function paint(){const fe=firstEmpty();
+    q('#slots').innerHTML=slots.map((k,i)=>`<button class="slot${k!=null?' full':''}${lock[i]?' '+lock[i]:''}${i===fe?' next':''}" data-s="${i}"${lock[i]||k==null?' disabled':''} aria-label="Step ${i+1}: ${k==null?'empty':esc(plain(r.steps[k].t))+(lock[i]?'. Right!':'. Tap to take it back')}"><span class="no" aria-hidden="true">${lock[i]?'✓':i+1}</span>${k!=null?`<span class="tx"><span class="em" aria-hidden="true">${r.steps[k].e}</span>${esc(r.steps[k].t)}</span>`:''}</button>`).join('');
+    q('#pile').innerHTML=pile.length?pile.map(k=>`<button class="rcard" data-k="${k}" aria-label="${esc(plain(r.steps[k].t))}. Tap to put it in step ${fe+1}"><span class="em" aria-hidden="true">${r.steps[k].e}</span>${esc(r.steps[k].t)}</button>`).join(''):'<span class="muted">All the cards are placed. Press ✔ Check!</span>';
+    q('#check').disabled=done||fe!==-1;
+    const tk=q('#tok');if(tk){const t=o.token();tk.innerHTML=t&&!checks&&!done&&slots[0]!==0?`<button class="btn" id="tip">${t}</button>`:'';const b=q('#tip');if(b)b.onclick=useTip}}
+  function useTip(){const k0=0,at=slots.indexOf(k0);if(at>=0)slots[at]=null;else pile=pile.filter(k=>k!==k0);if(slots[0]!=null)pile.push(slots[0]);slots[0]=k0;lock[0]='ok';o.useToken();paint();
+    say(`👩‍🍳 Chef's Tip! Step 1 is “${r.steps[0].t}” Now place the rest.`,'good');A.say(`Chef's tip! Step 1 is ${plain(r.steps[0].t)} Now place the rest.`)}
+  q('#pile').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||done)return;const k=+b.dataset.k,i=firstEmpty();if(i<0)return;slots[i]=k;pile=pile.filter(x=>x!==k);C.Sfx.play('on');A.say(plain(r.steps[k].t));say('');paint();
+    const n=q('#pile .rcard');(n||q('#check')).focus()};
+  q('#slots').onclick=e=>{const b=e.target.closest('[data-s]');if(!b||b.disabled||done)return;const i=+b.dataset.s;pile.push(slots[i]);slots[i]=null;C.Sfx.play('off');say('');paint();
+    const f=q(`[data-s="${i}"]`);(q('#pile .rcard')||f).focus()};
+  q('#check').onclick=()=>{if(done||firstEmpty()!==-1)return;checks++;
+    const wrong=slots.map((k,i)=>k!==i?i:-1).filter(i=>i>=0);
+    if(!wrong.length){done=true;slots.forEach((_,i)=>lock[i]=lock[i]||'ok');paint();C.Sfx.play('win');
+      const t=checks===1?'🎉 Every step is in the right order! That’s an algorithm.':`🎉 Now every step is in order!`;say(t,'good');A.say(plain(t));A.confetti();if(o.onDone)o.onDone({checks});return}
+    if(checks===1&&o.onFirstMiss)o.onFirstMiss();
+    /* Keep the right ones, fix the first wrong spot with its reason, send the other wrong cards back. */
+    const i=wrong[0],st=r.steps[i];slots.forEach((k,j)=>{if(k===j)lock[j]=lock[j]||'ok'});
+    wrong.forEach(j=>{if(slots[j]!=null){pile.push(slots[j]);slots[j]=null}});pile=pile.filter(k=>k!==i);slots[i]=i;lock[i]='fixed';
+    pile=A.shuffle(pile);
+    const right=N-wrong.length,t=`Not quite. ${right?`${right===1?'1 step was':right+' steps were'} right. `:''}Step ${i+1} is “${st.t}” ${i===0?'It has to happen before everything else.':st.why}${firstEmpty()>=0?' Place the rest again.':''}`;
+    paint();say(t,'oops');A.say(plain(t));C.Sfx.play('stop');A.shake(q(`[data-s="${i}"]`));
+    if(firstEmpty()===-1)q('#check').click()};
+  paint();return{stop(){}}}
+
+/* ---------- Sorting: tap two to swap ---------- */
+function pic(thing,v,n){if(thing==='jar'){const h=20+v*11,y=100-h;return`<svg viewBox="0 0 70 104" aria-hidden="true"><rect class="jar" x="12" y="${y}" width="46" height="${h}" rx="9"/><rect class="jam" x="16" y="${y+h*.35}" width="38" height="${h*.65-4}" rx="6"/><rect class="lid" x="9" y="${y-8}" width="52" height="10" rx="4"/></svg>`}
+  const rx=12+v*(44/n);return`<svg viewBox="0 0 120 50" aria-hidden="true"><ellipse class="pan" cx="60" cy="30" rx="${rx}" ry="${7+v*1.6}"/><ellipse class="pan-top" cx="60" cy="27" rx="${rx-5}" ry="${4+v*1.2}"/>${v===n?'<ellipse class="syrup" cx="60" cy="26" rx="10" ry="4"/>':''}</svg>`}
+const rowHTML=(a,thing,fl=[],home=false)=>{const srt=[...a].sort((x,y)=>x-y);return a.map((v,i)=>`<button class="kc${fl.includes(i)?' swapped':''}${home&&v===srt[i]?' home':''}" disabled aria-label="Spot ${i+1}: ${NAME[thing][0]} size ${v}">${pic(thing,v,a.length)}<span>${v}</span><span class="spot" aria-hidden="true">spot ${i+1}</span></button>`).join('')};
+const NAME={pancake:['pancake','pancakes'],jar:['jar','jars']};
+/* o.best: show the fewest-swaps target (Dinner rush). o.onDone({swaps, fewest, watched}). o.free: just play (no counting). */
+function sorter(el,p,thing,o={}){const n=p.items.length,start=p.items.slice(),best=K.minSwaps(start),W=NAME[thing];let a=start.slice(),sel=null,swaps=0,watched=false,done=false,busy=false,h=0;
+  el.innerHTML=`<div class="kwrap"><div class="prompt"><button class="spk" id="kSay" aria-label="Hear what to do">🔊</button><p class="goalline">Sort the ${W[1]}: smallest on the left, biggest on the right.</p></div>
+    ${o.best?`<p class="count" style="margin:0">⭐ Extra star: sort them in ${swapsW(best)}.</p>`:''}
+    <div class="ruler" aria-hidden="true"><span>⬅ smallest</span><span>biggest ➡</span></div>
+    <div class="krow" id="row" role="group" aria-label="${W[1]}"></div>
+    ${o.free?'':'<p class="swaps" id="cnt" aria-live="polite"></p>'}
+    <div class="acts" style="justify-content:center"><button class="btn alt" id="again">↺ Start again</button></div>
+    <p class="msg" id="msg" aria-live="polite"></p><div class="hints" id="hints" style="justify-content:center"></div></div>`;
+  const q=s=>el.querySelector(s),say=(t,c='')=>{q('#msg').textContent=t;q('#msg').className='msg '+c};
+  const speak=()=>A.say(`Sort the ${W[1]}. Smallest on the left, biggest on the right. Tap one, then another, to swap them.${o.best?` For the extra star, use ${swapsW(best)}.`:''}`);
+  q('#kSay').onclick=speak;
+  function paint(flash=[]){const s=[...a].sort((x,y)=>x-y);
+    q('#row').innerHTML=a.map((v,i)=>`<button class="kc${v===s[i]&&(done||o.showHome)?' home':''}${flash.includes(i)?' swapped':''}" data-i="${i}" aria-pressed="${sel===i}" aria-label="Spot ${i+1}: ${W[0]} size ${v}${sel===i?'. Chosen: tap another to swap':''}"${done||busy?' disabled':''}>${pic(thing,v,n)}<span>${v}</span><span class="spot" aria-hidden="true">spot ${i+1}</span></button>`).join('');
+    if(q('#cnt'))q('#cnt').textContent=`Swaps: ${swaps}${o.best?` (fewest: ${best})`:''}`}
+  function doSwap(i,j,count=true){a=K.swap(a,i,j);if(count)swaps++;sel=null;C.Sfx.play('step');paint([i,j]);
+    if(K.sorted(a))finish()}
+  function finish(){done=true;paint();C.Sfx.play('win');q('#hints').innerHTML='';
+    if(o.free){say('🎉 Sorted! Smallest to biggest.','good');A.say('Sorted! Smallest to biggest.');return}
+    const fewest=swaps<=best;
+    const t=watched&&o.best?`🎉 Sorted! You watched me first, so this one gets 1 star. Play again to earn all 3.`:fewest?`🎉 Sorted in ${swapsW(swaps)}. That’s the fewest!`:`🎉 Sorted in ${swapsW(swaps)}! It can be done in ${swapsW(best)}. Tip: find the smallest and swap it straight into the first spot.`;
+    say(t,'good');A.say(plain(t));A.confetti();if(o.onDone)o.onDone({swaps,fewest,watched})}
+  q('#row').onclick=e=>{const b=e.target.closest('[data-i]');if(!b||b.disabled||busy||done)return;const i=+b.dataset.i;
+    if(sel==null){sel=i;C.Sfx.play('on');paint();q(`[data-i="${i}"]`).focus();say(`Now tap the ${W[0]} to swap with.`);return}
+    if(sel===i){sel=null;paint();q(`[data-i="${i}"]`).focus();say('');return}
+    say('');doSwap(sel,i);const f=q(`[data-i="${i}"]`);if(f&&!f.disabled)f.focus();if(!done)hints()};
+  q('#again').onclick=()=>{if(busy)return;clearT();a=start.slice();sel=null;swaps=0;done=false;paint();say('Back to the start.');hints()};
+  function hints(){if(o.free||done)return;const hb=q('#hints'),T=o.token&&o.token();
+    const next=h===0?['look','🔎 Which swap?']:['me',watched?'🤖 Watch me again':'🤖 Watch me'];
+    hb.innerHTML=`<button class="btn alt" id="hint">${next[1]}</button>${T?`<button class="btn" id="tip">${T}</button>`:''}`;
+    q('#hint').onclick=()=>{if(busy)return;if(next[0]==='look'){h=1;const s=K.nextSwap(a),v=[...a].sort((x,y)=>x-y)[s[0]];sel=null;paint();
+        [s[0],s[1]].forEach(i=>q(`[data-i="${i}"]`).classList.add('hint'));const t=`Spot ${s[0]+1} needs the size ${v} ${W[0]}. Swap spot ${s[0]+1} and spot ${s[1]+1}.`;say(t,'oops');A.say(t);hints()}
+      else watchMe()};
+    const tb=q('#tip');if(tb)tb.onclick=()=>{if(busy)return;const s=K.nextSwap(a);o.useToken();doSwap(s[0],s[1],false);if(!done){say(`👩‍🍳 Chef's Tip! That swap puts the size ${a[s[0]]} ${W[0]} in its spot, and it doesn’t count as one of your swaps.`,'good');hints()}}}
+  /* Bolt sorts it "smallest first", from the start. */
+  function watchMe(){watched=true;busy=true;clearT();a=start.slice();swaps=0;sel=null;paint();const pl=K.plan(start);say('Watch: smallest first…');A.say('Watch me. Smallest first.');
+    pl.forEach((s,k)=>later(()=>{a=K.swap(a,...s);swaps++;C.Sfx.play('step');paint(s);say(`Swap ${k+1}: the size ${a[s[0]]} ${W[0]} goes to spot ${s[0]+1}.`)},900*(k+1)));
+    later(()=>{busy=false;a=start.slice();swaps=0;paint();say(`That was ${swapsW(pl.length)}. Now you try!`,'good');A.say('Now you try!');h=1;hints()},900*(pl.length+1)+900)}
+  paint();hints();
+  return{stop:clearT,watch:watchMe,get swaps(){return swaps}}}
+
+/* ---------- Learn ---------- */
+let cur=null;
+function stopAll(){clearT();if(cur&&cur.stop)cur.stop();cur=null}
+function learn(lv,id){stopAll();const t=lv.learn.find(x=>x.id===id),body=$('#lbody');
+  body.innerHTML=`<div class="prompt"><button class="spk" id="lSay" aria-label="Hear this">🔊</button><h2 class="ltitle">${esc(t.title)}</h2></div><p class="ltext">${esc(t.text)}</p><div id="lgame" style="margin-top:16px"></div>`;
+  $('#lSay').onclick=()=>A.say(t.say);A.say(t.say);const box=$('#lgame');
+  if(lv.kind==='recipe'){const r=K.RECIPES[t.recipe];
+    if(t.try){cur=recipe(box,t.recipe);return}
+    const list=(order,id)=>`<div class="mini" id="${id}">${order.map((k,i)=>`<span>${i+1}. <span aria-hidden="true">${r.steps[k].e}</span> ${esc(r.steps[k].t)}</span>`).join('')}</div>`;
+    const play=(wrap,order,end,btn)=>{clearT();btn.disabled=true;const items=[...wrap.querySelector('.mini').children];
+      items.forEach((s,i)=>later(()=>{items.forEach(x=>x.classList.remove('now'));s.classList.add('now');C.Sfx.play('step');A.say(plain(r.steps[order[i]].t))},i*1800));
+      later(()=>{items.forEach(x=>x.classList.remove('now'));end();btn.disabled=false},order.length*1800+300)};
+    if(!t.wrong){const order=r.steps.map((_,i)=>i);box.innerHTML=`<div class="ktwo"><div class="opt" id="o0"><b>${r.icon} ${esc(r.name)}</b>${list(order,'m0')}<div class="acts"><button class="btn acc go" id="w0">▶ Watch</button></div><p class="msg" aria-live="polite"></p></div></div>`;
+      $('#w0').onclick=()=>play($('#o0'),order,()=>{const s=`Done! ${r.steps.length} steps, in order, and the ${r.name.toLowerCase()} is ready.`;$('#o0 .msg').textContent=s;$('#o0').classList.add('won');C.Sfx.play('win');A.say(s)},$('#w0'));return}
+    const ways=[t.wrong,r.steps.map((_,i)=>i)];
+    box.innerHTML=`<div class="ktwo">${ways.map((o,j)=>`<div class="opt" id="o${j}"><b>Way ${'AB'[j]}</b>${list(o,'m'+j)}<div class="acts"><button class="btn acc" id="w${j}">▶ Watch ${'AB'[j]}</button></div><p class="msg" aria-live="polite"></p></div>`).join('')}</div>`;
+    ways.forEach((o,j)=>{$('#w'+j).onclick=()=>play($('#o'+j),o,()=>{const ok=j===1,s=ok?`😋 ${r.name}, ready! Every step came at the right time.`:t.oops;$(`#o${j} .msg`).textContent=s;$('#o'+j).classList.toggle('won',ok);$('#o'+j).classList.toggle('lost',!ok);
+      C.Sfx.play(ok?'win':'bump');A.say(plain(s))},$('#w'+j))});return}
+  /* sorting lessons */
+  if(t.compare){const ways=[['A','next-door swaps',K.bubble(t.items)],['B','smallest first',K.plan(t.items)]];
+    box.innerHTML=`<div class="ktwo">${ways.map(([L,name],j)=>`<div class="opt" id="o${j}"><b>Way ${L}: ${name}</b><div class="krow" id="s${j}">${rowHTML(t.items,lv.thing)}</div><div class="acts"><button class="btn acc" id="w${j}">▶ Watch ${L}</button></div><p class="msg" aria-live="polite"></p></div>`).join('')}</div>`;
+    ways.forEach(([L,name,pl],j)=>{$('#w'+j).onclick=()=>{const btn=$('#w'+j);btn.disabled=true;$('#o'+j).classList.remove('won');const el=$('#s'+j);let a=t.items.slice();const show=fl=>{el.innerHTML=rowHTML(a,lv.thing,fl)};show([]);
+      pl.forEach((s,k)=>later(()=>{a=K.swap(a,...s);C.Sfx.play('step');show(s);$(`#o${j} .msg`).textContent=`Swap ${k+1}…`},1000*(k+1)));
+      later(()=>{const m=`Way ${L}: sorted in ${swapsW(pl.length)}.`;$(`#o${j} .msg`).textContent=m;if(j)$('#o'+j).classList.add('won');btn.disabled=false;C.Sfx.play('win');A.say(m)},1000*(pl.length+1))}});
+    cur={stop:clearT};return}
+  if(t.watch){box.innerHTML=`<div class="kwrap"><div class="ruler" aria-hidden="true"><span>⬅ smallest</span><span>biggest ➡</span></div><div class="krow" id="srt">${rowHTML(t.items,lv.thing)}</div>
+      <div class="acts" style="justify-content:center"><button class="btn acc go" id="lw">▶ Watch</button></div><p class="msg" id="lmsg" aria-live="polite"></p></div>`;cur={stop:clearT};
+    $('#lw').onclick=()=>{clearT();let a=t.items.slice();const el=$('#srt'),pl=K.plan(a),srt=[...a].sort((x,y)=>x-y),msg=$('#lmsg');$('#lw').disabled=true;
+      const show=fl=>{el.innerHTML=rowHTML(a,lv.thing,fl,true)};show([]);
+      const go=i=>{if(i>=a.length-1){const m=`Sorted in ${swapsW(pl.length)}!`;msg.textContent=m;msg.className='msg good';C.Sfx.play('win');A.say(m);$('#lw').disabled=false;return}
+        const want=srt[i];if(a[i]===want){const m=`Spot ${i+1} needs size ${want}. It’s already there: leave it!`;msg.textContent=m;msg.className='msg';A.say(m);later(()=>go(i+1),2600);return}
+        const j=a.indexOf(want);a=K.swap(a,i,j);C.Sfx.play('step');show([i,j]);const m=`Spot ${i+1} needs the smallest one left: size ${want}. Swap it in!`;msg.textContent=m;msg.className='msg';A.say(m);later(()=>go(i+1),2800)};
+      go(0)};return}
+  cur=sorter(box,{items:t.items},lv.thing,{free:!!t.free})}
+
+/* ---------- Practice: 5 recipes or 5 sorts ---------- */
+function practice(lv,api){const list=lv.practice;let i=0,first=0;const ok=[];
+  function show(){const it=list[i];
+    api.$('#game').innerHTML=`<div class="card"><div class="puzzlehead"><div class="dots" role="img" aria-label="Puzzle ${i+1} of ${list.length}">${list.map((_,k)=>`<i class="${ok[k]===1?'on':ok[k]===0?'try':k===i?'now':''}"></i>`).join('')}</div><span class="count">Puzzle ${i+1} of ${list.length}</span></div><div id="pz"></div><div class="row" id="nextRow" style="margin-top:14px" hidden><button class="btn acc" id="next">${i<list.length-1?'Next &rarr;':'Finish practice &rarr;'}</button></div></div>`;
+    const solved=good=>{if(ok[i]!=null)return;ok[i]=good?1:0;if(good)first++;else A.miss(lv.skill);api.$('#nextRow').hidden=false;api.$('#next').focus()};
+    if(lv.kind==='recipe'){cur=recipe(api.$('#pz'),it,{onDone:r=>solved(r.checks===1)});A.say(`${K.RECIPES[it].name}. Put the steps in order.`)}
+    else{cur=sorter(api.$('#pz'),it,lv.thing,{onDone:r=>solved(r.fewest&&!r.watched)});A.say(`Sort the ${NAME[lv.thing][1]}. Smallest on the left, biggest on the right.`)}
+    api.$('#next').onclick=()=>{i++;if(i<list.length){show();api.$('#game').scrollIntoView({block:'start'})}else api.finishPractice(first,list.length,[lv.skill])}}
+  show()}
+
+/* ---------- Dinner rush: 3 recipes or sorts. Recipes: 3 ★ right first time, 2 ★ after one fix, else 1 ★.
+   Sorts: 3 ★ in the fewest swaps, 2 ★ sorted, 1 ★ after "Watch me". Only improvements on a puzzle's best are added. ---------- */
+function play(lv,api){const list=lv.play;let i=0;const got=[];const tid=api.tokenId(),tokens=()=>A.tokens()[tid]||0;
+  const pid=it=>`${lv.n}:${typeof it==='string'?it:it.id}`;
+  const tok={token:()=>tokens()?`👩‍🍳 Use a Chef's Tip (${tokens()})`:'',useToken:()=>A.useToken([tid])};
+  function show(){const it=list[i];
+    api.$('#game').innerHTML=`<div class="card"><div class="puzzlehead"><div class="dots" role="img" aria-label="Order ${i+1} of ${list.length}">${list.map((_,k)=>`<i class="${got[k]!=null?'on':k===i?'now':''}"></i>`).join('')}</div><span class="count">Order ${i+1} of ${list.length}</span></div><div id="pz"></div><div class="row" id="nextRow" style="margin-top:14px" hidden><span class="bigstars" id="pstars" style="font-size:40px"></span><button class="btn acc" id="next">${i<list.length-1?'Next order &rarr;':'See my stars &rarr;'}</button></div></div>`;
+    let slipped=false;const miss=()=>{if(!slipped){slipped=true;A.miss(lv.skill)}};
+    const solved=s=>{got[i]=Math.max(got[i]||0,s);api.$('#pstars').textContent='★'.repeat(got[i])+'☆'.repeat(3-got[i]);api.$('#pstars').setAttribute('aria-label',`${got[i]} of 3 stars`);api.$('#nextRow').hidden=false;api.$('#next').focus()};
+    if(lv.kind==='recipe'){cur=recipe(api.$('#pz'),it,{...tok,onFirstMiss:miss,onDone:r=>solved(r.checks===1?3:r.checks===2?2:1)});A.say(`${K.RECIPES[it].name}. Put the steps in order.`)}
+    else{cur=sorter(api.$('#pz'),it,lv.thing,{...tok,best:true,onDone:r=>{if(!r.fewest)miss();solved(r.watched?1:r.fewest?3:2)}});A.say(`Sort the ${NAME[lv.thing][1]} in ${swapsW(it.best)}.`)}
+    api.$('#next').onclick=()=>{i++;if(i<list.length){show();api.$('#game').scrollIntoView({block:'start'})}else end()}}
+  function end(){const best=A.get('kitchen-best',{});let add=0;list.forEach((it,k)=>{const b=best[pid(it)]||0;if(got[k]>b){add+=got[k]-b;best[pid(it)]=got[k]}});A.set('kitchen-best',best);
+    const total=got.reduce((s,x)=>s+x,0),s=Math.max(1,Math.round(total/list.length));
+    api.finishPlay({s,add,title:'Dinner is served!',
+      extra:`<p>${list.map((_,k)=>`Order ${k+1}: ${'★'.repeat(got[k])}${'☆'.repeat(3-got[k])}`).join(' · ')}</p><p>${add?`You earned ${add} new star${add>1?'s':''}!`:'No new stars this time. Your best orders are saved.'}</p>`,
+      say:`Dinner is served! ${add?`You earned ${add} new star${add>1?'s':''}.`:''}`})}
+  show()}
+
+const R={id:'kitchen',title:'Algorithm Kitchen · Code Quest',levels:K.LEVELS,play:'Dinner rush',doneTitle:'Dinner is served!',
+  token:{icon:'👩‍🍳',name:"Chef's Tip",gives:'places the first recipe step, or makes one perfect swap, for you in the Dinner rush, and you can still get every star'}};
+C.room(R,{learnTabs:lv=>lv.learn.map(t=>({id:t.id,label:t.title,aria:t.title})),learn:(lv,id)=>learn(lv,id),practice,play,
+  card:lv=>{const got=C.levelStars('kitchen',lv),max=lv.play.length*3;return`<span class="stars" aria-label="Dinner rush: ${got} of ${max} stars">${got?`★ ${got} / ${max}`:''}</span>`},
+  stop:stopAll});
+}
+</script>
+</body>
+</html>
