@@ -253,3 +253,17 @@ button.sc-w{cursor:pointer}button.sc-w:hover{filter:brightness(1.1)}
 .sc-b:hover:not(:disabled){background:var(--bg)}
 .sc-ghost{position:fixed;left:0;top:0;z-index:70;pointer-events:none;filter:drop-shadow(0 6px 6px rgba(0,0,0,.3))}
 @media (prefers-reduced-motion: reduce){.sc-side,.sc-beam{transition:none}}
+
+/* Phase 6: Pip's story, the mini-games and the grown-ups' page */
+.lp-b.story{border-color:var(--water2);background:light-dark(#eef8fc,#14303b)}
+details.story{max-width:80ch;margin:8px 0 0;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:4px 16px}
+details.story summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font:800 18px 'Baloo 2',sans-serif}
+details.story p{margin:6px 0 10px}
+.lg-card .ic{background:light-dark(#fff0b3,#4a3d10)}
+.lg-track{display:flex;flex-wrap:wrap;gap:5px;margin:16px 0}
+.lg-slot{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:2px dashed var(--line);font:800 18px 'Baloo 2',sans-serif;color:var(--soft);background:var(--card)}
+.lg-slot.now{border:3px solid var(--sun);color:var(--ink)}
+.lg-slot.got{border:2px solid var(--good);font-size:20px;background:light-dark(#e3f5e5,#173a1d)}
+.lg-slot.help{border:2px solid var(--line);border-style:solid;color:var(--good)}
+.lg-end{font-size:48px;letter-spacing:4px;line-height:1}
+.lg-end .lg-off{color:var(--soft)}

@@ -9,6 +9,7 @@
    - Yes/No questions match the scale, mystery boxes balance, and "which is bigger?" matches the fractions
    - every build can be done with that tool's setup (sizes, limits and goals fit), and every ask has hints and a "why"
    - quick checks are numbered 1 … n in order, and no text has undefined, NaN or [object in it
+   - the same for every mini-game's 8 rounds (game.js), and every Lab has a story bit after each of its lessons (labs.js)
    Exits with code 1 and a list of problems if anything is wrong. */
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const RUNS=+process.argv[2]||1500;
@@ -173,9 +174,10 @@ function checkStep(where,st,cur){steps++;if(st.tool)checkSetup(where,st.tool,st.
   if(st.goal==null&&!st.ask&&!texts(st.say).length)bad(where,'a step with nothing to say',st)}
 
 /* ---------- a list of steps (a lesson run) ---------- */
-function checkRun(where,list){if(!Array.isArray(list)||!list.length){bad(where,'make() gave no steps');return}
+/* fresh: every step is a round of its own (the mini-games), so a question never reads the tool from the step before */
+function checkRun(where,list,fresh){if(!Array.isArray(list)||!list.length){bad(where,'make() gave no steps');return}
   const cur={tool:null,setup:null};const quick=[];
-  list.forEach((st,k)=>{if(st.tool){cur.tool=st.tool;cur.setup=st.setup}
+  list.forEach((st,k)=>{if(fresh){cur.tool=null;cur.setup=null}if(st.tool){cur.tool=st.tool;cur.setup=st.setup}
     checkStep(`${where} step ${k+1}`,st,cur);if(st.quick)quick.push(st.quick)});
   if(quick.length){const n=quick[0][1],ks=[...new Set(quick.map(q=>q[0]))];
     if(quick.some(q=>q[1]!==n)||ks.join()!==Array.from({length:n},(_,i)=>i+1).join()||quick.some((q,i)=>i&&q[0]<quick[i-1][0]))bad(where,'quick checks are numbered '+JSON.stringify(quick))}}
@@ -191,7 +193,14 @@ for(const l of L){if(ids.has(l.id))bad(l.id,'two lessons have this id');ids.add(
   for(let r=0;r<RUNS;r++){const list=l.make();checkRun(l.id,list);if(list.some(s=>s.quick))quickSeen=true}
   if(!quickSeen)bad(l.id,'no quick checks')}
 /* mini-games (Phase 6): each Lab game's rounds are checked the same way */
-for(const [gid,G] of Object.entries(Lab.GAMES||{}))for(let r=0;r<Math.ceil(RUNS/3);r++)checkRun(`game ${gid}`,G.rounds());
+/* Pip's story (labs.js): every Lab has one, with a bit after each of its lessons, and a mini-game */
+const LABS=Lab.GROUPS||[];
+for(const g of LABS){if(!g.story||!g.story.intro||!g.story.end)bad(g.id,'no story');
+  for(const l of L.filter(x=>(x.group||'groups')===g.id))if(!g.story.beats[l.id])bad(g.id,'no story bit after '+l.id);
+  for(const t of [g.story.intro,g.story.end,...Object.values(g.story.beats)])checkSums(g.id+' story',t);
+  if(!Lab.GAMES||!Lab.GAMES[g.game])bad(g.id,'no mini-game')}
+if(Lab.GROUPS&&L.some(l=>!LABS.find(g=>g.id===(l.group||'groups'))))bad('labs','a lesson’s group is not in labs.js');
+for(const [gid,G] of Object.entries(Lab.GAMES||{}))for(let r=0;r<Math.ceil(RUNS/3);r++){const rs=G.rounds();if(rs.length!==8)bad('game '+gid,rs.length+' rounds');checkRun(`game ${gid}`,rs,true)}
 
 console.log(`Checked ${L.length} lessons${Lab.GAMES?` and ${Object.keys(Lab.GAMES).length} mini-games`:''}, ${RUNS} runs each: ${steps} steps, ${asks} questions, ${builds} builds, ${sums} sums.`);
 if(fails.length){console.log(`\n${fails.length} problem${fails.length===1?'':'s'}:\n- `+fails.slice(0,60).join('\n- '));process.exit(1)}

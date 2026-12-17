@@ -7,6 +7,8 @@
    Any step may also have tool/setup (show a fresh tool), pic (a picture), quick:[n,of] (a quick check).
    When the child is stuck the tutor never moves on. It goes: hint -> smaller step -> "watch me" -> a different
    picture (switchTo), then keeps showing "watch me" until the child gets it.
+   Saved for each player (Arcade.get('lab')): done {lesson id: times finished}, log {lesson id: {last, help, fewest}} where
+   help is how many times Pip had to help in the last run (for the grown-ups' page), and games (see ../lab/game.js).
    Needs: arcade.js (saving, stars, tokens), tools/*.js (LabTools). Speech uses the browser's built-in voice. */
 window.Lab=(()=>{
 const A=window.Arcade;
@@ -37,37 +39,47 @@ const OWL=`<svg viewBox="0 0 80 80" role="img" aria-label="Pip the owl"><ellipse
 <path d="M36 42 L44 42 L40 49Z" fill="#ffb000"/><path d="M28 75 l-3 4 M33 76 l0 4 M47 76 l0 4 M52 75 l3 4" stroke="#ffb000" stroke-width="3" stroke-linecap="round"/></svg>`;
 const PRAISE=['Yes!','Great job!','You got it!','Super!','Nice work!','Brilliant!'];
 
+/* the read-aloud switch and speed buttons; lastSaid() gives the words to say again at the new speed */
+function voiceBar(el,lastSaid){if(!canSpeak()){el.innerHTML='<span class="muted lp-nosnd">Read-aloud isn’t available in this browser. Everything is on screen.</span>';return}
+  el.innerHTML=`<button class="btn alt lp-snd" aria-pressed="true"></button><div class="seg" role="group" aria-label="Talking speed">${Object.keys(RATES).map(r=>`<button data-rate="${r}">${r[0].toUpperCase()+r.slice(1)}</button>`).join('')}</div>`;
+  const paint=()=>{const c=voiceCfg(),b=$('.lp-snd',el);b.setAttribute('aria-pressed',c.on);b.textContent=c.on?'🔊 Read aloud: on':'🔇 Read aloud: off';
+    el.querySelectorAll('[data-rate]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.rate===c.rate))};
+  $('.lp-snd',el).onclick=()=>{setVoice({on:!voiceCfg().on});if(!voiceCfg().on)hush();paint()};
+  el.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{setVoice({rate:b.dataset.rate});paint();say(lastSaid())});paint()}
+
 /* ---------- lessons and saved progress ---------- */
 const LESSONS=[];
 function lesson(l){LESSONS.push(l);return l}
 const doneMap=()=>A.get('lab',{}).done||{};
-function markDone(id){const s=A.get('lab',{});s.done=s.done||{};s.done[id]=(s.done[id]||0)+1;A.set('lab',s)}
+/* today as YYYY-MM-DD in the device's own time zone */
+const today=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const lessonLog=()=>A.get('lab',{}).log||{};
+function markDone(id,help){const s=A.get('lab',{});s.done=s.done||{};s.done[id]=(s.done[id]||0)+1;
+  if(help!=null){s.log=s.log||{};const o=s.log[id]||{};s.log[id]={last:today(),help,fewest:o.fewest==null?help:Math.min(o.fewest,help)}}
+  A.set('lab',s)}
 
 /* ---------- the lesson player ---------- */
 function play(L,mount,opts={}){
-  let steps=L.make(),i=0,tool=null,misses=0,busy=false,stopped=false;
+  let steps=L.make(),i=0,tool=null,misses=0,busy=false,stopped=false,helped=0;
   mount.innerHTML=`<div class="lp">
     <div class="lp-top"><button class="btn alt lp-exit">&larr; Lessons</button><h1 class="lp-title">${L.title}</h1>
-      <div class="lp-voice">${canSpeak()?`<button class="btn alt lp-snd" aria-pressed="true"></button><div class="seg" role="group" aria-label="Talking speed">${Object.keys(RATES).map(r=>`<button data-rate="${r}">${r[0].toUpperCase()+r.slice(1)}</button>`).join('')}</div>`:'<span class="muted lp-nosnd">Read-aloud isn’t available in this browser. Everything is on screen.</span>'}</div></div>
+      <div class="lp-voice"></div></div>
     <div class="lp-bar" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="${steps.length}"><i></i></div>
     <div class="lp-tutor"><div class="lp-owl">${OWL}</div><div class="lp-msgs" aria-live="polite"></div></div>
     <div class="lp-stage" hidden><div class="lp-pic"></div><div class="lp-tool"></div></div>
     <div class="lp-ctl"></div></div>`;
   const msgs=$('.lp-msgs',mount),stage=$('.lp-stage',mount),toolEl=$('.lp-tool',mount),pic=$('.lp-pic',mount),ctl=$('.lp-ctl',mount);
   $('.lp-exit',mount).onclick=()=>{hush();opts.onExit&&opts.onExit()};
-  function paintVoice(){const c=voiceCfg(),b=$('.lp-snd',mount);if(!b)return;b.setAttribute('aria-pressed',c.on);b.textContent=c.on?'🔊 Read aloud: on':'🔇 Read aloud: off';
-    mount.querySelectorAll('[data-rate]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.rate===c.rate))}
-  if(canSpeak()){$('.lp-snd',mount).onclick=()=>{setVoice({on:!voiceCfg().on});if(!voiceCfg().on)hush();paintVoice()};
-    mount.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{setVoice({rate:b.dataset.rate});paintVoice();say(lastSaid)})}
-  paintVoice();
+  voiceBar($('.lp-voice',mount),()=>lastSaid);
 
   let lastSaid='';
-  function post(texts,kind=''){texts=arr(texts);if(stopped||!texts.length)return;
+  /* keep: say these after what was just said, instead of in its place */
+  function post(texts,kind='',keep){texts=arr(texts);if(stopped||!texts.length)return;
     /* the newest nudge also shows next to the buttons, so it's seen even when the tutor is scrolled away */
     const tip=$('.lp-tip',ctl);if(tip)tip.innerHTML=kind==='nudge'?texts.join(' '):'';if(kind==='nudge')msgs.querySelectorAll('.lp-b.nudge').forEach(b=>b.remove());
     for(const t of texts){const b=document.createElement('div');b.className='lp-b '+kind;b.innerHTML=`<p>${t}</p>${canSpeak()?'<button class="lp-hear" aria-label="Hear it again">🔊</button>':''}`;
       const h=$('.lp-hear',b);if(h)h.onclick=()=>say(t,true);msgs.appendChild(b)}
-    lastSaid=texts.join(' ');say(lastSaid)}
+    lastSaid=(keep?lastSaid+' ':'')+texts.join(' ');say(lastSaid)}
   function nudge(t,el){post(t,'nudge');if(el)A.shake(el)}
   const reveal=el=>{if(el&&!stopped)el.scrollIntoView({block:'nearest',behavior:A.reduce?'auto':'smooth'})};
   const setBar=()=>{const b=$('.lp-bar',mount);b.setAttribute('aria-valuenow',i);b.setAttribute('aria-valuetext',i<steps.length?`Step ${i+1} of ${steps.length}`:'Done');$('i',b).style.width=(100*i/steps.length)+'%'};
@@ -98,7 +110,7 @@ function play(L,mount,opts={}){
     focusFirst()}
 
   /* The stuck ladder: hint, smaller step, watch me, different picture, then watch me again. */
-  async function stuck(st,why){misses++;const H=arr(st.hints),k=misses;
+  async function stuck(st,why){misses++;helped++;const H=arr(st.hints),k=misses;
     if(k<=2&&H.length){post((why?why+' ':'')+(H[k-1]||H[H.length-1]),'nudge');return}
     if(k===4&&st.switchTo){pic.innerHTML=st.switchTo.pic;stage.hidden=false;post(st.switchTo.say,'nudge');reveal(pic);return}
     if(st.goal){post(`${why?why+' ':''}Watch me help.`,'nudge');await tool.auto(st.goal);if(stopped)return;tool.lock(false);
@@ -108,13 +120,16 @@ function play(L,mount,opts={}){
 
   function finish(){hush();tool&&tool.lock(true);setBar();$('i',$('.lp-bar',mount)).style.width='100%';
     /* a skill with cup 'lab' (fractions, equals) has no race yet: a star, but no Turbo Token and no "Race with it" */
-    const c=A.CONCEPTS[L.concept],race=!c||c.cup!=='lab';A.addStars(1);if(race)A.trained(L.concept);markDone(L.id);A.confetti();
+    const c=A.CONCEPTS[L.concept],race=!c||c.cup!=='lab';A.addStars(1);if(race)A.trained(L.concept);markDone(L.id,helped);A.confetti();
     msgs.innerHTML='';post([race?`<b>Lesson done!</b> You earned a star ⭐ and a Turbo Token for ${c?c.skill:'this skill'}.`:`<b>Lesson done!</b> You earned a star ⭐.`],'good');
+    /* between lessons: the next bit of Pip's story, and the Lab's mini-game (see ../lab/labs.js and ../lab/game.js) */
+    const ex=opts.after?opts.after(L)||{}:{};if(ex.story&&ex.story.length)post(ex.story,'story',true);
     const nx=opts.next&&opts.next(L);
-    ctl.innerHTML=`<div class="row">${nx?`<button class="btn lp-nx">Next lesson: ${nx.title} ▶</button>`:''}<button class="btn alt lp-again">Do it again</button>
+    ctl.innerHTML=`<div class="row">${nx?`<button class="btn lp-nx">Next lesson: ${nx.title} ▶</button>`:''}${ex.game?`<button class="btn${nx?' alt':''} lp-game">🎮 Play ${ex.game.title}</button>`:''}<button class="btn alt lp-again">Do it again</button>
       ${race?`<a class="btn alt" href="../race/index.html#${c&&c.cup==="rookie"?"rookie":"pro"}">Race with it</a>`:''}<button class="btn alt lp-all">All lessons</button></div>`;
     if(nx)$('.lp-nx',ctl).onclick=()=>opts.onNext&&opts.onNext(nx);
-    $('.lp-again',ctl).onclick=()=>{tool&&tool.destroy();tool=null;toolEl.innerHTML='';steps=L.make();i=0;show()};$('.lp-all',ctl).onclick=()=>opts.onExit&&opts.onExit();
+    if(ex.game)$('.lp-game',ctl).onclick=()=>opts.onGame&&opts.onGame(ex.game);
+    $('.lp-again',ctl).onclick=()=>{tool&&tool.destroy();tool=null;toolEl.innerHTML='';steps=L.make();i=0;helped=0;show()};$('.lp-all',ctl).onclick=()=>opts.onExit&&opts.onExit();
     focusFirst();opts.onDone&&opts.onDone(L)}
 
   show();
@@ -127,5 +142,5 @@ function near(ans,lo=0,n=4,hi=Infinity){const s=new Set([ans]);for(const d of A.
 const count=n=>Array.from({length:n},(_,k)=>k+1).join(', ');
 const skip=(s,g)=>Array.from({length:g},(_,k)=>(k+1)*s).join(', ');
 
-return{lesson,LESSONS,play,doneMap,near,count,skip,say,hush,canSpeak,spoken};
+return{lesson,LESSONS,play,doneMap,lessonLog,today,near,count,skip,say,hush,canSpeak,spoken,voiceBar,OWL,PRAISE};
 })();

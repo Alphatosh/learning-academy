@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hands-on Lab: progress for grown-ups</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/arcade.css">
+<link rel="stylesheet" href="../shared/lab.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/arcade.js"></script>
+<script src="../shared/tools/rings.js"></script>
+<script src="../shared/tools/blocks.js"></script>
+<script src="../shared/tools/line.js"></script>
+<script src="../shared/tools/bars.js"></script>
+<script src="../shared/tools/array.js"></script>
+<script src="../shared/tools/scale.js"></script>
+<script src="../shared/lab.js"></script>
+<script src="lessons.js"></script>
+<script src="lessons-tens.js"></script>
+<script src="lessons-line.js"></script>
+<script src="lessons-bars.js"></script>
+<script src="lessons-array.js"></script>
+<script src="lessons-scale.js"></script>
+<script src="labs.js"></script>
+<script src="game.js"></script>
+<style>
+/* The grown-ups' view of one player's Hands-on Lab progress: what's done, which skills were practised, how much help
+   Pip gave, and the mini-game results. Read-only; it shows what this browser has saved for the player. */
+.intro{max-width:70ch}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:12px;margin:18px 0}
+.tile{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px 16px}
+.tile b{display:block;font:800 30px/1.1 'Baloo 2',sans-serif}
+.tile span{color:var(--soft)}
+.next{background:var(--card);border:2px solid var(--sun);border-radius:18px;padding:14px 18px;margin:8px 0 6px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.next p{margin:0;flex:1 1 30ch}
+.skills,.lessons{display:grid;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.skills li,.lessons li{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 14px}
+.skills li b,.lessons li b{flex:1 1 16ch;font-size:18px}
+.lessons li .st{flex:none;width:28px;text-align:center;font-size:20px}
+.lessons li.no{opacity:.82}
+.lessons li .muted,.skills li .muted{flex:1 1 22ch}
+.pill{font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--bg)}
+.pill.ok{background:var(--good);color:#fff}.pill.warn{background:var(--sun);color:#2e2300}
+h2{margin-top:30px}
+.lab-h{margin:24px 0 2px;font-size:24px}
+.how{border-top:2px solid var(--line);margin-top:30px;padding-top:16px}
+.how ul{max-width:78ch;padding-left:20px}
+@media print{.topbar,.noprint{display:none}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="index.html">&larr; Lab</a><span class="ttl">Progress for grown-ups</span><button data-player></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+<main class="band"><div class="wrap" id="out"></div></main>
+<script>
+{
+const A=Arcade,C=A.CONCEPTS,L=Lab.LESSONS,G=Lab.GROUPS,esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const when=d=>{if(!d)return'';const t=new Date(d+'T12:00:00');return isNaN(t)?d:t.toLocaleDateString(undefined,{day:'numeric',month:'short'})};
+const times=n=>n===1?'once':n===2?'twice':n+' times';
+const helpW=h=>h==null?'':h===0?'on their own, with no help':h===1?'Pip helped once':`Pip helped ${h} times`;
+const ofGroup=g=>L.filter(l=>(l.group||'groups')===g.id);
+function render(){
+  const done=Lab.doneMap(),log=Lab.lessonLog(),games=Lab.gameResults(),miss=A.get('miss',{}),p=window.Profiles?Profiles.current():null;
+  const nDone=L.filter(l=>done[l.id]).length,labsDone=G.filter(g=>ofGroup(g).every(l=>done[l.id])).length;
+  const gStars=Object.values(games).reduce((s,g)=>s+(g.best||0),0);
+  const lastDays=[...Object.values(log).map(x=>x.last),...Object.values(games).map(x=>x.last)].filter(Boolean).sort();
+  /* what to try next: a lesson not done yet (in Lab order), else the one that needed the most help last time */
+  const firstNot=L.find(l=>!done[l.id]);
+  const helped=L.filter(l=>log[l.id]&&log[l.id].help>=3).sort((a,b)=>log[b.id].help-log[a.id].help)[0];
+  const sugg=helped&&(!firstNot||log[helped.id].help>=5)?{l:helped,why:`Last time Pip helped ${log[helped.id].help} times. Doing it again often goes much more smoothly.`}
+    :firstNot?{l:firstNot,why:nDone?'It’s the next lesson they haven’t done yet.':'It’s the first lesson. Pip explains everything.'}:helped?{l:helped,why:`Last time Pip helped ${log[helped.id].help} times.`}:null;
+  /* skills: each skill the Lab teaches, with the lessons for it */
+  const skillIds=[...new Set(L.map(l=>l.concept))];
+  const skills=skillIds.map(c=>{const ls=L.filter(l=>l.concept===c),d=ls.filter(l=>done[l.id]),n=ls.reduce((s,l)=>s+(done[l.id]||0),0),
+    last=ls.map(l=>log[l.id]&&log[l.id].last).filter(Boolean).sort().pop();return{c,ls,d,n,last}});
+  document.getElementById('out').innerHTML=`
+    <h1>Hands-on Lab progress</h1>
+    <p class="muted intro">For ${p?`${Profiles.face(p)} <b>${esc(Profiles.label(p))}</b>`:'this player'}. This is what this browser has saved for them; nothing is sent anywhere. To see another child, tap the player button at the top.</p>
+    <div class="tiles">
+      <div class="tile"><b>${nDone} of ${L.length}</b><span>lessons done</span></div>
+      <div class="tile"><b>${labsDone} of ${G.length}</b><span>Labs finished</span></div>
+      <div class="tile"><b>${gStars} of ${G.length*3}</b><span>mini-game stars (best)</span></div>
+      ${lastDays.length?`<div class="tile"><b>${when(lastDays.pop())}</b><span>last played</span></div>`:''}
+    </div>
+    ${sugg?`<div class="next"><p><b>Try next:</b> ${sugg.l.icon} ${sugg.l.title}. ${sugg.why}</p><a class="btn noprint" href="index.html#${sugg.l.id}">Open it</a></div>`:`<div class="next"><p><b>Every lesson is done.</b> The mini-games are a good way to keep the skills fresh.</p></div>`}
+
+    <h2>Skills practised</h2>
+    <ul class="skills">${skills.map(s=>`<li><b>${C[s.c].name}</b>
+      <span class="pill${s.d.length===s.ls.length?' ok':''}">${s.d.length} of ${s.ls.length} lesson${s.ls.length===1?'':'s'}</span>
+      <span class="muted">${s.n?`Practised ${times(s.n)}${s.last?`, last on ${when(s.last)}`:''}.`:'Not practised in the Lab yet.'}${miss[s.c]?' <span class="pill warn">Missed in races lately</span>':''}</span></li>`).join('')}</ul>
+
+    <h2>Lessons and mini-games</h2>
+    ${G.map(g=>{const ls=ofGroup(g),gm=Lab.GAMES[g.game],r=games[g.game];
+      return`<h3 class="lab-h">${g.title}</h3><ul class="lessons">${ls.map(l=>{const d=done[l.id]||0,x=log[l.id];
+        return`<li class="${d?'':'no'}"><span class="st" role="img" aria-label="${d?'Done':'Not done yet'}">${d?'✅':'·'}</span><b>${l.icon} ${l.title}</b>
+          <span class="muted">${d?`Done ${times(d)}${x&&x.last?`, last on ${when(x.last)}`:''}.${x&&x.help!=null?` Last time: ${helpW(x.help)}.${x.fewest!=null&&x.fewest<x.help?` Best run: ${x.fewest===0?'no help':x.fewest===1?'helped once':`helped ${x.fewest} times`}.`:''}`:''}`:'Not done yet.'}</span></li>`}).join('')}
+        ${gm?`<li class="${r?'':'no'}"><span class="st" aria-hidden="true">🎮</span><b>${gm.icon} ${gm.title} <span class="muted">(mini-game)</span></b>
+          <span class="muted">${r?`Best: <span role="img" aria-label="${r.best} of 3 stars">${'⭐'.repeat(r.best)}${'☆'.repeat(3-r.best)}</span> (${r.bestGot} of 8 right first time). Played ${times(r.plays)}, last on ${when(r.last)}.`:'Not played yet.'}</span></li>`:''}</ul>`}).join('')}
+
+    <section class="how"><h3>How to read this</h3><ul>
+      <li><b>Pip helped</b> counts the times your child needed help in a lesson: a hint, a smaller step, “watch me”, or a different picture. A lesson never moves on while an answer is wrong, so a finished lesson always ended with them getting it right.</li>
+      <li>A lesson can be done again with new numbers; each time earns a star. Doing a lesson that needed a lot of help a second time usually goes better.</li>
+      <li>Mini-games are 8 rounds with no timer. A round counts as right first time when it’s right on the first try; otherwise Pip helps and shows the answer.</li>
+      <li>Dates and help counts started being saved in December 2026, so lessons finished before then show as done without them.</li>
+      <li><b>Missed in races lately</b> means this skill came up wrong in the Kart Cup; finishing a Lab lesson or an Arena bay for it clears that.</li>
+    </ul></section>`;
+  A.paintStars()}
+document.addEventListener('academy-profile',render);
+render();
+}
+</script>
+</body>
+</html>

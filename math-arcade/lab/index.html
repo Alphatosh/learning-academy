@@ -22,6 +22,8 @@
 <script src="lessons-bars.js"></script>
 <script src="lessons-array.js"></script>
 <script src="lessons-scale.js"></script>
+<script src="labs.js"></script>
+<script src="game.js"></script>
 <style>
 /* VOICE: a friendly workshop where you do the math with your hands; Pip the owl talks you through it.
    IDEA: a pond of fish and rope rings: make groups, share fairly, and see what's left over.
@@ -30,6 +32,7 @@
          Then fraction bars: split a bar into equal parts, line bars up to compare, find equal fractions.
          Then arrays of dots: build rows × columns, turn an array, break a big times fact apart.
          Then a balance scale: = means both sides are the same amount; balance both sides; find the number in a mystery box.
+         STORY: Pip is getting the Forest Fair ready; each Lab helps a friend (labs.js), with a short mini-game per Lab (game.js).
    PICTURE: orange fish in a blue pond, dropped into blue rings.
    COLOUR and TYPE: arcade palette, pond blue for the Lab; Baloo 2 + Nunito.
    LAYOUT: lesson cards by topic; a lesson is Pip's messages, the tool, then answer buttons. */
@@ -37,6 +40,8 @@
 .secth{margin:26px 0 4px;font-size:26px}
 .grown{border-top:2px solid var(--line);margin-top:34px;padding-top:20px}
 .grown ul{max-width:78ch;padding-left:20px;margin:8px 0 0}
+.fair{display:flex;gap:14px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:12px 16px;margin-top:16px;max-width:80ch}
+.fair svg{flex:none;width:60px;height:60px}.fair p{margin:0}
 </style>
 </head>
 <body>
@@ -46,10 +51,14 @@
   <section id="list">
     <h1>Do the math with your hands</h1>
     <p class="muted intro">Move fish into rings to make groups, hop Hoppy the frog along a number line, build numbers with ten rods and one cubes, cut fraction bars into equal parts, build arrays of dots in rows and columns, or balance a scale to find a missing number. Pip the owl talks you through each step, and helps when you’re stuck. Finish a lesson to earn a star, plus a <b>Turbo Token</b> for skills you can race.</p>
+    <div class="fair" id="fair"></div>
     <div id="groups"></div>
     <section class="grown">
       <h3>For grown-ups</h3>
+      <p><a class="btn alt" href="progress.html">📊 See progress: lessons done, skills practised and how much help Pip gave</a></p>
       <ul>
+        <li><b>Pip’s story:</b> after each lesson Pip tells the next bit of a short story about getting the Forest Fair ready, one chapter per Lab. The chapters so far are under “📖 Story” in each Lab.</li>
+        <li><b>Mini-games:</b> each Lab has a short game of 8 rounds with the same tools (for example, Fish Parade for the Grouping Lab). There’s no timer. A round right the first time wins a prize; otherwise Pip gives a hint, then shows the answer and why. Finishing earns 1 to 3 stars.</li>
         <li>The tutor checks what your child <b>builds</b>, not just the answer they tap. A wrong move gets a gentle nudge right away.</li>
         <li>When your child is stuck, Pip gives a hint, then a smaller step, then shows one step (“watch me”), then shows the same idea as jumps on a number line. A lesson never moves on while the answer is still wrong.</li>
         <li>Every message can be read aloud with the 🔊 button, at a slow, normal or fast speed. Read-aloud can be turned off; everything is also on screen.</li>
@@ -70,27 +79,41 @@
 <script>
 {
 const A=Arcade,$=s=>document.querySelector(s),L=Lab.LESSONS,C=A.CONCEPTS;
-const GROUPS=[{id:'groups',title:'Grouping Lab',sub:'Groups, sharing and leftovers, with counters and rings. About ages 5 to 9.'},
-  {id:'line',title:'Number Line Lab',sub:'Hop forward to add, hop back to take away, skip count, and see groups as jumps. About ages 5 to 9.'},
-  {id:'tens',title:'Tens and Ones Lab',sub:'Build numbers with ten rods and one cubes, then carry and borrow. About ages 6 to 9.'},
-  {id:'bars',title:'Fraction Bars Lab',sub:'Cut bars into equal parts, line them up to compare, and find equal fractions. About ages 7 to 11.'},
-  {id:'array',title:'Array Lab',sub:'Build rows and columns of dots, turn an array, and break big times facts into easy pieces. About ages 7 to 10.'},
-  {id:'scale',title:'Balance Lab',sub:'What the = sign really means, balancing both sides, and missing numbers in a mystery box. About ages 6 to 11.'}];
+/* the Labs, their story and their mini-games are in labs.js and game.js */
+const GROUPS=Lab.GROUPS,GAMES=Lab.GAMES;
 const groupOf=l=>l.group||'groups';
 let run=null;
 function card(l,done,miss){return`<button class="labc" data-id="${l.id}"><span class="ic" aria-hidden="true">${l.icon}</span><b>${l.title}</b>
     <span class="muted">${l.blurb}</span><span class="tags"><span class="tag">Ages ${l.ages}</span><span class="tag">${C[l.concept].name}</span>${done[l.id]?'<span class="tag ok">✓ Done</span>':miss[l.concept]?'<span class="tag" style="background:var(--sun);color:#2e2300">Recommended</span>':''}</span></button>`}
-function list(){const done=Lab.doneMap(),miss=A.get('miss',{});
-  $('#groups').innerHTML=GROUPS.map(g=>`<h2 class="secth">${g.title}</h2><p class="muted">${g.sub}</p>
-    <div class="labs">${L.filter(l=>groupOf(l)===g.id).map(l=>card(l,done,miss)).join('')}</div>`).join('');
+function gameCard(G){const r=Lab.gameResults()[G.id];return`<button class="labc lg-card" data-id="game-${G.id}"><span class="ic" aria-hidden="true">${G.icon}</span><b>${G.title}</b>
+    <span class="muted">${G.intro.split('!')[0]}! A mini-game of 8 rounds.</span><span class="tags"><span class="tag">🎮 Mini-game</span>${r?`<span class="tag ok">Best <span role="img" aria-label="${r.best} of 3 stars">${'⭐'.repeat(r.best)}</span></span>`:''}</span></button>`}
+const ofG=g=>L.filter(l=>groupOf(l)===g.id);
+/* the story so far: the chapter's start, a bit for each lesson done, and its end once every lesson is done */
+function storyOf(g,done){const S=g.story,ls=ofG(g),n=ls.filter(l=>done[l.id]).length;
+  return`<details class="story"><summary>📖 Story: ${S.title} <span class="muted">(${n} of ${ls.length})</span></summary>
+    <p>${S.icon} ${S.intro}</p>${ls.filter(l=>done[l.id]).map(l=>`<p>${S.beats[l.id]}</p>`).join('')}${n===ls.length?`<p><b>${S.end}</b></p>`:n?'':'<p class="muted">Finish a lesson to hear what happens next.</p>'}</details>`}
+function list(){const done=Lab.doneMap(),miss=A.get('miss',{}),all=L.every(l=>done[l.id]);
+  $('#fair').innerHTML=`${Lab.OWL}<p>${all?Lab.FINALE:`<b>The Forest Fair is coming!</b> Pip is getting everything ready, and every Lab helps a friend. Finish a lesson to hear the next bit of the story.`}</p>`;
+  $('#groups').innerHTML=GROUPS.map(g=>`<h2 class="secth">${g.title}</h2><p class="muted">${g.sub}</p>${storyOf(g,done)}
+    <div class="labs">${ofG(g).map(l=>card(l,done,miss)).join('')}${GAMES[g.game]?gameCard(GAMES[g.game]):''}</div>`).join('');
   $('#groups').querySelectorAll('.labc').forEach(b=>b.onclick=()=>{location.hash=b.dataset.id})}
+/* after a lesson: Pip's story beat for it, the chapter's end the first time the whole Lab is done, and the finale
+   the first time every Lab is done; plus the Lab's mini-game */
+function after(l){const g=Lab.groupOf(l),S=g.story,done=Lab.doneMap(),first=done[l.id]===1,out=[];
+  if(S.beats[l.id])out.push(`📖 <b>${S.title}:</b> ${S.beats[l.id]}`);
+  if(first&&ofG(g).every(x=>done[x.id]))out.push(`📖 ${S.end}`);
+  if(first&&L.every(x=>done[x.id]))out.push(`🎉 ${Lab.FINALE}`);
+  return{story:out,game:GAMES[g.game]}}
 /* the next lesson in the same Lab (a Grouping lesson never leads into another Lab) */
 const nextOf=l=>{const s=L.filter(x=>groupOf(x)===groupOf(l));return s[s.indexOf(l)+1]||null};
 function open(l){if(run)run.stop();$('#list').hidden=true;$('#player').hidden=false;
-  run=Lab.play(l,$('#player'),{next:nextOf,onNext:n=>{location.hash=n.id},onExit:()=>{location.hash=''}})}
-/* #equal-groups opens a lesson; #times, #share, #place-value, #count-on, #count-back, #fractions or #equals (a skill ID) opens the first lesson for that skill. */
-function route(){const h=decodeURIComponent(location.hash.slice(1)),l=L.find(x=>x.id===h)||L.find(x=>x.concept===h);
-  if(l)open(l);else{if(run){run.stop();run=null}$('#player').hidden=true;$('#player').innerHTML='';$('#list').hidden=false;list()}scrollTo({top:0})}
+  run=Lab.play(l,$('#player'),{next:nextOf,after,onNext:n=>{location.hash=n.id},onGame:G=>{location.hash='game-'+G.id},onExit:()=>{location.hash=''}})}
+function openGame(G){if(run)run.stop();$('#list').hidden=true;$('#player').hidden=false;
+  run=Lab.playGame(G,$('#player'),{onExit:()=>{location.hash=''}})}
+/* #equal-groups opens a lesson; #times, #share, #place-value, #count-on, #count-back, #fractions or #equals (a skill ID) opens the first lesson for that skill.
+   #game-groups (or #game-line, #game-tens, #game-bars, #game-array, #game-scale) opens a Lab's mini-game. */
+function route(){const h=decodeURIComponent(location.hash.slice(1)),l=L.find(x=>x.id===h)||L.find(x=>x.concept===h),G=h.startsWith('game-')&&GAMES[h.slice(5)];
+  if(l)open(l);else if(G)openGame(G);else{if(run){run.stop();run=null}$('#player').hidden=true;$('#player').innerHTML='';$('#list').hidden=false;list()}scrollTo({top:0})}
 addEventListener('hashchange',route);route();
 }
 </script>
