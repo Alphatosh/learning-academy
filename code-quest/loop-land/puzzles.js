@@ -69,8 +69,8 @@ const LEVELS=[
   {id:'L3-4',map:['G....','####.','B....'],best:6},
   {id:'L3-5',map:['B.###','..###','#..##','##..#','###.G'],best:3}],
  play:[
-  {id:'L3-p1',map:['B....*','#####.','#####.','*....G'],best:8},
-  {id:'L3-p2',map:['*.....','.####.','.####.','B####G'],best:6},
+  {id:'L3-p1',map:['*.....','.####.','.####.','B####G'],best:6},
+  {id:'L3-p2',map:['B....*','#####.','#####.','*....G'],best:8},
   {id:'L3-p3',map:['*....B','.#####','G....*'],best:8}]},
 
 {n:4,name:'Loop quest',sub:'Use loops to grab gems in the fewest tiles',skill:'code.loop.4',icon:'💎',counts:[2,3,4,5],
