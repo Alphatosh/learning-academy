@@ -8,9 +8,12 @@
 (function(root){
 const S=(e,t,why)=>({e,t,why});
 const RECIPES={
- toast:{name:'Buttered toast',icon:'🍞',steps:[S('🍞','Put the bread in the toaster.'),S('⏲️','Wait for the toast to pop up.','The bread has to be in the toaster before it can pop up as toast.'),S('🧈','Spread butter on the toast.','The toast has to pop up before you can spread butter on it.')]},
+ toast:{name:'Buttered toast',icon:'🍞',steps:[S('🍞','Put bread in the toaster with a grown-up.'),S('⏲️','Wait for the toast to pop up.','The bread has to be in the toaster before it can pop up as toast.'),S('🧈','Spread butter on the toast.','The toast has to pop up before you can spread butter on it.')]},
  cereal:{name:'A bowl of cereal',icon:'🥣',steps:[S('🥣','Get a bowl.'),S('🌾','Pour the cereal into the bowl.','You need a bowl first, or the cereal lands on the table!'),S('🥄','Eat it with a spoon.','You can only eat the cereal once it’s in the bowl.')]},
  juice:{name:'A cup of juice',icon:'🧃',steps:[S('🥤','Get a cup.'),S('🧃','Pour the juice into the cup.','You need a cup first, or the juice spills everywhere!'),S('😋','Drink the juice.','The juice has to be in the cup before you can drink it.')]},
+ yogurt:{name:'Yogurt and berries',icon:'🫐',steps:[S('🥣','Get a bowl.'),S('🥛','Spoon yogurt into the bowl.','You need the bowl first, or the yogurt lands on the table!'),S('🫐','Put berries on top of the yogurt.','The yogurt goes in first, so the berries can sit on top.')]},
+ crackers:{name:'Cheese and crackers',icon:'🧀',steps:[S('🍽️','Put some crackers on a plate.'),S('🧀','Put a slice of cheese on each cracker.','The crackers have to be on the plate before the cheese goes on them.'),S('😋','Eat the cheese and crackers.','Make them first, then eat them!')]},
+ orange:{name:'An orange snack',icon:'🍊',steps:[S('🍊','Peel the orange.'),S('✋','Pull the orange apart into pieces.','Peel it first, then it pulls apart easily.'),S('😋','Eat the orange pieces.','Pull it into pieces first, so each bite is small.')]},
  banana:{name:'A banana snack',icon:'🍌',steps:[S('🍌','Pick a banana from the bunch.'),S('✋','Peel the banana.','You have to pick the banana before you can peel it.'),S('😋','Eat the banana.','Peel it first! Banana skins are not for eating.')]},
  hands:{name:'Clean hands for cooking',icon:'🧼',steps:[S('💧','Wet your hands.'),S('🧼','Rub your hands with soap.','Wet hands first, so the soap makes bubbles.'),S('🧻','Rinse and dry your hands.','Rinse after the soap, to wash the soap and dirt away.')]},
  icepop:{name:'Juice ice pops',icon:'🍭',steps:[S('🧃','Pour juice into the ice-pop mold.'),S('❄️','Put the mold in the freezer.','The juice has to be in the mold before it goes in the freezer.'),S('🍭','Take out the frozen ice pop.','The juice must freeze in the freezer before it’s an ice pop.')]},
@@ -19,11 +22,13 @@ const RECIPES={
 
  fruit:{name:'Fruit salad',icon:'🍓',steps:[S('🚿','Wash the fruit.'),S('🔪','A grown-up cuts the fruit into pieces.','Wash the fruit first, while it’s whole.'),S('🥣','Put the pieces in a bowl.','The fruit has to be cut into pieces before the pieces go in the bowl.'),S('🥄','Stir the fruit salad and share it.','Everything has to be in the bowl before you stir it.')]},
  smoothie:{name:'Banana smoothie',icon:'🥤',steps:[S('🍌','Peel the banana.'),S('🫙','Put the banana and milk in the blender.','Peel the banana before it goes in the blender.'),S('🌀','A grown-up blends it until it’s smooth.','The banana and milk must be in the blender before it blends.'),S('🥤','Pour the smoothie into a cup.','Blend it first, then pour it out.')]},
- pancakes:{name:'Pancakes',icon:'🥞',steps:[S('🥚','Put flour, milk and an egg in a bowl.'),S('🥄','Whisk them into a smooth batter.','Everything has to be in the bowl before you whisk it.'),S('🍳','A grown-up pours batter into a hot pan.','The batter has to be mixed before it goes in the pan.'),S('🔄','Flip the pancake when it bubbles.','The pancake has to be in the pan before you can flip it.'),S('🍽️','Put the pancake on a plate.','Cook both sides first, then it goes on the plate.')]},
+ pancakes:{name:'Pancakes',icon:'🥞',steps:[S('🥚','Put flour, milk and an egg in a bowl.'),S('🥄','Whisk them into a smooth batter.','Everything has to be in the bowl before you whisk it.'),S('🍳','A grown-up pours batter into a hot pan.','The batter has to be mixed before it goes in the pan.'),S('🔄','A grown-up flips the pancake when it bubbles.','The pancake has to be in the pan before it can be flipped.'),S('🍽️','A grown-up lifts the pancake onto a plate.','Both sides cook first, then it comes out of the pan.')]},
  lemonade:{name:'Lemonade',icon:'🍋',steps:[S('🔪','A grown-up cuts the lemons in half.'),S('✊','Squeeze the lemon halves to get the juice.','The lemons have to be cut before you can squeeze them.'),S('🫗','Mix the juice with water and sugar in a jug.','You need the juice before you can mix it.'),S('🥤','Pour the lemonade into cups.','Mix it in the jug first, then pour it.')]},
  pizza:{name:'Pizza toast',icon:'🍕',steps:[S('🍞','Put a slice of bread on a baking tray.'),S('🍅','Spread tomato sauce on the bread.','The bread goes on the tray first, then the sauce goes on the bread.'),S('🧀','Sprinkle cheese on top.','Cheese goes on top of the sauce.'),S('🔥','A grown-up bakes it until the cheese melts.','Put everything on first, then bake it.')]},
  cookies:{name:'Cookies',icon:'🍪',steps:[S('🥣','Mix butter, sugar and flour into a dough.'),S('⚪','Roll the dough into little balls.','You have to make the dough before you can roll it.'),S('🍪','Put the balls on a baking tray.','Roll the balls first, then put them on the tray.'),S('🔥','A grown-up bakes them in the oven.','The cookies go on the tray before the tray goes in the oven.'),S('⏲️','Let the cookies cool, then eat them.','They have to bake before they can cool down.')]},
- salad:{name:'Green salad',icon:'🥗',steps:[S('🚿','Wash the lettuce.'),S('✋','Tear the lettuce into pieces.','Wash the lettuce first, while the leaves are whole.'),S('🥗','Put the pieces in a big bowl.','Tear it into pieces before it goes in the bowl.'),S('🫗','Add dressing and toss the salad.','The lettuce has to be in the bowl before you add dressing.')]},
+ potato:{name:'Baked potato',icon:'🥔',steps:[S('🚿','Wash the potato.'),S('🔥','A grown-up bakes it in the oven.','Wash it first, before it goes in the oven.'),S('🔪','A grown-up cuts the hot potato open.','It has to bake before it’s soft enough to cut open.'),S('🧈','Add butter and cheese, then eat.','Cut it open first, so the butter can go inside.')]},
+ muffins:{name:'Muffins',icon:'🧁',steps:[S('🥣','Mix flour, eggs, milk and sugar into a batter.'),S('🥄','Spoon the batter into muffin cups.','You need the batter before you can spoon it.'),S('🔥','A grown-up bakes the muffins in the oven.','The batter goes in the cups before they bake.'),S('⏲️','Let the muffins cool, then eat them.','They have to bake before they can cool down.')]},
+ eggs:{name:'Scrambled eggs',icon:'🍳',steps:[S('🥚','Crack two eggs into a bowl.'),S('🥄','Whisk the eggs with a fork.','The eggs have to be in the bowl before you whisk them.'),S('🍳','A grown-up cooks the eggs in a hot pan.','Whisk them first, then they go in the pan.'),S('🍽️','A grown-up spoons the eggs onto a plate.','The eggs cook in the pan before they go on the plate.')]},
  dishes:{name:'Washing up',icon:'🧽',steps:[S('🚰','Fill the sink with warm, soapy water.'),S('🧽','Scrub the dishes with a sponge.','You need the soapy water before you scrub.'),S('💧','Rinse the soap off the dishes.','Scrub first, then rinse the soap away.'),S('🧺','Put the dishes on the rack to dry.','Rinse them before they go on the rack.')]}};
 
 const LEVELS=[
@@ -37,15 +42,15 @@ const LEVELS=[
    {id:'try',title:'Your turn',recipe:'cereal',try:true,
      text:'Tap the cards in the order they happen. Tap a card again to take it back. Then press ✔ Check.',
      say:'Tap the cards in the order they happen. Tap a card again to take it back. Then press check.'}],
-  practice:['banana','hands','apple','jam','icepop'],play:['toast','juice','cereal']},
+  practice:['banana','hands','apple','jam','icepop'],play:['yogurt','crackers','orange']},
  {n:2,name:'Bigger recipes',sub:'Put 4 or 5 steps in order',kind:'recipe',skill:'code.kitchen.2',icon:'🥞',
   learn:[{id:'clue',title:'Look for clues',recipe:'pancakes',
      text:'Some steps need another step first: you can’t flip a pancake before it’s in the pan. Find the step that starts it all, then ask: what has to happen next? Press ▶ to watch.',
      say:'Some steps need another step first. You can’t flip a pancake before it’s in the pan. Find the step that starts it all, then ask, what has to happen next? Press play to watch.'},
-   {id:'try',title:'Your turn',recipe:'salad',try:true,
+   {id:'try',title:'Your turn',recipe:'potato',try:true,
      text:'Four steps this time. Find the first one, then keep asking: what comes next?',
      say:'Four steps this time. Find the first one, then keep asking, what comes next?'}],
-  practice:['fruit','smoothie','lemonade','pizza','dishes'],play:['pancakes','cookies','salad']},
+  practice:['fruit','smoothie','lemonade','pizza','dishes'],play:['cookies','muffins','eggs']},
  {n:3,name:'Pancake stack',sub:'Sort 4 pancakes by size with the fewest swaps',kind:'sort',thing:'pancake',skill:'code.kitchen.3',icon:'🥞',
   learn:[{id:'swap',title:'Swap two',items:[2,1,3],free:true,
      text:'Tap one pancake, then another, and they swap places. Put them in order: smallest on the left, biggest on the right.',
@@ -57,7 +62,7 @@ const LEVELS=[
      text:'Both ways sort the pancakes. Way A swaps next-door pancakes and takes 3 swaps. Way B swaps the biggest and the smallest: just 1 swap! Programmers look for the way with the fewest steps.',
      say:'Both ways sort the pancakes. Way A swaps next-door pancakes and takes 3 swaps. Way B swaps the biggest and the smallest. Just 1 swap! Programmers look for the way with the fewest steps.'}],
   practice:[{id:'K3-1',items:[2,1,3,4],best:1},{id:'K3-2',items:[1,4,3,2],best:1},{id:'K3-3',items:[3,1,2,4],best:2},{id:'K3-4',items:[4,3,2,1],best:2},{id:'K3-5',items:[2,4,1,3],best:3}],
-  play:[{id:'K3-p1',items:[4,1,3,2],best:2},{id:'K3-p2',items:[3,4,1,2],best:2},{id:'K3-p3',items:[2,3,4,1],best:3}]},
+  play:[{id:'K3-p1',items:[4,1,3,2],best:2},{id:'K3-p2',items:[3,1,4,2],best:3},{id:'K3-p3',items:[2,3,4,1],best:3}]},
  {n:4,name:'Jar shelf',sub:'Sort 5 or 6 jars with the fewest swaps',kind:'sort',thing:'jar',skill:'code.kitchen.4',icon:'🫙',
   learn:[{id:'jars',title:'Same trick, more jars',items:[2,5,4,1,3],watch:true,
      text:'More jars, same trick: put the smallest in the first spot, then the next smallest in the next spot. If a jar is already in its spot, leave it! Press ▶ to watch.',

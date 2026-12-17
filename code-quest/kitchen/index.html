@@ -94,12 +94,12 @@ function recipe(el,name,o={}){const r=K.RECIPES[name],N=r.steps.length;let pile=
   q('#rSay').onclick=()=>A.say(`${r.name}. Put the ${N} steps in order. The cards say: `+pile.map(k=>plain(r.steps[k].t)).join(' '));
   const firstEmpty=()=>slots.indexOf(null);
   function paint(){const fe=firstEmpty();
-    q('#slots').innerHTML=slots.map((k,i)=>`<button class="slot${k!=null?' full':''}${lock[i]?' '+lock[i]:''}${i===fe?' next':''}" data-s="${i}"${lock[i]||k==null?' disabled':''} aria-label="Step ${i+1}: ${k==null?'empty':esc(plain(r.steps[k].t))+(lock[i]?'. Right!':'. Tap to take it back')}"><span class="no" aria-hidden="true">${lock[i]?'✓':i+1}</span>${k!=null?`<span class="tx"><span class="em" aria-hidden="true">${r.steps[k].e}</span>${esc(r.steps[k].t)}</span>`:''}</button>`).join('');
+    q('#slots').innerHTML=slots.map((k,i)=>`<button class="slot${k!=null?' full':''}${lock[i]?' '+lock[i]:''}${i===fe?' next':''}" data-s="${i}"${lock[i]||k==null?' disabled':''} aria-label="Step ${i+1}: ${k==null?'empty':esc(plain(r.steps[k].t))+(lock[i]==='fixed'?'. Fixed for you':lock[i]?'. Right!':'. Tap to take it back')}"><span class="no" aria-hidden="true">${lock[i]?'✓':i+1}</span>${k!=null?`<span class="tx"><span class="em" aria-hidden="true">${r.steps[k].e}</span>${esc(r.steps[k].t)}</span>`:''}</button>`).join('');
     q('#pile').innerHTML=pile.length?pile.map(k=>`<button class="rcard" data-k="${k}" aria-label="${esc(plain(r.steps[k].t))}. Tap to put it in step ${fe+1}"><span class="em" aria-hidden="true">${r.steps[k].e}</span>${esc(r.steps[k].t)}</button>`).join(''):'<span class="muted">All the cards are placed. Press ✔ Check!</span>';
     q('#check').disabled=done||fe!==-1;
     const tk=q('#tok');if(tk){const t=o.token();tk.innerHTML=t&&!checks&&!done&&slots[0]!==0?`<button class="btn" id="tip">${t}</button>`:'';const b=q('#tip');if(b)b.onclick=useTip}}
   function useTip(){const k0=0,at=slots.indexOf(k0);if(at>=0)slots[at]=null;else pile=pile.filter(k=>k!==k0);if(slots[0]!=null)pile.push(slots[0]);slots[0]=k0;lock[0]='ok';o.useToken();paint();
-    say(`👩‍🍳 Chef's Tip! Step 1 is “${r.steps[0].t}” Now place the rest.`,'good');A.say(`Chef's tip! Step 1 is ${plain(r.steps[0].t)} Now place the rest.`)}
+    say(`👩‍🍳 Chef's Tip! Step 1 is “${r.steps[0].t}” Now place the rest.`,'good');A.say(`Chef's tip! Step 1 is ${plain(r.steps[0].t)} Now place the rest.`);const f=q('#pile .rcard');if(f)f.focus()}
   q('#pile').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||done)return;const k=+b.dataset.k,i=firstEmpty();if(i<0)return;slots[i]=k;pile=pile.filter(x=>x!==k);C.Sfx.play('on');A.say(plain(r.steps[k].t));say('');paint();
     const n=q('#pile .rcard');(n||q('#check')).focus()};
   q('#slots').onclick=e=>{const b=e.target.closest('[data-s]');if(!b||b.disabled||done)return;const i=+b.dataset.s;pile.push(slots[i]);slots[i]=null;C.Sfx.play('off');say('');paint();
@@ -107,7 +107,7 @@ function recipe(el,name,o={}){const r=K.RECIPES[name],N=r.steps.length;let pile=
   q('#check').onclick=()=>{if(done||firstEmpty()!==-1)return;checks++;
     const wrong=slots.map((k,i)=>k!==i?i:-1).filter(i=>i>=0);
     if(!wrong.length){done=true;slots.forEach((_,i)=>lock[i]=lock[i]||'ok');paint();C.Sfx.play('win');
-      const t=checks===1?'🎉 Every step is in the right order! That’s an algorithm.':`🎉 Now every step is in order!`;say(t,'good');A.say(plain(t));A.confetti();if(o.onDone)o.onDone({checks});return}
+      const t=checks===1?'🎉 Every step is in the right order! That’s an algorithm.':`🎉 Now every step is in order!`;say(t,'good');A.say(plain(t));A.confetti();if(o.onDone)o.onDone({checks});else{q('#msg').tabIndex=-1;q('#msg').focus()}return}
     if(checks===1&&o.onFirstMiss)o.onFirstMiss();
     /* Keep the right ones, fix the first wrong spot with its reason, send the other wrong cards back. */
     const i=wrong[0],st=r.steps[i];slots.forEach((k,j)=>{if(k===j)lock[j]=lock[j]||'ok'});
@@ -115,7 +115,7 @@ function recipe(el,name,o={}){const r=K.RECIPES[name],N=r.steps.length;let pile=
     pile=A.shuffle(pile);
     const right=N-wrong.length,t=`Not quite. ${right?`${right===1?'1 step was':right+' steps were'} right. `:''}Step ${i+1} is “${st.t}” ${i===0?'It has to happen before everything else.':st.why}${firstEmpty()>=0?' Place the rest again.':''}`;
     paint();say(t,'oops');A.say(plain(t));C.Sfx.play('stop');A.shake(q(`[data-s="${i}"]`));
-    if(firstEmpty()===-1)q('#check').click()};
+    const f=q('#pile .rcard');if(f)f.focus()};
   paint();return{stop(){}}}
 
 /* ---------- Sorting: tap two to swap ---------- */
@@ -158,9 +158,9 @@ function sorter(el,p,thing,o={}){const n=p.items.length,start=p.items.slice(),be
       else watchMe()};
     const tb=q('#tip');if(tb)tb.onclick=()=>{if(busy)return;const s=K.nextSwap(a);o.useToken();doSwap(s[0],s[1],false);if(!done){say(`👩‍🍳 Chef's Tip! That swap puts the size ${a[s[0]]} ${W[0]} in its spot, and it doesn’t count as one of your swaps.`,'good');hints()}}}
   /* Bolt sorts it "smallest first", from the start. */
-  function watchMe(){watched=true;busy=true;clearT();a=start.slice();swaps=0;sel=null;paint();const pl=K.plan(start);say('Watch: smallest first…');A.say('Watch me. Smallest first.');
+  function watchMe(){watched=true;busy=true;clearT();el.querySelectorAll('#again,#hint,#tip').forEach(b=>b.disabled=true);a=start.slice();swaps=0;sel=null;paint();const pl=K.plan(start);say('Watch: smallest first…');A.say('Watch me. Smallest first.');
     pl.forEach((s,k)=>later(()=>{a=K.swap(a,...s);swaps++;C.Sfx.play('step');paint(s);say(`Swap ${k+1}: the size ${a[s[0]]} ${W[0]} goes to spot ${s[0]+1}.`)},900*(k+1)));
-    later(()=>{busy=false;a=start.slice();swaps=0;paint();say(`That was ${swapsW(pl.length)}. Now you try!`,'good');A.say('Now you try!');h=1;hints()},900*(pl.length+1)+900)}
+    later(()=>{busy=false;q('#again').disabled=false;a=start.slice();swaps=0;paint();say(`That was ${swapsW(pl.length)}. Now you try!`,'good');A.say('Now you try!');h=1;hints()},900*(pl.length+1)+900)}
   paint();hints();
   return{stop:clearT,watch:watchMe,get swaps(){return swaps}}}
 
@@ -173,9 +173,9 @@ function learn(lv,id){stopAll();const t=lv.learn.find(x=>x.id===id),body=$('#lbo
   if(lv.kind==='recipe'){const r=K.RECIPES[t.recipe];
     if(t.try){cur=recipe(box,t.recipe);return}
     const list=(order,id)=>`<div class="mini" id="${id}">${order.map((k,i)=>`<span>${i+1}. <span aria-hidden="true">${r.steps[k].e}</span> ${esc(r.steps[k].t)}</span>`).join('')}</div>`;
-    const play=(wrap,order,end,btn)=>{clearT();btn.disabled=true;const items=[...wrap.querySelector('.mini').children];
+    const play=(wrap,order,end,btn)=>{box.querySelectorAll('.opt button').forEach(b=>b.disabled=true);box.querySelectorAll('.opt').forEach(o=>{o.classList.remove('won','lost');o.querySelector('.msg').textContent='';o.querySelectorAll('.now').forEach(x=>x.classList.remove('now'))});const items=[...wrap.querySelector('.mini').children];
       items.forEach((s,i)=>later(()=>{items.forEach(x=>x.classList.remove('now'));s.classList.add('now');C.Sfx.play('step');A.say(plain(r.steps[order[i]].t))},i*1800));
-      later(()=>{items.forEach(x=>x.classList.remove('now'));end();btn.disabled=false},order.length*1800+300)};
+      later(()=>{items.forEach(x=>x.classList.remove('now'));end();box.querySelectorAll('.opt button').forEach(b=>b.disabled=false)},order.length*1800+300)};
     if(!t.wrong){const order=r.steps.map((_,i)=>i);box.innerHTML=`<div class="ktwo"><div class="opt" id="o0"><b>${r.icon} ${esc(r.name)}</b>${list(order,'m0')}<div class="acts"><button class="btn acc go" id="w0">▶ Watch</button></div><p class="msg" aria-live="polite"></p></div></div>`;
       $('#w0').onclick=()=>play($('#o0'),order,()=>{const s=`Done! ${r.steps.length} steps, in order, and the ${r.name.toLowerCase()} is ready.`;$('#o0 .msg').textContent=s;$('#o0').classList.add('won');C.Sfx.play('win');A.say(s)},$('#w0'));return}
     const ways=[t.wrong,r.steps.map((_,i)=>i)];
