@@ -44,6 +44,7 @@
 .pb .lap{font:800 13px 'Baloo 2',sans-serif;color:#2e2300;background:var(--sun);border-radius:8px;padding:0 6px}
 .pb .lap:empty{display:none}
 .pb.bad{outline:5px solid #e8412c;outline-offset:2px}
+.bly .cq-now>.blocklyPath{stroke:#ffcf3d!important;stroke-width:5px!important}
 .watchbox{display:grid;gap:10px;padding:12px;border-radius:16px;border:2px dashed var(--accent)}
 @media(max-width:760px){.bly{height:380px}}
 @media(max-width:420px){.bly{height:340px}}
@@ -168,7 +169,8 @@ function puzzle(el,p,lv,opt={}){
       <div class="acts"><button class="btn acc go" id="run" disabled>▶ Play</button><button class="btn alt" id="undo" disabled>↶ Undo</button><button class="btn alt" id="clear" disabled>🗑 Clear</button></div>
       <details class="tapadd" id="tap" hidden><summary>➕ No dragging? Add blocks with buttons</summary>
         <div class="row" id="addRow"></div>
-        <div class="row"${lv.blocks.includes('repeat')?'':' hidden'}><button class="btn alt" id="addIn" aria-pressed="false">📥 Add inside the last 🔁 / ❓</button></div></details>
+        <div class="row"${lv.blocks.includes('repeat')?'':' hidden'}><button class="btn alt" id="addIn" aria-pressed="false">📥 Add inside the last 🔁 / ❓</button>
+          <button class="btn alt" data-times="-1" aria-label="The last repeat goes round one time fewer">🔁 −1</button><button class="btn alt" data-times="1" aria-label="The last repeat goes round one time more">🔁 +1</button></div></details>
       <p class="msg" id="msg" aria-live="polite"></p>
       <div class="hints" id="hints"></div>
       <div id="watch"></div>
@@ -189,15 +191,17 @@ function puzzle(el,p,lv,opt={}){
   /* After any change: the block count, the program in words, and no old highlights. */
   function changed(){if(!ws)return;cmp=compile(ws);const n=RN.blocks(cmp.prog);
     q('#len').textContent=n?`(${blocks(n)})`:'';q('#words').textContent=cmp.prog.length?'Your program: '+progWords(cmp.prog):'Your program is empty.';
-    if(!B.busy){ws.highlightBlock(null);B.reset();q('#now').textContent=''}}
-  function stopRun(){B.stop();if(ws)ws.highlightBlock(null);q('#run').textContent='▶ Play';q('#now').textContent=''}
+    if(!B.busy){unmark();B.reset();q('#now').textContent=''}}
+  function stopRun(){B.stop();if(ws)unmark();q('#run').textContent='▶ Play';q('#now').textContent=''}
+  const inRepeat=st=>!!st&&st.src.length>1&&isRep(cmp.prog[st.src[0]]);
   const where=(st,lap)=>{const key=st.src.join('/'),n=cmp.num[key],c=cmp.prog[st.src[0]];return`block ${n} (“${stepName(cmp.prog,st)}”${isRep(c)&&st.src.length>1?`, inside the repeat, lap ${lap}`:''})`};
-  const mark=(st,hold)=>{const id=cmp.ids[st.src.join('/')];if(!id||!ws)return;ws.highlightBlock(id);const b=ws.getBlockById(id);if(b&&ws.scrollBoundsIntoView)try{ws.scrollBoundsIntoView(b.getBoundingRectangle())}catch(e){}};
+  const unmark=()=>{if(!ws)return;ws.highlightBlock(null);el.querySelectorAll('.cq-now').forEach(e=>e.classList.remove('cq-now'))};
+  const mark=st=>{const id=cmp.ids[st.src.join('/')];if(!id||!ws)return;unmark();ws.highlightBlock(id);const b=ws.getBlockById(id);if(b)b.getSvgRoot().classList.add('cq-now');if(b&&ws.scrollBoundsIntoView)try{ws.scrollBoundsIntoView(b.getBoundingRectangle())}catch(e){}};
   function whatHappened(r){const L=laps(cmp.prog,r);
     if(r.reason==='empty')return cmp.loose?'Your blocks aren’t joined to “when ▶ is pressed”. Drag them up until they snap on.':'Snap some blocks under “when ▶ is pressed” first, then press ▶.';
     if(r.reason==='bump'){const st=r.steps[r.stopAt];return`Bonk! At ${where(st,L[r.stopAt])}, Bolt was facing ${st.dir} and bumped into ${st.bump==='rock'?'a rock':'the edge of the board'}.`}
     if(r.reason==='gems')return`Bolt reached the charger, but ${r.gemsLeft===1?'a gem is':r.gemsLeft+' gems are'} still out there. Bolt needs every gem first.`;
-    if(r.reason==='short')return'Bolt ran out of blocks before the charger. Add more blocks, or make a repeat go round more times!';
+    if(r.reason==='short')return'Bolt finished the program before it reached the charger. Add more blocks, or make a repeat go round more times!';
     return`Bolt ended up in the wrong place.${r.gemsLeft&&RN.grid(p).gems.length?` ${r.gemsLeft===1?'A gem is':r.gemsLeft+' gems are'} still out there.`:''}`}
   function lookAt(r){if(r.firstOff==null)return{st:null,text:'Every step so far is good! Bolt just needs more of them. Add blocks at the end, or make a repeat go round more times.'};
     const L=laps(cmp.prog,r),st=r.steps[r.firstOff],g=RN.grid(p),aim=g.gems.length&&st.mask!==(1<<g.gems.length)-1?'the next gem':'the charger';
@@ -208,11 +212,15 @@ function puzzle(el,p,lv,opt={}){
     B.play(res,{speed,onStep:(st,k)=>{mark(st);q('#now').textContent=st.cmd==='check'?`👀 Rock ahead? ${st.yes?'Yes!':'No.'}`:`${stepName(cmp.prog,st)}${L[k]?` · lap ${L[k]} of ${cmp.prog[st.src[0]].repeat}`:''}`},
       onDone:r=>{q('#run').textContent='▶ Play';q('#now').textContent='';(onDone||report)(r)}})}
   q('#run').onclick=()=>{if(!ws)return;if(B.busy){stopRun();B.reset();say('Stopped. Press ▶ to start again.');return}
-    cmp=compile(ws);if(cmp.prob.length){const [b,t]=cmp.prob[0];ws.highlightBlock(b.id);say(t,'oops');A.say(t);return}
+    cmp=compile(ws);if(cmp.prob.length){const [b,t]=cmp.prob[0];unmark();ws.highlightBlock(b.id);b.getSvgRoot().classList.add('cq-now');say(t,'oops');A.say(t);return}
     if(!cmp.prog.length){const t=whatHappened({reason:'empty'});say(t,'oops');A.say(t);return}
     q('#watch').innerHTML='';runIt()};
   q('#undo').onclick=()=>{if(ws&&!B.busy)ws.undo(false)};
   q('#clear').onclick=()=>{if(!ws||B.busy)return;build(ws,[]);changed();say('All clear. Drag blocks under “when ▶ is pressed” to start again.')};
+  /* Change the last repeat's number (for buttons and keyboards; the dropdown on the block does the same). */
+  el.querySelectorAll('[data-times]').forEach(b=>b.onclick=()=>{if(!ws||B.busy)return;const r=ws.getAllBlocks(true).filter(x=>x.type==='bb_repeat').pop();
+    if(!r){say('There’s no 🔁 repeat yet. Add one first.','oops');return}const i=COUNTS.indexOf(+r.getFieldValue('N')),j=Math.max(0,Math.min(COUNTS.length-1,i+ +b.dataset.times));
+    r.setFieldValue(String(COUNTS[j]),'N');const t=`The last repeat goes round ${COUNTS[j]} times.`;say(t);A.say(`${COUNTS[j]} times`)});
   q('#addIn').onclick=()=>{addIn=!addIn;q('#addIn').setAttribute('aria-pressed',addIn);say(addIn?'New blocks now go inside the last 🔁 repeat or ❓ if.':'New blocks now go at the end of the program.')};
   /* Add a block with a button: at the end of the program, or inside the last repeat or if. */
   q('#addRow').onclick=e=>{const btn=e.target.closest('[data-add]');if(!btn||!ws||B.busy)return;const t=btn.dataset.add;
@@ -225,10 +233,10 @@ function puzzle(el,p,lv,opt={}){
     if(ws.remainingCapacity()<1){say(`That’s ${MAXB} blocks, the most the workspace holds.`,'oops');return}
     const b=ws.newBlock('bb_'+t);b.initSvg();b.render();conn.connect(b.previousConnection);changed();C.Sfx.play('on');
     A.say(NAME[t]);btn.focus()};
-  function report(r){ws&&ws.highlightBlock(null);
+  function report(r){ws&&unmark();
     if(r.ok){const used=RN.blocks(cmp.prog),fewest=used<=BEST,need=needOk(lv,cmp.prog);
       const t=watched&&opt.best?`🎉 You did it! Bolt showed you the way, so this board gets 1 star. Play again to earn all 3.`
-        :`🎉 You did it! Your program has ${blocks(used)}.${r.extra?' Bolt reached the charger before the end, so the last blocks weren’t needed.':''}`+
+        :`🎉 You did it! Your program has ${blocks(used)}.${!r.extra?'':inRepeat(r.steps[r.stopAt])?' Bolt reached the charger partway through the repeat, so it stopped there. That’s fine!':' Bolt reached the charger before the end, so the last blocks weren’t needed.'}`+
          (fewest?' That’s the fewest blocks!':!need&&lv.need?` Now try it with ${needWords(lv)}: it can be done in ${blocks(BEST)}.${opt.practice?' Next opens when you use one.':''}`:` It can be done in ${blocks(BEST)}.`)+
          (cmp.loose?' (Grey blocks aren’t joined on, so Bolt skipped them.)':'');
       say(t,'good');A.say(t.replace('🎉 ',''));q('#hints').innerHTML='';if(opt.practice&&!need&&lv.need){h=2;hints()}
@@ -240,7 +248,7 @@ function puzzle(el,p,lv,opt={}){
     const next=h===0?['slow','🐢 Watch Bolt again']:h===1?['look','🔎 Which block?']:['me',watched?'🤖 Watch me again':'🤖 Watch me'];
     hb.innerHTML=`<button class="btn alt" id="hint">${next[1]}</button>${T?`<button class="btn" id="cell">${T}</button>`:''}`;
     q('#hint').onclick=()=>{if(B.busy||!ws)return;const kind=next[0];if(h<2)h++;
-      if(kind==='slow')runIt('slow',r=>{ws.highlightBlock(null);say(whatHappened(r),'oops');hints()});
+      if(kind==='slow')runIt('slow',r=>{unmark();say(whatHappened(r),'oops');hints()});
       else if(kind==='look'){cmp=compile(ws);const r=RN.run(p,cmp.prog),Lk=lookAt(r);say(Lk.text,'oops');A.say(Lk.text);
         if(Lk.st){mark(Lk.st);B.flash(Lk.st.from.x,Lk.st.from.y,2000)}hints()}
       else watchMe()};
