@@ -84,7 +84,7 @@ const KIND={fwd:'k-fwd',turnL:'k-turn',turnR:'k-turn'};
 const COL={fwd:'#1f6fc0',turn:'#7a4fd0',repeat:'#2f8a3d',if:'#c4501b',start:'#0a7ea4'};
 const blocks=n=>`${n} block${n===1?'':'s'}`;
 const progWords=prog=>prog.length?prog.map(c=>typeof c==='string'?NAME[c]:isRep(c)?`repeat ${c.repeat} times: ${progWords(c.body)||'nothing'} (end of repeat)`:`if there’s a rock ahead: ${progWords(c.then)||'nothing'} (end of if)`).join('; '):'';
-const goalWords=p=>{const g=RN.grid(p);return(g.gems.length?`Get ${g.gems.length===1?'the gem':`all ${g.gems.length} gems`}, then go to the charger.`:'Get Bolt to the charger.')+` Bolt starts facing ${g.dir}.`};
+const goalWords=p=>{const g=RN.grid(p);return(g.gems.length?`Get ${g.gems.length===1?'the gem':g.gems.length===2?'both gems':`all ${g.gems.length} gems`}, then go to the charger.`:'Get Bolt to the charger.')+` Bolt starts facing ${g.dir}.`};
 const optsOf=lv=>({moves:['fwd','turnL','turnR'],counts:lv.blocks.includes('repeat')?lv.counts:[],ifs:lv.blocks.includes('if')?['if']:[],maxBody:MAXBODY,maxBranch:MAXBR,cap:MAXB});
 const needOk=(lv,prog)=>lv.need==='repeat'?RN.hasLoop(prog):lv.need==='if'?RN.hasIf(prog):true;
 const isRep=c=>!!c&&typeof c==='object'&&c.repeat>0;
@@ -169,7 +169,7 @@ function puzzle(el,p,lv,opt={}){
       <div class="acts"><button class="btn acc go" id="run" disabled>▶ Play</button><button class="btn alt" id="undo" disabled>↶ Undo</button><button class="btn alt" id="clear" disabled>🗑 Clear</button></div>
       <details class="tapadd" id="tap" hidden><summary>➕ No dragging? Add blocks with buttons</summary>
         <div class="row" id="addRow"></div>
-        <div class="row"${lv.blocks.includes('repeat')?'':' hidden'}><button class="btn alt" id="addIn" aria-pressed="false">📥 Add inside the last 🔁 / ❓</button>
+        <div class="row"${lv.blocks.includes('repeat')?'':' hidden'}><button class="btn alt" id="addIn" aria-pressed="false">📥 Add inside the last ${lv.blocks.includes('if')?'🔁 / ❓':'🔁'}</button>
           <button class="btn alt" data-times="-1" aria-label="The last repeat goes round one time fewer">🔁 −1</button><button class="btn alt" data-times="1" aria-label="The last repeat goes round one time more">🔁 +1</button></div></details>
       <p class="msg" id="msg" aria-live="polite"></p>
       <div class="hints" id="hints"></div>
@@ -221,7 +221,7 @@ function puzzle(el,p,lv,opt={}){
   el.querySelectorAll('[data-times]').forEach(b=>b.onclick=()=>{if(!ws||B.busy)return;const r=ws.getAllBlocks(true).filter(x=>x.type==='bb_repeat').pop();
     if(!r){say('There’s no 🔁 repeat yet. Add one first.','oops');return}const i=COUNTS.indexOf(+r.getFieldValue('N')),j=Math.max(0,Math.min(COUNTS.length-1,i+ +b.dataset.times));
     r.setFieldValue(String(COUNTS[j]),'N');const t=`The last repeat goes round ${COUNTS[j]} times.`;say(t);A.say(`${COUNTS[j]} times`)});
-  q('#addIn').onclick=()=>{addIn=!addIn;q('#addIn').setAttribute('aria-pressed',addIn);say(addIn?'New blocks now go inside the last 🔁 repeat or ❓ if.':'New blocks now go at the end of the program.')};
+  q('#addIn').onclick=()=>{addIn=!addIn;q('#addIn').setAttribute('aria-pressed',addIn);say(addIn?`New blocks now go inside the last 🔁 repeat${lv.blocks.includes('if')?' or ❓ if':''}.`:'New blocks now go at the end of the program.')};
   /* Add a block with a button: at the end of the program, or inside the last repeat or if. */
   q('#addRow').onclick=e=>{const btn=e.target.closest('[data-add]');if(!btn||!ws||B.busy)return;const t=btn.dataset.add;
     let last=startOf(ws);while(last.getNextBlock())last=last.getNextBlock();let conn=last.nextConnection,into=null;
@@ -229,7 +229,7 @@ function puzzle(el,p,lv,opt={}){
       if(into){const inner=into.getInputTargetBlock('DO');if(inner){let z=inner;while(z.getNextBlock())z=z.getNextBlock();
         if(z.type==='bb_if'&&into.type==='bb_repeat'&&t!=='repeat'&&t!=='if'){const deep=z.getInputTargetBlock('DO');if(!deep)conn=z.getInput('DO').connection;else{let y=deep;while(y.getNextBlock())y=y.getNextBlock();conn=y.nextConnection}}
         else conn=z.nextConnection}else conn=into.getInput('DO').connection}
-      else{say('There’s no 🔁 repeat or ❓ if at the end of the program, so the block went at the end.','oops')}}
+      else{say(`There’s no 🔁 repeat${lv.blocks.includes('if')?' or ❓ if':''} at the end of the program, so the block went at the end.`,'oops')}}
     if(ws.remainingCapacity()<1){say(`That’s ${MAXB} blocks, the most the workspace holds.`,'oops');return}
     const b=ws.newBlock('bb_'+t);b.initSvg();b.render();conn.connect(b.previousConnection);changed();C.Sfx.play('on');
     A.say(NAME[t]);btn.focus()};
