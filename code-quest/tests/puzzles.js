@@ -1,9 +1,11 @@
 /* Puzzle check for Code Quest. Run from the repo root:
      node code-quest/tests/puzzles.js           check every puzzle
-     node code-quest/tests/puzzles.js --write   also write each puzzle's best length into robot-path/puzzles.js
+     node code-quest/tests/puzzles.js --write   also write each puzzle's best length into robot-path/puzzles.js and loop-land/puzzles.js
    For every Robot Path puzzle it: reads the map, solves it (breadth-first search over every program), checks that the
    solution really works when run, checks the saved best length, the size for the age band and the program limit.
    Bug-hunt programs must fail and be fixable with one change. Learn demos must do what their words say.
+   Loop Land counts TILES, not steps: it finds the fewest tiles with 🔁 repeat tiles, checks that a loop really makes the
+   program shorter, and that no program that overshoots the charger inside a loop needs fewer tiles.
    Binary Bulbs: every number has exactly one set of bulbs, and every question has exactly one right answer. */
 const fs=require('fs'),path=require('path');
 const R=require('../shared/runner.js');
@@ -95,7 +97,51 @@ for(const lv of B.LEVELS){const vals=B.values(lv.bulbs),max=B.max(lv.bulbs);
       if(type==='code'&&(q.ans!==parseInt(q.code,2)||q.code.length!==lv.bulbs))bad('bulbs '+lv.n,'code: answer');
       if(type==='next'&&q.ans!==B.valueOf(q.on)+1)bad('bulbs '+lv.n,'next: answer')}}}
 
+/* ---------- Loop Land: tiles, not steps ---------- */
+const LFILE=path.join(__dirname,'../loop-land/puzzles.js'),LOOPS=require(LFILE);let lsrc=fs.readFileSync(LFILE,'utf8');
+const LOOP_MAX=12,LOOP_BODY=4; /* loop-land/index.html: the strip holds 12 tiles, a loop holds 4 arrows */
+const ltxt=x=>x.map(c=>typeof c==='string'?({up:'↑',down:'↓',left:'←',right:'→'})[c]:`🔁${c.repeat}(${ltxt(c.body)})`).join(' ');
+const lprog=prog=>Array.isArray(prog)&&prog.every(c=>typeof c==='string'?ARROWS.includes(c):c&&Number.isInteger(c.repeat)&&c.repeat>=2&&c.repeat<=5&&Array.isArray(c.body)&&c.body.length>=1&&c.body.length<=LOOP_BODY&&c.body.every(b=>ARROWS.includes(b)));
+if(R.tiles([{repeat:3,body:['right']},'down'])!==3||R.tiles(['up','up'])!==2||!R.hasLoop([{repeat:2,body:['up']}]))bad('loop rules','tile counting');
+{const t=R.solveTiles({id:'lt',map:['B..G']},{counts:[3]});if(!t||t.tiles!==2||t.steps!==3)bad('loop rules','a straight line of 3 is 2 tiles with a loop')}
+for(const L of LOOPS){const counts=L.counts;
+  if(L.n<=2&&counts.join()!=='3')bad(`loop level ${L.n}`,'levels 1 and 2 only repeat 3 times');
+  if(!counts.every(n=>n>=2&&n<=5))bad(`loop level ${L.n}`,'counts are 2 to 5');
+  for(const [kind,list,lim] of [['practice',L.practice,{maxW:6,maxH:6,count:5,most:6}],['play',L.play,{maxW:6,maxH:6,count:3,most:L.n<4?9:10}]]){
+    if(list.length!==lim.count)bad(`loop level ${L.n}`,`${kind} should have ${lim.count} puzzles, has ${list.length}`);
+    for(const p of list){checked++;
+      if(ids.has(p.id))bad(p.id,'id used twice');ids.add(p.id);
+      let g;try{g=R.grid(p)}catch(e){bad(p.id,e.message);continue}
+      if(g.w>lim.maxW||g.h>lim.maxH)bad(p.id,`${g.w}×${g.h} is too big for ${kind}`);
+      if(kind==='play'&&!g.gems.length)bad(p.id,'Play puzzles have gems to collect');
+      const t=R.solveTiles(p,{counts,maxBody:LOOP_BODY}),a=R.solve(p);if(!t||!a){bad(p.id,'cannot be solved');continue}
+      const r=R.run(p,t.prog);if(!r.ok||r.extra||R.tiles(t.prog)!==t.tiles)bad(p.id,'the fewest-tiles program does not work when run');
+      if(!lprog(t.prog))bad(p.id,'the solution uses something the tiles can’t build');
+      const e=R.solveTiles(p,{counts,maxBody:LOOP_BODY,early:true});if(e.tiles<t.tiles)bad(p.id,`a loop that overshoots the charger needs only ${e.tiles} tiles (${ltxt(e.prog)}); change the board`);
+      if(!R.hasLoop(t.prog))bad(p.id,'the fewest-tiles program has no loop: a loop should make it shorter');
+      if(t.tiles>=a.len)bad(p.id,`a loop doesn’t save any tiles (${t.tiles} tiles, ${a.len} steps)`);
+      if(t.tiles>lim.most)bad(p.id,`best is ${t.tiles} tiles; ${kind} boards should take at most ${lim.most}`);
+      if(t.tiles>LOOP_MAX)bad(p.id,`best is more than the ${LOOP_MAX} tiles the strip holds`);
+      if(a.len>R.CAP)bad(p.id,'too many steps');
+      if(L.n===1&&t.prog.some(c=>typeof c==='object'&&c.body.length>1))bad(p.id,'level 1 loops hold one arrow; this board is best with a longer pattern');
+      if(L.n===2&&!t.prog.some(c=>typeof c==='object'&&c.body.length>1))bad(p.id,'level 2 is about patterns: the best program should loop two or more arrows');
+      if(p.best!==t.tiles){if(WRITE){const re=new RegExp(`(id:'${p.id}'[^\\n]*?best:)\\d+`);if(!re.test(lsrc))bad(p.id,'could not write best');lsrc=lsrc.replace(re,`$1${t.tiles}`)}
+        else bad(p.id,`best is saved as ${p.best} tiles but the fewest is ${t.tiles} (run with --write)`)}
+      table.push(`${p.id.padEnd(6)} ${String(g.w+'×'+g.h).padEnd(4)} gems ${g.gems.length}  tiles ${String(t.tiles).padStart(2)} (steps ${String(a.len).padStart(2)})  ${ltxt(t.prog)}`)}}
+  if(L.n===3&&![...L.practice,...L.play].some(p=>{const t=R.solveTiles(p,{counts});return t&&t.prog.some(c=>typeof c==='object'&&c.repeat!==3)}))bad(`loop level ${L.n}`,'some boards should need a number other than 3');
+  for(const t of L.learn){checked++;const id=`loop level ${L.n} learn "${t.id}"`;try{R.grid(t)}catch(e){bad(id,e.message);continue}
+    if(!R.solve(t))bad(id,'board cannot be solved');
+    for(const prog of [t.demo,...(t.compare||[])].filter(Boolean)){if(!lprog(prog))bad(id,'a program uses something the tiles can’t build');
+      if(prog.some(c=>typeof c==='object'&&!counts.includes(c.repeat)))bad(id,'a loop number this level doesn’t offer')}
+    if(t.demo){const r=R.run(t,t.demo);if(!r.ok||r.extra)bad(id,'demo should work')}
+    if(t.compare){const [a,b]=t.compare.map(q=>R.run(t,q));if(!a.ok||!b.ok||a.extra||b.extra)bad(id,'both programs should work');
+      const [ta,tb]=t.compare.map(R.tiles);if(!(tb<ta))bad(id,'program B (with a loop) should have fewer tiles');
+      for(const m of t.text.matchAll(/(\d+) tiles instead of (\d+)/g))if(+m[1]!==tb||+m[2]!==ta)bad(id,`words say ${m[1]} tiles instead of ${m[2]}, programs have ${tb} and ${ta}`);
+      const m=t.text.match(/A has (\d+), B has only (\d+)/);if(m&&(+m[1]!==ta||+m[2]!==tb))bad(id,'tile counts in the words')}
+    if(t.try){const s=R.solveTiles(t,{counts});const m=t.text.match(/in (\d+) tiles/);if(m&&s.tiles!==+m[1])bad(id,`words say ${m[1]} tiles, the fewest is ${s.tiles}`)}}}
+if(WRITE)fs.writeFileSync(LFILE,lsrc);
+
 if(WRITE)fs.writeFileSync(FILE,src);
 console.log(table.join('\n'));
-console.log(`\n${checked} puzzles, boards and numbers checked. ${fails.length?fails.length+' problem(s):\n'+fails.join('\n'):'No problems.'}${WRITE?'\nBest lengths written to robot-path/puzzles.js.':''}`);
+console.log(`\n${checked} puzzles, boards and numbers checked. ${fails.length?fails.length+' problem(s):\n'+fails.join('\n'):'No problems.'}${WRITE?'\nBest lengths written to robot-path/puzzles.js and loop-land/puzzles.js.':''}`);
 process.exit(fails.length?1:0);

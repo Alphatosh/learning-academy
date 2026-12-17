@@ -21,6 +21,8 @@
                             reason: 'bump' | 'short' (needs more steps) | 'lost' (went the wrong way) | 'gems' (missed a gem) | 'empty'
                             firstOff: the first step that didn't bring Bolt closer (the step to look at), or null
      Runner.solve(p)      {len, prog}: a shortest solution (breadth-first search), or null if there is none
+     Runner.tiles(prog)   how many tiles a program has (a repeat is 1 tile plus the tiles inside it)
+     Runner.solveTiles(p,{counts,maxBody,early})  {tiles, steps, prog}: a solution with the fewest tiles, using repeats (Loop Land)
    Browser part:
      Runner.board(el,p)   draws the grid with Bolt and plays a run step by step (see board() below). */
 (function(root){
@@ -71,6 +73,35 @@ function search(g,s0,m0){if(done(g,s0,m0))return[];
   return null}
 function dist(g,s,m){const r=search(g,s,m);return r?r.length:Infinity}
 function solve(p){const g=grid(p),prog=search(g,{x:g.start.x,y:g.start.y,dir:g.dir},0);return prog?{len:prog.length,prog}:null}
+
+/* ---------- Loop Land: counting tiles, not steps ----------
+   A program's tiles are what the child placed: each arrow is 1 tile, and a repeat is 1 tile plus the tiles inside it.
+   [{repeat:3, body:['right']}] is 2 tiles but runs 3 steps. */
+function tiles(prog){return(prog||[]).reduce((n,c)=>n+(c&&typeof c==='object'?1+tiles(c.body):1),0)}
+const hasLoop=prog=>(prog||[]).some(c=>c&&typeof c==='object');
+/* The fewest tiles that solve a puzzle, with the tiles Loop Land offers: arrows, and repeat tiles (not inside each other)
+   holding 1 to o.maxBody arrows, repeated any of o.counts times. Uniform-cost search over Bolt's squares and gems.
+   o.early: also count programs that reach the charger before their last step (the run stops there and the rest is
+   never used). Returns {tiles, steps, prog} or null. */
+function solveTiles(p,o={}){const g=grid(p),counts=o.counts||[3],maxBody=o.maxBody||4,early=!!o.early,arrows=g.tiles.filter(t=>MOVES[t]);
+  const macros=arrows.map(a=>({item:a,cost:1,seq:[a]}));
+  let bodies=[[]];for(let L=1;L<=maxBody;L++){bodies=bodies.flatMap(b=>arrows.map(a=>b.concat(a)));
+    for(const b of bodies)for(const n of counts){const seq=[];for(let r=0;r<n;r++)seq.push(...b);macros.push({item:{repeat:n,body:b},cost:1+b.length,seq})}}
+  const key=(x,y,m)=>x+','+y+','+m,s0={x:g.start.x,y:g.start.y,m:0},k0=key(s0.x,s0.y,0);
+  const best=new Map([[k0,0]]),from=new Map(),buckets=[[s0]];
+  /* Walk one macro from a state: the new state, 'done' (on the charger with every gem), or null (a bump, or done too soon). */
+  function walk(s,mc){let x=s.x,y=s.y,m=s.m;
+    for(let i=0;i<mc.seq.length;i++){const d=MOVES[mc.seq[i]],nx=x+d[0],ny=y+d[1];
+      if(nx<0||ny<0||nx>=g.w||ny>=g.h||g.walls.has(nx+','+ny))return null;x=nx;y=ny;const gi=gemAt(g,x,y);if(gi>=0)m|=1<<gi;
+      if(x===g.goal.x&&y===g.goal.y&&m===full(g))return early||i===mc.seq.length-1?{x,y,m,done:true,steps:i+1}:null}
+    return{x,y,m,steps:mc.seq.length}}
+  for(let c=0;c<buckets.length;c++){for(const s of buckets[c]||[]){const k=key(s.x,s.y,s.m);if(best.get(k)!==c||s.done)continue;
+      for(const mc of macros){const n=walk(s,mc);if(!n)continue;const nc=c+mc.cost,nk=n.done?'done':key(n.x,n.y,n.m);
+        if(best.has(nk)&&best.get(nk)<=nc)continue;best.set(nk,nc);from.set(nk,{k,item:mc.item,steps:n.steps});(buckets[nc]=buckets[nc]||[]).push(n)}}
+    if(best.has('done')&&best.get('done')<=c+1){const prog=[];let k='done',steps=0;while(from.has(k)){const f=from.get(k);prog.unshift(f.item);steps+=f.steps;k=f.k}
+      return{tiles:best.get('done'),steps,prog:JSON.parse(JSON.stringify(prog))}}
+    if(c>40)break}
+  return null}
 
 function run(p,prog){const g=grid(p),flat=flatten(prog),steps=[];
   let s={x:g.start.x,y:g.start.y,dir:g.dir},m=0,ok=false,reason='',stopAt=null;
@@ -159,6 +190,6 @@ function board(el,p,o={}){style();const g=grid(p),W=g.w*S,H=g.h*S;let timers=[],
       if(opt.onDone)opt.onDone(res)},res.steps.length*ms+(res.steps.length?250:0)))}
   const api={reset,play,trail,flash,stop,busy:false,svg,grid:g};reset();return api}
 
-const R={grid,flatten,run,solve,dist:(p,s,m)=>dist(grid(p),s,m),describe,board,MOVES,ARROWS,CAP};
+const R={grid,flatten,run,solve,tiles,hasLoop,solveTiles,dist:(p,s,m)=>dist(grid(p),s,m),describe,board,MOVES,ARROWS,CAP};
 root.Runner=R;if(typeof module!=='undefined'&&module.exports)module.exports=R;
 })(typeof window!=='undefined'?window:globalThis);
