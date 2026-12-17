@@ -12,7 +12,7 @@ Free, interactive learning games for kids, built as plain web pages. Each subjec
 | `math-arcade/` | **Math Arcade** (ages ~5–11) | `race/` Kart Cup (Rookie Cup and Pro Circuit), `arena/` Training Arena (9 skill bays), `pond/` Hoppy's Number Pond |
 | `reading-town/` | **Reading Town** (ages ~3–7) | `garden/` 🌻 Sound Garden (letter sounds), `garden/sounds.html` letter-sound check for grown-ups, `harbor/` ⛵ Rhyme Harbor (rhymes), `yard/` 🧱 Builder's Yard (building words), `tests/` answer-key checks |
 | `music-studio/` | **Music Studio** (ages ~5–10) | Stage 1: `keys/` 🎹 Keyboard Corner (finding keys), `notes/` 🎼 Note Reader (treble staff, middle C to top F), `rhythm/` 🥁 Rhythm Drum (ta, ti-ti, ta-a, shh and a tap-along drum parade), `ear/` 👂 Ear Games (higher or lower, same or different, tiny steps, short tunes), `play/` 🎤 Play Along (listens to a real piano through the mic; `play/test.html` is the grown-ups' listening check) |
-| `code-quest/` | **Code Quest** (ages ~5–11) | Phase 1: `robot-path/` 🤖 Robot Path (tap arrow tiles to program Bolt the robot: order, rocks, bug hunt, gems; puzzles in `robot-path/puzzles.js`), Phase 2: `loop-land/` 🔁 Loop Land (a repeat tile makes programs shorter; stars count tiles, not steps), `binary/` 💡 Binary Bulbs (make numbers with 16 8 4 2 1 bulbs) |
+| `code-quest/` | **Code Quest** (ages ~5–11) | Phase 1: `robot-path/` 🤖 Robot Path (tap arrow tiles to program Bolt the robot: order, rocks, bug hunt, gems; puzzles in `robot-path/puzzles.js`), Phase 2: `loop-land/` 🔁 Loop Land (a repeat tile makes programs shorter; stars count tiles, not steps), `kitchen/` 🍳 Algorithm Kitchen (recipe steps in order; sorting with the fewest swaps), `binary/` 💡 Binary Bulbs (make numbers with 16 8 4 2 1 bulbs) |
 
 Each world keeps its own shared files in its `shared/` folder:
 
@@ -45,6 +45,7 @@ Some worlds have answer-key checks that run with Node from the repo root:
 
 ```sh
 node music-studio/tests/keys.js
+node code-quest/tests/kitchen.js          # every recipe and sorting puzzle (fewest swaps checked by brute force)
 node code-quest/tests/puzzles.js          # solves every Robot Path and Loop Land puzzle; add --write to save each puzzle's best length
 ```
 
