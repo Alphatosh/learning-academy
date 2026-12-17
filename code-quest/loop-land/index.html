@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en" data-world="code" data-link="https://alphatosh.github.io/learning-academy/code-quest/loop-land/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop Land · Code Quest</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/code.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="../shared/bolt.js"></script>
+<script src="../shared/runner.js"></script>
+<script src="puzzles.js"></script>
+<script src="../shared/code.js"></script>
+<style>
+/* VOICE: Bolt again, now a little proud of being lazy: "Why tap it 3 times when a loop can do it for me?"
+   IDEA: the 🔁 repeat tile. A loop holds 1–4 arrows and does them again and again; programs get shorter. Stars count TILES, not steps.
+   LAYOUT: level list; then a level is Learn → Practice (5 boards) → Loop quest (3 boards with gems, fewest-tiles star). */
+.hero-bolt{width:90px;height:90px;flex:none}
+.lvhead{display:flex;gap:14px;align-items:center}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Code Quest</a><span class="ttl">🔁 Loop Land</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <div class="lvhead"><span id="heroBolt"></span><div><h1>Loop Land</h1>
+    <div class="prompt" style="margin-top:10px"><button class="spk" id="introSay" aria-label="Hear this">🔊</button><p class="intro" style="margin:0">Why tap the same arrow again and again? A 🔁 repeat tile tells Bolt to do it 3 times. Make your programs short!</p></div></div></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: Loop Land is for about ages 6 to 8, after 🤖 Robot Path. It teaches loops: spotting a pattern and repeating it. Stars count <b>tiles</b> (what the child placed), not steps (what Bolt walks): a loop of 3 rights is 2 tiles but 3 steps. Levels open in order once the one before has been practised; you can unlock them all at the bottom of the <a href="../index.html">Code Quest page</a>. On a computer: arrow keys add arrows, R adds a loop, Escape closes it, Backspace takes a tile away.</p>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,C=Code,RN=Runner,LV=LoopLevels,MAXT=12,MAXB=4,$=s=>document.querySelector(s),esc=C.esc;
+$('#introSay').onclick=()=>A.say('Why tap the same arrow again and again? A repeat tile tells Bolt to do it 3 times. Make your programs short! Then pick a level.');
+$('#heroBolt').innerHTML=Bolt.svg({cls:'hero-bolt',label:'Bolt the robot waving hello'});
+const WORD={up:'up',down:'down',left:'left',right:'right'};
+const isLoop=c=>c&&typeof c==='object';
+const tiles=n=>`${n} tile${n===1?'':'s'}`,steps=n=>`${n} step${n===1?'':'s'}`;
+const clone=prog=>JSON.parse(JSON.stringify(prog));
+/* Tile numbers count every tile the child placed, left to right: the loop tile, then the arrows inside it. */
+const tno=(prog,i,j)=>RN.tiles(prog.slice(0,i))+(j==null?1:2+j);
+const progWords=prog=>prog.map(c=>isLoop(c)?`repeat ${c.repeat} times: ${c.body.length?C.arrowWords(c.body):'nothing yet'}`:WORD[c]).join('; ');
+const goalWords=p=>{const g=RN.grid(p);return g.gems.length?`Get ${g.gems.length===1?'the gem':`all ${g.gems.length} gems`}, then go to the charger.`:'Get Bolt to the charger.'};
+const tileHTML=(d,n,o={})=>`<button class="tile${o.cls?' '+o.cls:''}" style="--c:${C.DIR[d].c}" ${o.data||''} aria-label="${esc(o.label||C.DIR[d].name)}"${o.disabled?' disabled':''}${o.pressed!=null?` aria-pressed="${o.pressed}"`:''}>${C.arrow(d)}${n!=null?`<span class="num" aria-hidden="true">${n}</span>`:''}${o.lbl?`<span class="lbl" aria-hidden="true">${o.lbl}</span>`:''}</button>`;
+/* A program strip with loops. o.edit: tappable (sel = [i] or [i,j], open = the loop being filled), o.counts: numbers a loop can be. */
+function strip(prog,o={}){const ed=!!o.edit,sel=o.sel||[],many=(o.counts||[]).length>1;
+  return prog.map((c,i)=>{if(!isLoop(c)){const on=ed&&sel.length===1&&sel[0]===i;
+      return tileHTML(c,tno(prog,i),{data:`data-i="${i}"`,cls:on?'sel':'',pressed:ed?on:null,disabled:!ed,label:`Tile ${tno(prog,i)}: ${WORD[c]}${ed?on?'. Chosen: tap an arrow to change it':'. Tap to change it':''}`})}
+    const n=tno(prog,i),open=ed&&o.open===i;
+    return`<div class="loop${open?' open':''}" data-loop="${i}" role="group" aria-label="Tile ${n}: a loop that repeats ${c.repeat} times">
+      <div class="lhead"><button class="lrep" data-open="${i}" ${ed?'':'disabled'} aria-label="Tile ${n}: repeat${ed?open?'. Open: arrows you tap go inside. Tap to close it':'. Tap to open it and add arrows inside':''}" ${ed?`aria-pressed="${open}"`:''}>🔁<span class="num" aria-hidden="true">${n}</span></button>
+        <button class="ltimes" data-times="${i}" ${ed&&many?'':'disabled'} aria-label="Repeat ${c.repeat} times${ed&&many?'. Tap to change the number':''}">×${c.repeat}</button><span class="lap" aria-hidden="true"></span></div>
+      <div class="lbody">${c.body.map((d,j)=>{const on=ed&&sel.length===2&&sel[0]===i&&sel[1]===j;
+        return tileHTML(d,n+1+j,{data:`data-i="${i}" data-j="${j}"`,cls:on?'sel':'',pressed:ed?on:null,disabled:!ed,label:`Tile ${n+1+j}, inside the loop: ${WORD[d]}${ed?on?'. Chosen: tap an arrow to change it':'. Tap to change it':''}`})}).join('')}
+        ${open&&c.body.length<MAXB?'<span class="lslot" aria-hidden="true">+</span>':''}${!c.body.length&&!open?'<span class="lempty">empty</span>':''}</div></div>`}).join('')}
+const plan=(prog,cls='')=>`<div class="plan ${cls}" role="img" aria-label="${tiles(RN.tiles(prog))}: ${esc(progWords(prog))}">${strip(prog)}</div>`;
+/* Light the running tile, and show which lap a loop is on. */
+function laps(res){const out=[],seen={};let last=null;res.steps.forEach(st=>{if(st.src.length===2){const i=st.src[0];if(last!==i){seen[i]=0;last=i}if(st.src[1]===0)seen[i]++;out.push(seen[i])}else{last=null;out.push(0)}});return out}
+function lightUp(wrap,prog,st,lap){wrap.querySelectorAll('.tile,.loop').forEach(t=>t.classList.remove('now','running'));wrap.querySelectorAll('.lap').forEach(l=>l.textContent='');
+  if(!st)return;const [i,j]=st.src;
+  if(j==null){const t=wrap.querySelector(`.tile[data-i="${i}"]:not([data-j])`);if(t)t.classList.add('now');return}
+  const L=wrap.querySelector(`[data-loop="${i}"]`);if(!L)return;L.classList.add('running');L.querySelector('.lap').textContent=`lap ${lap} of ${prog[i].repeat}`;
+  const t=L.querySelector(`.tile[data-j="${j}"]`);if(t)t.classList.add('now')}
+const tileEl=(wrap,src)=>src.length===2?wrap.querySelector(`.tile[data-i="${src[0]}"][data-j="${src[1]}"]`):wrap.querySelector(`.tile[data-i="${src[0]}"]:not([data-j])`);
+const where=(prog,st,lap)=>st.src.length===2?`tile ${tno(prog,st.src[0],st.src[1])} (inside the loop, lap ${lap})`:`tile ${tno(prog,st.src[0])}`;
+
+function whatHappened(p,prog,res){const L=laps(res);
+  if(res.reason==='empty')return'Tap some tiles first, then press ▶.';
+  if(res.reason==='bump'){const st=res.steps[res.stopAt];return`Bonk! At ${where(prog,st,L[res.stopAt])}, Bolt bumped into ${st.bump==='rock'?'a rock':'the edge of the board'}.`}
+  if(res.reason==='gems')return`Bolt reached the charger, but ${res.gemsLeft===1?'a gem is':res.gemsLeft+' gems are'} still out there. Bolt needs every gem first.`;
+  if(res.reason==='short')return'Bolt ran out of steps before the charger. Add more tiles, or make a loop go round more times!';
+  return`Bolt ended up in the wrong place.${res.gemsLeft&&RN.grid(p).gems.length?` ${res.gemsLeft===1?'A gem is':res.gemsLeft+' gems are'} still out there.`:''}`}
+function lookAt(p,prog,res){if(res.firstOff==null)return{st:null,text:'Every step so far is good! Bolt just needs more of them. Add tiles at the end, or make a loop go round more times.'};
+  const L=laps(res),st=res.steps[res.firstOff],g=RN.grid(p),aim=g.gems.length&&st.mask!==(1<<g.gems.length)-1?'the next gem':'the charger',inside=st.src.length===2;
+  const what=st.bump?`points Bolt ${WORD[st.cmd]}, into ${st.bump==='rock'?'a rock':'the edge'}`:`sends Bolt ${WORD[st.cmd]}, away from ${aim}`;
+  return{st,text:`Look at ${where(prog,st,L[res.firstOff])}: it ${what}.`+(inside?` Remember: a loop does everything inside it on every lap. Maybe the loop goes round too many times, or an arrow inside it is wrong.`:' Try a different arrow there.')}}
+
+/* ---------- One puzzle: board, program strip with loops, tile pad, ▶, hints ---------- */
+let active=null;
+function puzzle(el,p,opt={}){
+  const g=RN.grid(p),counts=opt.counts||[3],BEST=p.best!=null?p.best:(RN.solveTiles(p,{counts,maxBody:MAXB})||{}).tiles;let prog=clone(p.start||[]),sel=null,open=null,h=0,watched=false,fails=0,res=null;
+  el.innerHTML=`<div class="game"><div class="left"><div class="bwrap${opt.small?' small':''}" id="board"></div></div>
+    <div class="right">
+      <div class="prompt"><button class="spk" id="pSay" aria-label="Hear what to do">🔊</button><p class="goalline">${goalWords(p)}</p></div>
+      ${opt.best?`<p class="count" style="margin:0">⭐ Extra star: use only ${tiles(p.best)}.</p>`:''}
+      <div><b>Your program</b> <span class="count" id="len"></span></div>
+      <div class="prog" id="prog" role="group" aria-label="Your program"></div>
+      <div class="pad loopad" id="pad" role="group" aria-label="Tiles"></div>
+      <div class="acts"><button class="btn acc go" id="run">▶ Play</button><button class="btn" id="close" hidden>✔ Close the loop</button><button class="btn alt" id="undo">⌫ Undo</button><button class="btn alt" id="clear">🗑 Clear</button></div>
+      <p class="msg" id="msg" aria-live="polite"></p>
+      <div class="hints" id="hints"></div>
+      <div id="watch"></div>
+    </div></div>`;
+  const q=s=>el.querySelector(s),B=RN.board(q('#board'),p,{sound:C.Sfx.play});
+  q('#pSay').onclick=()=>A.say(goalWords(p)+(opt.best?` For the extra star, use only ${tiles(p.best)}.`:''));
+  const n=()=>RN.tiles(prog);
+  function paint(){const pg=q('#prog'),full=n()>=MAXT,inLoop=open!=null;
+    pg.innerHTML=prog.length?strip(prog,{edit:true,sel,open,counts}):'<span class="empty">Tap the tiles below to make a program.</span>';
+    const st=RN.flatten(prog).length;q('#len').textContent=prog.length?`(${tiles(n())}${st!==n()?`, ${steps(st)} for Bolt`:''})`:'';
+    const lb=inLoop?prog[open].body:null,canArrow=sel!=null||(inLoop?lb.length<MAXB&&!full:!full);
+    q('#pad').innerHTML=['up','down','left','right'].map(d=>tileHTML(d,null,{data:`data-d="${d}"`,lbl:C.DIR[d].name,disabled:!canArrow,
+        label:sel!=null?`Change tile ${sel.length===2?tno(prog,sel[0],sel[1]):tno(prog,sel[0])} to ${WORD[d]}`:inLoop?`Put ${WORD[d]} inside the loop`:`Add ${WORD[d]}`})).join('')+
+      `<button class="tile reptile" data-d="repeat" aria-label="Add a repeat tile (repeats 3 times)"${inLoop||sel!=null||n()+2>MAXT?' disabled':''}><span class="ricon" aria-hidden="true">🔁</span><span class="lbl" aria-hidden="true">Repeat 3×</span></button>`;
+    q('#close').hidden=!inLoop;
+    const u=q('#undo');u.innerHTML=sel!=null?`✖ Take away tile ${sel.length===2?tno(prog,sel[0],sel[1]):tno(prog,sel[0])}`:'⌫ Undo';u.disabled=!prog.length;q('#clear').disabled=!prog.length}
+  function say(t,cls=''){const m=q('#msg');m.textContent=t;m.className='msg '+cls}
+  function edited(){if(B.busy)stopRun();B.reset();say('')}
+  function add(d,fromKey){if(B.busy)return;
+    if(d==='repeat'){if(open!=null||sel!=null||n()+2>MAXT)return;prog.push({repeat:counts.includes(3)?3:counts[0],body:[]});open=prog.length-1;edited();paint();C.Sfx.play('on');
+      say('Now tap the arrow (or arrows) to repeat. Then tap ✔ Close the loop.');A.say('Now tap the arrow to repeat. Then close the loop.');if(!fromKey){const t=q('#pad .tile:not([disabled])');if(t)t.focus()}return}
+    if(sel!=null){if(sel.length===2)prog[sel[0]].body[sel[1]]=d;else prog[sel[0]]=d;sel=null}
+    else if(open!=null){const b=prog[open].body;if(b.length>=MAXB||n()>=MAXT){say(`A loop holds ${MAXB} arrows at most. Tap ✔ Close the loop.`,'oops');return}b.push(d);
+      if(b.length>=MAXB){open=null;say(`That loop is full (${MAXB} arrows), so it closed.`)}}
+    else if(n()<MAXT)prog.push(d);else{say(`That's ${MAXT} tiles, the most the strip holds. Can a loop make it shorter?`,'oops');return}
+    const keep=q('#msg').textContent;edited();if(keep&&/full/.test(keep))say(keep);paint();C.Sfx.play('on');
+    if(n()>=MAXT)say(`That's ${MAXT} tiles, the most the strip holds. Can a loop make it shorter?`,'oops');
+    if(!fromKey){const t=q(`#pad [data-d="${d}"]`);if(t&&!t.disabled)t.focus();else q('#run').focus()}}
+  function closeLoop(fromKey){if(open==null)return;const b=prog[open].body;open=null;paint();
+    if(!b.length)say('That loop is empty. Tap 🔁 on it to open it again, or ⌫ Undo to take it away.','oops');else say('');if(!fromKey)q('#pad .tile:not([disabled])').focus()}
+  function undo(fromKey){if(B.busy||!prog.length)return;
+    if(sel!=null){if(sel.length===2)prog[sel[0]].body.splice(sel[1],1);else prog.splice(sel[0],1);sel=null}
+    else{const i=prog.length-1,c=prog[i];if(isLoop(c)&&c.body.length){c.body.pop();open=i}else{prog.pop();if(open===i)open=null}}
+    if(open!=null&&!prog[open])open=null;edited();paint();C.Sfx.play('off');if(!fromKey)(q('#undo').disabled?q('#pad .tile'):q('#undo')).focus()}
+  q('#pad').onclick=e=>{const b=e.target.closest('[data-d]');if(b&&!b.disabled)add(b.dataset.d)};
+  q('#close').onclick=()=>closeLoop();
+  q('#prog').onclick=e=>{if(B.busy)return;const o=e.target.closest('[data-open]'),t=e.target.closest('[data-times]'),b=e.target.closest('.tile[data-i]');
+    if(t&&!t.disabled){const i=+t.dataset.times,c=prog[i];c.repeat=counts[(counts.indexOf(c.repeat)+1)%counts.length];edited();paint();C.Sfx.play('on');
+      const f=q(`[data-times="${i}"]`);if(f)f.focus();say(`Now the loop goes round ${c.repeat} times.`);A.say(`${c.repeat} times`);return}
+    if(o){const i=+o.dataset.open;sel=null;open=open===i?null:i;paint();const f=q(`[data-open="${i}"]`);if(f)f.focus();
+      say(open===i?(prog[i].body.length>=MAXB?`This loop is full (${MAXB} arrows). Tap an arrow inside it to change it.`:'The loop is open. Arrows you tap now go inside it.'):'');return}
+    if(b){const i=+b.dataset.i,j=b.dataset.j!=null?+b.dataset.j:null,k=j==null?[i]:[i,j],same=sel&&sel.join()===k.join();sel=same?null:k;open=null;paint();
+      const f=q(j==null?`.tile[data-i="${i}"]:not([data-j])`:`.tile[data-i="${i}"][data-j="${j}"]`);if(f)f.focus();
+      if(sel)say(`Tile ${j==null?tno(prog,i):tno(prog,i,j)} is chosen. Tap an arrow to change it, or take it away.`)}};
+  q('#undo').onclick=()=>undo();
+  q('#clear').onclick=()=>{if(B.busy)return;prog=[];sel=null;open=null;edited();paint();say('All clear. Tap the tiles to start again.')};
+  function stopRun(){B.stop();lightUp(q('#prog'),prog,null);q('#run').textContent='▶ Play'}
+  function runIt(speed='normal',onDone){open=null;sel=null;paint();res=RN.run(p,prog);const L=laps(res);q('#run').textContent='⏹ Stop';say(speed==='slow'?'Watching again, slowly…':'');
+    B.play(res,{speed,onStep:(st,k)=>lightUp(q('#prog'),prog,st,L[k]),onDone:r=>{q('#run').textContent='▶ Play';(onDone||report)(r)}})}
+  q('#run').onclick=()=>{if(B.busy){stopRun();B.reset();say('Stopped. Press ▶ to start again.');return}
+    if(!prog.length){say(whatHappened(p,prog,{reason:'empty',steps:[]}),'oops');A.say('Tap some tiles first.');return}
+    const empty=prog.findIndex(c=>isLoop(c)&&!c.body.length);if(empty>=0){open=empty;paint();const t=`The loop at tile ${tno(prog,empty)} is empty. Put an arrow inside it first.`;say(t,'oops');A.say(t);return}
+    runIt()};
+  function report(r){lightUp(q('#prog'),prog,null);
+    if(r.ok){const used=n(),fewest=used<=BEST,loop=RN.hasLoop(prog);
+      const t=watched&&opt.best?`🎉 You did it! Bolt showed you the way, so this board gets 1 star. Play again to earn all 3.`
+        :`🎉 You did it! Your program has ${tiles(used)}${RN.flatten(prog).length!==used?` and Bolt walked ${steps(r.stopAt+1)}`:''}.${r.extra?' Bolt got charged before the end, so the last steps weren’t needed.':''}`+
+         (fewest?' That’s the fewest tiles!':!loop?` Try a 🔁 loop: it can be done in ${tiles(BEST)}.`:` It can be done in ${tiles(BEST)}.`);
+      say(t,'good');A.say(t.replace('🎉 ',''));q('#hints').innerHTML='';
+      if(opt.onSolved)opt.onSolved({tiles:used,fewest,loop,watched,fails,first:fails===0});return}
+    fails++;if(fails===1&&opt.onFirstFail)opt.onFirstFail();
+    const t=whatHappened(p,prog,r);say(t,'oops');A.say(t);
+    if(r.reason==='bump'){const tl=tileEl(q('#prog'),r.steps[r.stopAt].src);if(tl)tl.classList.add('bad')}
+    hints()}
+  /* The help ladder: watch again slowly → which tile? → watch Bolt do it. */
+  function hints(){const hb=q('#hints');if(opt.hints===false)return;const T=opt.token&&opt.token();
+    const next=h===0?['slow','🐢 Watch Bolt again']:h===1?['look','🔎 Which tile?']:['me',watched?'🤖 Watch me again':'🤖 Watch me'];
+    hb.innerHTML=`<button class="btn alt" id="hint">${next[1]}</button>${T?`<button class="btn" id="cell">${T}</button>`:''}`;
+    q('#hint').onclick=()=>{if(B.busy)return;const kind=next[0];if(h<2)h++;
+      if(kind==='slow')runIt('slow',r=>{lightUp(q('#prog'),prog,null);say(whatHappened(p,prog,r),'oops');hints()});
+      else if(kind==='look'){const r=RN.run(p,prog),Lk=lookAt(p,prog,r);say(Lk.text,'oops');A.say(Lk.text);
+        if(Lk.st){const tl=tileEl(q('#prog'),Lk.st.src);if(tl){tl.classList.remove('bad');void tl.offsetWidth;tl.classList.add('bad')}B.flash(Lk.st.from.x,Lk.st.from.y,2000)}hints()}
+      else watchMe()};
+    const cb=q('#cell');if(cb)cb.onclick=()=>{if(B.busy)return;if(loopKey())opt.useToken();else say('Your program already starts the best way. Keep going!','good');hints()}}
+  const best=()=>RN.solveTiles(p,{counts,maxBody:MAXB});
+  function watchMe(){const s=best();watched=true;sel=null;open=null;paint();if(opt.onWatch)opt.onWatch();
+    q('#watch').innerHTML=`<p style="margin:0 0 6px"><b>Here's a way with ${tiles(s.tiles)}:</b></p>${plan(s.prog)}`;
+    const r=RN.run(p,s.prog),L=laps(r),pl=q('#watch .plan');say('Watch Bolt…');A.say('Watch me! Here is one way that works.');q('#run').textContent='⏹ Stop';
+    B.play(r,{onStep:(st,k)=>lightUp(pl,s.prog,st,L[k]),onDone:()=>{lightUp(pl,s.prog,null);q('#run').textContent='▶ Play';B.trail(r.steps);say('Now you try! Build the same tiles in your program.','good');A.say('Now you try!');hints()}})}
+  /* A Loop Key builds the start of a fewest-tiles program, up to and including its first loop. */
+  function loopKey(){const s=best(),k=s.prog.findIndex(isLoop),start=s.prog.slice(0,k+1);
+    if(JSON.stringify(prog.slice(0,start.length))===JSON.stringify(start))return false;
+    prog=clone(start);sel=null;open=null;edited();paint();say(`🔑 Loop Key! The first ${tiles(RN.tiles(start))} are in place. Finish the program and press ▶.`,'good');A.say('Loop key! The first loop is in place. Finish the program.');return true}
+  paint();
+  active={add:d=>add(d,true),undo:()=>undo(true),close:()=>closeLoop(true),get busy(){return B.busy},el};
+  return{stop:()=>B.stop()}}
+
+/* Computer keys: arrows add arrows, R adds a loop, Escape closes it, Backspace takes a tile away. Held keys don't repeat. */
+addEventListener('keydown',e=>{if(!active||e.repeat||!document.body.contains(active.el)||active.el.offsetParent===null||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('.pf-ov'))return;
+  const t=e.target;if(!(t===document.body||t===document.documentElement||active.el.contains(t)))return;
+  const d={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}[e.key];
+  if(d){e.preventDefault();active.add(d)}else if(e.key==='r'||e.key==='R'){e.preventDefault();active.add('repeat')}
+  else if(e.key==='Escape')active.close();else if(e.key==='Backspace'){e.preventDefault();active.undo()}});
+
+/* ---------- Learn ---------- */
+let learnB=null,cur=null;
+function stopLearn(){if(learnB)learnB.stop();learnB=null;if(cur)cur.stop();cur=null;active=null}
+function learn(lv,id){stopLearn();const t=lv.learn.find(x=>x.id===id),body=$('#lbody');
+  body.innerHTML=`<div class="prompt"><button class="spk" id="lSay" aria-label="Hear this">🔊</button><h2 class="ltitle">${esc(t.title)}</h2></div><p class="ltext">${esc(t.text)}</p><div id="lgame" style="margin-top:16px"></div>`;
+  $('#lSay').onclick=()=>A.say(t.say);A.say(t.say);
+  const box=$('#lgame');
+  if(t.try){cur=puzzle(box,t,{small:true,counts:lv.counts});return}
+  box.innerHTML=`<div class="game"><div class="left"><div class="bwrap small" id="lb"></div></div><div class="right" id="lr"></div></div>`;
+  const B=learnB=RN.board($('#lb'),t,{sound:C.Sfx.play}),lr=$('#lr');
+  const watch=(prog,wrap,done)=>{const r=RN.run(t,prog),L=laps(r);B.play(r,{onStep:(st,k)=>lightUp(wrap,prog,st,L[k]),onDone:r=>{lightUp(wrap,prog,null);done(r)}})};
+  if(t.demo){const prog=t.demo;
+    lr.innerHTML=`<div><b>The program</b> <span class="count">(${tiles(RN.tiles(prog))}, ${steps(RN.flatten(prog).length)} for Bolt)</span></div>${plan(prog)}<div class="acts"><button class="btn acc go" id="lgo">▶ Watch</button></div><p class="msg" id="lmsg" aria-live="polite"></p>`;
+    $('#lgo').onclick=()=>{if(B.busy)return;watch(prog,lr.querySelector('.plan'),r=>{const s=r.ok?`Bolt reached the charger! ${tiles(RN.tiles(prog))}, ${steps(r.len)}.`:whatHappened(t,prog,r);$('#lmsg').textContent=s;$('#lmsg').className='msg '+(r.ok?'good':'oops');A.say(s)})}}
+  if(t.compare){const names=['A','B'];
+    lr.innerHTML=t.compare.map((prog,j)=>`<div class="opt" id="o${j}"><b>Program ${names[j]} <span class="count">(${tiles(RN.tiles(prog))})</span></b>${plan(prog)}<div class="acts"><button class="btn acc" data-j="${j}">▶ Watch ${names[j]}</button></div><p class="msg" aria-live="polite"></p></div>`).join('');
+    lr.classList.add('compare');
+    lr.onclick=e=>{const b=e.target.closest('[data-j]');if(!b||B.busy)return;const j=+b.dataset.j,prog=t.compare[j],o=$('#o'+j);
+      watch(prog,o.querySelector('.plan'),r=>{o.classList.toggle('won',r.ok);o.classList.toggle('lost',!r.ok);
+        const s=r.ok?`Program ${names[j]} works: ${tiles(RN.tiles(prog))}, and Bolt walks ${steps(r.len)}.`:`Program ${names[j]}: ${whatHappened(t,prog,r)}`;o.querySelector('.msg').textContent=s;A.say(s)})}}}
+
+/* ---------- Practice: 5 boards. Any working program counts; a loop is suggested if none was used. ---------- */
+function practice(lv,api){const list=lv.practice;let i=0,first=0;const ok=[];
+  function show(){api.$('#game').innerHTML=`<div class="card"><div class="puzzlehead"><div class="dots" role="img" aria-label="Puzzle ${i+1} of ${list.length}">${list.map((_,k)=>`<i class="${ok[k]===1?'on':ok[k]===0?'try':k===i?'now':''}"></i>`).join('')}</div><span class="count">Puzzle ${i+1} of ${list.length}</span></div><div id="pz"></div><div class="row" id="nextRow" style="margin-top:14px" hidden><button class="btn acc" id="next">${i<list.length-1?'Next puzzle &rarr;':'Finish practice &rarr;'}</button></div></div>`;
+    let slipped=false;
+    cur=puzzle(api.$('#pz'),list[i],{small:true,counts:lv.counts,onFirstFail:()=>{if(!slipped){slipped=true;A.miss(lv.skill)}},
+      onSolved:info=>{if(ok[i]!=null)return;ok[i]=info.first?1:0;if(info.first)first++;api.$('#nextRow').hidden=false;api.$('#next').focus()}});
+    A.say(goalWords(list[i]));
+    api.$('#next').onclick=()=>{i++;if(i<list.length){show();api.$('#game').scrollIntoView({block:'start'})}else api.finishPractice(first,list.length,[lv.skill])}}
+  show()}
+
+/* ---------- Loop quest: 3 boards with gems. 3 stars for the fewest tiles, 2 for solving it, 1 after "Watch me". ---------- */
+function play(lv,api){const list=lv.play;let i=0;const got=[];const tid=api.tokenId();
+  const tokens=()=>A.tokens()[tid]||0;
+  function show(){const p=list[i];
+    api.$('#game').innerHTML=`<div class="card"><div class="puzzlehead"><div class="dots" role="img" aria-label="Board ${i+1} of ${list.length}">${list.map((_,k)=>`<i class="${got[k]!=null?'on':k===i?'now':''}"></i>`).join('')}</div><span class="count">Board ${i+1} of ${list.length}</span></div><div id="pz"></div><div class="row" id="nextRow" style="margin-top:14px" hidden><span class="bigstars" id="pstars" style="font-size:40px"></span><button class="btn acc" id="next">${i<list.length-1?'Next board &rarr;':'See my stars &rarr;'}</button></div></div>`;
+    let slipped=false;
+    cur=puzzle(api.$('#pz'),p,{best:true,counts:lv.counts,onFirstFail:()=>{if(!slipped){slipped=true;A.miss(lv.skill)}},
+      token:()=>tokens()?`🔑 Use a Loop Key (${tokens()})`:'',useToken:()=>A.useToken([tid]),
+      onSolved:info=>{const s=Math.max(got[i]||0,info.watched?1:info.fewest?3:2);got[i]=s;api.$('#pstars').textContent='★'.repeat(s)+'☆'.repeat(3-s);api.$('#pstars').setAttribute('aria-label',`${s} of 3 stars`);
+        api.$('#nextRow').hidden=false;api.$('#next').focus()}});
+    A.say(goalWords(p)+` For the extra star, use only ${tiles(p.best)}.`);
+    api.$('#next').onclick=()=>{i++;if(i<list.length){show();api.$('#game').scrollIntoView({block:'start'})}else end()}}
+  function end(){const best=A.get('loop-best',{});let add=0;list.forEach((p,k)=>{const b=best[p.id]||0;if(got[k]>b){add+=got[k]-b;best[p.id]=got[k]}});A.set('loop-best',best);
+    const total=got.reduce((s,x)=>s+x,0),s=Math.max(1,Math.round(total/list.length));
+    api.finishPlay({s,add,title:'Loop quest done!',
+      extra:`<p>${list.map((p,k)=>`Board ${k+1}: ${'★'.repeat(got[k])}${'☆'.repeat(3-got[k])}`).join(' · ')}</p><p>${add?`You earned ${add} new star${add>1?'s':''}!`:'No new stars this time. Your best boards are saved.'}${got.some(x=>x<3)?' Try for the fewest tiles to earn every star.':''}</p>`,
+      say:`Loop quest done! ${add?`You earned ${add} new star${add>1?'s':''}.`:''}`})}
+  show()}
+
+const R={id:'loop',title:'Loop Land · Code Quest',levels:LV,play:'Loop quest',doneTitle:'Loop quest done!',
+  token:{icon:'🔑',name:'Loop Key',gives:'builds the first loop of a short program for you in the Loop quest, and you can still get every star'}};
+C.room(R,{
+  learnTabs:lv=>lv.learn.map(t=>({id:t.id,label:t.title,aria:t.title})),
+  learn:(lv,id)=>learn(lv,id),
+  practice,play,
+  card:lv=>{const got=C.levelStars('loop',lv),max=lv.play.length*3;return`<span class="stars" aria-label="Loop quest: ${got} of ${max} stars">${got?`★ ${got} / ${max}`:''}</span>`},
+  stop:stopLearn});
+}
+</script>
+</body>
+</html>

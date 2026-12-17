@@ -3,7 +3,7 @@
    - arrow(): the arrow tile pictures. Each direction has its own colour and shape, so it never depends on colour alone.
    - ROOMS: the rooms on the world hub, and coach(): the Coach's pick for the whole world.
    - room(): the shared Learn → Practice → Play → Stars frame every room page runs (levels, steps, finishing).
-   Skill IDs: code.path.<level> (Robot Path), code.bin.make / code.bin.read / code.bin.code (Binary Bulbs). */
+   Skill IDs: code.path.<level> (Robot Path), code.loop.<level> (Loop Land), code.bin.make / code.bin.read / code.bin.code (Binary Bulbs). */
 window.Code=(()=>{
 const A=Academy;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -32,17 +32,18 @@ const arrowWords=prog=>prog.map(d=>DIR[d]?DIR[d].name.toLowerCase():d).join(', '
 /* ---------- The world's rooms (for the hub and the coach) ---------- */
 const ROOMS={
   path:{id:'path',icon:'🤖',name:'Robot Path',page:'robot-path/index.html',ages:'5–7',skill:'Tap arrows to make a program, then watch Bolt follow it',levels:()=>window.PathLevels||[],playStars:lv=>lv.play.length*3},
+  loop:{id:'loop',icon:'🔁',name:'Loop Land',page:'loop-land/index.html',ages:'6–8',skill:'A repeat tile makes programs shorter',levels:()=>window.LoopLevels||[],playStars:lv=>lv.play.length*3},
   bin:{id:'bin',icon:'💡',name:'Binary Bulbs',page:'binary/index.html',ages:'6–10',skill:'Turn bulbs on and off to make numbers, like a computer',levels:()=>window.Bulbs?Bulbs.LEVELS:[],playStars:()=>3}};
 /* Levels open in order: a level opens once the one before it has been practised (or a grown-up unlocked them all). */
 function isOpen(room,n){return n===1||A.get('unlock',false)||!!A.get(room+'-done',{})[n-1]}
-/* Stars a level's game has given so far: Robot Path keeps the best for each puzzle, Binary Bulbs the best round. */
-function levelStars(room,lv){if(room==='path'){const b=A.get('path-best',{});return lv.play.reduce((s,p)=>s+(b[p.id]||0),0)}return A.get('bin-best',{})[lv.n]||0}
+/* Stars a level's game has given so far: Robot Path and Loop Land keep the best for each puzzle, Binary Bulbs the best round. */
+function levelStars(room,lv){if(room==='path'||room==='loop'){const b=A.get(room+'-best',{});return lv.play.reduce((s,p)=>s+(b[p.id]||0),0)}return A.get('bin-best',{})[lv.n]||0}
 const BINWHAT={'code.bin.make':['Making numbers with bulbs',1],'code.bin.read':['Adding up the lit bulbs',1],'code.bin.code':['Reading 1s and 0s',4]};
 /* Coach's pick: the skill missed most (only: one room). href is for the world hub; local is for the room's own page. */
 function coach(only){const w=A.weakest(only?`code.${only}.`:'code.');if(!w)return null;
   const [,room,id]=w.split('.');
-  if(room==='path'){const lv=(window.PathLevels||[]).find(l=>l.skill===w);if(!lv||!isOpen('path',lv.n))return null;
-    return{room:ROOMS.path,n:lv.n,what:`${lv.name} (${lv.sub.toLowerCase()})`,href:`${ROOMS.path.page}#${lv.n}`,local:`#${lv.n}`}}
+  if(room==='path'||room==='loop'){const R=ROOMS[room],lv=R.levels().find(l=>l.skill===w);if(!lv||!isOpen(room,lv.n))return null;
+    return{room:R,n:lv.n,what:`${lv.name} (${lv.sub.toLowerCase()})`,href:`${R.page}#${lv.n}`,local:`#${lv.n}`}}
   if(room==='bin'){const [what,n0]=BINWHAT[w]||['Binary numbers',1],n=isOpen('bin',n0)?n0:1;
     return{room:ROOMS.bin,n,what,href:`${ROOMS.bin.page}#${n}`,local:`#${n}`}}
   return null}
