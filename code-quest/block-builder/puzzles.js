@@ -52,8 +52,8 @@ const LEVELS=[
   {id:'B2-5',map:['B....','.###.','.###.','....G'],dir:'down',best:5}],
  play:[
   {id:'B2-p1',map:['B...*','####.','####.','####.','G...*'],dir:'right',best:8},
-  {id:'B2-p2',map:['B*##','..##','#.*#','##.G'],dir:'down',best:8},
-  {id:'B2-p3',map:['*...B','.####','.####','G####'],dir:'down',best:6}]},
+  {id:'B2-p2',map:['B.###','.*###','#..##','##*.#','###.G'],dir:'down',best:5},
+  {id:'B2-p3',map:['*...B','.####','.####','G####'],dir:'left',best:5}]},
 
 {n:3,name:'If there’s a rock',sub:'Bolt looks ahead, then decides',skill:'code.blocks.3',icon:'🪨',blocks:[...MOVES,'repeat','if'],counts:UPTO10,need:'if',
  learn:[
@@ -93,7 +93,7 @@ const LEVELS=[
   {id:'B4-2',map:['.#..B','.#.##','.#..#','###.#','G...#','#####'],dir:'left',best:8},
   {id:'B4-3',map:['B...#','###.#','#...#','#.###','#..G#','#####'],dir:'right',best:8},
   {id:'B4-4',map:['#...B','#.###','#...#','###.#','#G..#','#####'],dir:'left',best:8},
-  {id:'B4-5',map:['#B###','#.###','#...#','###.#','G...#','#####'],dir:'down',best:7}],
+  {id:'B4-5',map:['#####','#...G','#.###','#...#','###.#','B...#'],dir:'right',best:8}],
  play:[
   {id:'B4-p1',map:['B....#','####*#','#....#','#.####','#.*..G','######'],dir:'right',best:8},
   {id:'B4-p2',map:['#....B','#*####','#....#','####.#','G..*.#','######'],dir:'left',best:8},

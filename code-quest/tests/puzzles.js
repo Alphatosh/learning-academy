@@ -189,6 +189,8 @@ for(const L of BLOCKS){const o=bopts(L);
       if(!bprog(t.prog,L))bad(p.id,'the solution uses something the blocks can’t build');
       if(t.blocks>lim.most)bad(p.id,`best is ${t.blocks} blocks; ${kind} boards should take at most ${lim.most}`);
       if(t.blocks<2)bad(p.id,'too easy (one block)');
+      /* The 🔎 Which block? hint measures each step against the shortest walk, so the fewest-blocks program must walk it too. */
+      {const walk=r.steps.filter(s=>s.cmd!=='check').length;if(walk!==a.len)bad(p.id,`the fewest-blocks program walks ${walk} steps but the shortest walk is ${a.len}, so the hint would blame good blocks; change the board`)}
       if(L.need==='repeat'){const plain=R.solveBlocks(p,{...o,counts:[]});if(!R.hasLoop(t.prog))bad(p.id,'the fewest-blocks program has no repeat');if(plain&&plain.blocks<=t.blocks)bad(p.id,'a repeat doesn’t save any blocks')}
       if(L.need==='if'){const plain=R.solveBlocks(p,{...o,ifs:[]});if(!R.hasIf(t.prog))bad(p.id,'the fewest-blocks program has no if');
         if(plain&&plain.blocks<=t.blocks)bad(p.id,`an if doesn’t save any blocks (${plain.blocks} without)`)}

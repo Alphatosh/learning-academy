@@ -45,6 +45,8 @@
 .pb .lap:empty{display:none}
 .pb.bad{outline:5px solid #e8412c;outline-offset:2px}
 .bly .cq-now>.blocklyPath{stroke:#ffcf3d!important;stroke-width:5px!important}
+@media(min-width:761px){.bb .left{position:sticky;top:12px}}
+.tapadd .where{margin:8px 0 0;font-weight:700;color:var(--accent2)}
 .watchbox{display:grid;gap:10px;padding:12px;border-radius:16px;border:2px dashed var(--accent)}
 @media(max-width:760px){.bly{height:380px}}
 @media(max-width:420px){.bly{height:340px}}
@@ -79,7 +81,7 @@ $('#heroBolt').innerHTML=Bolt.svg({cls:'hero-bolt',label:'Bolt the robot waving 
 
 /* ---------- Words and pictures for blocks ---------- */
 const NAME={fwd:'move forward',turnL:'turn left',turnR:'turn right',repeat:'repeat',if:'if there’s a rock ahead'};
-const LABEL={fwd:'⬆ move forward',turnL:'↺ turn left',turnR:'↻ turn right'};
+const LABEL={fwd:'👣 move forward',turnL:'↺ turn left',turnR:'↻ turn right'};
 const KIND={fwd:'k-fwd',turnL:'k-turn',turnR:'k-turn'};
 const COL={fwd:'#1f6fc0',turn:'#7a4fd0',repeat:'#2f8a3d',if:'#c4501b',start:'#0a7ea4'};
 const blocks=n=>`${n} block${n===1?'':'s'}`;
@@ -96,7 +98,8 @@ function planHTML(prog,path=[]){return prog.map((c,i)=>{const p=path.concat(i),s
   if(isRep(c))return`<div class="pb box k-rep" data-src="${src}"><div class="pbh">🔁 repeat ${c.repeat} times <span class="lap"></span></div><div class="pbi">${planHTML(c.body,p)}</div></div>`;
   return`<div class="pb box k-if" data-src="${src}"><div class="pbh">❓ if there’s a rock 🪨 ahead</div><div class="pbi">${planHTML(c.then,p.concat('then'))}</div></div>`}).join('')}
 const plan=prog=>`<div class="pplan" role="img" aria-label="${esc(blocks(RN.blocks(prog))+': '+progWords(prog))}"><div class="pb k-start">▶ when Play is pressed</div>${planHTML(prog)}</div>`;
-/* Which lap each step is on: a lap starts whenever a repeat's first block runs (or its first if looks). */
+/* Which lap each step is on: a lap starts whenever a repeat's first block runs (or its first if looks). This relies on every
+   lap's first step being body block 0 with src [i,0]; if an if ever gets an "otherwise" list, its look still is, so it holds. */
 function laps(prog,res){const n={};return res.steps.map(st=>{const t=st.src[0],c=prog[t];if(!isRep(c))return 0;if(st.src.length===2&&st.src[1]===0)n[t]=(n[t]||0)+1;return n[t]||1})}
 function lightPlan(wrap,prog,st,lap){wrap.querySelectorAll('.pb.now').forEach(e=>e.classList.remove('now'));wrap.querySelectorAll('.lap').forEach(e=>e.textContent='');if(!st)return;
   const e=wrap.querySelector(`[data-src="${st.src.join('/')}"]`);if(e)e.classList.add('now');
@@ -110,7 +113,7 @@ function addScript(src,ms){return new Promise(res=>{const s=document.createEleme
   const fin=v=>{if(over)return;over=true;clearTimeout(t);if(!v)s.remove();res(v)};const t=setTimeout(()=>fin(false),ms);
   s.src=src;s.onload=()=>fin(true);s.onerror=()=>fin(false);document.head.appendChild(s)})}
 function loadBlockly(){if(window.Blockly&&Blockly.inject){define();return Promise.resolve(true)}if(loading)return loading;
-  loading=(async()=>{for(const u of CDNS){if(await addScript(u+'blockly.min.js',20000)&&window.Blockly&&Blockly.inject){media=u+'media/';try{define();return true}catch(e){console.error(e);break}}}loading=null;return false})();return loading}
+  loading=(async()=>{for(const u of CDNS){if(await addScript(u+'blockly.min.js',12000)&&window.Blockly&&Blockly.inject){media=u+'media/';try{define();return true}catch(e){console.error(e);break}}}loading=null;return false})();return loading}
 function define(){if(defined)return;defined=true;const B=Blockly.Blocks;
   const simple=(type,text,col,tip)=>{B[type]={init(){this.appendDummyInput().appendField(text);this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(col);this.setTooltip(tip)}}};
   B.bb_start={init(){this.appendDummyInput().appendField('▶ when Play is pressed');this.setNextStatement(true);this.setColour(COL.start);this.setDeletable(false);this.hat='cap';this.setTooltip('Bolt does the blocks under this one, top to bottom.')}};
@@ -134,6 +137,9 @@ function makeWS(div,lv){COUNTS=lv.counts.length?lv.counts:[2,3,4,5];const dark=m
   const ws=Blockly.inject(div,{toolbox:{kind:'flyoutToolbox',contents:lv.blocks.map(b=>({kind:'block',type:'bb_'+b}))},renderer:'zelos',theme:theme(dark),
     trashcan:false,sounds:false,media,maxBlocks:MAXB+1,move:{scrollbars:true,drag:true,wheel:false},zoom:{controls:true,wheel:false,startScale:small?.62:.78,maxScale:1.4,minScale:.4,scaleSpeed:1.15}});
   ws.addChangeListener(Blockly.Events.disableOrphans);
+  /* Follow the device if it switches between light and dark while the page is open. */
+  const mq=matchMedia('(prefers-color-scheme: dark)'),follow=e=>{try{ws.setTheme(theme(e.matches))}catch(x){}};mq.addEventListener('change',follow);
+  const dispose=ws.dispose.bind(ws);ws.dispose=()=>{mq.removeEventListener('change',follow);dispose()};
   const st=ws.newBlock('bb_start');st.initSvg();st.render();st.moveBy(24,24);ws.clearUndo();return ws}
 const startOf=ws=>ws.getTopBlocks(false).find(b=>b.type==='bb_start');
 /* The program under "when ▶ is pressed", where each block is (ids by place), its number top to bottom, and any problems. */
@@ -158,19 +164,20 @@ function build(ws,prog){Blockly.Events.setGroup(true);
 
 /* ---------- One puzzle: board, blocks, ▶, hints ---------- */
 function puzzle(el,p,lv,opt={}){
-  const o=optsOf(lv),BEST=p.best!=null?p.best:(RN.solveBlocks(p,o)||{}).blocks;let ws=null,h=0,watched=false,fails=0,res=null,cmp=null,alive=true,addIn=false;
+  const o=optsOf(lv),BEST=p.best!=null?p.best:(RN.solveBlocks(p,o)||{}).blocks;let ws=null,h=0,watched=false,fails=0,res=null,cmp=null,alive=true,target=null,watchPl=null,slowT=0;
   el.innerHTML=`<div class="game bb"><div class="left"><div class="bwrap${opt.small?' small':''}" id="board"></div><p class="now" id="now" aria-hidden="true"></p></div>
     <div class="right">
       <div class="prompt"><button class="spk" id="pSay" aria-label="Hear what to do">🔊</button><p class="goalline">${esc(goalWords(p))}</p></div>
       ${opt.best?`<p class="count" style="margin:0">⭐ Extra star: use only ${blocks(BEST)}.</p>`:''}
       <div><b>Your program</b> <span class="count" id="len"></span></div>
-      <div class="bly wait" id="bly">Loading the blocks…</div>
+      <div class="bly wait" id="bly" role="status">Loading the blocks…</div>
       <p class="sr" id="words"></p>
       <div class="acts"><button class="btn acc go" id="run" disabled>▶ Play</button><button class="btn alt" id="undo" disabled>↶ Undo</button><button class="btn alt" id="clear" disabled>🗑 Clear</button></div>
       <details class="tapadd" id="tap" hidden><summary>➕ No dragging? Add blocks with buttons</summary>
         <div class="row" id="addRow"></div>
-        <div class="row"${lv.blocks.includes('repeat')?'':' hidden'}><button class="btn alt" id="addIn" aria-pressed="false">📥 Add inside the last ${lv.blocks.includes('if')?'🔁 / ❓':'🔁'}</button>
-          <button class="btn alt" data-times="-1" aria-label="The last repeat goes round one time fewer">🔁 −1</button><button class="btn alt" data-times="1" aria-label="The last repeat goes round one time more">🔁 +1</button></div></details>
+        <div class="row"><button class="btn alt" id="rmLast">⌫ Take away the last block</button><button class="btn alt" id="outBtn" hidden>⤴ Done with this ${lv.blocks.includes('if')?'repeat or if':'repeat'}</button></div>
+        <div class="row"${lv.blocks.includes('repeat')?'':' hidden'}><button class="btn alt" data-times="-1" aria-label="The last repeat goes round one time fewer">🔁 −1</button><button class="btn alt" data-times="1" aria-label="The last repeat goes round one time more">🔁 +1</button></div>
+        <p class="where" id="where" aria-live="polite"></p></details>
       <p class="msg" id="msg" aria-live="polite"></p>
       <div class="hints" id="hints"></div>
       <div id="watch"></div>
@@ -181,18 +188,19 @@ function puzzle(el,p,lv,opt={}){
   function noBlocks(){q('#bly').outerHTML=`<div class="nobly" id="bly" role="alert"><p><b>🧩 The blocks couldn’t load.</b> Block Builder gets its blocks from the internet (a free tool called Blockly), and it didn’t arrive.</p>
       <p>Check that this device is online, then press Try again. 🤖 Robot Path and 🔁 Loop Land work without it.</p>
       <div class="row"><button class="btn acc" id="retry">Try again</button><a class="btn alt" href="../loop-land/index.html">🔁 Loop Land</a></div></div>`;
-    q('#retry').onclick=()=>{q('#bly').outerHTML='<div class="bly wait" id="bly">Loading the blocks…</div>';start()}}
-  function start(){loadBlockly().then(okay=>{if(!alive||!document.body.contains(el))return;if(!okay)return noBlocks();
-    const d=q('#bly');d.classList.remove('wait');d.textContent='';d.setAttribute('aria-label','Block workspace');ws=makeWS(d,lv);
+    q('#retry').onclick=()=>{q('#bly').outerHTML='<div class="bly wait" id="bly" role="status">Loading the blocks…</div>';start()}}
+  function start(){clearTimeout(slowT);slowT=setTimeout(()=>{const d=q('#bly');if(d&&d.classList.contains('wait'))d.textContent='Still loading the blocks… This can take a little while on a slow connection.'},4000);
+    loadBlockly().then(okay=>{clearTimeout(slowT);if(!alive||!document.body.contains(el))return;if(!okay)return noBlocks();
+    const d=q('#bly');d.classList.remove('wait');d.textContent='';d.setAttribute('role','group');d.setAttribute('aria-label','Block workspace: drag blocks here, or use the buttons below');ws=makeWS(d,lv);
     ws.addChangeListener(e=>{if(e.isUiEvent)return;if(B.busy)stopRun();changed()});
     q('#run').disabled=false;q('#undo').disabled=false;q('#clear').disabled=false;q('#tap').hidden=false;
     q('#addRow').innerHTML=lv.blocks.map(b=>`<button class="btn addb ${b==='repeat'?'k-rep':b==='if'?'k-if':KIND[b]}" data-add="${b}">+ ${b==='repeat'?'🔁 repeat':b==='if'?'❓ if rock ahead':LABEL[b]}</button>`).join('');
-    if(opt.preload)build(ws,opt.preload);changed()})}
+    changed()})}
   /* After any change: the block count, the program in words, and no old highlights. */
-  function changed(){if(!ws)return;cmp=compile(ws);const n=RN.blocks(cmp.prog);
+  function changed(){if(!ws)return;cmp=compile(ws);whereText();const n=RN.blocks(cmp.prog);
     q('#len').textContent=n?`(${blocks(n)})`:'';q('#words').textContent=cmp.prog.length?'Your program: '+progWords(cmp.prog):'Your program is empty.';
     if(!B.busy){unmark();B.reset();q('#now').textContent=''}}
-  function stopRun(){B.stop();if(ws)unmark();q('#run').textContent='▶ Play';q('#now').textContent=''}
+  function stopRun(){B.stop();if(ws)unmark();if(watchPl&&watchPl.el)lightPlan(watchPl.el,watchPl.prog,null);q('#run').textContent='▶ Play';q('#now').textContent=''}
   const inRepeat=st=>!!st&&st.src.length>1&&isRep(cmp.prog[st.src[0]]);
   const where=(st,lap)=>{const key=st.src.join('/'),n=cmp.num[key],c=cmp.prog[st.src[0]];return`block ${n} (“${stepName(cmp.prog,st)}”${isRep(c)&&st.src.length>1?`, inside the repeat, lap ${lap}`:''})`};
   const unmark=()=>{if(!ws)return;ws.highlightBlock(null);el.querySelectorAll('.cq-now').forEach(e=>e.classList.remove('cq-now'))};
@@ -202,8 +210,12 @@ function puzzle(el,p,lv,opt={}){
     if(r.reason==='bump'){const st=r.steps[r.stopAt];return`Bonk! At ${where(st,L[r.stopAt])}, Bolt was facing ${st.dir} and bumped into ${st.bump==='rock'?'a rock':'the edge of the board'}.`}
     if(r.reason==='gems')return`Bolt reached the charger, but ${r.gemsLeft===1?'a gem is':r.gemsLeft+' gems are'} still out there. Bolt needs every gem first.`;
     if(r.reason==='short')return'Bolt finished the program before it reached the charger. Add more blocks, or make a repeat go round more times!';
-    return`Bolt ended up in the wrong place.${r.gemsLeft&&RN.grid(p).gems.length?` ${r.gemsLeft===1?'A gem is':r.gemsLeft+' gems are'} still out there.`:''}`}
-  function lookAt(r){if(r.firstOff==null)return{st:null,text:'Every step so far is good! Bolt just needs more of them. Add blocks at the end, or make a repeat go round more times.'};
+    return`Bolt ended up in the wrong place.${r.gemsLeft&&RN.grid(p).gems.length?` ${r.gemsLeft===1?'A gem is':r.gemsLeft+' gems are'} still out there.`:''} Watch Bolt again to see where it went another way.`}
+  /* Same blocks as a fewest-blocks program, only a repeat number is different? Then the hint is about counting laps. */
+  const shape=prog=>JSON.stringify(prog,(k,v)=>k==='repeat'?0:v);
+  function lapsHint(){const s=best();if(!s||shape(s.prog)!==shape(cmp.prog))return null;const i=cmp.prog.findIndex((c,k)=>isRep(c)&&c.repeat!==s.prog[k].repeat);if(i<0)return null;
+    const want=s.prog[i].repeat,have=cmp.prog[i].repeat;return`Your blocks are right! Now count the laps: the repeat at block ${cmp.num[String(i)]} goes round ${have} times. Does it need ${want>have?'more':'fewer'}?`}
+  function lookAt(r){const lh=lapsHint();if(lh)return{st:null,text:lh};if(r.firstOff==null)return{st:null,text:'Every step so far is good! Bolt just needs more of them. Add blocks at the end, or make a repeat go round more times.'};
     const L=laps(cmp.prog,r),st=r.steps[r.firstOff],g=RN.grid(p),aim=g.gems.length&&st.mask!==(1<<g.gems.length)-1?'the next gem':'the charger';
     const what=st.bump?`moves Bolt ${st.dir}, into ${st.bump==='rock'?'a rock':'the edge'}`:st.cmd==='fwd'?`moves Bolt ${st.dir}, away from ${aim}`:`turns Bolt to face ${st.dir}, away from ${aim}`;
     const inLoop=st.src.length>1&&isRep(cmp.prog[st.src[0]]),inIf=st.src.includes('then');
@@ -221,18 +233,25 @@ function puzzle(el,p,lv,opt={}){
   el.querySelectorAll('[data-times]').forEach(b=>b.onclick=()=>{if(!ws||B.busy)return;const r=ws.getAllBlocks(true).filter(x=>x.type==='bb_repeat').pop();
     if(!r){say('There’s no 🔁 repeat yet. Add one first.','oops');return}const i=COUNTS.indexOf(+r.getFieldValue('N')),j=Math.max(0,Math.min(COUNTS.length-1,i+ +b.dataset.times));
     r.setFieldValue(String(COUNTS[j]),'N');const t=`The last repeat goes round ${COUNTS[j]} times.`;say(t);A.say(`${COUNTS[j]} times`)});
-  q('#addIn').onclick=()=>{addIn=!addIn;q('#addIn').setAttribute('aria-pressed',addIn);say(addIn?`New blocks now go inside the last 🔁 repeat${lv.blocks.includes('if')?' or ❓ if':''}.`:'New blocks now go at the end of the program.')};
-  /* Add a block with a button: at the end of the program, or inside the last repeat or if. */
-  q('#addRow').onclick=e=>{const btn=e.target.closest('[data-add]');if(!btn||!ws||B.busy)return;const t=btn.dataset.add;
-    let last=startOf(ws);while(last.getNextBlock())last=last.getNextBlock();let conn=last.nextConnection,into=null;
-    if(addIn){into=last.type==='bb_repeat'||last.type==='bb_if'?last:null;
-      if(into){const inner=into.getInputTargetBlock('DO');if(inner){let z=inner;while(z.getNextBlock())z=z.getNextBlock();
-        if(z.type==='bb_if'&&into.type==='bb_repeat'&&t!=='repeat'&&t!=='if'){const deep=z.getInputTargetBlock('DO');if(!deep)conn=z.getInput('DO').connection;else{let y=deep;while(y.getNextBlock())y=y.getNextBlock();conn=y.nextConnection}}
-        else conn=z.nextConnection}else conn=into.getInput('DO').connection}
-      else{say(`There’s no 🔁 repeat${lv.blocks.includes('if')?' or ❓ if':''} at the end of the program, so the block went at the end.`,'oops')}}
+  /* Adding blocks with buttons. New blocks go at the end of the program, or inside the repeat or if that was just added
+     (like an open loop in Loop Land) until "Done with this" steps back out. */
+  const live=id=>{const b=id&&ws&&ws.getBlockById(id);return b&&!b.isDisposed()&&b.getRootBlock().type==='bb_start'?b:null};
+  const box=()=>live(target);
+  function endOf(c){let conn=c?c.getInput('DO').connection:startOf(ws).nextConnection;let z=conn.targetBlock();while(z){conn=z.nextConnection;z=z.getNextBlock()}return conn}
+  function lastIn(c){let z=c?c.getInputTargetBlock('DO'):startOf(ws).getNextBlock();if(!z)return null;while(z.getNextBlock())z=z.getNextBlock();return z}
+  function whereText(){const c=box(),w=q('#where');if(!w)return;q('#outBtn').hidden=!c;
+    w.textContent=c?`New blocks go inside the ${c.type==='bb_if'?'❓ if':'🔁 repeat'} (block ${cmp.num[Object.keys(cmp.ids).find(k=>cmp.ids[k]===c.id)]||''}).`:'New blocks go at the end of the program.'}
+  q('#addRow').onclick=e=>{const btn=e.target.closest('[data-add]');if(!btn||!ws||B.busy)return;const t=btn.dataset.add,c=box();
+    if(c&&c.type==='bb_if'&&(t==='repeat'||t==='if')){say('Only move and turn blocks fit inside an if. Press ⤴ Done with this first.','oops');return}
+    if(c&&t==='repeat'){say('A repeat can’t go inside another repeat. Press ⤴ Done with this first.','oops');return}
     if(ws.remainingCapacity()<1){say(`That’s ${MAXB} blocks, the most the workspace holds.`,'oops');return}
-    const b=ws.newBlock('bb_'+t);b.initSvg();b.render();conn.connect(b.previousConnection);changed();C.Sfx.play('on');
-    A.say(NAME[t]);btn.focus()};
+    const conn=endOf(c),b=ws.newBlock('bb_'+t);b.initSvg();b.render();conn.connect(b.previousConnection);
+    if(t==='repeat'||t==='if'){target=b.id;say(`The blocks you add now go inside the ${t==='if'?'❓ if':'🔁 repeat'}. Press ⤴ Done with this when it’s full.`)}
+    changed();C.Sfx.play('on');A.say(NAME[t]);btn.focus()};
+  q('#outBtn').onclick=()=>{const c=box();if(!c)return;const up=c.getSurroundParent();target=up?up.id:null;changed();q('#outBtn').hidden?q('#rmLast').focus():q('#outBtn').focus()};
+  q('#rmLast').onclick=()=>{if(!ws||B.busy)return;const c=box(),z=lastIn(c);
+    if(z){z.dispose(false);C.Sfx.play('off')}else if(c){const up=c.getSurroundParent();c.dispose(true);target=up?up.id:null;C.Sfx.play('off')}else{say('There are no blocks to take away.','oops');return}
+    changed()};
   function report(r){ws&&unmark();
     if(r.ok){const used=RN.blocks(cmp.prog),fewest=used<=BEST,need=needOk(lv,cmp.prog);
       const t=watched&&opt.best?`🎉 You did it! Bolt showed you the way, so this board gets 1 star. Play again to earn all 3.`
@@ -257,12 +276,14 @@ function puzzle(el,p,lv,opt={}){
   function watchMe(){const s=best();watched=true;if(opt.onWatch)opt.onWatch();
     q('#watch').innerHTML=`<div class="watchbox"><p style="margin:0"><b>Here’s a way with ${blocks(s.blocks)}:</b></p>${plan(s.prog)}<div class="row"><button class="btn alt" id="copy">📥 Put these blocks in my program</button></div></div>`;
     q('#copy').onclick=()=>{if(B.busy||!ws)return;build(ws,s.prog);changed();say('The blocks are in your program. Press ▶ to run them.','good');q('#run').focus()};
-    const r=RN.run(p,s.prog),L=laps(s.prog,r),pl=q('#watch .pplan');say('Watch Bolt…');A.say('Watch me! Here is one way that works.');q('#run').textContent='⏹ Stop';
+    const r=RN.run(p,s.prog),L=laps(s.prog,r),pl=q('#watch .pplan');watchPl={el:pl,prog:s.prog};say('Watch Bolt…');A.say('Watch me! Here is one way that works.');q('#run').textContent='⏹ Stop';
     B.play(r,{onStep:(st,k)=>lightPlan(pl,s.prog,st,L[k]),onDone:()=>{lightPlan(pl,s.prog,null);q('#run').textContent='▶ Play';B.trail(r.steps);say('Now you try! Build the same blocks in your program.','good');A.say('Now you try!');hints()}})}
   /* A Magnet snaps in the start of a fewest-blocks program, up to and including its first repeat or if. */
-  function magnet(){const s=best();let k=s.prog.findIndex(c=>typeof c==='object');if(k<0)k=Math.max(0,Math.floor(s.prog.length/2)-1);const head=s.prog.slice(0,k+1);
+  function magnet(){const s=best();let k=s.prog.findIndex(c=>typeof c==='object');if(k<0)k=Math.max(0,Math.floor(s.prog.length/2)-1);let head=JSON.parse(JSON.stringify(s.prog.slice(0,k+1)));
+    /* Never the whole answer: keep only the first block inside the repeat, or leave its number for the child to count. */
+    if(RN.blocks(head)>=s.blocks){const c=head[k];if(isRep(c)&&c.body.length>1)c.body=c.body.slice(0,1);else if(isRep(c))c.repeat=COUNTS.find(n=>n!==c.repeat);else head=head.slice(0,-1)}
     cmp=compile(ws);if(JSON.stringify(cmp.prog.slice(0,head.length))===JSON.stringify(head))return false;
-    build(ws,head);changed();say(`🧲 Magnet! Your program now starts with the first ${blocks(RN.blocks(head))} of a short way. Finish it and press ▶.`,'good');A.say('Magnet! The first blocks are in place. Finish the program.');return true}
+    build(ws,head);changed();say(`🧲 Magnet! Your program now starts with ${blocks(RN.blocks(head))} of a short way. Finish it (check the repeat’s number too) and press ▶.`,'good');A.say('Magnet! The first blocks are in place. Finish the program.');return true}
   start();
   return{stop:()=>{alive=false;B.stop();if(ws){try{ws.dispose()}catch(e){}ws=null}}}}
 
