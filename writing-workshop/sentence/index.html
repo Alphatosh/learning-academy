@@ -96,10 +96,11 @@ function learn(){mode='learn';steps('learn');
     $('#another').onclick=one;$('#another').focus({preventScroll:true})},{learn:true})};
   one();A.say(lv.rule)}
 /* The first example builds itself, one tile at a time, each word read aloud. */
-function watch(ps){const box=$('#watchBox'),r0=run;let i=0;box.innerHTML=shownLine(ps.map(p=>({w:'',r:'x'})),false);
+let watchT=0;
+function watch(ps){clearTimeout(watchT);const box=$('#watchBox'),r0=run;let i=0;box.innerHTML=shownLine(ps.map(p=>({w:'',r:'x'})),false);
   const cells=[...box.querySelectorAll('.slot')];cells.forEach(c=>c.classList.add('empty'));
   const step=()=>{if(r0!==run)return;if(i>=ps.length){A.say(ps.map(p=>p.w).join(' ').replace(/ ([.?])$/,'$1'));return}
-    const c=cells[i],p=ps[i];c.className=`slot full pop r-${p.r}${p.r==='m'?' mslot':''}`;c.textContent=p.w;if(p.r!=='m')A.say(p.w,{rate:1});i++;later(step,A.reduce?500:750)};
+    const c=cells[i],p=ps[i];c.className=`slot full pop r-${p.r}${p.r==='m'?' mslot':''}`;c.textContent=p.w;if(p.r!=='m')A.say(p.w,{rate:1});i++;watchT=setTimeout(step,A.reduce?500:750)};
   step()}
 
 /* ---------- picking questions ---------- */
@@ -140,11 +141,13 @@ function question(box,type,it,cb,opt={}){if(bd){bd.stop();bd=null}const r0=run;l
       if(r.reason==='mark')bd.clearMark();else bd.keep(r.keep,type!=='fix');chk.disabled=!bd.full();return}
     /* second try wrong: show the right sentence and why */
     bd.fill(ws,m,true);bd.lock('shown');chk.hidden=true;if(hint)hint.hidden=true;
-    fb.innerHTML=`<p class="explain">Here it is: <b>${esc(it.s)}</b> ${esc(explain(it))}</p><div class="row" style="justify-content:center;margin-top:10px"><button class="btn acc" data-next>Next &rarr;</button></div>`;
+    fb.innerHTML=`<p class="explain">Here it is: <b>${esc(it.s)}</b> ${esc(explain(it,r.reason))}</p><div class="row" style="justify-content:center;margin-top:10px"><button class="btn acc" data-next>Next &rarr;</button></div>`;
     A.say(`Here it is. ${it.s}`);const nx=fb.querySelector('[data-next]');nx.onclick=()=>answer(false);nx.focus({preventScroll:true})};
-  if(!rookie||type==='fix')bd.focusFirst()}
+  bd.focusFirst()}
 /* why the right sentence is right, in a short line */
-function explain(it){const ws=SB.words(it.s),m=SB.markOf(it.s);
+function explain(it,reason){const ws=SB.words(it.s),m=SB.markOf(it.s);
+  if(reason==='extra'&&it.x)return`The word “${it.x}” doesn't belong in it.`;
+  if(reason==='order')return`Read it out loud: it sounds right this way. ${m==='?'?'It asks something, so it ends with a question mark.':'It starts with the capital '+ws[0]+' and ends with a period.'}`;
   return m==='?'?`It asks something, so it starts with ${ws[0]} and ends with a question mark.`:`It starts with the capital ${ws[0]} and ends with a period.`}
 
 /* "Find the missing word": tap the word that fits. One try. */
@@ -215,7 +218,7 @@ function finishPlay(){const s=misses<=1?3:misses<=3?2:1;if(boosted)A.useToken([t
   $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}
 
 /* ---------- Routes: #3, #3-practice, #3-play ---------- */
-function route(){run++;A.hush();clearTimeout(timer);if(bd)bd.stop();bd=null;
+function route(){run++;A.hush();clearTimeout(timer);clearTimeout(watchT);if(bd)bd.stop();bd=null;
   const [n,step]=decodeURIComponent(location.hash.slice(1)).split('-');const L=LV.find(x=>String(x.n)===n&&isOpen(x.n));
   if(!L){lv=null;mode='';$('#vLevel').hidden=true;$('#vLevels').hidden=false;levels();scrollTo({top:0});return}
   if(lv!==L){used=[];usedMiss=[]}

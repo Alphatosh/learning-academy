@@ -77,6 +77,19 @@ for(const v of VIEWS){console.log(`\n${v.name}`);const W=v.name;
    await p.mouse.move(a.x+a.width/2,a.y+a.height/2);await p.mouse.down();await p.mouse.move(a.x+30,a.y+20,{steps:4});await p.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:8});await p.mouse.up();await p.waitForTimeout(100);
    if(await p.$eval(`${box} [data-s="1"]`,e=>e.textContent)!==word)bad(W,'dragging a tile onto space 2 did not place it');
    if(await p.$('.tile.ghost'))bad(W,'the dragged tile was left on screen');
+   /* on the phone: drag a word along the sentence with a real finger (touch events) */
+   if(v.width<500){const t3=await p.$(`${box} .tray .tile:not(.used)`);const w3=await t3.textContent();await t3.click();   /* goes in space 1 */
+     const s0=await (await p.$(`${box} [data-s="0"]`)).boundingBox(),s2=await (await p.$(`${box} [data-s="2"]`)).boundingBox();
+     const cdp=await ctx.newCDPSession(p),tp=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
+     const x0=s0.x+s0.width/2,y0=s0.y+s0.height/2,x1=s2.x+s2.width/2,y1=s2.y+s2.height/2;await tp('touchStart',x0,y0);
+     for(let k=1;k<=10;k++)await tp('touchMove',x0+(x1-x0)*k/10,y0+(y1-y0)*k/10);await tp('touchEnd');await p.waitForTimeout(150);
+     if(await p.$eval(`${box} [data-s="2"]`,e=>e.textContent)!==w3)bad(W,'dragging a word along the sentence with a finger did not move it');
+     /* put things back: words in spaces 1 and 3 go back to the tray */
+     for(const i of [2,0])if(await p.$eval(`${box} [data-s="${i}"]`,e=>e.textContent)){await p.click(`${box} [data-s="${i}"]`);await p.click(`${box} [data-s="${i}"]`)}
+     const t4=await p.$(`${box} .tray .tile:not(.used)`);const w4=await t4.textContent();await t4.click();await t4.click().catch(()=>{});
+     await p.click(`${box} [data-s="0"]`);await p.click(`${box} [data-s="0"]`);
+     /* re-place the dragged word into space 2 by tapping the empty space then the tile */
+     await p.click(`${box} [data-s="1"]`);for(const tl of await p.$$(`${box} .tray .tile:not(.used)`))if((await tl.textContent())===word){await tl.click();break}}
    const t2=await p.$(`${box} .tray .tile:not(.used)`);const w2=await t2.textContent();await t2.click();
    await p.click(`${box} [data-s="0"]`);await p.click(`${box} [data-s="1"]`);
    const now=await p.$$eval(`${box} .slot[data-s]`,e=>e.map(x=>x.textContent));if(now[0]!==word||now[1]!==w2)bad(W,`tapping two words did not swap them (${now})`);

@@ -6,8 +6,9 @@
    small grammar of the sentence shapes the levels use (who + doing, is/can, describing words, where words, asking
    sentences, and/but joins, "and" lists) plus simple sense rules (only animals and people nap or run, only a dog yaps,
    a thing can only be IN something bigger that holds things, ON something at least as big, the sun can't be wet...).
-   The sense rules are deliberately generous: when in doubt a sentence counts as sensible, so the check errs towards
-   failing a sentence, never towards passing an ambiguous one.
+   The sense rules lean generous (a cat can sit on a hat, things can sit, "The bus can go in." counts), so when in doubt
+   a second order counts as sensible and the sentence fails. They are still rules a person wrote: --show lists every
+   order they rule out, for a grown-up to read.
    It FAILS:
    - any sentence whose tiles make a second sensible sentence (Rookies' tiles, and Pros' tiles with the extra tile,
      where the slots hold one word fewer than the tiles, so any word could be left out);
@@ -52,7 +53,7 @@ LOC('up',x=>anim(x)||x.k==='sky');LOC('here',()=>true);
 /* verbs: subj = who can do it; obj: undefined (none), 'opt' or 'req' */
 const V=(base,subj,o={})=>{const e={c:'v',base,subj:x=>!SEM||x.k==='any'||subj(x),...o};LEX[base]={...e,s:0};
   LEX[base+(/[sxz]$|sh$|ch$|go$/.test(base)?'es':'s')]={...e,s:1}};
-['nap','run','sit','hop','dig','swim','jump','play'].forEach(v=>V(v,anim));
+['nap','run','hop','dig','swim','jump','play'].forEach(v=>V(v,anim));V('sit',x=>x.k!=='sky');   /* things sit on things too */
 V('yap',x=>x.head==='dog');V('peck',x=>!!x.bird);V('set',x=>x.k==='sky');V('sing',x=>x.k==='person'||!!x.bird);
 V('go',x=>anim(x)||x.k==='vehicle');V('see',anim,{obj:'opt'});V('like',anim,{obj:'req'});
 add('can',{c:'can'});add('is',{c:'is'});add('in on',{c:'prep'});add('and but',{c:'conj'});
@@ -72,16 +73,19 @@ function NP(t,i){const out=npSimple(t,i);
   for(const r of out.slice())if((t[r.end]||'').toLowerCase()==='and')for(const r2 of npSimple(t,r.end+1))
     out.push({end:r2.end,np:{agr:'non',members:[...r.np.members,...r2.np.members]}});
   return out}
-/* in: the place holds things and is bigger. on: anything but the sky, at least as big. (generous) */
+/* in: the place holds things and is bigger. on: anything but the sky, on something no more than a little smaller
+   (a cat can sit on a hat, but a bed can't be on a cat). */
 function ppOk(x,prep,y){if(!SEM)return true;if(y.members.length>1)return false;const Y=y.members[0];if(Y.k==='any')return true;
   if(x.members.some(m=>m.k==='sky'))return false;const sx=x.members.some(m=>m.k==='any')?1:size(x);
-  return prep==='in'?!!Y.box&&Y.size>sx:Y.k!=='sky'&&Y.size>=sx}
+  return prep==='in'?!!Y.box&&Y.size>sx:Y.k!=='sky'&&Y.size>=sx-1}
 function PP(t,i,x){const out=[];if(!(L(t[i])&&L(t[i]).c==='prep'))return out;
   for(const r of npSimple(t,i+1))if(ppOk(x,t[i].toLowerCase(),r.np))out.push(r.end);return out}
 /* after a verb: an object (if it takes one), then a where-phrase or "up"/"here" */
 function tails(t,j,subj,v){const starts=[];if(v.obj!=='req')starts.push(j);
   if(v.obj)for(const r of NP(t,j))starts.push(r.end);
-  const ends=[];for(const s of starts){ends.push(s);ends.push(...PP(t,s,subj));const l=L(t[s]);if(l&&l.c==='loc'&&all(subj,l.ok))ends.push(s+1)}
+  const ends=[];for(const s of starts){ends.push(s);ends.push(...PP(t,s,subj));const l=L(t[s]);if(l&&l.c==='loc'&&all(subj,l.ok))ends.push(s+1);
+    /* a where word on its own at the end: "The bus can go in." "The duck swims on." */
+    if(l&&l.c==='prep')ends.push(s+1)}
   return ends}
 function pred(t,j,subj){const out=[],e=L(t[j]);if(!e)return out;
   if((e.c==='adj'||e.c==='loc')&&all(subj,e.ok))out.push(j+1);
@@ -120,7 +124,7 @@ const show=t=>(Array.isArray(t)?t.join(' '):t).replace(/ ([.?])$/,'$1');
 
 /* ---------- 1. the checker catches known two-way sentences ---------- */
 const MUST_CATCH=[['The red bus is big.'],['The cat sees the dog.'],['The cat is on the dog.'],['I like cake but Sam likes pie.'],
-  ['The dog can run.','cat'],['The cat naps.','dog'],['Sam digs and the dog naps.'],['The hat is on the cup.']];
+  ['The dog can run.','cat'],['The cat naps.','dog'],['Sam digs and the dog naps.'],['The hat is on the cup.'],['Is the hat on the cat?'],['The dog is on the hat.'],['The bug sits on the hat.'],['The red bus can go.','in']];
 for(const[s,x]of MUST_CATCH){n++;const ws=SB.words(s),bag=x?[...ws,x]:ws;const r=readings(bag,ws.length);
   if(r.length<2)bad(`checker missed a two-way sentence: "${s}"${x?` + extra "${x}"`:''} (found: ${r.map(show).join(' | ')||'none'})`)}
 for(const s of['The cat naps.','Can the dog swim?','The sun is up.']){n++;if(readings(SB.words(s),SB.words(s).length).length!==1)bad(`checker sanity: "${s}" should have one reading`)}

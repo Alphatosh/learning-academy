@@ -105,7 +105,7 @@ a.lvl:hover{border-color:var(--accent)}
 .line.good{border-color:var(--good)}
 .slot,.tile{display:inline-grid;place-items:center;min-width:64px;min-height:60px;padding:4px 14px;border-radius:14px;font:800 26px/1 'Baloo 2',sans-serif;color:var(--ink);background:var(--card);border:3px solid var(--line);cursor:pointer;text-transform:none}
 .slot.empty{border-style:dashed;background:transparent;color:transparent}
-.slot.full{box-shadow:0 3px 0 var(--line)}
+.slot.full{box-shadow:0 3px 0 var(--line);touch-action:none}   /* so a finger can drag a word along the sentence */
 .slot.mslot{min-width:44px;padding:4px 10px;font-size:32px}
 .slot.sel{border-color:var(--sun);background:color-mix(in srgb,var(--sun) 30%,var(--card));transform:translateY(-6px)}
 .slot.empty.sel{border-color:var(--sun);border-style:solid}

@@ -26,6 +26,7 @@ window.Build=function(box,o){
     tray.innerHTML=tiles.map((w,i)=>`<button class="tile${placed(i)?' used':''}" data-t="${i}"${placed(i)?' tabindex="-1" aria-hidden="true"':''}${locked?' disabled':''}>${esc(w)}</button>`).join('');
     tray.hidden=!!o.noTray||!tiles.length;
     el.querySelectorAll('.mk').forEach(b=>{b.disabled=locked||fixedMark;b.setAttribute('aria-pressed',b.dataset.m===mark)});
+    const mk=el.querySelector('.marks');if(mk)mk.hidden=fixedMark;   /* a fix question's end mark is given */
     o.onChange&&o.onChange()}
   const focus=q=>{const b=el.querySelector(q);if(b&&!b.disabled)b.focus({preventScroll:true})};
   /* actions */
