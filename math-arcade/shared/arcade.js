@@ -25,10 +25,13 @@ function confetti(){if(reduce)return;const cols=['#ffcf3d','#e8412c','#55a447','
     document.body.appendChild(d);setTimeout(()=>d.remove(),1700)}}
 function shake(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
 function miss(c){const m=get('miss',{});m[c]=(m[c]||0)+1;set('miss',m)}
-function trained(c){const m=get('miss',{});delete m[c];set('miss',m);const t=get('tokens',{});t[c]=(t[c]||0)+1;set('tokens',t)}
+/* trained(c) also remembers the skill was learned, which opens that skill's race even before the races in front of it */
+function trained(c){const m=get('miss',{});delete m[c];set('miss',m);const t=get('tokens',{});t[c]=(t[c]||0)+1;set('tokens',t);
+  const l=get('learned',{});if(!l[c]){l[c]=1;set('learned',l)}}
+function learned(c){return!!get('learned',{})[c]}
 function tokens(){return get('tokens',{})}
 function useToken(cs){const t=get('tokens',{}),c=cs.find(x=>t[x]>0);if(!c)return null;t[c]--;set('tokens',t);return c}
-/* skills only in the Lab (cup 'lab') have no Arena bay, so they're never the coach's pick */
+/* a skill only in the Lab (cup 'lab') would have no Arena bay, so it's never the coach's pick (none are left, Dec 2026) */
 function weakest(){const e=Object.entries(get('miss',{})).filter(([c])=>!CONCEPTS[c]||CONCEPTS[c].cup!=='lab').sort((a,b)=>b[1]-a[1])[0];return e&&e[1]>0?e[0]:null}
 
 const CONCEPTS={
@@ -41,14 +44,17 @@ const CONCEPTS={
  'share':{name:'Fair sharing',skill:'Division facts',cup:'pro'},
  'integers':{name:'Positive and negative',skill:'Adding and subtracting integers',cup:'pro'},
  'order':{name:'Which step first?',skill:'Order of operations',cup:'pro'},
- /* cup 'lab': only in the Hands-on Lab so far (no Arena bay or race yet) */
- 'fractions':{name:'Fractions',skill:'Fractions',cup:'lab'},
- 'equals':{name:'Equals and missing numbers',skill:'Missing numbers',cup:'lab'}};
+ /* these two started in the Hands-on Lab (Balance and Fraction Bars) and got a race and an Arena bay in Dec 2026.
+    A new skill that lives only in the Lab gets cup:'lab': a star but no Turbo Token, no bay and no "Race with it". */
+ 'equals':{name:'Equals and missing numbers',skill:'Finding what makes both sides equal',cup:'rookie'},
+ 'fractions':{name:'Fractions',skill:'Comparing and equal fractions',cup:'pro'}};
 const OF={add5:'count-on',add10:'count-on',sub10:'count-back',add20:'make-ten',sub20:'make-ten',negR:'negatives',
-  add100:'place-value',sub100:'place-value',mul:'times',div:'share',int:'integers',order:'order'};
+  add100:'place-value',sub100:'place-value',mul:'times',div:'share',int:'integers',order:'order',
+  miss:'equals',frcmp:'fractions',freq:'fractions'};
 const conceptOf=spec=>OF[spec.split(':')[0]];
 const SPEC={'count-on':['add10'],'count-back':['sub10'],'make-ten':['add20','sub20'],'negatives':['negR'],
-  'place-value':['add100','sub100'],'times':['mul:2..10'],'share':['div:2..10'],'integers':['int'],'order':['order']};
+  'place-value':['add100','sub100'],'times':['mul:2..10'],'share':['div:2..10'],'integers':['int'],'order':['order'],
+  'equals':['miss'],'fractions':['frcmp','freq']};
 const specFor=c=>pick(SPEC[c]);
 function tables(arg){if(!arg)return[2,3,4,5,6,7,8,9,10];if(arg.includes('..')){const[a,b]=arg.split('..').map(Number);return Array.from({length:b-a+1},(_,i)=>a+i)}return arg.split(',').map(Number)}
 
@@ -71,16 +77,39 @@ function gen(spec){const[k,arg]=spec.split(':');let a,b,op='+';
     else if(t===1){a=rnd(2,9);b=rnd(2,6);c=rnd(1,Math.min(9,a*b-1));ans=a*b-c;txt=`${a} × ${b} ${MINUS} ${c}`;trap=a*(b-c);steps=`Multiply first: ${a} × ${b} = ${a*b}. Then subtract: ${a*b} ${MINUS} ${c} = ${ans}.`}
     else{a=rnd(1,8);b=rnd(1,8);c=rnd(2,5);ans=(a+b)*c;txt=`(${a} + ${b}) × ${c}`;trap=a+b*c;steps=`Brackets first: ${a} + ${b} = ${a+b}. Then multiply: ${a+b} × ${c} = ${ans}.`}
     return{t:txt,ans,c:'order',steps,alt:trap}}
+  /* missing number up to 20: 8 + ? = 13, ? + 6 = 14 or 15 = 9 + ?. Written as the whole question, so there's no " = ?" after it */
+  case'miss':{a=rnd(2,10);const c=rnd(a+1,Math.min(20,a+10));b=c-a;const form=rnd(0,2);
+    const t=form===0?`${a} + ? = ${c}`:form===1?`? + ${a} = ${c}`:`${c} = ${a} + ?`;
+    return{t,whole:true,ans:b,c:'equals',a,b,total:c,form,alt:c}}
+  /* which is bigger? (the same words as the Lab, with a curly ’) same bottom (3⁄8, 5⁄8), same top (2⁄3, 2⁄5) or equal (1⁄2, 2⁄4). Answer 0 = first, 1 = second, 2 = same */
+  case'frcmp':{const kind=pick(['bottom','bottom','top','top','same']);let n1,d1,n2,d2;
+    if(kind==='bottom'){d1=d2=rnd(3,10);n1=rnd(1,d1-1);do n2=rnd(1,d2-1);while(n2===n1)}
+    else if(kind==='top'){n1=n2=rnd(1,3);d1=rnd(n1+1,8);do d2=rnd(n2+1,10);while(d2===d1)}
+    else{d1=pick([2,3,4,5]);n1=rnd(1,d1-1);const k=rnd(2,Math.floor(10/d1));n2=n1*k;d2=d1*k}
+    if(Math.random()<.5)[n1,d1,n2,d2]=[n2,d2,n1,d1];
+    const v=n1*d2-n2*d1,ans=v>0?0:v<0?1:2;
+    return{t:`${n1}⁄${d1} or ${n2}⁄${d2}`,whole:true,lead:'Which is bigger?',ans,c:'fractions',kind:'cmp',sub:kind,n1,d1,n2,d2,
+      opts:[{v:0,t:`${n1}⁄${d1}`},{v:1,t:`${n2}⁄${d2}`},{v:2,t:'They’re the same'}]}}
+  /* equal fractions: 1⁄2 = ?⁄8 (missing top) or 2⁄3 = 4⁄? (missing bottom), sometimes the other way round (4⁄8 = ?⁄2) */
+  case'freq':{const d=pick([2,2,3,3,4,4,5]),n=rnd(1,d-1),k=rnd(2,Math.max(2,Math.floor(10/d))),N=n*k,D=d*k;
+    const down=Math.random()<.3,top=Math.random()<.65;
+    const[pn,pd,qn,qd]=down?[N,D,n,d]:[n,d,N,D];
+    const t=top?`${pn}⁄${pd} = ?⁄${qd}`:`${pn}⁄${pd} = ${qn}⁄?`,ans=top?qn:qd;
+    /* the usual slip: adding the same to top and bottom (1⁄2 = 7⁄8) */
+    const alt=top?pn+(qd-pd):pd+(qn-pn);
+    return{t,whole:true,ans,c:'fractions',kind:'eq',top,down,pn,pd,qn,qd,k,alt:alt>0&&alt!==ans?alt:ans+k}}
  }
  const ans=op==='+'?a+b:a-b;
  return{t:`${fmt(a)} ${op==='+'?'+':MINUS} ${b}`,ans,c:OF[k],a,b,op,alt:op==='+'?a-b:a+b};
 }
 
-function choices(q,n=4){const s=new Set([q.ans]);const signed=q.c==='negatives'||q.c==='integers';
+function choices(q,n=4){if(q.opts)return q.opts.map(o=>o.v);const s=new Set([q.ans]);
+ /* a fraction's top or bottom is at least 1, and a missing bottom is bigger than its top (no 3⁄0 or 6⁄8 = 3⁄2) */
+ const fit=v=>q.kind!=='eq'||(v>=1&&(q.top||v>q.qn));const signed=q.c==='negatives'||q.c==='integers';
  const big=q.c==='place-value'?[q.ans+10,q.ans-10]:[];
  const pool=shuffle([q.alt,...big,q.ans+1,q.ans-1,q.ans+2,q.ans-2,signed?-q.ans:q.ans+3]);
- for(const v of pool){if(s.size>=n)break;if(v===undefined||Number.isNaN(v))continue;if(!signed&&v<0)continue;s.add(v)}
- let g=3;while(s.size<n){const v=q.ans+g*(s.size%2?1:-1);if(signed||v>=0)s.add(v);g++}
+ for(const v of pool){if(s.size>=n)break;if(v===undefined||Number.isNaN(v))continue;if(!signed&&v<0)continue;if(!fit(v))continue;s.add(v)}
+ let g=3;while(s.size<n){const v=q.ans+g*(s.size%2?1:-1);if((signed||v>=0)&&fit(v))s.add(v);g++}
  return shuffle([...s])}
 
 function explain(q){const{a,b,ans}=q;
@@ -99,7 +128,34 @@ function explain(q){const{a,b,ans}=q;
     if(q.op==='+'&&b<0)return`Adding a negative moves left. Start at ${fmt(a)} and move ${-b} left to ${fmt(ans)}.`;
     return q.op==='+'?`Adding moves right. Start at ${fmt(a)} and move ${b} right to ${fmt(ans)}.`:`Subtracting moves left. Start at ${fmt(a)} and move ${b} left to ${fmt(ans)}.`;
   case'order':return q.steps;
+  case'equals':{const c=q.total,cnt=Array.from({length:b},(_,i)=>a+i+1).join(', ');
+    return`Count on from ${a} to ${c}: ${cnt}. That's ${b}. Or take away: ${c} ${MINUS} ${a} = ${b}. So ${said(q)}.`}
+  case'fractions':if(q.kind==='eq'){const{pn,pd,qn,qd,k}=q;
+      return q.down?`${pd} parts is ${k} times as many as ${qd}, so put every ${k} parts together: the top is ${pn} ÷ ${k} = ${qn} and the bottom is ${pd} ÷ ${k} = ${qd}. So ${pn}⁄${pd} = ${qn}⁄${qd}.`
+        :`Cut every part into ${k}. The top is ${pn} × ${k} = ${qn} and the bottom is ${pd} × ${k} = ${qd}. So ${pn}⁄${pd} = ${qn}⁄${qd}.`}
+    {const{n1,d1,n2,d2}=q,big=q.ans===0?`${n1}⁄${d1}`:`${n2}⁄${d2}`,small=q.ans===0?`${n2}⁄${d2}`:`${n1}⁄${d1}`;
+     if(q.ans===2)return`Line the bars up: ${n1}⁄${d1} and ${n2}⁄${d2} end in the same place. They're the same amount.`;
+     if(q.sub==='bottom')return`Both bars are cut into ${d1} equal parts. ${Math.max(n1,n2)} parts are more than ${Math.min(n1,n2)} part${Math.min(n1,n2)>1?'s':''}, so ${big} is bigger.`;
+     return`Both have ${n1} part${n1>1?'s':''} coloured. A bar cut into ${Math.min(d1,d2)} parts has bigger parts than one cut into ${Math.max(d1,d2)}, so ${big} is bigger than ${small}.`}
  }return''}
+/* the question as text: "8 + 3 = ?", or the whole question when it already has its ? in it ("8 + ? = 13") */
+function question(q){return q.whole?q.t:`${q.t} = ?`}
+/* the question with its answer: "8 + 3 = 11", "8 + 5 = 13", "5⁄8 is bigger", "1⁄2 = 2⁄4" */
+function said(q){if(q.opts)return q.ans===2?`${q.opts[0].t} = ${q.opts[1].t}`:`${q.opts[q.ans].t} is bigger than ${q.opts[1-q.ans].t}`;
+  return q.whole?q.t.replace('?',fmt(q.ans)):`${q.t} = ${fmt(q.ans)}`}
+/* bar labels for screen readers: "3 eighths" */
+const PART=['','whole','half','third','quarter','fifth','sixth','seventh','eighth','ninth','tenth'];
+function fracWords(n,d){if(n==='?')return`how many ${d===2?'halves':PART[d]+'s'}`;if(d==='?')return`${n} of what size parts`;
+  return`${n} ${n===1?PART[d]:d===2?'halves':PART[d]+'s'}`}
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+/* text to show: fractions written 3⁄8 become stacked fractions (the same markup as LabTools.frac), and the ? swapped for the answer box when box is given (the Pro keypad) */
+const fracs=h=>h.replace(/(\d+|\?)⁄(\d+|\?)/g,(m,n,d)=>`<span class=fr><sup>${n}</sup><span class=fs>⁄</span><sub>${d}</sub></span>`);
+function html(t,box){return fracs(esc(t)).replace('?',box==null?'?':`<span class="ansbox">${box}</span>`)}
+/* the question on screen: a small lead line if it has one ("Which is bigger?"), then the question.
+   box: what goes in the answer box (Pro keypad); left out, the ? stays a plain ? */
+function prompt(q,box){return(q.lead?`<span class="qlead">${esc(q.lead)}</span>`:'')+html(question(q),q.opts?null:box)}
+/* what goes on the answer buttons: [{v, html, wide}] */
+function options(q,n=4){return q.opts?q.opts.map(o=>({v:o.v,html:html(o.t),wide:o.t.length>6})):choices(q,n).map(v=>({v,html:fmt(v)}))}
 
 function nline(s,d){const e=s+d;let lo=Math.min(0,s,e),hi=Math.max(s,e,lo+10);if(hi-lo>24){lo=Math.min(s,e)-2;hi=Math.max(s,e)+2}
  const W=640,H=124,pad=26,n=hi-lo,sx=v=>pad+(v-lo)*(W-2*pad)/n,Y=84,every=n>20?5:n>12?2:1;
@@ -122,6 +178,20 @@ function blocks(n,cls,x0){const t=Math.floor(n/10),o=n%10;let s='';
  return[s,x0+t*16+(o?44:6)]}
 function tens(q){let[s1,x]=blocks(q.a,'rod',8);if(q.op==='+'){s1+=`<text x="${x+6}" y="74" class="opt">+</text>`;const[s2,x2]=blocks(q.b,'rod2',x+36);s1+=s2;x=x2}
  return`<svg viewBox="0 0 ${Math.max(x+8,200)} 122" class="vis" style="max-width:${Math.max(x+8,200)*1.1}px" role="img" aria-label="Tens rods and ones cubes">${s1}</svg>`}
+/* a level balance: a + ? on one side, the total on the other (the box shows its number once open) */
+function scalePic(q,open){const W=420,H=150,box=(x,w,txt,cls)=>`<rect x="${x}" y="40" width="${w}" height="44" rx="8" class="${cls}"/><text x="${x+w/2}" y="71" class="opt" text-anchor="middle">${txt}</text>`;
+ const two=q.form===1?[['?','mbox'],[q.a,'wt']]:[[q.a,'wt'],['?','mbox']],one=[[q.total,'wt']];
+ const L=q.form===2?one:two,R=q.form===2?two:one;
+ const pan=(items,cx)=>{const w=54,gap=8,tw=items.length*w+(items.length-1)*gap;return items.map(([v,c],i)=>box(cx-tw/2+i*(w+gap),w,v==='?'?(open?q.b:'?'):v,c)).join('')};
+ const g=`<path d="M${W/2} 94 L${W/2-26} 146 H${W/2+26} Z" class="wt"/><line x1="40" y1="90" x2="${W-40}" y2="90" class="beam"/>
+  ${pan(L,105)}${pan(R,W-105)}<text x="${W/2}" y="74" class="opt" text-anchor="middle">=</text>`;
+ return`<svg viewBox="0 0 ${W} ${H}" class="vis" style="max-width:460px" role="img" aria-label="A level balance: ${esc(open?said(q):question(q))}">${g}</svg>`}
+/* fraction bars of the same length, one under the other: [[n,d],…]; a dashed line shows where each colour ends */
+function barsPic(bars){const W=440,pad=16,bw=W-2*pad-70,bh=40,H=12+bars.length*(bh+18);let g='';
+ bars.forEach(([n,d],k)=>{const y=12+k*(bh+18);for(let i=0;i<d;i++)g+=`<rect x="${pad+i*bw/d}" y="${y}" width="${bw/d}" height="${bh}" class="${i<n?'bon':'boff'}"/>`;
+   g+=`<text x="${pad+bw+12}" y="${y+30}" class="nt" style="font-size:26px">${n}/${d}</text>`});
+ bars.forEach(([n,d])=>{const x=pad+n/d*bw;g+=`<line x1="${x}" y1="4" x2="${x}" y2="${H-6}" class="bedge"/>`});
+ return`<svg viewBox="0 0 ${W} ${H}" class="vis" style="max-width:480px" role="img" aria-label="Fraction bars lined up: ${bars.map(([n,d])=>fracWords(n,d)).join(' and ')}">${g}</svg>`}
 function visual(q){let v='';
  if(q.c==='count-on'||q.c==='negatives')v=nline(q.a,q.op==='+'?q.b:-q.b);
  else if(q.c==='count-back')v=nline(q.a,-q.b);
@@ -129,10 +199,12 @@ function visual(q){let v='';
  else if(q.c==='make-ten')v=frames(q);
  else if(q.c==='place-value')v=tens(q);
  else if(q.c==='times')v=`<div class="arr" style="grid-template-columns:repeat(${q.b},18px)" role="img" aria-label="${q.a} rows of ${q.b}">${'<i></i>'.repeat(q.a*q.b)}</div>`;
+ else if(q.c==='equals')v=scalePic(q,true);
+ else if(q.c==='fractions')v=q.kind==='eq'?barsPic([[q.pn,q.pd],[q.qn,q.qd]]):barsPic([[q.n1,q.d1],[q.n2,q.d2]]);
  else if(q.c==='share')v=`<div class="groups" role="img" aria-label="${q.d} groups of ${q.q}">${`<span class="grp">${'<i></i>'.repeat(q.q)}</span>`.repeat(q.d)}</div>`;
- return`<div class="visbox">${v}<p class="explain">${explain(q)}</p></div>`}
+ return`<div class="visbox">${v}<p class="explain">${html(explain(q))}</p></div>`}
 
 const STAR='<svg viewBox="0 0 50 50" aria-hidden="true"><path fill="#fff7d1" stroke="#c98f00" stroke-width="2" d="M25 4l6.2 13.4 14.6 1.6-10.9 9.9 3 14.4L25 36l-12.9 7.3 3-14.4L4.2 19l14.6-1.6z"/></svg>';
 document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('.badge[data-star]').forEach(b=>b.insertAdjacentHTML('afterbegin',STAR));paintStars()});
-return{get,set,rnd,pick,shuffle,fmt,ord,addStars,paintStars,confetti,shake,miss,trained,tokens,useToken,weakest,CONCEPTS,conceptOf,specFor,gen,choices,explain,visual,reduce};
+return{get,set,rnd,pick,shuffle,fmt,ord,addStars,paintStars,confetti,shake,miss,trained,learned,tokens,useToken,weakest,CONCEPTS,conceptOf,specFor,gen,choices,options,explain,question,said,html,fracs,prompt,fracWords,visual,scalePic,barsPic,reduce};
 })();
