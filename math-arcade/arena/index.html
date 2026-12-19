@@ -49,6 +49,7 @@
     <a class="btn alt" href="#">&larr; All skills</a>
     <h1 id="lTitle" style="margin-top:16px"></h1>
     <p class="teach" id="lTeach"></p>
+    <p id="lLab" hidden style="margin-top:8px"></p>
     <div class="lesson">
       <div class="card">
         <h3>Watch an example</h3>
@@ -86,7 +87,11 @@ const TEACH={
  'times':'Times means <b>equal groups</b>. 4 × 6 is 4 rows of 6. Skip count by 6s to find the total: 6, 12, 18, 24.',
  'share':'Dividing means <b>sharing fairly</b>. 24 ÷ 4 asks: if 24 are shared into 4 equal groups, how many in each? Think of the times fact: 4 × 6 = 24.',
  'integers':'On the number line, adding a positive moves right and adding a negative moves <b>left</b>. Taking away a negative is the same as adding.',
- 'order':'When a problem has different steps, go in this order: <b>brackets first</b>, then × and ÷, then + and −.'};
+ 'order':'When a problem has different steps, go in this order: <b>brackets first</b>, then × and ÷, then + and −.',
+ 'equals':'<b>=</b> means “is the same amount as”, like a balance that sits level. In 8 + ? = 13 the box hides a number. <b>Count on</b> from 8 up to 13 (that’s 5), or take away: 13 − 8 = 5.',
+ 'fractions':'A fraction is part of one whole. The <b>bottom</b> number is how many equal parts, the <b>top</b> is how many you have. To see which is bigger, line the bars up. The more parts a bar is cut into, the smaller each part. Equal fractions end in the same place: cut every part of 1⁄2 into 2 and you get 2⁄4.'};
+/* skills the Hands-on Lab also teaches with things to move: the lesson links there */
+const LAB={'equals':'Balance Lab','fractions':'Fraction Bars Lab','times':'Grouping and Array Labs','share':'Grouping Lab','place-value':'Tens and Ones Lab','count-on':'Number Line Lab','count-back':'Number Line Lab'};
 let cur=null,pq=null,done=0,busy=false;
 
 function list(){const tk=A.tokens(),miss=A.get('miss',{});
@@ -97,25 +102,26 @@ function list(){const tk=A.tokens(),miss=A.get('miss',{});
   const w=A.weakest();
   $('#pick').innerHTML=w?`<p style="margin:0"><b>Coach's pick:</b> you had spin-outs on <b>${C[w].name}</b> in your races.</p><a class="btn" href="#${w}">Train ${C[w].name}</a>`:''}
 function open(c){cur=c;done=0;
-  $('#lTitle').textContent=C[c].name+': '+C[c].skill.toLowerCase();$('#lTeach').innerHTML=TEACH[c];
+  $('#lTitle').textContent=C[c].name+': '+C[c].skill.toLowerCase();$('#lTeach').innerHTML=A.fracs(TEACH[c]);
+  const lab=LAB[c];$('#lLab').hidden=!lab;if(lab)$('#lLab').innerHTML=`Want to build it with your hands? <a href="../lab/index.html#${c}">Try it in the ${lab}</a>.`;
   $('#goRace').href='../race/index.html#'+C[c].cup;$('#pDone').hidden=true;newEx();newPq()}
-function newEx(){const q=A.gen(A.specFor(cur));$('#exQ').textContent=`${q.t} = ${A.fmt(q.ans)}`;$('#exVis').innerHTML=A.visual(q)}
+function newEx(){const q=A.gen(A.specFor(cur));$('#exQ').innerHTML=A.html(A.said(q));$('#exVis').innerHTML=A.visual(q)}
 function newPq(){busy=false;pq=A.gen(A.specFor(cur));
   $('#pDots').innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${i<done?'on':''}"></i>`).join('');
-  $('#pQ').textContent=pq.t+' = ?';$('#pVis').innerHTML='';$('#pHint').hidden=false;
-  $('#pCh').innerHTML=A.choices(pq,4).map(v=>`<button class="choice" data-v="${v}">${A.fmt(v)}</button>`).join('');
+  $('#pQ').innerHTML=A.prompt(pq);$('#pVis').innerHTML='';$('#pHint').hidden=false;
+  $('#pCh').innerHTML=A.options(pq,4).map(o=>`<button class="choice${o.wide?' wide':''}" data-v="${o.v}">${o.html}</button>`).join('');
   $('#pSay').textContent=done?`${GOAL-done} more to go.`:'Pick the answer. Stuck? Tap Show me how.'}
 $('#pCh').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||busy)return;
   if(+b.dataset.v===pq.ans){busy=true;b.classList.add('good');done++;
     $('#pDots').innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${i<done?'on':''}"></i>`).join('');
-    if(done>=GOAL){A.trained(cur);A.addStars(1);A.confetti();$('#pSay').innerHTML=`<b>Yes!</b> ${pq.t} = ${A.fmt(pq.ans)}.`;$('#pHint').hidden=true;$('#pDone').hidden=false;$('#pCh').querySelectorAll('button').forEach(x=>x.disabled=true);return}
+    if(done>=GOAL){A.trained(cur);A.addStars(1);A.confetti();$('#pSay').innerHTML=`<b>Yes!</b> ${A.html(A.said(pq))}.`;$('#pHint').hidden=true;$('#pDone').hidden=false;$('#pCh').querySelectorAll('button').forEach(x=>x.disabled=true);return}
     $('#pSay').innerHTML=A.pick(['<b>Yes!</b> Great thinking.','<b>Right!</b> Keep going.','<b>You got it!</b>']);setTimeout(newPq,900)}
   else{A.shake(b);b.disabled=true;$('#pSay').textContent='Not quite. Look at the picture to see how it works.';$('#pVis').innerHTML=A.visual(pq);$('#pHint').hidden=true}};
 $('#pHint').onclick=()=>{$('#pVis').innerHTML=A.visual(pq);$('#pHint').hidden=true};
 $('#exNew').onclick=newEx;
 $('#again').onclick=()=>open(cur);
 function route(){const h=location.hash.slice(1);
-  /* a Lab-only skill (fractions, equals) has no bay here: open it in the Lab */
+  /* a Lab-only skill (cup 'lab', none right now) has no bay here: open it in the Lab */
   if(C[h]&&C[h].cup==='lab'){location.replace('../lab/index.html#'+h);return}
   if(C[h]){$('#list').hidden=true;$('#lesson').hidden=false;open(h)}else{$('#lesson').hidden=true;$('#list').hidden=false;list()}scrollTo({top:0})}
 addEventListener('hashchange',route);route();

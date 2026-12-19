@@ -10,6 +10,9 @@
    - every build can be done with that tool's setup (sizes, limits and goals fit), and every ask has hints and a "why"
    - quick checks are numbered 1 … n in order, and no text has undefined, NaN or [object in it
    - the same for every mini-game's 8 rounds (game.js), and every Lab has a story bit after each of its lessons (labs.js)
+   - every race question kind (Arcade.gen for each spec in race/index.html): the answer is among its choices once, the
+     sums in the answer and the explanation are right, a "?" question is right with the answer and with no other choice,
+     "which is bigger?" is right, and every skill not marked cup:'lab' has a race track and an Arena bay
    Exits with code 1 and a list of problems if anything is wrong. */
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const RUNS=+process.argv[2]||1500;
@@ -201,6 +204,45 @@ for(const g of LABS){if(!g.story||!g.story.intro||!g.story.end)bad(g.id,'no stor
   if(!Lab.GAMES||!Lab.GAMES[g.game])bad(g.id,'no mini-game')}
 if(Lab.GROUPS&&L.some(l=>!LABS.find(g=>g.id===(l.group||'groups'))))bad('labs','a lesson’s group is not in labs.js');
 for(const [gid,G] of Object.entries(Lab.GAMES||{}))for(let r=0;r<Math.ceil(RUNS/3);r++){const rs=G.rounds();if(rs.length!==8)bad('game '+gid,rs.length+' rounds');checkRun(`game ${gid}`,rs,true)}
+
+/* ---------- race and Arena questions (Arcade.gen): every spec a race track or an Arena bay uses ---------- */
+const RACE=fs.readFileSync(path.join(ROOT,'race/index.html'),'utf8'),ARENA=fs.readFileSync(path.join(ROOT,'arena/index.html'),'utf8');
+const raceSpecs=[...new Set([...RACE.matchAll(/gens:\[([^\]]*)\]/g)].flatMap(m=>[...m[1].matchAll(/'([^']+)'/g)].map(x=>x[1])))];
+let races=0;
+const C=Arcade.CONCEPTS;
+for(const [c,info] of Object.entries(C)){if(info.cup==='lab')continue;
+  if(!raceSpecs.some(s=>Arcade.conceptOf(s)===c))bad('race '+c,'skill has no race track');
+  if(!new RegExp(`^ '${c}':`,'m').test(ARENA))bad('arena '+c,'skill has no Arena bay (TEACH)');
+  try{const s=Arcade.specFor(c);if(Arcade.conceptOf(s)!==c)bad('arena '+c,'its Arena questions are for '+Arcade.conceptOf(s))}catch(e){bad('arena '+c,'no SPEC for its Arena questions')}}
+for(const spec of raceSpecs){const c=Arcade.conceptOf(spec);if(!C[c]){bad('race '+spec,'no skill for this spec');continue}
+  for(let r=0;r<RUNS;r++){races++;const q=Arcade.gen(spec),where=`race ${spec}`,ctxq={say:Arcade.question(q)};
+    if(q.c!==c)bad(where,`question is for ${q.c}, the spec says ${c}`,ctxq);
+    const words=[Arcade.question(q),Arcade.said(q),Arcade.explain(q),Arcade.html(Arcade.explain(q)),Arcade.prompt(q,'5')];
+    for(const t of words)if(/undefined|NaN|\[object/.test(t))bad(where,'text has undefined/NaN: '+plain(t).slice(0,120),ctxq);
+    if(!Arcade.explain(q))bad(where,'no explanation',ctxq);
+    checkSums(where+' answer',Arcade.said(q),ctxq);checkSums(where+' explanation',Arcade.explain(q),ctxq);
+    /* "Count on from 8 to 13: 9, 10, 11, 12, 13. That's 5." counts one at a time, ends on 13, and says how many */
+    for(const m of Arcade.explain(q).matchAll(/Count on from (\d+) to (\d+):([^.]*)\. That's (\d+)\./g)){const[,f,t,l,n]=m,ls=l.split(',').map(x=>x.trim()).filter(Boolean).map(Number);
+      if(!ls.length||ls.some((v,i)=>v!==+f+i+1)||ls[ls.length-1]!==+t||ls.length!==+n)bad(where,`wrong count: "${m[0]}"`,ctxq)}
+    const opts=Arcade.options(q,4),vs=opts.map(o=>o.v);
+    if(vs.filter(v=>v===q.ans).length!==1)bad(where,`answer ${q.ans} is in the choices ${vs.filter(v=>v===q.ans).length} times`,ctxq);
+    if(new Set(vs).size!==vs.length)bad(where,'two choices are the same: '+vs.join(' | '),ctxq);
+    if(vs.length!==(q.opts?3:4))bad(where,vs.length+' choices',ctxq);
+    if(opts.some(o=>String(o.v).includes('"')))bad(where,'a choice value has a "',ctxq);
+    const signed=c==='negatives'||c==='integers';
+    if(!q.opts&&vs.some(v=>!Number.isInteger(v)||(!signed&&v<0)))bad(where,'a choice is negative or not whole: '+vs.join(' | '),ctxq);
+    /* a number answer is the number the explanation lands on */
+    if(!q.opts&&!signed&&!new RegExp('(^|[^\\d])'+q.ans+'(?![\\d⁄])').test(Arcade.explain(q)))bad(where,`the answer ${q.ans} isn’t in the explanation`,ctxq);
+    /* questions with a ? in them: the answer makes the sum right, and no other choice does */
+    if(q.whole&&!q.opts){const fill=v=>{const s=q.t.replace('?',String(v)).split(' = ').map(evalExpr);return s.every(Boolean)&&same(s[0],s[1])};
+      if(!fill(q.ans))bad(where,`${q.t} with ${q.ans} is not right`,ctxq);
+      for(const v of vs)if(v!==q.ans&&fill(v))bad(where,`choice ${v} also makes ${q.t} right`,ctxq)}
+    /* which is bigger? */
+    if(q.opts){const[a,b]=q.opts.slice(0,2).map(o=>num(o.t)),cmp=a[0]*b[1]-b[0]*a[1],want=cmp>0?0:cmp<0?1:2;
+      if(q.ans!==want)bad(where,`bigger: answer ${q.ans} but ${show(a)} vs ${show(b)}`,ctxq);
+      if(q.opts[2].t!==SAMEF)bad(where,'third choice should be "'+SAMEF+'"',ctxq);
+      if(a[1]>10||b[1]>10)bad(where,'more than 10 parts',ctxq)}}}
+console.log(`Checked ${raceSpecs.length} race question kinds (${raceSpecs.join(', ')}), ${RUNS} runs each: ${races} questions.`);
 
 console.log(`Checked ${L.length} lessons${Lab.GAMES?` and ${Object.keys(Lab.GAMES).length} mini-games`:''}, ${RUNS} runs each: ${steps} steps, ${asks} questions, ${builds} builds, ${sums} sums.`);
 if(fails.length){console.log(`\n${fails.length} problem${fails.length===1?'':'s'}:\n- `+fails.slice(0,60).join('\n- '));process.exit(1)}

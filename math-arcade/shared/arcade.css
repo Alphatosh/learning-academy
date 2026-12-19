@@ -58,3 +58,20 @@ p{margin:0 0 10px}
 .grp i{width:14px;height:14px;border-radius:50%;background:var(--red)}
 .explain{font-size:18px;background:var(--bg);border-radius:14px;padding:10px 14px;margin:0}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* missing-number and fraction questions (races and Arena) */
+.ansbox{display:inline-block;min-width:2.6em;padding:0 12px;border-radius:18px;background:var(--card);border:3px solid var(--sun);text-align:center}
+.fr .ansbox{min-width:1.6em;padding:0 6px;border-radius:12px;font-size:.9em}
+.fr{position:relative;display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;font-weight:800;margin:0 .1em}
+.fr sup,.fr sub{font-size:.85em;vertical-align:baseline;position:static;line-height:1.05}
+.fr sup{border-bottom:2px solid currentColor;padding:0 .2em 1px}
+.fr .fs{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.choice .fr{font-size:.8em}
+.choice.wide{font-size:19px;padding:0 12px}
+.choice:has(.fr){min-width:64px}
+.q .fr{font-size:.75em}
+.qlead{display:block;font-size:.45em;flex-basis:100%;line-height:1.2}
+.wt{fill:var(--line);stroke:var(--soft);stroke-width:2}.mbox{fill:#8a5ae0;stroke:#5d3aa8;stroke-width:2}.mbox+text{fill:#fff}
+.beam{stroke:var(--soft);stroke-width:8;stroke-linecap:round}
+.bon{fill:var(--sun);stroke:var(--ink);stroke-width:2}.boff{fill:var(--card);stroke:var(--ink);stroke-width:2}
+.bedge{stroke:var(--blue);stroke-width:3;stroke-dasharray:6 5}

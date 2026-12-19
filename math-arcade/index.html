@@ -83,8 +83,8 @@
 <section class="band grown"><div class="wrap">
   <h3>For grown-ups</h3>
   <ul>
-    <li><b>Rookie Cup</b> (about ages 5 to 7): adding to 5, 10 and 20, taking away, making ten, and stepping below zero.</li>
-    <li><b>Pro Circuit</b> (about ages 8 to 11): 2-digit adding and subtracting, times tables, division, integers and order of operations.</li>
+    <li><b>Rookie Cup</b> (about ages 5 to 7): adding to 5, 10 and 20, taking away, making ten, stepping below zero, and missing numbers (8 + ? = 13).</li>
+    <li><b>Pro Circuit</b> (about ages 8 to 11): 2-digit adding and subtracting, times tables, division, integers, order of operations, and fractions (which is bigger, and equal fractions). The missing-number and fraction tracks also open as soon as your child does a Balance or Fraction Bars lesson in the Lab, or that skill's Arena bay.</li>
     <li><b>Hands-on Lab</b> (about ages 5 to 11): your child moves fish into rings to make equal groups, share fairly and find remainders, hops a frog along a number line to add, take away and skip count, builds numbers with base-ten blocks to learn carrying and borrowing, cuts fraction bars into equal parts to name, compare and match fractions, builds arrays of dots to see times facts, turn them around and break them apart, and balances a scale to learn what = means and find missing numbers, with a tutor who checks what they build and helps step by step. Between lessons Pip tells a short story about getting the Forest Fair ready, each Lab has a mini-game, and the Lab’s <a href="lab/progress.html">progress page for grown-ups</a> shows lessons done, skills practised and how much help was needed.</li>
     <li>Wrong answers in a race are remembered by skill. The Arena then recommends that skill, and finishing it gives a head start in the next race.</li>
     <li><b>Players:</b> each child taps their own animal on the "Who's playing?" screen, and keeps their own stars, Turbo Tokens and race progress. Tap the player button at the top to switch, or choose <b>Change players</b> to rename or remove one. A nickname is optional; there's no need for a real name.</li>
@@ -97,7 +97,7 @@
 if(window.Profiles&&Profiles.canSave&&!Profiles.picked())Profiles.picker({required:true,reload:true});
 {
 const A=Arcade,w=A.weakest(),el=document.getElementById('coach');
-el.innerHTML=w?`<p style="margin:0"><b>Coach's pick:</b> a few spin-outs on <b>${A.CONCEPTS[w].name}</b>. A quick training session earns a head start.</p><a class="btn" href="arena/index.html#${w}">Train ${A.CONCEPTS[w].name}</a>${['times','share','place-value','count-on','count-back'].includes(w)?`<a class="btn alt" href="lab/index.html#${w}">Build it in the Lab</a>`:''}`
+el.innerHTML=w?`<p style="margin:0"><b>Coach's pick:</b> a few spin-outs on <b>${A.CONCEPTS[w].name}</b>. A quick training session earns a head start.</p><a class="btn" href="arena/index.html#${w}">Train ${A.CONCEPTS[w].name}</a>${['times','share','place-value','count-on','count-back','equals','fractions'].includes(w)?`<a class="btn alt" href="lab/index.html#${w}">Build it in the Lab</a>`:''}`
   :'<p class="muted" style="margin:0">New here? Start with the Rookie Cup, or visit the Training Arena first.</p>';
 }
 </script>
