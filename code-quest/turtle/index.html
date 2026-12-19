@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en" data-world="code" data-link="https://alphatosh.github.io/learning-academy/code-quest/turtle/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turtle Art · Code Quest</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/code.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="../shared/bolt.js"></script>
+<script src="turtle.js"></script>
+<script src="puzzles.js"></script>
+<script src="../shared/code.js"></script>
+<style>
+/* VOICE: Bolt the artist: "Tell me how far to walk and how far to turn, and I'll draw it!"
+   IDEA: Bolt walks on dotted paper with a pen. Children copy a faint picture: move N, turn by an angle, repeat (repeats
+   inside repeats), pen up and down, and "make a block" (a function with an input, like square(size)). Levels 1–4 use
+   drag-together blocks (Blockly, as in Block Builder); Levels 5–6 are typed code. Lines are checked, not programs.
+   LAYOUT: level list; then a level is Learn → Practice (5 pictures) → Art gallery (3 pictures, fewest-blocks star). */
+.hero-bolt{width:90px;height:90px;flex:none}
+.lvhead{display:flex;gap:14px;align-items:center}
+.tt .right{gap:12px}
+.pwrap{width:100%;max-width:min(480px,62vh)}
+.pwrap.small{max-width:min(380px,52vh)}
+.bly{height:460px;width:100%;border-radius:18px;border:3px solid var(--line);overflow:hidden;background:var(--bg);position:relative}
+.bly.wait{display:grid;place-items:center;text-align:center;padding:18px;font-weight:700;color:var(--soft)}
+.nobly{display:grid;gap:10px;padding:16px 18px;border-radius:18px;background:light-dark(#fff1c7,#3d3210);border:3px solid #e0a100}
+.nobly p{margin:0}
+.nowline{min-height:30px;margin:0;font:800 18px 'Baloo 2',sans-serif;color:var(--accent2);text-align:center}
+.nowline:empty{visibility:hidden}
+.tapadd{border:2px solid var(--line);border-radius:16px;padding:4px 12px 10px;background:var(--card)}
+.tapadd summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.tapadd .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;align-items:center}
+.tapadd .btn{min-height:48px;padding:6px 14px;font-size:17px}
+.tapadd select{min-height:48px;font:700 17px Nunito,sans-serif;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 8px}
+.tapadd .where{margin:8px 0 0;font-weight:700;color:var(--accent2)}
+.addb{color:#fff;border:0}
+.k-move{background:#1f6fc0}.k-turn{background:#7a4fd0}.k-pen{background:#8a5a00}.k-rep{background:#2f8a3d}.k-make{background:#c4501b}.k-call{background:#c4501b}.k-start{background:#0a7ea4}
+/* Read-only programs (Learn and "Watch me"): blocks drawn in HTML, the same colours as the real ones. */
+.pplan{display:grid;gap:4px;justify-items:start;font:800 17px/1.2 'Baloo 2',sans-serif}
+.pb{display:inline-block;padding:7px 14px;border-radius:10px;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.pb.box{padding:0;display:grid;justify-items:start;border-radius:12px}
+.pb.box>.pbh{padding:7px 14px;display:flex;gap:8px;align-items:center}
+.pb.box>.pbi{display:grid;gap:4px;justify-items:start;margin:0 0 8px 18px;padding:6px 8px 6px 10px;border-radius:0 10px 10px 0;background:var(--card);min-width:120px;border-left:6px solid rgba(0,0,0,.18)}
+.pb.now,.pb.box.now>.pbh{outline:5px solid var(--sun);outline-offset:2px}
+.pb .lap{position:static;font:800 13px 'Baloo 2',sans-serif;color:#2e2300;background:var(--sun);border-radius:8px;padding:0 6px}
+.pb .lap:empty{display:none}
+.pb.bad{outline:5px solid #e8412c;outline-offset:2px}
+.bly .cq-now>.blocklyPath{stroke:#ffcf3d!important;stroke-width:5px!important}
+.watchbox{display:grid;gap:10px;padding:12px;border-radius:16px;border:2px dashed var(--accent)}
+/* Typed code */
+.code{margin:0;padding:10px 14px;border-radius:14px;background:light-dark(#f3f4f6,#14151a);border:2px solid var(--line);font:700 17px/1.6 ui-monospace,'Cascadia Mono',Menlo,Consolas,monospace;overflow:auto;white-space:pre;color:var(--ink)}
+.code .cl{display:block;border-radius:6px;padding:0 4px}
+.code .cl.now{background:var(--sun);color:#2e2300}
+.ted{position:relative;display:grid;grid-template-columns:auto 1fr;border-radius:16px;border:3px solid var(--line);background:light-dark(#fbfbfc,#14151a);overflow:hidden;
+  --lh:30px;--pad:10px;font:700 18px/var(--lh) ui-monospace,'Cascadia Mono',Menlo,Consolas,monospace}
+.ted:focus-within{border-color:var(--accent)}
+.ted .gut{contain:size;padding:var(--pad) 8px;min-width:36px;text-align:right;color:var(--soft);background:light-dark(#eceef2,#1f2128);overflow:hidden;user-select:none;font-size:15px}
+.ted .gut i{display:block;font-style:normal;height:var(--lh)}
+.ted .gut i.now{color:#2e2300;background:var(--sun);border-radius:6px}.ted .gut i.err{color:#fff;background:#e8412c;border-radius:6px}
+.ted .edw{position:relative;overflow:hidden}
+.ted .bar{position:absolute;left:0;right:0;height:var(--lh);pointer-events:none;display:none}
+.ted .bar.now{background:color-mix(in srgb,var(--sun) 55%,transparent)}.ted .bar.err{background:color-mix(in srgb,#e8412c 22%,transparent);border-bottom:3px wavy #e8412c}
+.ted textarea{position:relative;display:block;width:100%;height:330px;margin:0;border:0;outline:0;resize:vertical;padding:var(--pad) 12px;background:transparent;color:var(--ink);
+  font:inherit;line-height:var(--lh);white-space:pre;overflow:auto;tab-size:2;caret-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips .btn{min-height:44px;padding:4px 12px;font:700 16px ui-monospace,Menlo,Consolas,monospace}
+.mathbox{display:grid;gap:8px;padding:14px 16px;border-radius:16px;background:light-dark(#eef7fb,#13262e);border:2px solid var(--accent)}
+.mathbox h3{margin:0;font:800 22px 'Baloo 2',sans-serif}
+.mathbox table{border-collapse:collapse;font-size:18px}
+.mathbox th,.mathbox td{padding:4px 12px;border-bottom:1px solid var(--line);text-align:left}
+.mathbox p{margin:0}
+.both{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+@media(min-width:761px){.tt .left{position:sticky;top:12px}}
+@media(max-width:760px){.bly{height:400px}.ted textarea{height:280px}}
+@media(max-width:420px){.bly{height:360px}.both{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Code Quest</a><span class="ttl">🐢 Turtle Art</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <div class="lvhead"><span id="heroBolt"></span><div><h1>Turtle Art</h1>
+    <div class="prompt" style="margin-top:10px"><button class="spk" id="introSay" aria-label="Hear this">🔊</button><p class="intro" style="margin:0">Bolt has a pen! Tell Bolt how far to walk and how far to turn, and it draws. Copy the faint pictures, then type real code.</p></div></div></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: Turtle Art is for about ages 8 to 11, after 🧩 Block Builder. Bolt walks on dotted paper and draws with a pen, like the “turtle” in the Logo language. Children copy a faint picture. New ideas: <b>angles</b> (a square turns 90 each time, a hexagon 60, because a shape turns 360 degrees in all: that’s division, 360 ÷ 6), <b>repeats inside repeats</b>, <b>pen up and pen down</b>, and <b>make a block</b>, which is a function with an input, such as square(size). Levels 1 to 4 use drag-together blocks (Blockly, free and open source, downloaded from a public code library when the page opens, so they need the internet); Levels 5 and 6 are typed code and work offline. Bolt checks the <b>lines</b>, not the program, so any program that draws the picture counts. Stars count blocks (or typed commands). A tablet or computer with a keyboard is easiest. Programs run only in this browser. Levels open in order once the one before has been practised; you can unlock them all at the bottom of the <a href="../index.html">Code Quest page</a>.</p>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,C=Code,TU=Turtle,LV=TurtleLevels,$=s=>document.querySelector(s),esc=C.esc;
+const MAXB=24,MAXDEPTH=3; /* the workspace holds 24 blocks (tests/turtle.js uses the same number); repeats go 3 deep at most */
+/* Maths corner link: dividing 360 into equal turns is sharing, so it links to the Math Arcade's sharing lesson. When the
+   Math Arcade gets an angles and shapes lesson, change this one link. */
+const MATH={href:'../../math-arcade/lab/index.html#fair-share',label:'🧮 Practise sharing in the Math Arcade'};
+$('#introSay').onclick=()=>A.say('Bolt has a pen! Tell Bolt how far to walk and how far to turn, and it draws. Copy the faint pictures, then type real code. Then pick a level.');
+$('#heroBolt').innerHTML=Bolt.svg({cls:'hero-bolt',label:'Bolt the robot, ready to draw'});
+
+/* ---------- Words for commands ---------- */
+const typed=lv=>lv.mode==='type';
+const unit=(lv,n)=>typed(lv)?`${n} command${n===1?'':'s'}`:`${n} block${n===1?'':'s'}`;
+const vn=(v,n)=>typeof v==='string'&&n!=null?`${v} (${v} is ${n})`:v;
+function label(c,st){if(!c)return'';if(c.c==='move')return`move ${vn(c.n,st&&st.n)}`;if(c.c==='right'||c.c==='left')return`turn ${c.c} ${vn(c.n,st&&st.n)}`;
+  if(c.c==='up')return'pen up';if(c.c==='down')return'pen down';if(c.c==='repeat')return`repeat ${c.n}`;if(c.c==='make')return`make ${c.name}`;return`${c.name}${c.n!=null?' '+c.n:''}`}
+function nodeAt(prog,src){let list=prog,c=null;for(const i of src){c=list[i];if(!c)return null;list=c.body||[]}return c}
+const progWords=prog=>prog.map(c=>c.body?`${label(c)}: ${progWords(c.body)} (end of ${c.c==='make'?c.name:'repeat'})`:label(c)).join('; ');
+const goalWords=(p,lv)=>`Copy the faint picture. Bolt starts facing ${TU.facing(p.at[2]||0)}, with the pen down.`;
+const needOk=(need,prog)=>!need||TU.uses[need](prog);
+const needWords=need=>({repeat:'a 🔁 repeat',nest:'a 🔁 repeat inside a repeat',pen:'pen up',make:'a 🧱 block you make'})[need];
+const solOf=p=>TU.parse(p.draw).prog;
+const bestOf=p=>TU.size(solOf(p));
+
+/* A read-only program: blocks in HTML (blocks levels) or typed lines (typed levels). data-src is each command's place. */
+function planHTML(prog,path=[]){return prog.map((c,i)=>{const p=path.concat(i),src=p.join('/');
+  if(c.c==='repeat')return`<div class="pb box k-rep" data-src="${src}"><div class="pbh">🔁 repeat ${c.n} times <span class="lap"></span></div><div class="pbi">${planHTML(c.body,p)}</div></div>`;
+  if(c.c==='make')return`<div class="pb box k-make" data-src="${src}"><div class="pbh">🧱 make a block called ${esc(c.name)}${c.input?` with input ${esc(c.input)}`:''}</div><div class="pbi">${planHTML(c.body,p)}</div></div>`;
+  const k=c.c==='move'?'k-move':c.c==='up'||c.c==='down'?'k-pen':c.c==='call'?'k-call':'k-turn';
+  const t=c.c==='move'?`➤ move ${esc(c.n)} steps`:c.c==='right'?`↻ turn right ${esc(c.n)}°`:c.c==='left'?`↺ turn left ${esc(c.n)}°`:c.c==='up'?'✏️ pen up':c.c==='down'?'🖊️ pen down':`🧱 ${esc(c.name)} ${c.n!=null?esc(c.n):''}`;
+  return`<div class="pb ${k}" data-src="${src}">${t}</div>`}).join('')}
+function codeLines(prog,path=[],ind=''){return prog.flatMap((c,i)=>{const src=path.concat(i).join('/');
+  if(c.body)return[{t:ind+(c.c==='make'?`make ${c.name}${c.input?' '+c.input:''}`:`repeat ${c.n}`),src},...codeLines(c.body,path.concat(i),ind+'  '),{t:ind+'end',src}];
+  return[{t:ind+TU.toText([c]),src}]})}
+function plan(prog,mode){const words=esc(unit({mode},TU.size(prog))+': '+progWords(prog));
+  if(mode==='type')return`<pre class="code" role="img" aria-label="${words}">${codeLines(prog).map(l=>`<span class="cl" data-src="${l.src}">${esc(l.t)||' '}</span>`).join('')}</pre>`;
+  return`<div class="pplan" role="img" aria-label="${words}"><div class="pb k-start">▶ when Play is pressed</div>${planHTML(prog)}</div>`}
+/* Light the running command in a read-only program, and its repeat's lap. */
+function lightPlan(wrap,st){if(!wrap)return;wrap.querySelectorAll('.now').forEach(e=>e.classList.remove('now'));wrap.querySelectorAll('.lap').forEach(e=>e.textContent='');if(!st)return;
+  const lit=src=>wrap.querySelectorAll('.pplan,.code').forEach(pl=>{const e=pl.querySelector(`[data-src="${src.join('/')}"]`);if(e)e.classList.add('now')});
+  lit(st.src);if(st.via)lit(st.via);
+  for(const [r,k,n] of st.laps){const L=wrap.querySelector(`[data-src="${r}"] .lap`);if(L)L.textContent=`lap ${k} of ${n}`}}
+const lapWords=st=>{const z=st.laps[st.laps.length-1];return z?`lap ${z[1]} of ${z[2]}`:''};
+
+/* ---------- Blockly (from a CDN; a second CDN if the first fails), the same setup as Block Builder ---------- */
+const CDNS=['https://cdn.jsdelivr.net/npm/blockly@11.2.2/','https://unpkg.com/blockly@11.2.2/'];
+let loading=null,media=CDNS[0]+'media/',defined=false,MENU={moves:[1,2,3],angles:[90],counts:[2,3,4]},INPUTS=[];
+const COL={move:'#1f6fc0',turn:'#7a4fd0',pen:'#8a5a00',repeat:'#2f8a3d',make:'#c4501b',start:'#0a7ea4'};
+const WORDS=new Set(['move','right','left','penup','pendown','repeat','make','end','forward','fd','rt','lt','pu','pd','go']);
+function addScript(src,ms){return new Promise(res=>{const s=document.createElement('script');let over=false;
+  const fin=v=>{if(over)return;over=true;clearTimeout(t);if(!v)s.remove();res(v)};const t=setTimeout(()=>fin(false),ms);
+  s.src=src;s.onload=()=>fin(true);s.onerror=()=>fin(false);document.head.appendChild(s)})}
+function loadBlockly(){if(window.Blockly&&Blockly.inject){define();return Promise.resolve(true)}if(loading)return loading;
+  loading=(async()=>{for(const u of CDNS){if(await addScript(u+'blockly.min.js',12000)&&window.Blockly&&Blockly.inject){media=u+'media/';try{define();return true}catch(e){console.error(e);break}}}loading=null;return false})();return loading}
+const opts=(list,withInputs)=>()=>list.map(n=>[String(n),String(n)]).concat(withInputs?INPUTS.map(x=>[x,x]):[]);
+const nameOk=v=>{v=String(v).toLowerCase().replace(/[^a-z0-9_]/g,'');return/^[a-z]/.test(v)&&!WORDS.has(v)?v:null};
+function define(){if(defined)return;defined=true;const B=Blockly.Blocks;
+  const cmd=(type,col,tip,fill)=>{B[type]={init(){fill(this);this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(col);this.setTooltip(tip)}}};
+  B.tt_start={init(){this.appendDummyInput().appendField('▶ when Play is pressed');this.setNextStatement(true);this.setColour(COL.start);this.setDeletable(false);this.hat='cap';this.setTooltip('Bolt does the blocks under this one, top to bottom.')}};
+  const num=(b,list,def)=>{const f=new Blockly.FieldDropdown(opts(list(),true));b.appendDummyInput().appendField(f,'N');const o=f.getOptions(false).map(x=>x[1]);if(o.includes(String(def)))b.setFieldValue(String(def),'N');return b};
+  cmd('tt_move',COL.move,'Bolt walks this many steps the way it faces. If the pen is down, it draws a line.',b=>{b.appendDummyInput().appendField('➤ move');num(b,()=>MENU.moves,3);b.appendDummyInput().appendField('steps')});
+  cmd('tt_right',COL.turn,'Bolt turns right (clockwise) on the spot, by this many degrees.',b=>{b.appendDummyInput().appendField('↻ turn right');num(b,()=>MENU.angles,90);b.appendDummyInput().appendField('°')});
+  cmd('tt_left',COL.turn,'Bolt turns left on the spot, by this many degrees.',b=>{b.appendDummyInput().appendField('↺ turn left');num(b,()=>MENU.angles,90);b.appendDummyInput().appendField('°')});
+  cmd('tt_up',COL.pen,'Lift the pen: Bolt walks without drawing.',b=>b.appendDummyInput().appendField('✏️ pen up'));
+  cmd('tt_down',COL.pen,'Put the pen down: Bolt draws again.',b=>b.appendDummyInput().appendField('🖊️ pen down'));
+  B.tt_repeat={init(){this.appendDummyInput().appendField('🔁 repeat');num(this,()=>MENU.counts,4);this.appendDummyInput().appendField('times');
+    this.appendStatementInput('DO');this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(COL.repeat);this.setTooltip('Does the blocks inside it again and again.')}};
+  B.tt_make={init(){this.appendDummyInput().appendField('🧱 make a block called').appendField(new Blockly.FieldTextInput('square',nameOk),'NAME').appendField('with input').appendField(new Blockly.FieldTextInput('size',nameOk),'INPUT');
+    this.appendStatementInput('DO');this.setColour(COL.make);this.setTooltip('Teaches Bolt a new block. Inside, use the input (like size) as a number. Then use your block under “when ▶ is pressed”.')}};
+  B.tt_call={init(){this.appendDummyInput().appendField('🧱').appendField(new Blockly.FieldLabelSerializable('square'),'NAME');num(this,()=>MENU.moves,3);
+    this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(COL.make);this.setTooltip('Uses the block you made, with this number as its input.')}}}
+const themes={};
+function theme(dark){const k=dark?'tt-dark':'tt-light';if(themes[k])return themes[k];
+  return themes[k]=Blockly.Theme.defineTheme(k,{base:Blockly.Themes.Classic,
+    componentStyles:dark?{workspaceBackgroundColour:'#14151a',flyoutBackgroundColour:'#1f2128',flyoutOpacity:1,scrollbarColour:'#5b6170',insertionMarkerColour:'#ffffff',insertionMarkerOpacity:.4,toolboxBackgroundColour:'#1f2128'}
+      :{workspaceBackgroundColour:'#f3f4f6',flyoutBackgroundColour:'#e6e9ef',flyoutOpacity:1,scrollbarColour:'#9aa0ad',insertionMarkerColour:'#000000',insertionMarkerOpacity:.3,toolboxBackgroundColour:'#e6e9ef'},
+    fontStyle:{family:'Nunito, sans-serif',weight:'bold',size:13}})}
+
+/* ---------- Editor 1: blocks ---------- */
+function blocksEditor(box,lv,hooks){let ws=null,cmp=null,toolKey='',target=null;
+  const types=()=>lv.blocks.flatMap(b=>b==='up'?['up','down']:[b]);
+  const makes=()=>ws?ws.getTopBlocks(true).filter(b=>b.type==='tt_make'):[];
+  function toolbox(){const list=types().map(b=>b==='make'?{kind:'block',type:'tt_make',fields:{NAME:freeName(),INPUT:'size'}}:{kind:'block',type:'tt_'+b});
+    makes().forEach(m=>list.push({kind:'block',type:'tt_call',fields:{NAME:m.getFieldValue('NAME')}}));return{kind:'flyoutToolbox',contents:list}}
+  function freeName(){const have=new Set(makes().map(m=>m.getFieldValue('NAME')));return['square','shape','tri','hex','star','flower'].find(n=>!have.has(n))||'shape'+(have.size+1)}
+  function refresh(){INPUTS=[...new Set(makes().map(m=>m.getFieldValue('INPUT')))];if(!lv.make)return;if(ws.isDragging&&ws.isDragging()){setTimeout(()=>{if(ws)refresh()},300);return}const k=makes().map(m=>m.getFieldValue('NAME')).join('|')+'#'+freeName();if(k!==toolKey){toolKey=k;try{ws.updateToolbox(toolbox())}catch(e){}}}
+  function make(div){MENU={moves:lv.moves,angles:lv.angles,counts:lv.counts.length?lv.counts:[2,3,4]};INPUTS=[];
+    const dark=matchMedia('(prefers-color-scheme: dark)').matches,small=innerWidth<600;
+    ws=Blockly.inject(div,{toolbox:toolbox(),renderer:'zelos',theme:theme(dark),trashcan:false,sounds:false,media,maxBlocks:MAXB+1,
+      move:{scrollbars:true,drag:true,wheel:false},zoom:{controls:true,wheel:false,startScale:small?.6:.75,maxScale:1.4,minScale:.4,scaleSpeed:1.15}});
+    ws.addChangeListener(Blockly.Events.disableOrphans);
+    const mq=matchMedia('(prefers-color-scheme: dark)'),follow=e=>{try{ws.setTheme(theme(e.matches))}catch(x){}};mq.addEventListener('change',follow);
+    const dispose=ws.dispose.bind(ws);ws.dispose=()=>{mq.removeEventListener('change',follow);dispose()};
+    const st=ws.newBlock('tt_start');st.initSvg();st.render();st.moveBy(24,24);ws.clearUndo();
+    ws.addChangeListener(e=>{if(e.isUiEvent)return;
+      /* Renaming a made block (or its input) renames the blocks that use it. */
+      if(e.type===Blockly.Events.BLOCK_CHANGE&&e.element==='field'){const b=ws.getBlockById(e.blockId);
+        if(b&&b.type==='tt_make'&&e.name==='NAME'&&!makes().some(m=>m.getFieldValue('NAME')===e.oldValue))ws.getAllBlocks(false).filter(x=>x.type==='tt_call'&&x.getFieldValue('NAME')===e.oldValue).forEach(x=>x.setFieldValue(e.newValue,'NAME'));
+        if(b&&b.type==='tt_make'&&e.name==='INPUT'){refresh();b.getDescendants(false).filter(x=>x.getField('N')&&x.getFieldValue('N')===e.oldValue).forEach(x=>{try{x.getField('N').getOptions(false);x.setFieldValue(e.newValue,'N')}catch(z){}})}}
+      refresh();hooks.changed()});toolKey='';refresh()}
+  const startOf=()=>ws.getTopBlocks(false).find(b=>b.type==='tt_start');
+  /* The program: made blocks first (top to bottom), then the blocks under "when ▶ is pressed". ids[path] = block id. */
+  function compile(){const ids={},prob=[],ms=makes().filter(b=>b.isEnabled()),names={};
+    const val=(b,ctx)=>{const v=b.getFieldValue('N');if(/^\d+$/.test(v))return+v;if(!ctx.make||ctx.make.input!==v)prob.push([b,ctx.make?`“${v}” is the input of another block. Inside “${ctx.make.name}”, use ${ctx.make.input?`“${ctx.make.input}”`:'a number'}.`:`“${v}” only works inside the 🧱 make block whose input it is. Here, choose a number.`]);return v};
+    function list(b,path,ctx,base=0){const out=[];for(let i=0;b;b=b.getNextBlock(),i++){const p=path.length?path.concat(i):[base+i],t=b.type.slice(3);ids[p.join('/')]=b.id;
+      if(t==='move'||t==='right'||t==='left')out.push({c:t,n:val(b,ctx)});
+      else if(t==='up'||t==='down')out.push({c:t});
+      else if(t==='repeat'){if(ctx.depth>=1&&!lv.nest)prob.push([b,'On this level a repeat can’t go inside another repeat. Drag it out.']);else if(ctx.depth>=MAXDEPTH)prob.push([b,`Repeats can go ${MAXDEPTH} deep at most.`]);
+        const body=list(b.getInputTargetBlock('DO'),p,{...ctx,depth:ctx.depth+1});if(!body.length)prob.push([b,'This repeat is empty. Put a block inside it.']);out.push({c:'repeat',n:val(b,ctx),body})}
+      else if(t==='call'){const nm=b.getFieldValue('NAME');if(!names[nm])prob.push([b,`There’s no 🧱 make block called “${nm}” any more. Use the block with the new name from the left.`]);
+        else if(ctx.make&&ctx.make.name===nm)prob.push([b,`“${nm}” can’t use itself inside its own make block: Bolt would never finish!`]);
+        out.push({c:'call',name:nm,n:val(b,ctx)})}}
+      return out}
+    ms.forEach(m=>{const nm=m.getFieldValue('NAME');if(names[nm])prob.push([m,`Two blocks are called “${nm}”. Give one a different name.`]);names[nm]={input:m.getFieldValue('INPUT')}});
+    const prog=ms.map((m,j)=>{ids[String(j)]=m.id;const mk={name:m.getFieldValue('NAME'),input:m.getFieldValue('INPUT')};
+      const body=list(m.getInputTargetBlock('DO'),[j],{make:mk,depth:0});if(!body.length)prob.push([m,`The block “${mk.name}” is empty. Put blocks inside it.`]);return{c:'make',...mk,body}});
+    const s=startOf();prog.push(...list(s.getNextBlock(),[],{depth:0},ms.length));
+    if(ms.length&&!prog.some(c=>c.c!=='make'))prob.push([s,`You made “${ms[0].getFieldValue('NAME')}”. Now use it: drag the 🧱 ${ms[0].getFieldValue('NAME')} block under “when ▶ is pressed”.`]);
+    return cmp={prog,ids,prob:prob.map(([b,msg])=>({msg,id:b.id})),loose:ws.getTopBlocks(false).filter(b=>b.type!=='tt_start'&&b.type!=='tt_make').length}}
+  function unmark(){if(!ws)return;ws.highlightBlock(null);box.querySelectorAll('.cq-now').forEach(e=>e.classList.remove('cq-now'))}
+  function markId(id){const b=id&&ws.getBlockById(id);if(!b)return;b.getSvgRoot().classList.add('cq-now');ws.highlightBlock(id,true);try{ws.scrollBoundsIntoView&&ws.scrollBoundsIntoView(b.getBoundingRectangle())}catch(e){}}
+  function mark(st){unmark();if(!cmp||!st)return;markId(cmp.ids[st.src.join('/')]);if(st.via)markId(cmp.ids[st.via.join('/')])}
+  function set(prog){INPUTS=[...new Set(prog.filter(c=>c.c==='make'&&c.input).map(c=>c.input).concat(INPUTS))];Blockly.Events.setGroup(true);
+    ws.getTopBlocks(false).forEach(b=>{if(b.type!=='tt_start')b.dispose(false)});const s=startOf(),kid=s.getNextBlock();if(kid)kid.dispose(false);
+    const mk=c=>{const t=c.c==='make'?'make':c.c,b=ws.newBlock('tt_'+t);b.initSvg();
+      if(c.c==='make'){b.setFieldValue(c.name,'NAME');b.setFieldValue(c.input||'size','INPUT')}
+      if(c.c==='call')b.setFieldValue(c.name,'NAME');if(c.n!=null&&b.getField('N'))b.setFieldValue(String(c.n),'N');
+      if(c.body)chain(b.getInput('DO').connection,c.body);b.render();return b};
+    const chain=(conn,list)=>{for(const c of list){const b=mk(c);conn.connect(b.previousConnection);conn=b.nextConnection}};
+    chain(s.nextConnection,prog.filter(c=>c.c!=='make'));s.render();let y=24+s.getHeightWidth().height+30;
+    prog.filter(c=>c.c==='make').forEach(c=>{const b=mk(c);b.moveBy(24,y);y+=b.getHeightWidth().height+30});
+    Blockly.Events.setGroup(false);refresh();ws.render&&ws.render()}
+  /* The "No dragging? Add blocks with buttons" panel. New blocks go at the end of the program, or inside the repeat or
+     make block that was just added, until "Done with this" steps back out. */
+  const live=id=>{const b=id&&ws&&ws.getBlockById(id);return b&&!b.isDisposed()?b:null};
+  function endOf(c){let conn=c?c.getInput('DO').connection:startOf().nextConnection;let z=conn.targetBlock();while(z){conn=z.nextConnection;z=z.getNextBlock()}return conn}
+  function lastIn(c){let z=c?c.getInputTargetBlock('DO'):startOf().getNextBlock();if(!z)return null;while(z.getNextBlock())z=z.getNextBlock();return z}
+  function panel(){const T=types(),sel=(id,list)=>`<select id="${id}" aria-label="${id==='pN'?'Number for the next block':'Angle for the next turn'}">${list.map(n=>`<option>${n}</option>`).join('')}</select>`;
+    return`<details class="tapadd" id="tap"><summary>➕ No dragging? Add blocks with buttons</summary>
+      <div class="row">${T.filter(b=>b!=='make').map(b=>`<button class="btn addb ${b==='move'?'k-move':b==='repeat'?'k-rep':b==='up'||b==='down'?'k-pen':'k-turn'}" data-add="${b}">+ ${{move:'➤ move',right:'↻ turn right',left:'↺ turn left',up:'✏️ pen up',down:'🖊️ pen down',repeat:'🔁 repeat'}[b]}</button>`).join('')}
+      ${T.includes('make')?'<button class="btn addb k-make" data-add="make">+ 🧱 make a block</button><span id="callBtns"></span>':''}</div>
+      <div class="row"><label>Number: ${sel('pN',lv.moves.concat(lv.counts.filter(n=>!lv.moves.includes(n))).sort((a,b)=>a-b).map(String))}</label><label>Angle: ${sel('pA',lv.angles.map(String))}</label><span id="pIn"></span></div>
+      <div class="row"><button class="btn alt" id="rmLast">⌫ Take away the last block</button><button class="btn alt" id="outBtn" hidden>⤴ Done with this</button></div>
+      <p class="where" id="where" aria-live="polite"></p></details>`}
+  function wirePanel(){const q=s=>box.querySelector(s),box2=box;
+    function whereText(){const c=live(target);q('#outBtn').hidden=!c;q('#where').textContent=c?`New blocks go inside the ${c.type==='tt_make'?'🧱 '+c.getFieldValue('NAME')+' block':'🔁 repeat'}.`:'New blocks go at the end of the program.';
+      const cb=q('#callBtns');if(cb)cb.innerHTML=makes().map(m=>`<button class="btn addb k-call" data-call="${esc(m.getFieldValue('NAME'))}">+ 🧱 ${esc(m.getFieldValue('NAME'))}</button>`).join('');
+      const pi=q('#pIn'),mk=c&&(c.type==='tt_make'?c:c.getSurroundParent&&(()=>{let z=c;while(z&&z.type!=='tt_make')z=z.getSurroundParent();return z})());
+      if(pi)pi.innerHTML=mk?`<label><input type="checkbox" id="useIn"> use “${esc(mk.getFieldValue('INPUT'))}” instead of a number</label>`:''}
+    hooks.onPanel=whereText;
+    q('#tap').addEventListener('click',e=>{const btn=e.target.closest('[data-add],[data-call]');if(!btn||!ws||hooks.busy())return;const c=live(target);
+      if(ws.remainingCapacity()<1){hooks.say(`That’s ${MAXB} blocks, the most the workspace holds.`,'oops');return}
+      const t=btn.dataset.add||'call';
+      if(t==='make'){const nm=freeName(),b=ws.newBlock('tt_make');Blockly.Events.disable();try{b.setFieldValue(nm,'NAME')}finally{Blockly.Events.enable()}b.initSvg();b.render();const h=startOf().getHeightWidth().height;b.moveBy(24,24+h+40+makes().length*10);target=b.id;refresh();hooks.changed();whereText();hooks.say('The blocks you add now go inside your new 🧱 block. Press ⤴ Done with this when it’s finished.');return}
+      if(t==='repeat'&&c&&c.type==='tt_repeat'&&!lv.nest){hooks.say('On this level a repeat can’t go inside another repeat. Press ⤴ Done with this first.','oops');return}
+      const conn=endOf(c&&c.type!=='tt_start'?c:null),b=ws.newBlock('tt_'+t);b.initSvg();
+      const useIn=q('#useIn')&&q('#useIn').checked,inp=useIn&&(()=>{let z=c;while(z&&z.type!=='tt_make')z=z.getSurroundParent();return z&&z.getFieldValue('INPUT')})();
+      if(t==='call')b.setFieldValue(btn.dataset.call,'NAME');
+      if(b.getField('N')){let v=inp||(t==='right'||t==='left'?q('#pA').value:q('#pN').value);if(!inp&&t==='repeat'&&!MENU.counts.includes(+v))v=MENU.counts.reduce((a,c)=>Math.abs(c-v)<Math.abs(a-v)?c:a);try{b.setFieldValue(String(v),'N')}catch(e){}}
+      b.render();conn.connect(b.previousConnection);if(t==='repeat')target=b.id;C.Sfx.play('on');hooks.changed();whereText();
+      if(t==='repeat')hooks.say('The blocks you add now go inside the 🔁 repeat. Press ⤴ Done with this when it’s full.');btn.focus()});
+    q('#outBtn').onclick=()=>{const c=live(target);if(!c)return;const up=c.getSurroundParent();target=up?up.id:null;whereText();(q('#outBtn').hidden?q('#rmLast'):q('#outBtn')).focus()};
+    q('#rmLast').onclick=()=>{if(!ws||hooks.busy())return;const c=live(target),z=lastIn(c&&c.type!=='tt_start'?c:null);
+      if(z){z.dispose(false);C.Sfx.play('off')}else if(c){const up=c.getSurroundParent();c.dispose(true);target=up?up.id:null;C.Sfx.play('off')}else{hooks.say('There are no blocks to take away.','oops');return}
+      hooks.changed();whereText()};whereText()}
+  return{kind:'blocks',
+    start(div,ok){make(div);box.querySelector('#panelBox').innerHTML=panel();wirePanel();ok()},
+    compile,mark,unmark,set,
+    markProblem(pb){unmark();markId(pb.id)},
+    undo(){if(ws)ws.undo(false)},clear(){if(ws){set([]);target=null;hooks.onPanel&&hooks.onPanel()}},
+    count:()=>cmp?TU.size(cmp.prog):0,
+    looseNote:()=>cmp&&cmp.loose?' (Grey blocks aren’t joined on, so Bolt skipped them.)':'',
+    dispose(){if(ws){try{ws.dispose()}catch(e){}ws=null}}}}
+
+/* ---------- Editor 2: typed code ---------- */
+function typeEditor(box,lv,hooks){let ta=null,cmp=null,last='',err=null;
+  const q=s=>box.querySelector(s);
+  function lines(){const n=Math.max(1,ta.value.split('\n').length);q('.gut').innerHTML=Array.from({length:n},(_,i)=>`<i data-l="${i+1}">${i+1}</i>`).join('');sync()}
+  function sync(){q('.gut').scrollTop=ta.scrollTop;q('.edw').querySelectorAll('.bar').forEach(b=>{const l=+b.dataset.l;if(l)b.style.top=`calc(var(--pad) + ${(l-1)}*var(--lh) - ${ta.scrollTop}px)`})}
+  function bar(cls,l){const b=q('.bar.'+cls);if(!l){b.style.display='none';b.dataset.l='';q('.gut').querySelectorAll('.'+cls).forEach(e=>e.classList.remove(cls));return}
+    b.dataset.l=l;b.style.display='block';q('.gut').querySelectorAll('.'+cls).forEach(e=>e.classList.remove(cls));const g=q(`.gut [data-l="${l}"]`);if(g)g.classList.add(cls);
+    const lh=parseFloat(getComputedStyle(q('.ted')).getPropertyValue('--lh'))||30,top=(l-1)*lh;if(top<ta.scrollTop||top>ta.scrollTop+ta.clientHeight-lh)ta.scrollTop=Math.max(0,top-lh*2);sync()}
+  function compile(){const r=TU.parse(ta.value);err=r.err;if(r.err)return cmp={prog:[],prob:[{msg:r.err.msg,line:r.err.line}],loose:0};
+    const prog=r.prog,prob=[];
+    if(prog.some(c=>c.c==='make')&&!prog.some(c=>c.c!=='make'))prob.push({msg:`You made “${prog.find(c=>c.c==='make').name}”. Now use it: type its name and a number on a line after the last end, like ${prog.find(c=>c.c==='make').name} 3.`,line:ta.value.split('\n').length});
+    if(!lv.make&&prog.some(c=>c.c==='make'))prob.push({msg:'Making your own block comes in the next level. Here, use repeat.',line:prog.find(c=>c.c==='make').ln});
+    if(!lv.pen&&TU.has(prog,c=>c.c==='up'))prob.push({msg:'Pen up comes later. Here, every move draws.',line:1});
+    return cmp={prog,prob,loose:0}}
+  const lnOf=src=>{const c=cmp&&nodeAt(cmp.prog,src);return c&&c.ln};
+  /* Typing through insertText keeps the browser's undo working. */
+  function put(text,a,b){ta.focus();ta.setSelectionRange(a,b);if(!(document.execCommand&&document.execCommand('insertText',false,text)))ta.setRangeText(text,a,b,'end')}
+  function insert(snip){const v=ta.value,p=ta.selectionStart,ls=v.lastIndexOf('\n',p-1)+1,le=v.indexOf('\n',p),lineEnd=le<0?v.length:le,cur=v.slice(ls,lineEnd),ind=(/^\s*/.exec(cur)||[''])[0];
+    const raw=snip.split('\n').map((l,i)=>(i?ind:'')+l).join('\n'),hole=raw.indexOf('¦'),body=raw.replace('¦','');let at;
+    if(!cur.trim()){put(ind+body,ls,lineEnd);at=ls+ind.length}else{put('\n'+ind+body,lineEnd,lineEnd);at=lineEnd+1+ind.length}
+    /* Select the example number (or name) so typing replaces it. */
+    if(hole>=0){const w=/^[a-z0-9]+/i.exec(body.slice(hole)),a=at+hole;ta.setSelectionRange(a,a+(w?w[0].length:0))}else{const e=at+body.length;ta.setSelectionRange(e,e)}
+    changed()}
+  function changed(){if(ta.value===last)return;last=ta.value;lines();bar('err',0);bar('now',0);hooks.changed()}
+  return{kind:'type',
+    start(div,ok){div.outerHTML=`<div><div class="ted"><div class="gut" aria-hidden="true"></div><div class="edw"><div class="bar now" aria-hidden="true"></div><div class="bar err" aria-hidden="true"></div>
+        <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Your program. Type one command on each line, like move 3."></textarea></div></div></div>`;
+      ta=q('#code');ta.addEventListener('input',changed);ta.addEventListener('scroll',sync);
+      ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey){const v=ta.value,p=ta.selectionStart,ls=v.lastIndexOf('\n',p-1)+1,cur=v.slice(ls,p),ind=(/^\s*/.exec(cur)||[''])[0]+(/^\s*(repeat|make)\b/i.test(cur)?'  ':'');
+        e.preventDefault();let at=p,ii=ind;
+        /* An "end" line moves back to line up with its repeat or make. */
+        if(/^\s+end\s*$/i.test(cur)&&/^ {2}/.test(cur)&&ta.selectionEnd===p){put('',ls,ls+2);at=p-2;ii=ii.slice(2)}
+        put('\n'+ii,at,ii===ind?ta.selectionEnd:at);changed()}});
+      q('#panelBox').innerHTML=`<div class="chips" role="group" aria-label="Add a command">${[['move 3','move ¦3'],['right 90','right ¦90'],['left 90','left ¦90'],...(lv.pen?[['penup','penup'],['pendown','pendown']]:[]),['repeat … end','repeat ¦4\n  \nend'],...(lv.make?[['make … end','make ¦square size\n  \nend']]:[])]
+        .map(([t,s])=>`<button class="btn alt" data-snip="${esc(s)}">${esc(t)}</button>`).join('')}</div>`;
+      q('#panelBox').onclick=e=>{const b=e.target.closest('[data-snip]');if(b&&!hooks.busy())insert(b.dataset.snip)};lines();ok()},
+    compile,
+    mark(st){if(!st)return bar('now',0);bar('err',0);bar('now',lnOf(st.src))},
+    unmark(){bar('now',0)},
+    markProblem(pb){bar('now',0);bar('err',pb.line)},
+    set(prog){put(TU.toText(prog),0,ta.value.length);ta.setSelectionRange(0,0);ta.scrollTop=0;changed()},
+    undo(){ta.focus();document.execCommand&&document.execCommand('undo');changed()},
+    clear(){put('',0,ta.value.length);changed()},
+    count:()=>cmp?TU.size(cmp.prog):0,
+    looseNote:()=>'',
+    dispose(){}}}
+
+/* ---------- One picture: paper, editor, ▶, hints ---------- */
+function puzzle(el,p,lv,opt={}){
+  const sol=solOf(p),BEST=TU.size(sol),need=p.need||lv.need,U=n=>unit(lv,n);let ed=null,h=0,watched=false,fails=0,res=null,alive=true,watchPl=null,slowT=0,lastRun=null;
+  el.innerHTML=`<div class="game tt"><div class="left"><div class="pwrap${opt.small?' small':''}" id="paper"></div><p class="nowline" id="now" aria-hidden="true"></p></div>
+    <div class="right">
+      <div class="prompt"><button class="spk" id="pSay" aria-label="Hear what to do">🔊</button><p class="goalline">${esc(goalWords(p,lv))}</p></div>
+      ${opt.best?`<p class="count" style="margin:0">⭐ Extra star: use only ${U(BEST)}.</p>`:''}
+      <div><b>Your program</b> <span class="count" id="len"></span></div>
+      <div class="bly wait" id="ed" role="status">${typed(lv)?'':'Loading the blocks…'}</div>
+      <p class="sr" id="words" aria-live="off"></p>
+      <div class="acts"><button class="btn acc go" id="run" disabled>▶ Play</button><button class="btn alt" id="undo" disabled>↶ Undo</button><button class="btn alt" id="clear" disabled>🗑 Clear</button></div>
+      <div id="panelBox"></div>
+      <p class="msg" id="msg" aria-live="polite"></p>
+      <div class="hints" id="hints"></div>
+      <div id="watch"></div>
+    </div></div>`;
+  const q=s=>el.querySelector(s),P=TU.paper(q('#paper'),p,{sound:C.Sfx.play});
+  q('#pSay').onclick=()=>A.say(goalWords(p,lv)+(opt.best?` For the extra star, use only ${U(BEST)}.`:''));
+  function say(t,cls=''){const m=q('#msg');m.textContent=t;m.className='msg '+cls}
+  const hooks={changed,say,busy:()=>P.busy};
+  ed=(typed(lv)?typeEditor:blocksEditor)(el,lv,hooks);
+  function noBlocks(){q('#ed').outerHTML=`<div class="nobly" id="ed" role="alert"><p><b>🧩 The blocks couldn’t load.</b> Turtle Art gets its blocks from the internet (a free tool called Blockly), and they didn’t arrive.</p>
+      <p>Check that this device is online, then press Try again. Levels 5 and 6 (typed code) work without it, once they’re open.</p>
+      <div class="row"><button class="btn acc" id="retry">Try again</button>${C.isOpen('turtle',5)?'<a class="btn alt" href="#5">⌨️ Level 5: Type it</a>':''}<a class="btn alt" href="../index.html">Code Quest</a></div></div>`;
+    q('#retry').onclick=()=>{q('#ed').outerHTML='<div class="bly wait" id="ed" role="status">Loading the blocks…</div>';start()}}
+  function ready(){q('#run').disabled=false;q('#undo').disabled=false;q('#clear').disabled=false;changed()}
+  function start(){if(typed(lv)){ed.start(q('#ed'),ready);return}
+    clearTimeout(slowT);slowT=setTimeout(()=>{const d=q('#ed');if(d&&d.classList.contains('wait'))d.textContent='Still loading the blocks… This can take a little while on a slow connection.'},4000);
+    loadBlockly().then(okay=>{clearTimeout(slowT);if(!alive||!document.body.contains(el))return;if(!okay)return noBlocks();
+      const d=q('#ed');d.classList.remove('wait');d.textContent='';d.setAttribute('role','group');d.setAttribute('aria-label','Block workspace: drag blocks here, or use the buttons below');ed.start(d,ready)})}
+  /* After any change: the count, the program in words, and no old highlights or result lines. */
+  function changed(){if(!ed)return;if(P.busy){stopRun();P.reset()}const c=ed.compile(),n=c.prob.length&&c.prog.length===0?0:TU.size(c.prog);
+    q('#len').textContent=n?`(${U(n)})`:'';q('#words').textContent=c.prog.length?'Your program: '+progWords(c.prog):'Your program is empty.';
+    if(!P.busy){ed.unmark&&ed.unmark();if(lastRun){P.reset();lastRun=null}q('#now').textContent=''}}
+  function stopRun(){P.stop();ed.unmark();if(watchPl)lightPlan(watchPl,null);q('#run').textContent='▶ Play';q('#now').textContent=''}
+  const lab=(c,st)=>typed(lv)&&c&&!c.body?TU.toText([c])+(typeof c.n==='string'&&st&&st.n!=null?` (${c.n} is ${st.n})`:''):label(c,st);
+  const where=st=>{const c=nodeAt(cmp().prog,st.src),lap=lapWords(st),call=st.via&&nodeAt(cmp().prog,st.via);
+    return`the “${lab(c,st)}” ${typed(lv)?`line (line ${c&&c.ln})`:'block'}${call?`, inside your “${call.name}” block`:''}${lap?`, ${lap}`:''}`};
+  const cmp=()=>ed.compile();
+  function whatHappened(r){if(r.reason==='empty')return typed(lv)?'Type some commands first, like move 3, then press ▶.':'Snap some blocks under “when ▶ is pressed” first, then press ▶.';
+    if(r.reason==='edge'){const st=r.steps[r.stopAt];return`Oops! At ${where(st)}, Bolt was facing ${TU.facing(st.from.h)} and walked off the paper. The paper is ${TU.W} steps wide and ${TU.H} steps high.`}
+    if(r.reason==='long')return`That program goes on and on! Bolt stopped after ${TU.MAXSTEPS} steps. Is a repeat number much too big?`;
+    if(r.reason==='error')return r.msg;
+    if(r.reason==='extra'){const st=r.firstOff!=null?r.steps[r.firstOff]:null;return`Bolt drew a line that isn’t in the picture: it’s red.${st?` It came from ${where(st)}.`:''}${r.missing.length?' Some of the picture is still missing too (dashed orange).':''}`}
+    const k=r.missing.length;return`Every line Bolt drew is right! ${k===1?'One part':`${k} parts`} of the picture ${k===1?'is':'are'} still missing: dashed orange. Add more, or make a repeat go round more times.`}
+  /* Same commands as the answer, only numbers different? Then the hint is about the numbers. */
+  function numbersHint(prog){if(TU.shape(prog)!==TU.shape(sol))return null;let at=null;
+    const walk=(a,b,path)=>{for(let i=0;i<a.length&&!at;i++){if(a[i].n!==b[i].n){at={src:path.concat(i),c:a[i],want:b[i]};return}if(a[i].body)walk(a[i].body,b[i].body,path.concat(i))}};walk(prog,sol,[]);
+    if(!at)return null;return{src:at.src,text:`Your ${typed(lv)?'commands are':'blocks are'} in the right order! Now check the numbers. Look at “${lab(at.c)}”: should it be ${at.c.c==='repeat'?'more or fewer laps':at.c.c==='move'?'longer or shorter':'a bigger or smaller turn'}?`}}
+  function lookAt(r,prog){if(r.ok)return{st:null,text:'Your program already draws the picture! Press ▶ Play to see it.'};if(r.reason==='long'||r.reason==='empty')return{st:null,text:whatHappened(r)};const nh=numbersHint(prog);if(nh)return{st:{src:nh.src,laps:[]},text:nh.text,flash:null};
+    if(r.reason==='edge'||r.reason==='error'){const st=r.reason==='edge'?r.steps[r.stopAt]:{src:r.errSrc||[0],laps:[]};return{st,text:whatHappened(r)}}
+    if(r.firstOff!=null){const st=r.steps[r.firstOff],inRep=st.laps.length;
+      return{st,flash:st,text:`Look at ${where(st)}: Bolt was facing ${TU.facing(st.from.h)} and drew a line that isn’t in the picture.`+(inRep?' A repeat does everything inside it on every lap: maybe a turn inside it is the wrong size, or it goes round too many times.':' Is the turn before it the right way and the right size?')}}
+    return{st:null,text:'Every line so far is right. Bolt just needs to draw more: the dashed orange parts. Add blocks at the end, or make a repeat go round more times.'}}
+  const toPaper=()=>{if(innerWidth<761){const r=q('#paper').getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)q('#paper').scrollIntoView({block:'start',behavior:A.reduce?'auto':'smooth'})}};
+  function runIt(speed='normal',onDone){toPaper();const c=cmp();res=TU.run(p,c.prog);q('#run').textContent='⏹ Stop';say(speed==='slow'?'Watching again, slowly…':'');lastRun=res;
+    P.play(res,{speed,onStep:st=>{ed.mark(st);const cc=nodeAt(c.prog,st.src),lap=lapWords(st);q('#now').textContent=`${lab(cc,st)}${lap?' · '+lap:''}`},
+      onDone:r=>{q('#run').textContent='▶ Play';q('#now').textContent='';(onDone||report)(r)}})}
+  q('#run').onclick=()=>{if(P.busy){stopRun();P.reset();say('Stopped. Press ▶ to start again.');return}
+    const c=cmp();if(c.prob.length){const pb=c.prob[0];ed.markProblem(pb);say(pb.msg,'oops');A.say(pb.msg);return}
+    if(!c.prog.length){const t=whatHappened({reason:'empty'});say(t,'oops');A.say(t);return}
+    q('#watch').innerHTML='';watchPl=null;runIt()};
+  q('#undo').onclick=()=>{if(!P.busy)ed.undo()};
+  q('#clear').onclick=()=>{if(P.busy)return;ed.clear();changed();say(typed(lv)?'All clear. Type your program again.':'All clear. Drag blocks under “when ▶ is pressed” to start again.')};
+  function report(r){ed.unmark();const prog=cmp().prog;
+    if(r.ok){const used=TU.size(prog),fewest=used<=BEST,ok=needOk(need,prog);
+      const t=watched&&opt.best?'🎉 You did it! Bolt showed you the way, so this picture gets 1 star. Play again to earn all 3.'
+        :`🎉 You did it! Your program has ${U(used)}.`+(fewest?' That’s the fewest!':!ok&&need?` Now try it with ${needWords(need)}: it can be done in ${U(BEST)}.${opt.practice?' Next opens when you use it.':''}`:` It can be done in ${U(BEST)}.`)+ed.looseNote();
+      say(t,'good');A.say(t.replace('🎉 ',''));q('#hints').innerHTML='';if(opt.practice&&!ok&&need){h=2;hints()}
+      if(opt.onSolved)opt.onSolved({used,fewest,need:ok,watched,fails,first:fails===0});return}
+    fails++;if(fails===1&&opt.onFirstFail)opt.onFirstFail();
+    const t=whatHappened(r);say(t,'oops');A.say(t);if(r.reason==='edge')ed.mark(r.steps[r.stopAt]);else if(r.reason==='extra'&&r.firstOff!=null)ed.mark(r.steps[r.firstOff]);
+    if(r.reason==='error'&&r.errSrc)ed.mark({src:r.errSrc,laps:[]});hints()}
+  /* The help ladder: watch again slowly → which block? → watch Bolt do it. */
+  function hints(){const hb=q('#hints');if(opt.hints===false)return;const T=opt.token&&opt.token();
+    const next=h===0?['slow','🐢 Watch Bolt again']:h===1?['look',typed(lv)?'🔎 Which line?':'🔎 Which block?']:['me',watched?'🤖 Watch me again':'🤖 Watch me'];
+    hb.innerHTML=`<button class="btn alt" id="hint">${next[1]}</button>${T?`<button class="btn" id="cell">${T}</button>`:''}`;
+    q('#hint').onclick=()=>{if(P.busy)return;const kind=next[0];if(h<2)h++;
+      if(kind==='slow'){const c=cmp();if(c.prob.length||!c.prog.length){h=1;hints();return q('#hint').click()}runIt('slow',r=>{ed.unmark();say(whatHappened(r),r.ok?'good':'oops');if(r.ok)report(r);else hints()})}
+      else if(kind==='look'){const c=cmp();if(c.prob.length){const pb=c.prob[0];ed.markProblem(pb);say(pb.msg,'oops');A.say(pb.msg);hints();return}
+        const r=TU.run(p,c.prog),L=lookAt(r,c.prog);say(L.text,'oops');A.say(L.text);if(L.st)ed.mark(L.st);if(L.flash){P.reset();P.still(r.steps.slice(0,r.firstOff+1));P.flashStep(L.flash,2400);lastRun=r}hints()}
+      else watchMe()};
+    const cb=q('#cell');if(cb)cb.onclick=()=>{if(P.busy)return;if(pencil())opt.useToken();else say('Your program already starts the best way. Keep going!','good');hints()}}
+  function watchMe(){watched=true;ed.unmark();toPaper();if(opt.onWatch)opt.onWatch();
+    q('#watch').innerHTML=`<div class="watchbox"><p style="margin:0"><b>Here’s a way with ${U(BEST)}:</b></p>${plan(sol,lv.mode)}<div class="row"><button class="btn alt" id="copy">📥 Put ${typed(lv)?'this code':'these blocks'} in my program</button></div></div>`;
+    q('#copy').onclick=()=>{if(P.busy)return;ed.set(sol);changed();say(typed(lv)?'The code is in your program. Press ▶ to run it.':'The blocks are in your program. Press ▶ to run them.','good');q('#run').focus()};
+    const r=TU.run(p,sol),pl=q('#watch').querySelector('.pplan,.code');watchPl=pl;say('Watch Bolt…');A.say('Watch me! Here is one way that works.');q('#run').textContent='⏹ Stop';
+    P.play(r,{onStep:st=>lightPlan(pl,st),onDone:()=>{lightPlan(pl,null);q('#run').textContent='▶ Play';lastRun=r;say(`Now you try! ${typed(lv)?'Type the same code':'Build the same blocks'} in your program.`,'good');A.say('Now you try!');hints()}})}
+  /* A Magic Pencil puts in the start of a fewest-blocks program, up to its first repeat or make, never the whole answer. */
+  function pencil(){const trim=(list,b)=>{const out=[];for(const c of list){if(b<=0)break;if(!c.body){out.push(c);b--;continue}if(b<2)break;
+      const inner=trim(c.body,b-1);if(!inner.length)break;out.push({...c,body:inner});b-=1+TU.size(inner);if(TU.size(inner)<TU.size(c.body))break}return out};
+    const head=trim(TU.clean(sol),Math.max(2,Math.ceil(BEST/2)));if(!head.length||TU.size(head)>=BEST)return false;
+    const now=TU.clean(cmp().prog);if(JSON.stringify(now.slice(0,head.length))===JSON.stringify(head))return false;
+    ed.set(head);changed();say(`✏️ Magic Pencil! Your program now starts with ${U(TU.size(head))} of a short way. Finish it (check the numbers too) and press ▶.`,'good');A.say('Magic pencil! The first part is in place. Finish the program.');return true}
+  start();
+  return{stop:()=>{alive=false;clearTimeout(slowT);P.stop();if(ed)ed.dispose();ed=null}}}
+
+/* ---------- Learn ---------- */
+let learnP=null,cur=null;
+function stopLearn(){if(learnP)learnP.stop();learnP=null;if(cur)cur.stop();cur=null}
+function mathBox(t){if(/144/.test(t.text))return`<div class="mathbox"><h3>📐 Maths corner</h3><p>5 points × 144 degrees = 720 degrees = 2 × 360. Bolt turns all the way round twice.</p><p>Bolt’s rule: each turn = all the turning ÷ the number of points. A pentagon goes round once: 360 ÷ 5 = 72. This star goes round twice: 720 ÷ 5 = 144.</p><a class="btn alt" href="${MATH.href}">${MATH.label}</a></div>`;
+  return`<div class="mathbox"><h3>📐 Maths corner: 360 ÷ corners</h3><table><thead><tr><th>Shape</th><th>Corners</th><th>Each turn</th></tr></thead><tbody>
+    ${[['Triangle',3],['Square',4],['Pentagon',5],['Hexagon',6],['Octagon',8]].map(([n,k])=>`<tr><td>${n}</td><td>${k}</td><td>360 ÷ ${k} = <b>${360/k}</b></td></tr>`).join('')}</tbody></table>
+    <p>Sharing 360 degrees equally between the corners is a division. The turn is the <i>outside</i> angle; the angle inside a square’s corner is 90 too, but a hexagon’s inside corner is 180 − 60 = 120.</p><a class="btn alt" href="${MATH.href}">${MATH.label}</a></div>`}
+function learn(lv,id){stopLearn();const t=lv.learn.find(x=>x.id===id),body=$('#lbody');
+  body.innerHTML=`<div class="prompt"><button class="spk" id="lSay" aria-label="Hear this">🔊</button><h2 class="ltitle">${esc(t.title)}</h2></div><p class="ltext">${esc(t.text)}</p><div id="lgame" style="margin-top:16px"></div>`;
+  $('#lSay').onclick=()=>A.say(t.say);A.say(t.say);
+  const box=$('#lgame');
+  if(t.try){cur=puzzle(box,t,lv,{small:true});return}
+  box.innerHTML=`<div class="game tt"><div class="left"><div class="pwrap small" id="lp"></div><p class="nowline" id="lnow" aria-hidden="true"></p></div><div class="right" id="lr"></div></div>`;
+  const P=learnP=TU.paper($('#lp'),t,{sound:C.Sfx.play}),lr=$('#lr');
+  const watch=(prog,wrap,done)=>{const r=TU.run(t,prog);P.play(r,{onStep:st=>{lightPlan(wrap,st);const lap=lapWords(st);$('#lnow').textContent=label(nodeAt(prog,st.src),st)+(lap?' · '+lap:'')},onDone:r=>{lightPlan(wrap,null);$('#lnow').textContent='';done(r)}})};
+  const told=(r,prog,who='')=>r.ok?`${who}Bolt drew the picture! ${unit(lv,TU.size(prog))}.`:`${who}That isn’t the picture: ${r.reason==='extra'?'Bolt drew a line in the wrong place (red).':r.reason==='edge'?'Bolt walked off the paper.':'some of the picture is missing (dashed orange).'}`;
+  if(t.demo){const prog=TU.parse(t.demo).prog;
+    lr.innerHTML=`<div><b>The program</b> <span class="count">(${unit(lv,TU.size(prog))})</span></div>${t.blocksToo?`<div class="both"><div>${plan(prog,'blocks')}</div><div>${plan(prog,'type')}</div></div>`:plan(prog,lv.mode)}
+      <div class="acts"><button class="btn acc go" id="lgo">▶ Watch</button></div><p class="msg" id="lmsg" aria-live="polite"></p>${t.math?mathBox(t):''}`;
+    $('#lgo').onclick=()=>{if(P.busy)return;watch(prog,lr,r=>{const s=told(r,prog);$('#lmsg').textContent=s;$('#lmsg').className='msg '+(r.ok?'good':'oops');A.say(s)})}}
+  if(t.compare){const names=['A','B'],progs=t.compare.map(c=>TU.parse(c).prog);
+    lr.innerHTML=progs.map((prog,j)=>`<div class="opt" id="o${j}"><b>Program ${names[j]} <span class="count">(${unit(lv,TU.size(prog))})</span></b>${plan(prog,lv.mode)}<div class="acts"><button class="btn acc" data-j="${j}">▶ Watch ${names[j]}</button></div><p class="msg" aria-live="polite"></p></div>`).join('');
+    lr.classList.add('compare');
+    lr.onclick=e=>{const b=e.target.closest('[data-j]');if(!b||P.busy)return;const j=+b.dataset.j,prog=progs[j],o=$('#o'+j);
+      watch(prog,o,r=>{o.classList.toggle('won',r.ok);o.classList.toggle('lost',!r.ok);const s=told(r,prog,`Program ${names[j]}: `);o.querySelector('.msg').textContent=s;A.say(s)})}}}
+
+/* ---------- Practice: 5 pictures. Any program that draws it counts, but Next needs the level's new idea. ---------- */
+function practice(lv,api){const list=lv.practice;let i=0,first=0;const ok=[];
+  function show(){api.$('#game').innerHTML=`<div class="card"><div class="puzzlehead"><div class="dots" role="img" aria-label="Picture ${i+1} of ${list.length}">${list.map((_,k)=>`<i class="${ok[k]===1?'on':ok[k]===0?'try':k===i?'now':''}"></i>`).join('')}</div><span class="count">Picture ${i+1} of ${list.length}</span></div><div id="pz"></div><div class="row" id="nextRow" style="margin-top:14px" hidden><button class="btn acc" id="next">${i<list.length-1?'Next picture &rarr;':'Finish practice &rarr;'}</button></div></div>`;
+    let slipped=false,without=false;
+    cur=puzzle(api.$('#pz'),list[i],lv,{small:true,practice:true,onFirstFail:()=>{if(!slipped){slipped=true;A.miss(lv.skill)}},
+      onSolved:info=>{if(ok[i]!=null)return;if(!info.need){without=true;return}ok[i]=info.first&&!without?1:0;if(ok[i])first++;api.$('#nextRow').hidden=false;api.$('#next').focus()}});
+    A.say(goalWords(list[i],lv));
+    api.$('#next').onclick=()=>{if(cur)cur.stop();i++;if(i<list.length){show();api.$('#game').scrollIntoView({block:'start'})}else api.finishPractice(first,list.length,[lv.skill])}}
+  show()}
+
+/* ---------- Art gallery: 3 pictures. 3 stars for the fewest blocks, 2 for drawing it, 1 after "Watch me". ---------- */
+function play(lv,api){const list=lv.play;let i=0;const got=[];const tid=api.tokenId();
+  const tokens=()=>A.tokens()[tid]||0;
+  function show(){const p=list[i];
+    api.$('#game').innerHTML=`<div class="card"><div class="puzzlehead"><div class="dots" role="img" aria-label="Picture ${i+1} of ${list.length}">${list.map((_,k)=>`<i class="${got[k]!=null?'on':k===i?'now':''}"></i>`).join('')}</div><span class="count">${esc(p.alt||'')} · picture ${i+1} of ${list.length}</span></div><div id="pz"></div><div class="row" id="nextRow" style="margin-top:14px" hidden><span class="bigstars" id="pstars" style="font-size:40px"></span><button class="btn acc" id="next">${i<list.length-1?'Next picture &rarr;':'See my stars &rarr;'}</button></div></div>`;
+    let slipped=false;
+    cur=puzzle(api.$('#pz'),p,lv,{best:true,onFirstFail:()=>{if(!slipped){slipped=true;A.miss(lv.skill)}},
+      token:()=>tokens()?`✏️ Use a Magic Pencil (${tokens()})`:'',useToken:()=>A.useToken([tid]),
+      onSolved:info=>{const s=Math.max(got[i]||0,info.watched?1:info.fewest?3:2);got[i]=s;api.$('#pstars').textContent='★'.repeat(s)+'☆'.repeat(3-s);api.$('#pstars').setAttribute('aria-label',`${s} of 3 stars`);
+        api.$('#nextRow').hidden=false;api.$('#next').focus()}});
+    A.say(`${p.alt}. ${goalWords(p,lv)} For the extra star, use only ${unit(lv,bestOf(p))}.`);
+    api.$('#next').onclick=()=>{if(cur)cur.stop();i++;if(i<list.length){show();api.$('#game').scrollIntoView({block:'start'})}else end()}}
+  function end(){const best=A.get('turtle-best',{});let add=0;list.forEach((p,k)=>{const b=best[p.id]||0;if(got[k]>b){add+=got[k]-b;best[p.id]=got[k]}});A.set('turtle-best',best);
+    const total=got.reduce((s,x)=>s+x,0),s=Math.max(1,Math.round(total/list.length));
+    api.finishPlay({s,add,title:'Art gallery done!',
+      extra:`<p>${list.map((p,k)=>`Picture ${k+1}: ${'★'.repeat(got[k])}${'☆'.repeat(3-got[k])}`).join(' · ')}</p><p>${add?`You earned ${add} new star${add>1?'s':''}!`:'No new stars this time. Your best pictures are saved.'}${got.some(x=>x<3)?` Try for the fewest ${typed(lv)?'commands':'blocks'} to earn every star.`:''}</p>`,
+      say:`Art gallery done! ${add?`You earned ${add} new star${add>1?'s':''}.`:''}`})}
+  show()}
+
+if(LV.some(l=>!typed(l)))loadBlockly(); /* start downloading the blocks straight away */
+const R={id:'turtle',title:'Turtle Art · Code Quest',levels:LV,play:'Art gallery',doneTitle:'Art gallery done!',
+  token:{icon:'✏️',name:'Magic Pencil',gives:'puts the first part of a short program in place for you in the Art gallery, and you can still get every star'}};
+C.room(R,{
+  learnTabs:lv=>lv.learn.map(t=>({id:t.id,label:t.title,aria:t.title})),
+  learn:(lv,id)=>learn(lv,id),
+  practice,play,
+  card:lv=>{const got=C.levelStars('turtle',lv),max=lv.play.length*3;return`<span class="sub">${typed(lv)?'⌨️ Typed code':'🧩 Blocks'}</span><span class="stars" aria-label="Art gallery: ${got} of ${max} stars">${got?`★ ${got} / ${max}`:''}</span>`},
+  stop:stopLearn});
+}
+</script>
+</body>
+</html>
