@@ -238,3 +238,155 @@ const W={STEP,LETTERS:L,NAME,LEVELS,ALL,levelOf,glyph,sampleStroke,resample,matc
 if(typeof module!=='undefined'&&module.exports)module.exports=W;
 root.Writing=W;
 })(typeof window!=='undefined'?window:globalThis);
+
+/* ===================== 🧩 Sentence Builder (plan §4) =====================
+   Put word tiles in order to make the sentence that matches the picture. The first word comes as a capital tile
+   ("The"), the other words are lowercase (I and names keep their capital), and the end mark is picked from . and ?.
+   Each sentence is written out in full: s = the one right order, pic/see = the picture and what it shows (aria-label),
+   x = one extra tile Pros also get (it must not fit anywhere). tests/sentencekeys.js reads every sentence with a small
+   grammar and fails any sentence whose tiles (with or without the extra tile, with either end mark) make a second
+   sensible sentence. Words come from the short-vowel list and the Dolch pre-primer and primer lists (plus Sam and Pam).
+   Skill IDs: write.sentence.<level>. */
+(function(W){
+const S=[
+ {n:1,name:'Who and what they do',sub:'The cat naps.',
+  rule:'A sentence tells who and what they do. It starts with a capital letter and ends with a period.',
+  learn:['The:n cat:n naps:v .','The:n dog:n digs:v .'],
+  list:[
+   {s:'The cat naps.',pic:'🐈💤',see:'a cat asleep',x:'red'},
+   {s:'The dog digs.',pic:'🐕🕳️',see:'a dog digging a hole',x:'is'},
+   {s:'The pig sits.',pic:'🐖🪑',see:'a pig on a chair',x:'on'},
+   {s:'The bug hops.',pic:'🦗',see:'a bug jumping',x:'big'},
+   {s:'The hen pecks.',pic:'🐔🌾',see:'a hen pecking at grain',x:'can'},
+   {s:'The sun sets.',pic:'🌇',see:'the sun going down',x:'up'},
+   {s:'The fox runs.',pic:'🦊💨',see:'a fox running',x:'in'},
+   {s:'The duck swims.',pic:'🦆💧',see:'a duck on the water',x:'wet'},
+   {s:'The dog yaps.',pic:'🐕💬',see:'a dog barking',x:'and'},
+   {s:'The frog hops.',pic:'🐸',see:'a frog jumping',x:'little'}]},
+ {n:2,name:'is and can',sub:'The dog can run.',
+  rule:'"can" tells what someone is able to do. "is" tells what someone is like.',
+  learn:['The:n dog:n can:v run:v .','The:n sun:n is:v hot:v .'],
+  list:[
+   {s:'The dog can run.',pic:'🐕💨',see:'a dog running',x:'naps'},
+   {s:'The pig can dig.',pic:'🐖🕳️',see:'a pig digging',x:'is'},
+   {s:'The cat is wet.',pic:'🐈💧',see:'a cat in the rain',x:'can'},
+   {s:'The sun is hot.',pic:'☀️🔥',see:'a hot sun',x:'run'},
+   {s:'The bug can hop.',pic:'🦗',see:'a bug jumping',x:'sits'},
+   {s:'The bus can go.',pic:'🚌💨',see:'a bus driving',x:'on'},
+   {s:'The fox is sad.',pic:'🦊😢',see:'a sad fox',x:'run'},
+   {s:'The duck can swim.',pic:'🦆💧',see:'a duck swimming',x:'wet'},
+   {s:'The cup is hot.',pic:'☕',see:'a hot cup',x:'dig'},
+   {s:'The hen can peck.',pic:'🐔🌾',see:'a hen pecking',x:'big'}]},
+ {n:3,name:'Describing words',sub:'The big dog can run.',
+  rule:'A describing word tells what something is like. It goes just before the naming word: the big dog.',
+  learn:['The:n big:d dog:n can:v run:v .','The:n little:d cat:n naps:v .'],
+  list:[
+   {s:'The big dog can run.',pic:'🐕💨',see:'a big dog running',x:'is'},
+   {s:'The little cat naps.',pic:'🐈💤',see:'a little cat asleep',x:'can'},
+   {s:'The red hen can dig.',pic:'🐔',see:'a red hen scratching the ground',x:'on'},
+   {s:'The hot sun is up.',pic:'☀️',see:'a hot sun in the sky',x:'can'},
+   {s:'The little bug can hop.',pic:'🦗',see:'a little bug jumping',x:'is'},
+   {s:'The red bus can go.',pic:'🚌💨',see:'a red bus driving',x:'in'},
+   {s:'The sad fox sits.',pic:'🦊😢',see:'a sad fox sitting',x:'can'},
+   {s:'The little duck swims.',pic:'🦆💧',see:'a little duck on the water',x:'on'},
+   {s:'I see a red bus.',pic:'👀🚌',see:'a child looking at a red bus',x:'is'},
+   {s:'The big pig naps.',pic:'🐖💤',see:'a big pig asleep',x:'can'}]},
+ {n:4,name:'Where words',sub:'The cat is on the bed.',
+  rule:'Where words (in, on, up) tell where something is: on the bed, in the cup.',
+  learn:['The:n cat:n is:v on:w the:w bed:w .','The:n bug:n is:v in:w the:w cup:w .'],
+  list:[
+   {s:'The cat is on the bed.',pic:'🐈🛏️',see:'a cat lying on a bed',x:'can'},
+   {s:'The bug is in the cup.',pic:'🐞☕',see:'a bug inside a cup',x:'big'},
+   {s:'The pig naps in the mud.',pic:'🐖💤🟫',see:'a pig asleep in mud',x:'can'},
+   {s:'The fox is in the den.',pic:'🦊🕳️',see:'a fox in its den',x:'can'},
+   {s:'The hat is on the dog.',pic:'🎩🐕',see:'a dog wearing a hat',x:'in'},
+   {s:'The duck is in the tub.',pic:'🦆🛁',see:'a duck in a bathtub',x:'can'},
+   {s:'The sun is up.',pic:'🌅',see:'the sun rising',x:'can'},
+   {s:'The bug sits on the hat.',pic:'🐞🎩',see:'a bug on a hat',x:'can'},
+   {s:'The dog digs in the mud.',pic:'🐕🟫',see:'a dog digging in mud',x:'can'},
+   {s:'I sit on the bed.',pic:'🧒🛏️',see:'a child sitting on a bed',x:'can'}]},
+ {n:5,name:'Asking sentences',sub:'Can the dog swim?',
+  rule:'An asking sentence often starts with Can or Is. It ends with a question mark.',
+  learn:['Can:q the:n dog:n swim:v ?','Is:q the:n cat:n wet:v ?'],
+  list:[
+   {s:'Can the dog swim?',pic:'🐕💧❓',see:'a dog by the water',x:'is'},
+   {s:'Is the cat wet?',pic:'🐈💧❓',see:'a cat in the rain',x:'can'},
+   {s:'Can the pig dig?',pic:'🐖🕳️❓',see:'a pig by a hole',x:'on'},
+   {s:'Is the sun hot?',pic:'☀️❓',see:'the sun',x:'can'},
+   {s:'Is the bug in the cup?',pic:'🐞☕❓',see:'a bug by a cup',x:'can'},
+   {s:'Can a fox run?',pic:'🦊❓',see:'a fox',x:'is'},
+   {s:'Is the hat on the cat?',pic:'🎩🐈❓',see:'a cat and a hat',x:'can'},
+   {s:'Can you see the bus?',pic:'👀🚌❓',see:'a child looking for a bus',x:'is'},
+   {s:'Is the hen red?',pic:'🐔❓',see:'a hen',x:'can'},
+   {s:'Is it hot?',pic:'🌡️❓',see:'a thermometer',x:'can'}]},
+ {n:6,name:'Joining with and, but',sub:'I sit and the cat naps.',pro:true,
+  rule:'"and" or "but" can join two sentences into one. Each part still tells who and what they do.',
+  learn:['I:n sit:v and:j the:n cat:n naps:v .','I:n run:v but:j the:n pig:n naps:v .'],
+  list:[
+   {s:'I sit and the cat naps.',pic:'🧒🪑🐈💤',see:'a child sitting next to a sleeping cat',x:'is'},
+   {s:'I run but the pig naps.',pic:'🏃🐖💤',see:'a child running past a sleeping pig',x:'can'},
+   {s:'I swim and the duck swims.',pic:'🏊🦆',see:'a child and a duck swimming',x:'on'},
+   {s:'Sam digs and the dog yaps.',pic:'🧒🕳️🐕💬',see:'Sam digging while a dog barks',x:'is'},
+   {s:'Pam naps but the sun is up.',pic:'👧💤☀️',see:'Pam asleep while the sun is up',x:'can'},
+   {s:'We play and the dog digs.',pic:'🧒🧒🐕🕳️',see:'children playing while a dog digs',x:'is'},
+   {s:'Sam sings and the hen pecks.',pic:'🧒🎵🐔',see:'Sam singing while a hen pecks',x:'can'},
+   {s:'The sun sets and we go.',pic:'🌇🧒🧒',see:'children going home at sunset',x:'is'},
+   {s:'I hop but the bug sits.',pic:'🧒🐞',see:'a child hopping by a still bug',x:'can'},
+   {s:'Pam runs and the fox runs.',pic:'👧🦊💨',see:'Pam and a fox running',x:'is'}]},
+ {n:7,name:'Fix it and fill it',sub:'Swap two words back. Find the missing word.',pro:true,
+  rule:'Read the sentence to yourself. If two words are in the wrong places, swap them. If a word is missing, find the one that fits.',
+  learn:['The:n dog:n can:v run:v .','Can:q the:n pig:n dig:v ?'],
+  /* fix questions: a sentence from levels 2 to 6 with two tiles swapped (the check script proves every swap is wrong).
+     miss questions: one word left out; exactly one of the four choices fits. */
+  missing:[
+   {s:'The cat is _ the bed.',a:'on',w:['big','can','run'],pic:'🐈🛏️',see:'a cat lying on a bed'},
+   {s:'The dog _ run.',a:'can',w:['is','red','the'],pic:'🐕💨',see:'a dog running'},
+   {s:'_ the pig dig?',a:'Can',w:['Is','The','Sam'],pic:'🐖🕳️❓',see:'a pig by a hole'},
+   {s:'The sun is _.',a:'hot',w:['and','the','can'],pic:'☀️🔥',see:'a hot sun'},
+   {s:'I sit _ the cat naps.',a:'and',w:['is','the','can'],pic:'🧒🪑🐈💤',see:'a child sitting next to a sleeping cat'},
+   {s:'The bug is in the _.',a:'cup',w:['run','is','red'],pic:'🐞☕',see:'a bug inside a cup'},
+   {s:'Is the hat _ the cat?',a:'on',w:['can','hot','sad'],pic:'🎩🐈❓',see:'a cat and a hat'},
+   {s:'The _ hen can dig.',a:'red',w:['is','run','on'],pic:'🐔',see:'a red hen scratching the ground'},
+   {s:'We _ and the dog digs.',a:'play',w:['naps','is','the'],pic:'🧒🧒🐕🕳️',see:'children playing while a dog digs'},
+   {s:'Can you _ the bus?',a:'see',w:['is','on','sad'],pic:'👀🚌❓',see:'a child looking for a bus'}]}];
+S[6].list=S.slice(1,6).flatMap(L=>L.list);   /* fix questions use levels 2 to 6 */
+
+/* "The cat naps." → ['The','cat','naps','.'] */
+const tok=s=>s.replace(/\s*([.?!])$/,' $1').split(' ');
+const words=s=>{const t=tok(s);return t.slice(0,-1)};
+const markOf=s=>tok(s).slice(-1)[0];
+const isCap=w=>/^[A-Z]/.test(w);
+/* A learn example 'The:n cat:n naps:v .' → [{w:'The',r:'n'},…] */
+const parts=e=>e.split(' ').map(x=>{const[w,r]=x.split(':');return{w,r:r||'m'}});
+const ROLE={n:'who',v:'doing',d:'describing',w:'where',q:'asking',j:'joining',m:'end mark'};
+
+/* The tiles for a sentence: its words, shuffled so the order never matches the answer (plus the extra tile for Pros). */
+function tiles(it,band,shuffle){const ws=words(it.s),t=ws.concat(band==='pro'&&it.x?[it.x]:[]);
+  for(let i=0;i<30;i++){shuffle(t);if(t.slice(0,ws.length).join(' ')!==ws.join(' '))break}return t}
+
+/* Check a built sentence. built = the words in the slots, mark = the end mark picked.
+   reason: capital (first word has no capital) / extra (the extra tile is used) / order / mark. keep = slots already right. */
+function checkBuild(it,built,mark){const ws=words(it.s),m=markOf(it.s);
+  const keep=ws.map((w,i)=>built[i]===w);const wordsOk=keep.every(Boolean);
+  if(wordsOk&&mark===m)return{ok:true,keep};
+  let reason=wordsOk?'mark':!isCap(built[0]||'')?'capital':it.x&&built.includes(it.x)&&!ws.includes(it.x)?'extra':'order';
+  return{ok:false,reason,keep}}
+const SWHY={capital:'A sentence starts with a capital letter.',extra:'One word does not belong in this sentence.',
+  order:'Read it out loud. Does it sound right?',
+  mark:{'.':'A telling sentence ends with a period.','?':'An asking sentence ends with a question mark.'}};
+
+/* A fix question: the sentence with two different tiles swapped. */
+function makeFix(it,rnd){const ws=words(it.s);let i,j,t=0;do{i=rnd(0,ws.length-1);j=rnd(0,ws.length-1);t++}while((i===j||ws[i]===ws[j])&&t<50);
+  const out=ws.slice();[out[i],out[j]]=[out[j],out[i]];return out}
+/* A missing-word question: the sentence split at the gap, and the four choices. */
+function makeMissing(m,shuffle){const t=tok(m.s.replace('_','\u0000')),gap=t.indexOf('\u0000');
+  return{before:t.slice(0,gap),after:t.slice(gap+1),choices:shuffle([m.a,...m.w]),a:m.a}}
+const fill=(m,w)=>m.s.replace('_',w);
+
+/* Pick a sentence not used yet this round (all used: start over, avoiding the last one). */
+function pickSentence(list,used,last){let pool=list.filter(it=>!used.includes(it.s));if(!pool.length){used.length=0;pool=list.filter(it=>it.s!==last)}
+  const it=pool[Math.floor(Math.random()*pool.length)];used.push(it.s);return it}
+
+W.SENTENCE={LEVELS:S,tok,words,markOf,isCap,parts,ROLE,tiles,checkBuild,SWHY,makeFix,makeMissing,fill,pickSentence,
+  levelOf:n=>S.find(L=>L.n===n)};
+})(typeof window!=='undefined'?window.Writing:module.exports);

@@ -88,3 +88,52 @@ a.lvl:hover{border-color:var(--accent)}
 @media(max-width:760px){.lhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;margin-bottom:12px}
 .lhead .eg{font-size:22px}.lhead .eg .pic{font-size:38px}
 .lgrid{grid-template-columns:minmax(0,1fr)}}
+/* ---------- 🧩 Sentence Builder ---------- */
+.shutnote{margin-top:18px;border-color:var(--sun)}
+.tag.pro{background:var(--accent);color:#fff}
+.rule{font:800 clamp(21px,2.8vw,27px)/1.25 'Baloo 2',sans-serif;margin:0;max-width:52ch}
+.exs{display:grid;gap:12px;margin:18px 0 6px}
+.ex{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.spk.sm{width:44px;height:44px;font-size:20px}
+.your{margin:26px 0 8px;font-size:clamp(24px,3vw,30px)}
+.watch{min-height:10px;margin-top:10px}
+.ask{font:800 clamp(21px,3vw,27px)/1.2 'Baloo 2',sans-serif;margin:0;text-align:center}
+.sb{display:grid;gap:16px;justify-items:center;margin-top:12px}
+.sbpic{font-size:clamp(54px,12vw,84px);line-height:1;letter-spacing:4px;padding:8px 22px;border-radius:22px;background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.line{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:flex-end;padding:12px;border-radius:20px;border-bottom:4px solid var(--line);min-height:84px}
+.line.shown{padding:6px 0;border:0;min-height:0;justify-content:start}
+.line.good{border-color:var(--good)}
+.slot,.tile{display:inline-grid;place-items:center;min-width:64px;min-height:60px;padding:4px 14px;border-radius:14px;font:800 26px/1 'Baloo 2',sans-serif;color:var(--ink);background:var(--card);border:3px solid var(--line);cursor:pointer;text-transform:none}
+.slot.empty{border-style:dashed;background:transparent;color:transparent}
+.slot.full{box-shadow:0 3px 0 var(--line)}
+.slot.mslot{min-width:44px;padding:4px 10px;font-size:32px}
+.slot.sel{border-color:var(--sun);background:color-mix(in srgb,var(--sun) 30%,var(--card));transform:translateY(-6px)}
+.slot.empty.sel{border-color:var(--sun);border-style:solid}
+.slot.ok{border-color:var(--good)}
+.line.good .slot{border-color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--card))}
+.line.shown .slot{cursor:default}
+.slot small{display:block;font:700 13px/1 Nunito,sans-serif;color:var(--soft);margin-top:4px}
+.line.shown .slot{min-height:64px;grid-template-rows:auto auto;align-content:center}
+.line.shown .slot.r-n{border-color:#1f6fc0}.line.shown .slot.r-v{border-color:#e07a1f}.line.shown .slot.r-d{border-color:#8a5ae0}
+.line.shown .slot.r-w{border-color:#2a7a36}.line.shown .slot.r-q{border-color:#c2338a}.line.shown .slot.r-j{border-color:#a36f00}
+.slot.gap{border-style:dashed;color:var(--soft)}.slot.gap.fit{border-style:solid;border-color:var(--good);color:var(--ink)}
+.tray,.marks{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.tile{background:light-dark(#fffbea,#2a2a20);border-color:light-dark(#e3c766,#6b5d22);box-shadow:0 4px 0 light-dark(#e3c766,#6b5d22);touch-action:none}
+.tile.used{visibility:hidden}
+.tile.mk{min-width:60px;font-size:34px;background:var(--card);border-color:var(--line);box-shadow:0 4px 0 var(--line)}
+.tile.mk[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--card))}
+.tile:active{transform:translateY(3px);box-shadow:none}
+.tile.lifting,.slot.lifting{opacity:.35}
+.tile.ghost{position:fixed;z-index:80;pointer-events:none;transform:translate(-50%,-60%) rotate(-3deg);box-shadow:0 10px 20px rgba(0,0,0,.25)}
+.slot:disabled,.tile:disabled{cursor:default}
+.line.good .slot:disabled,.line.shown .slot:disabled{opacity:1}
+.mchoices{justify-content:center}.mchoices .choice{font-size:28px;min-width:96px}
+.slot.pop{animation:pop .4s}
+/* Word Train meter */
+.train{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;background:#16213e;border-radius:20px;padding:10px 12px;margin:0 auto;max-width:520px}
+.train .eng{font-size:34px;line-height:1}
+.train i{display:grid;place-items:center;width:40px;height:34px;border-radius:8px 8px 4px 4px;background:#26355c;font-style:normal;font-size:20px;line-height:1;border-bottom:4px solid #0d1426}
+.train i.on{background:#14958f}
+.train i.grow{animation:pop .6s}
+@media(max-width:480px){.slot,.tile{min-width:52px;min-height:54px;padding:4px 10px;font-size:22px}.slot.mslot{font-size:28px}}
+@media(max-width:480px){.line.shown .slot{min-width:46px;padding:4px 8px}.line.shown .slot small{font-size:11px}}
