@@ -103,11 +103,13 @@ function gen(spec){const[k,arg]=spec.split(':');let a,b,op='+';
  return{t:`${fmt(a)} ${op==='+'?'+':MINUS} ${b}`,ans,c:OF[k],a,b,op,alt:op==='+'?a-b:a+b};
 }
 
-function choices(q,n=4){if(q.opts)return q.opts.map(o=>o.v);const s=new Set([q.ans]);const signed=q.c==='negatives'||q.c==='integers';
+function choices(q,n=4){if(q.opts)return q.opts.map(o=>o.v);const s=new Set([q.ans]);
+ /* a fraction's top or bottom is at least 1, and a missing bottom is bigger than its top (no 3⁄0 or 6⁄8 = 3⁄2) */
+ const fit=v=>q.kind!=='eq'||(v>=1&&(q.top||v>q.qn));const signed=q.c==='negatives'||q.c==='integers';
  const big=q.c==='place-value'?[q.ans+10,q.ans-10]:[];
  const pool=shuffle([q.alt,...big,q.ans+1,q.ans-1,q.ans+2,q.ans-2,signed?-q.ans:q.ans+3]);
- for(const v of pool){if(s.size>=n)break;if(v===undefined||Number.isNaN(v))continue;if(!signed&&v<0)continue;s.add(v)}
- let g=3;while(s.size<n){const v=q.ans+g*(s.size%2?1:-1);if(signed||v>=0)s.add(v);g++}
+ for(const v of pool){if(s.size>=n)break;if(v===undefined||Number.isNaN(v))continue;if(!signed&&v<0)continue;if(!fit(v))continue;s.add(v)}
+ let g=3;while(s.size<n){const v=q.ans+g*(s.size%2?1:-1);if((signed||v>=0)&&fit(v))s.add(v);g++}
  return shuffle([...s])}
 
 function explain(q){const{a,b,ans}=q;
@@ -139,7 +141,7 @@ function explain(q){const{a,b,ans}=q;
 /* the question as text: "8 + 3 = ?", or the whole question when it already has its ? in it ("8 + ? = 13") */
 function question(q){return q.whole?q.t:`${q.t} = ?`}
 /* the question with its answer: "8 + 3 = 11", "8 + 5 = 13", "5⁄8 is bigger", "1⁄2 = 2⁄4" */
-function said(q){if(q.opts)return q.ans===2?`${q.opts[0].t} = ${q.opts[1].t}`:`${q.opts[q.ans].t} is bigger`;
+function said(q){if(q.opts)return q.ans===2?`${q.opts[0].t} = ${q.opts[1].t}`:`${q.opts[q.ans].t} is bigger than ${q.opts[1-q.ans].t}`;
   return q.whole?q.t.replace('?',fmt(q.ans)):`${q.t} = ${fmt(q.ans)}`}
 /* bar labels for screen readers: "3 eighths" */
 const PART=['','whole','half','third','quarter','fifth','sixth','seventh','eighth','ninth','tenth'];
@@ -181,13 +183,13 @@ function scalePic(q,open){const W=420,H=150,box=(x,w,txt,cls)=>`<rect x="${x}" y
  const two=q.form===1?[['?','mbox'],[q.a,'wt']]:[[q.a,'wt'],['?','mbox']],one=[[q.total,'wt']];
  const L=q.form===2?one:two,R=q.form===2?two:one;
  const pan=(items,cx)=>{const w=54,gap=8,tw=items.length*w+(items.length-1)*gap;return items.map(([v,c],i)=>box(cx-tw/2+i*(w+gap),w,v==='?'?(open?q.b:'?'):v,c)).join('')};
- const g=`<path d="M${W/2} 120 L${W/2-26} 146 H${W/2+26} Z" class="wt"/><line x1="40" y1="90" x2="${W-40}" y2="90" class="beam"/>
+ const g=`<path d="M${W/2} 94 L${W/2-26} 146 H${W/2+26} Z" class="wt"/><line x1="40" y1="90" x2="${W-40}" y2="90" class="beam"/>
   ${pan(L,105)}${pan(R,W-105)}<text x="${W/2}" y="74" class="opt" text-anchor="middle">=</text>`;
  return`<svg viewBox="0 0 ${W} ${H}" class="vis" style="max-width:460px" role="img" aria-label="A level balance: ${esc(open?said(q):question(q))}">${g}</svg>`}
 /* fraction bars of the same length, one under the other: [[n,d],…]; a dashed line shows where each colour ends */
 function barsPic(bars){const W=440,pad=16,bw=W-2*pad-70,bh=40,H=12+bars.length*(bh+18);let g='';
  bars.forEach(([n,d],k)=>{const y=12+k*(bh+18);for(let i=0;i<d;i++)g+=`<rect x="${pad+i*bw/d}" y="${y}" width="${bw/d}" height="${bh}" class="${i<n?'bon':'boff'}"/>`;
-   g+=`<text x="${pad+bw+12}" y="${y+28}" class="nt">${n}⁄${d}</text>`});
+   g+=`<text x="${pad+bw+12}" y="${y+30}" class="nt" style="font-size:26px">${n}/${d}</text>`});
  bars.forEach(([n,d])=>{const x=pad+n/d*bw;g+=`<line x1="${x}" y1="4" x2="${x}" y2="${H-6}" class="bedge"/>`});
  return`<svg viewBox="0 0 ${W} ${H}" class="vis" style="max-width:480px" role="img" aria-label="Fraction bars lined up: ${bars.map(([n,d])=>fracWords(n,d)).join(' and ')}">${g}</svg>`}
 function visual(q){let v='';

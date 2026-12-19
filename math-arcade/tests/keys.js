@@ -241,7 +241,18 @@ for(const spec of raceSpecs){const c=Arcade.conceptOf(spec);if(!C[c]){bad('race 
     if(q.opts){const[a,b]=q.opts.slice(0,2).map(o=>num(o.t)),cmp=a[0]*b[1]-b[0]*a[1],want=cmp>0?0:cmp<0?1:2;
       if(q.ans!==want)bad(where,`bigger: answer ${q.ans} but ${show(a)} vs ${show(b)}`,ctxq);
       if(q.opts[2].t!==SAMEF)bad(where,'third choice should be "'+SAMEF+'"',ctxq);
-      if(a[1]>10||b[1]>10)bad(where,'more than 10 parts',ctxq)}}}
+      if(a[1]>10||b[1]>10)bad(where,'more than 10 parts',ctxq);
+      /* the words agree: the explanation and the spin-out name the bigger one, and their reasons point the right way */
+      const ex=Arcade.explain(q),bigT=want<2?q.opts[want].t:null;
+      for(const [label,t] of [['explanation',ex],['answer',Arcade.said(q)]]){
+        if(want===2){if(!/same amount|=/.test(t))bad(where,`${label} doesn’t say they’re the same: "${t}"`,ctxq);if(/is bigger/.test(t))bad(where,`${label} calls one bigger, but they’re the same: "${t}"`,ctxq)}
+        else for(const m of t.matchAll(/(\d+⁄\d+) is bigger/g))if(m[1]!==bigT)bad(where,`${label} says ${m[1]} is bigger, but it’s ${bigT}: "${t}"`,ctxq)}
+      if(want<2&&!new RegExp(bigT+' is bigger').test(ex))bad(where,`the explanation never says ${bigT} is bigger: "${ex}"`,ctxq);
+      for(const m of ex.matchAll(/(\d+) parts? (?:are|is) more than (\d+) part/g))if(!(+m[1]>+m[2]))bad(where,`"${m[0]}" is the wrong way round`,ctxq);
+      for(const m of ex.matchAll(/cut into (\d+) parts has bigger parts than one cut into (\d+)/g))if(!(+m[1]<+m[2]))bad(where,`"${m[0]}" is the wrong way round`,ctxq);
+      if(q.sub==='bottom'&&!/(\d+) parts? (?:are|is) more than/.test(ex)&&want<2)bad(where,'same-bottom explanation has no "N parts are more than M"',ctxq)}
+    /* equal-fraction choices: no 3⁄0, and a missing bottom is bigger than the top */
+    if(q.kind==='eq')for(const v of vs)if(v<1||(!q.top&&v<=q.qn))bad(where,`choice ${v} makes no sense in ${q.t}`,ctxq)}}
 console.log(`Checked ${raceSpecs.length} race question kinds (${raceSpecs.join(', ')}), ${RUNS} runs each: ${races} questions.`);
 
 console.log(`Checked ${L.length} lessons${Lab.GAMES?` and ${Object.keys(Lab.GAMES).length} mini-games`:''}, ${RUNS} runs each: ${steps} steps, ${asks} questions, ${builds} builds, ${sums} sums.`);

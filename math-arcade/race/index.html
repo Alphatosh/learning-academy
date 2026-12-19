@@ -205,7 +205,7 @@ function key(k){if(!R||!R.running||R.lock||mode!=='pro')return;
   renderInput()}
 $('#pad').onclick=e=>{const b=e.target.closest('button');if(b)key(b.dataset.k)};
 addEventListener('keydown',e=>{if(mode!=='pro'||!R||!R.running)return;if(e.target.closest&&e.target.closest('input,textarea,.pf-ov'))return;
-  if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='-')key('neg');else if(e.key==='Backspace')key('del');else if(e.key==='Enter'){e.preventDefault();key('go')}});
+  if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='-')key('neg');else if(e.key==='Backspace')key('del');else if(e.key==='Enter'&&!R.q.opts&&!(e.target.closest&&e.target.closest('button'))){e.preventDefault();key('go')}});
 
 function loop(ts){if(!R||!R.running)return;const dt=Math.min(.1,(ts-R.last)/1000);R.last=ts;R.t+=dt;
   R.rivals.forEach((r,k)=>{if(r.done===null){r.p=Math.max(0,Math.min(1,R.t/r.T+.012*Math.sin(R.t*1.7+k*2)));if(R.t>=r.T){r.p=1;r.done=R.t}}});
@@ -220,6 +220,7 @@ function draw(){const W=$('#track').clientWidth,kw=R.k[0].offsetWidth,s=8,f=W-48
   $('#clock').textContent=R.t.toFixed(1)+'s';$('#pbar').style.width=Math.min(100,R.prog/R.need*100)+'%'}
 
 function finish(){const p=R.place,S=store[mode],stars=[3,2,1,0][p-1],last=LEVELS[mode].length;
+  const nextOpen=()=>R.i+1<last&&isOpen(LEVELS[mode][R.i+1],R.i+1),wasOpen=nextOpen();
   if(!S.best[R.i]||p<S.best[R.i])S.best[R.i]=p;
   /* only a race opened in order opens the next one (a skill track opened early doesn't skip the races before it) */
   if(p<=3&&inOrder(R.i)&&S.open<R.i+2)S.open=Math.min(last,R.i+2);A.set('race',store);
@@ -227,8 +228,9 @@ function finish(){const p=R.place,S=store[mode],stars=[3,2,1,0][p-1],last=LEVELS
   const md=$('#medal');md.textContent=p;md.style.background=MEDAL[p-1];
   $('#resTitle').textContent=p===1?'1st place! You win!':p<=3?`${A.ord(p)} place: on the podium!`:'4th place: you finished!';
   const top=Object.entries(R.misses).sort((a,b)=>b[1]-a[1])[0];
-  const unlocked=p<=3&&R.i+1<last&&R.i+1<S.open;
-  $('#resBody').innerHTML=`<p style="margin-top:10px">${stars?`You earned <b>${stars} star${stars>1?'s':''}</b>.`:'No stars this time, but every race makes you faster.'} ${unlocked?`Race ${R.i+2} is open!`:p>3?'Finish in the top 3 to unlock the next track.':!inOrder(R.i)?'Keep racing the tracks before it to finish the cup.':R.i+1===last?'You finished the whole cup!':''}</p>
+  /* "Race N is open!" only when this race opened it; "top 3 to unlock" only when it's still locked */
+  const unlocked=!wasOpen&&nextOpen();
+  $('#resBody').innerHTML=`<p style="margin-top:10px">${stars?`You earned <b>${stars} star${stars>1?'s':''}</b>.`:'No stars this time, but every race makes you faster.'} ${unlocked?`Race ${R.i+2} is open!`:p>3?(R.i+1<last&&!nextOpen()?'Finish in the top 3 to unlock the next track.':''):!inOrder(R.i)?'Keep racing the tracks before it to finish the cup.':R.i+1===last?'You finished the whole cup!':''}</p>
     <ul class="stats"><li><b>${R.right}</b>right answers</li><li><b>${R.wrong}</b>spin-outs</li><li><b>${R.finishT.toFixed(1)}s</b>race time</li></ul>
     ${top?`<p class="tip">Most spin-outs: <b>${A.CONCEPTS[top[0]].name}</b>. A quick session in the Training Arena earns a Turbo Token, which gives you a head start next race.</p><a class="btn alt" href="../arena/index.html#${top[0]}">Train: ${A.CONCEPTS[top[0]].name}</a>`:'<p class="tip">No spin-outs! That was a perfect drive.</p>'}`;
   $('#resNext').hidden=!(R.i+1<last&&isOpen(LEVELS[mode][R.i+1],R.i+1));
