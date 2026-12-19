@@ -119,7 +119,7 @@ function play(L,mount,opts={}){
     post(H[H.length-1]||'Try again.','nudge')}
 
   function finish(){hush();tool&&tool.lock(true);setBar();$('i',$('.lp-bar',mount)).style.width='100%';
-    /* a skill with cup 'lab' (fractions, equals) has no race yet: a star, but no Turbo Token and no "Race with it" */
+    /* a skill with cup 'lab' (none right now) has no race: a star, but no Turbo Token and no "Race with it" */
     const c=A.CONCEPTS[L.concept],race=!c||c.cup!=='lab';A.addStars(1);if(race)A.trained(L.concept);markDone(L.id,helped);A.confetti();
     msgs.innerHTML='';post([race?`<b>Lesson done!</b> You earned a star ⭐ and a Turbo Token for ${c?c.skill:'this skill'}.`:`<b>Lesson done!</b> You earned a star ⭐.`],'good');
     /* between lessons: the next bit of Pip's story, and the Lab's mini-game (see ../lab/labs.js and ../lab/game.js) */
