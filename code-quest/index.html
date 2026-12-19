@@ -12,12 +12,13 @@
 <script src="robot-path/puzzles.js"></script>
 <script src="loop-land/puzzles.js"></script>
 <script src="block-builder/puzzles.js"></script>
+<script src="turtle/puzzles.js"></script>
 <script src="binary/bulbs.js"></script>
 <script src="kitchen/kitchen.js"></script>
 <script src="shared/code.js"></script>
 <style>
 /* VOICE: a bright robot workshop; Bolt is the guide. No clock, bumps are funny.
-   IDEA: open rooms (Robot Path, Loop Land, Block Builder, Algorithm Kitchen, Binary Bulbs); the rest of the Code Quest path is shown as "coming later".
+   IDEA: open rooms (Robot Path, Loop Land, Block Builder, Turtle Art, Algorithm Kitchen, Binary Bulbs); the rest of the Code Quest path is shown as "coming later".
    LAYOUT: hero; the rooms; coach's pick; notes for grown-ups. */
 .hero{background:var(--accent);color:#fff;overflow:hidden}
 .hero .up{display:inline-flex;align-items:center;min-height:44px;margin-bottom:2px;color:#fff;font-weight:700;opacity:.9;text-decoration:none}
@@ -81,8 +82,8 @@ a.rm:hover{border-color:var(--accent)}
 <section class="band grown"><div class="wrap">
   <h3>For grown-ups</h3>
   <ul>
-    <li><b>A good order:</b> start with 🤖 Robot Path (about ages 5 to 7). Its four levels go from putting steps in order, to planning around rocks, to finding and fixing a bug, to collecting gems in the fewest steps. Then 🔁 Loop Land (about ages 6 to 8) adds a repeat tile: spotting a pattern and repeating it, so programs get shorter. 🧩 Block Builder (about ages 7 to 10) swaps tiles for drag-together blocks: Bolt faces a way and turns, repeat blocks hold other blocks, and an “if there’s a rock ahead” block lets Bolt look before it moves. It needs the internet, and a tablet or computer is easiest. 🍳 Algorithm Kitchen (about ages 6 to 9) is coding without code: recipe steps in order, then sorting with the fewest swaps. 💡 Binary Bulbs (about ages 6 to 10) can be played any time; it's place value with 1, 2, 4, 8 and 16.</li>
-    <li><b>Wrong runs are part of coding.</b> When Bolt bumps or ends up in the wrong place, the step that went wrong lights up and help comes in three steps: watch again slowly, look at one step, then "Watch me". Wrong runs never cost stars. In the Gem quest, the fewest steps earns the third star (in Loop Land's Loop quest, the fewest tiles; in Block Builder's Block quest, the fewest blocks), and using "Watch me" gives one star for that board.</li>
+    <li><b>A good order:</b> start with 🤖 Robot Path (about ages 5 to 7). Its four levels go from putting steps in order, to planning around rocks, to finding and fixing a bug, to collecting gems in the fewest steps. Then 🔁 Loop Land (about ages 6 to 8) adds a repeat tile: spotting a pattern and repeating it, so programs get shorter. 🧩 Block Builder (about ages 7 to 10) swaps tiles for drag-together blocks: Bolt faces a way and turns, repeat blocks hold other blocks, and an “if there’s a rock ahead” block lets Bolt look before it moves. It needs the internet, and a tablet or computer is easiest. 🐢 Turtle Art (about ages 8 to 11) comes after it: Bolt draws with a pen, turning by angles (90, 60, 45 and more), with repeats inside repeats, pen up and pen down, and a “make a block” that works like a function with an input, such as square(size). Its last two levels swap the blocks for typed code. 🍳 Algorithm Kitchen (about ages 6 to 9) is coding without code: recipe steps in order, then sorting with the fewest swaps. 💡 Binary Bulbs (about ages 6 to 10) can be played any time; it's place value with 1, 2, 4, 8 and 16.</li>
+    <li><b>Wrong runs are part of coding.</b> When Bolt bumps or ends up in the wrong place, the step that went wrong lights up and help comes in three steps: watch again slowly, look at one step, then "Watch me". Wrong runs never cost stars. In the Gem quest, the fewest steps earns the third star (in Loop Land's Loop quest, the fewest tiles; in Block Builder's Block quest and Turtle Art's Art gallery, the fewest blocks), and using "Watch me" gives one star for that board.</li>
     <li><b>Ten minutes a day</b> is plenty. Away from the screen, try being each other's robot: one person gives arrow steps, the other follows them exactly.</li>
     <li>Robot Path works well on a phone; a tablet or computer gives a bigger board. On a computer, the arrow keys add steps and Backspace takes one away.</li>
     <li><b>Players:</b> each child taps their own animal on the "Who's playing?" screen and keeps their own stars and progress. The players are shared with the rest of the Academy.</li>
@@ -99,12 +100,11 @@ if(window.Profiles&&Profiles.canSave&&!Profiles.picked())Profiles.picker({requir
 const A=Academy,C=Code,$=s=>document.querySelector(s);
 document.getElementById('heroBolt').innerHTML=Bolt.inner();
 const LATER=[
- ['🐢','Turtle Art','Draw shapes with a pen by giving commands','8–11'],
  ['🎮','Game Maker','Build a small game with “when clicked” and a score','9–11'],
  ['🐍','Python Path','Write real Python code in the browser','10–11'],
  ['🖥️','Inside a Computer','What the screen, keyboard, memory and processor do','6–10'],
  ['🛡️','Safe Online','Passwords, private things, and asking a grown-up','6–11']];
-function rooms(){$('#rooms').innerHTML=['path','loop','blocks','kitchen','bin'].map(id=>{const R=C.ROOMS[id],lvs=R.levels(),got=lvs.reduce((s,L)=>s+C.levelStars(id,L),0),max=lvs.reduce((s,L)=>s+R.playStars(L),0);
+function rooms(){$('#rooms').innerHTML=['path','loop','blocks','turtle','kitchen','bin'].map(id=>{const R=C.ROOMS[id],lvs=R.levels(),got=lvs.reduce((s,L)=>s+C.levelStars(id,L),0),max=lvs.reduce((s,L)=>s+R.playStars(L),0);
     return`<a class="rm" href="${R.page}"><div class="art" aria-hidden="true">${R.icon}</div><div class="txt"><span class="chip open">Open · ages ${R.ages}</span><h3>${R.name}</h3><p class="muted" style="margin:0">${R.skill}. ${lvs.length} levels.</p>
       <span class="stars">${got?`★ ${got} of ${max} game stars`:''}</span><span class="go">Go in &rarr;</span></div></a>`}).join('');
   $('#later').innerHTML=LATER.map(([i,n,s,a])=>`<div class="rm shut"><div class="art" aria-hidden="true">${i}</div><div class="txt"><span class="chip">🔜 Later · ages ${a}</span><h3>${n}</h3><p class="muted" style="margin:0">${s}.</p></div></div>`).join('')}
