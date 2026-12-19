@@ -195,8 +195,8 @@ function blocksEditor(box,lv,hooks){let ws=null,cmp=null,toolKey='',target=null;
     ws.addChangeListener(e=>{if(e.isUiEvent)return;
       /* Renaming a made block (or its input) renames the blocks that use it. */
       if(e.type===Blockly.Events.BLOCK_CHANGE&&e.element==='field'){const b=ws.getBlockById(e.blockId);
-        if(b&&b.type==='tt_make'&&e.name==='NAME')ws.getAllBlocks(false).filter(x=>x.type==='tt_call'&&x.getFieldValue('NAME')===e.oldValue).forEach(x=>x.setFieldValue(e.newValue,'NAME'));
-        if(b&&b.type==='tt_make'&&e.name==='INPUT'){refresh();b.getDescendants(false).filter(x=>x.getField('N')&&x.getFieldValue('N')===e.oldValue).forEach(x=>{try{x.setFieldValue(e.newValue,'N')}catch(z){}})}}
+        if(b&&b.type==='tt_make'&&e.name==='NAME'&&!makes().some(m=>m.getFieldValue('NAME')===e.oldValue))ws.getAllBlocks(false).filter(x=>x.type==='tt_call'&&x.getFieldValue('NAME')===e.oldValue).forEach(x=>x.setFieldValue(e.newValue,'NAME'));
+        if(b&&b.type==='tt_make'&&e.name==='INPUT'){refresh();b.getDescendants(false).filter(x=>x.getField('N')&&x.getFieldValue('N')===e.oldValue).forEach(x=>{try{x.getField('N').getOptions(false);x.setFieldValue(e.newValue,'N')}catch(z){}})}}
       refresh();hooks.changed()});toolKey='';refresh()}
   const startOf=()=>ws.getTopBlocks(false).find(b=>b.type==='tt_start');
   /* The program: made blocks first (top to bottom), then the blocks under "when ▶ is pressed". ids[path] = block id. */
@@ -251,12 +251,12 @@ function blocksEditor(box,lv,hooks){let ws=null,cmp=null,toolKey='',target=null;
     q('#tap').addEventListener('click',e=>{const btn=e.target.closest('[data-add],[data-call]');if(!btn||!ws||hooks.busy())return;const c=live(target);
       if(ws.remainingCapacity()<1){hooks.say(`That’s ${MAXB} blocks, the most the workspace holds.`,'oops');return}
       const t=btn.dataset.add||'call';
-      if(t==='make'){const b=ws.newBlock('tt_make');b.initSvg();b.setFieldValue(freeName(),'NAME');b.render();const h=startOf().getHeightWidth().height;b.moveBy(24,24+h+40+makes().length*10);target=b.id;refresh();hooks.changed();whereText();hooks.say('The blocks you add now go inside your new 🧱 block. Press ⤴ Done with this when it’s finished.');return}
+      if(t==='make'){const nm=freeName(),b=ws.newBlock('tt_make');Blockly.Events.disable();try{b.setFieldValue(nm,'NAME')}finally{Blockly.Events.enable()}b.initSvg();b.render();const h=startOf().getHeightWidth().height;b.moveBy(24,24+h+40+makes().length*10);target=b.id;refresh();hooks.changed();whereText();hooks.say('The blocks you add now go inside your new 🧱 block. Press ⤴ Done with this when it’s finished.');return}
       if(t==='repeat'&&c&&c.type==='tt_repeat'&&!lv.nest){hooks.say('On this level a repeat can’t go inside another repeat. Press ⤴ Done with this first.','oops');return}
       const conn=endOf(c&&c.type!=='tt_start'?c:null),b=ws.newBlock('tt_'+t);b.initSvg();
       const useIn=q('#useIn')&&q('#useIn').checked,inp=useIn&&(()=>{let z=c;while(z&&z.type!=='tt_make')z=z.getSurroundParent();return z&&z.getFieldValue('INPUT')})();
       if(t==='call')b.setFieldValue(btn.dataset.call,'NAME');
-      if(b.getField('N')){const v=inp||(t==='right'||t==='left'?q('#pA').value:q('#pN').value);try{b.setFieldValue(String(v),'N')}catch(e){}}
+      if(b.getField('N')){let v=inp||(t==='right'||t==='left'?q('#pA').value:q('#pN').value);if(!inp&&t==='repeat'&&!MENU.counts.includes(+v))v=MENU.counts.reduce((a,c)=>Math.abs(c-v)<Math.abs(a-v)?c:a);try{b.setFieldValue(String(v),'N')}catch(e){}}
       b.render();conn.connect(b.previousConnection);if(t==='repeat')target=b.id;C.Sfx.play('on');hooks.changed();whereText();
       if(t==='repeat')hooks.say('The blocks you add now go inside the 🔁 repeat. Press ⤴ Done with this when it’s full.');btn.focus()});
     q('#outBtn').onclick=()=>{const c=live(target);if(!c)return;const up=c.getSurroundParent();target=up?up.id:null;whereText();(q('#outBtn').hidden?q('#rmLast'):q('#outBtn')).focus()};
@@ -287,18 +287,24 @@ function typeEditor(box,lv,hooks){let ta=null,cmp=null,last='',err=null;
     if(!lv.pen&&TU.has(prog,c=>c.c==='up'))prob.push({msg:'Pen up comes later. Here, every move draws.',line:1});
     return cmp={prog,prob,loose:0}}
   const lnOf=src=>{const c=cmp&&nodeAt(cmp.prog,src);return c&&c.ln};
+  /* Typing through insertText keeps the browser's undo working. */
+  function put(text,a,b){ta.focus();ta.setSelectionRange(a,b);if(!(document.execCommand&&document.execCommand('insertText',false,text)))ta.setRangeText(text,a,b,'end')}
   function insert(snip){const v=ta.value,p=ta.selectionStart,ls=v.lastIndexOf('\n',p-1)+1,le=v.indexOf('\n',p),lineEnd=le<0?v.length:le,cur=v.slice(ls,lineEnd),ind=(/^\s*/.exec(cur)||[''])[0];
-    const body=snip.split('\n').map((l,i)=>(i?ind:'')+l).join('\n');let out,at;
-    if(!cur.trim()){out=v.slice(0,ls)+ind+body+v.slice(lineEnd);at=ls+ind.length}else{out=v.slice(0,lineEnd)+'\n'+ind+body+v.slice(lineEnd);at=lineEnd+1+ind.length}
-    ta.value=out;const hole=body.indexOf('¦');if(hole>=0){ta.value=out.replace('¦','');ta.setSelectionRange(at+hole,at+hole)}else{const e=at+body.length;ta.setSelectionRange(e,e)}
-    ta.focus();changed()}
+    const raw=snip.split('\n').map((l,i)=>(i?ind:'')+l).join('\n'),hole=raw.indexOf('¦'),body=raw.replace('¦','');let at;
+    if(!cur.trim()){put(ind+body,ls,lineEnd);at=ls+ind.length}else{put('\n'+ind+body,lineEnd,lineEnd);at=lineEnd+1+ind.length}
+    /* Select the example number (or name) so typing replaces it. */
+    if(hole>=0){const w=/^[a-z0-9]+/i.exec(body.slice(hole)),a=at+hole;ta.setSelectionRange(a,a+(w?w[0].length:0))}else{const e=at+body.length;ta.setSelectionRange(e,e)}
+    changed()}
   function changed(){if(ta.value===last)return;last=ta.value;lines();bar('err',0);bar('now',0);hooks.changed()}
   return{kind:'type',
     start(div,ok){div.outerHTML=`<div><div class="ted"><div class="gut" aria-hidden="true"></div><div class="edw"><div class="bar now" aria-hidden="true"></div><div class="bar err" aria-hidden="true"></div>
         <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Your program. Type one command on each line, like move 3."></textarea></div></div></div>`;
       ta=q('#code');ta.addEventListener('input',changed);ta.addEventListener('scroll',sync);
       ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey){const v=ta.value,p=ta.selectionStart,ls=v.lastIndexOf('\n',p-1)+1,cur=v.slice(ls,p),ind=(/^\s*/.exec(cur)||[''])[0]+(/^\s*(repeat|make)\b/i.test(cur)?'  ':'');
-        e.preventDefault();ta.setRangeText('\n'+ind,p,ta.selectionEnd,'end');changed()}});
+        e.preventDefault();let at=p,ii=ind;
+        /* An "end" line moves back to line up with its repeat or make. */
+        if(/^\s+end\s*$/i.test(cur)&&/^ {2}/.test(cur)&&ta.selectionEnd===p){put('',ls,ls+2);at=p-2;ii=ii.slice(2)}
+        put('\n'+ii,at,ii===ind?ta.selectionEnd:at);changed()}});
       q('#panelBox').innerHTML=`<div class="chips" role="group" aria-label="Add a command">${[['move 3','move ¦3'],['right 90','right ¦90'],['left 90','left ¦90'],...(lv.pen?[['penup','penup'],['pendown','pendown']]:[]),['repeat … end','repeat ¦4\n  \nend'],...(lv.make?[['make … end','make ¦square size\n  \nend']]:[])]
         .map(([t,s])=>`<button class="btn alt" data-snip="${esc(s)}">${esc(t)}</button>`).join('')}</div>`;
       q('#panelBox').onclick=e=>{const b=e.target.closest('[data-snip]');if(b&&!hooks.busy())insert(b.dataset.snip)};lines();ok()},
@@ -306,9 +312,9 @@ function typeEditor(box,lv,hooks){let ta=null,cmp=null,last='',err=null;
     mark(st){if(!st)return bar('now',0);bar('err',0);bar('now',lnOf(st.src))},
     unmark(){bar('now',0)},
     markProblem(pb){bar('now',0);bar('err',pb.line)},
-    set(prog){ta.value=TU.toText(prog);changed()},
-    undo(){ta.focus();document.execCommand&&document.execCommand('undo')},
-    clear(){ta.value='';changed();ta.focus()},
+    set(prog){put(TU.toText(prog),0,ta.value.length);ta.setSelectionRange(0,0);ta.scrollTop=0;changed()},
+    undo(){ta.focus();document.execCommand&&document.execCommand('undo');changed()},
+    clear(){put('',0,ta.value.length);changed()},
     count:()=>cmp?TU.size(cmp.prog):0,
     looseNote:()=>'',
     dispose(){}}}
@@ -336,7 +342,7 @@ function puzzle(el,p,lv,opt={}){
   ed=(typed(lv)?typeEditor:blocksEditor)(el,lv,hooks);
   function noBlocks(){q('#ed').outerHTML=`<div class="nobly" id="ed" role="alert"><p><b>🧩 The blocks couldn’t load.</b> Turtle Art gets its blocks from the internet (a free tool called Blockly), and they didn’t arrive.</p>
       <p>Check that this device is online, then press Try again. Levels 5 and 6 (typed code) work without it, once they’re open.</p>
-      <div class="row"><button class="btn acc" id="retry">Try again</button><a class="btn alt" href="../index.html">Code Quest</a></div></div>`;
+      <div class="row"><button class="btn acc" id="retry">Try again</button>${C.isOpen('turtle',5)?'<a class="btn alt" href="#5">⌨️ Level 5: Type it</a>':''}<a class="btn alt" href="../index.html">Code Quest</a></div></div>`;
     q('#retry').onclick=()=>{q('#ed').outerHTML='<div class="bly wait" id="ed" role="status">Loading the blocks…</div>';start()}}
   function ready(){q('#run').disabled=false;q('#undo').disabled=false;q('#clear').disabled=false;changed()}
   function start(){if(typed(lv)){ed.start(q('#ed'),ready);return}
@@ -348,8 +354,9 @@ function puzzle(el,p,lv,opt={}){
     q('#len').textContent=n?`(${U(n)})`:'';q('#words').textContent=c.prog.length?'Your program: '+progWords(c.prog):'Your program is empty.';
     if(!P.busy){ed.unmark&&ed.unmark();if(lastRun){P.reset();lastRun=null}q('#now').textContent=''}}
   function stopRun(){P.stop();ed.unmark();if(watchPl)lightPlan(watchPl,null);q('#run').textContent='▶ Play';q('#now').textContent=''}
+  const lab=(c,st)=>typed(lv)&&c&&!c.body?TU.toText([c])+(typeof c.n==='string'&&st&&st.n!=null?` (${c.n} is ${st.n})`:''):label(c,st);
   const where=st=>{const c=nodeAt(cmp().prog,st.src),lap=lapWords(st),call=st.via&&nodeAt(cmp().prog,st.via);
-    return`the “${label(c,st)}” ${typed(lv)?`line (line ${c&&c.ln})`:'block'}${call?`, inside your “${call.name}” block`:''}${lap?`, ${lap}`:''}`};
+    return`the “${lab(c,st)}” ${typed(lv)?`line (line ${c&&c.ln})`:'block'}${call?`, inside your “${call.name}” block`:''}${lap?`, ${lap}`:''}`};
   const cmp=()=>ed.compile();
   function whatHappened(r){if(r.reason==='empty')return typed(lv)?'Type some commands first, like move 3, then press ▶.':'Snap some blocks under “when ▶ is pressed” first, then press ▶.';
     if(r.reason==='edge'){const st=r.steps[r.stopAt];return`Oops! At ${where(st)}, Bolt was facing ${TU.facing(st.from.h)} and walked off the paper. The paper is ${TU.W} steps wide and ${TU.H} steps high.`}
@@ -360,14 +367,15 @@ function puzzle(el,p,lv,opt={}){
   /* Same commands as the answer, only numbers different? Then the hint is about the numbers. */
   function numbersHint(prog){if(TU.shape(prog)!==TU.shape(sol))return null;let at=null;
     const walk=(a,b,path)=>{for(let i=0;i<a.length&&!at;i++){if(a[i].n!==b[i].n){at={src:path.concat(i),c:a[i],want:b[i]};return}if(a[i].body)walk(a[i].body,b[i].body,path.concat(i))}};walk(prog,sol,[]);
-    if(!at)return null;return{src:at.src,text:`Your ${typed(lv)?'commands are':'blocks are'} in the right order! Now check the numbers. Look at “${label(at.c)}”: should it be ${at.c.c==='repeat'?'more or fewer laps':at.c.c==='move'?'longer or shorter':'a bigger or smaller turn'}?`}}
-  function lookAt(r,prog){const nh=numbersHint(prog);if(nh)return{st:{src:nh.src,laps:[]},text:nh.text,flash:null};
+    if(!at)return null;return{src:at.src,text:`Your ${typed(lv)?'commands are':'blocks are'} in the right order! Now check the numbers. Look at “${lab(at.c)}”: should it be ${at.c.c==='repeat'?'more or fewer laps':at.c.c==='move'?'longer or shorter':'a bigger or smaller turn'}?`}}
+  function lookAt(r,prog){if(r.ok)return{st:null,text:'Your program already draws the picture! Press ▶ Play to see it.'};if(r.reason==='long'||r.reason==='empty')return{st:null,text:whatHappened(r)};const nh=numbersHint(prog);if(nh)return{st:{src:nh.src,laps:[]},text:nh.text,flash:null};
     if(r.reason==='edge'||r.reason==='error'){const st=r.reason==='edge'?r.steps[r.stopAt]:{src:r.errSrc||[0],laps:[]};return{st,text:whatHappened(r)}}
     if(r.firstOff!=null){const st=r.steps[r.firstOff],inRep=st.laps.length;
       return{st,flash:st,text:`Look at ${where(st)}: Bolt was facing ${TU.facing(st.from.h)} and drew a line that isn’t in the picture.`+(inRep?' A repeat does everything inside it on every lap: maybe a turn inside it is the wrong size, or it goes round too many times.':' Is the turn before it the right way and the right size?')}}
     return{st:null,text:'Every line so far is right. Bolt just needs to draw more: the dashed orange parts. Add blocks at the end, or make a repeat go round more times.'}}
-  function runIt(speed='normal',onDone){const c=cmp();res=TU.run(p,c.prog);q('#run').textContent='⏹ Stop';say(speed==='slow'?'Watching again, slowly…':'');lastRun=res;
-    P.play(res,{speed,onStep:st=>{ed.mark(st);const cc=nodeAt(c.prog,st.src),lap=lapWords(st);q('#now').textContent=`${label(cc,st)}${lap?' · '+lap:''}`},
+  const toPaper=()=>{if(innerWidth<761){const r=q('#paper').getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)q('#paper').scrollIntoView({block:'start',behavior:A.reduce?'auto':'smooth'})}};
+  function runIt(speed='normal',onDone){toPaper();const c=cmp();res=TU.run(p,c.prog);q('#run').textContent='⏹ Stop';say(speed==='slow'?'Watching again, slowly…':'');lastRun=res;
+    P.play(res,{speed,onStep:st=>{ed.mark(st);const cc=nodeAt(c.prog,st.src),lap=lapWords(st);q('#now').textContent=`${lab(cc,st)}${lap?' · '+lap:''}`},
       onDone:r=>{q('#run').textContent='▶ Play';q('#now').textContent='';(onDone||report)(r)}})}
   q('#run').onclick=()=>{if(P.busy){stopRun();P.reset();say('Stopped. Press ▶ to start again.');return}
     const c=cmp();if(c.prob.length){const pb=c.prob[0];ed.markProblem(pb);say(pb.msg,'oops');A.say(pb.msg);return}
@@ -394,15 +402,15 @@ function puzzle(el,p,lv,opt={}){
         const r=TU.run(p,c.prog),L=lookAt(r,c.prog);say(L.text,'oops');A.say(L.text);if(L.st)ed.mark(L.st);if(L.flash){P.reset();P.still(r.steps.slice(0,r.firstOff+1));P.flashStep(L.flash,2400);lastRun=r}hints()}
       else watchMe()};
     const cb=q('#cell');if(cb)cb.onclick=()=>{if(P.busy)return;if(pencil())opt.useToken();else say('Your program already starts the best way. Keep going!','good');hints()}}
-  function watchMe(){watched=true;if(opt.onWatch)opt.onWatch();
+  function watchMe(){watched=true;ed.unmark();toPaper();if(opt.onWatch)opt.onWatch();
     q('#watch').innerHTML=`<div class="watchbox"><p style="margin:0"><b>Here’s a way with ${U(BEST)}:</b></p>${plan(sol,lv.mode)}<div class="row"><button class="btn alt" id="copy">📥 Put ${typed(lv)?'this code':'these blocks'} in my program</button></div></div>`;
     q('#copy').onclick=()=>{if(P.busy)return;ed.set(sol);changed();say(typed(lv)?'The code is in your program. Press ▶ to run it.':'The blocks are in your program. Press ▶ to run them.','good');q('#run').focus()};
     const r=TU.run(p,sol),pl=q('#watch').querySelector('.pplan,.code');watchPl=pl;say('Watch Bolt…');A.say('Watch me! Here is one way that works.');q('#run').textContent='⏹ Stop';
     P.play(r,{onStep:st=>lightPlan(pl,st),onDone:()=>{lightPlan(pl,null);q('#run').textContent='▶ Play';lastRun=r;say(`Now you try! ${typed(lv)?'Type the same code':'Build the same blocks'} in your program.`,'good');A.say('Now you try!');hints()}})}
   /* A Magic Pencil puts in the start of a fewest-blocks program, up to its first repeat or make, never the whole answer. */
-  function pencil(){let k=sol.findIndex(c=>c.body);if(k<0)k=Math.max(0,Math.floor(sol.length/2)-1);let head=JSON.parse(JSON.stringify(TU.clean(sol.slice(0,k+1))));
-    if(TU.size(head)>=BEST){const c=head[k];if(c.c==='make')head=[c];else if(c.body&&c.body.length>1)c.body=c.body.slice(0,1);else if(c.body)c.n=lv.counts.find(n=>n!==c.n)||c.n+1;else head=head.slice(0,-1)}
-    if(sol[k]&&sol[k].c==='make'&&head.length===1&&head[0].c==='make'&&TU.size(head)>=BEST)head[0].body=head[0].body.slice(0,1);
+  function pencil(){const trim=(list,b)=>{const out=[];for(const c of list){if(b<=0)break;if(!c.body){out.push(c);b--;continue}if(b<2)break;
+      const inner=trim(c.body,b-1);if(!inner.length)break;out.push({...c,body:inner});b-=1+TU.size(inner);if(TU.size(inner)<TU.size(c.body))break}return out};
+    const head=trim(TU.clean(sol),Math.max(2,Math.ceil(BEST/2)));if(!head.length||TU.size(head)>=BEST)return false;
     const now=TU.clean(cmp().prog);if(JSON.stringify(now.slice(0,head.length))===JSON.stringify(head))return false;
     ed.set(head);changed();say(`✏️ Magic Pencil! Your program now starts with ${U(TU.size(head))} of a short way. Finish it (check the numbers too) and press ▶.`,'good');A.say('Magic pencil! The first part is in place. Finish the program.');return true}
   start();

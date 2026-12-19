@@ -106,4 +106,5 @@ says('make sq size\nmove sise\nend\nsq 2','Did you mean size');
 console.log('Turtle Art puzzles (blocks in the draw code / what the search proved / the new idea it needs):');
 console.log(table.map(r=>`  ${String(r.id).padEnd(10)} ${String(r.best).padStart(3)}  ${String(r.search).padEnd(36)} ${r.need}`).join('\n'));
 if(fails.length){console.log(`\n${fails.length} problem${fails.length>1?'s':''}:\n- `+fails.join('\n- '));process.exit(1)}
-console.log(`\nNo problems. ${checked} checks${QUICK?' (quick: the slow proofs were skipped)':''}.`);
+const part=table.filter(r=>/none ≤/.test(String(r.search))&&!/fewest/.test(String(r.search))).length;
+console.log(`\nNo problems. ${checked} checks${QUICK?' (quick: the slow proofs were skipped)':part?`. ${part} pictures were proved only up to the number shown (time limit); run with --deep to go further`:''}.`);

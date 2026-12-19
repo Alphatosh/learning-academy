@@ -76,7 +76,7 @@ function parse(text){const T=tokens(text);let i=0;const err=(line,msg)=>({prog:n
         if(ALIAS[nm.w]||!/^[a-z][a-z0-9_]*$/.test(nm.w))return{e:`Line ${t.line}: “${nm.w}” can’t be a block’s name. Use a new word made of letters, like square.`};
         if(out.concat(stopMade).some(c=>c.c==='make'&&c.name===nm.w))return{e:`Line ${t.line}: there’s already a block called “${nm.w}”. Give this one a different name.`};
         i++;let input=null;const ip=T[i];
-        if(ip&&ip.line===t.line&&!NOISE.has(ip.w)){if(ALIAS[ip.w]||made[ip.w]||!/^[a-z][a-z0-9_]*$/.test(ip.w))return{e:`Line ${t.line}: “${ip.w}” can’t be the input’s name. Use a new word, like size.`};input=ip.w;i++}
+        if(ip&&ip.line===t.line&&!NOISE.has(ip.w)){if(ALIAS[ip.w]||made[ip.w]||ip.w===nm.w||!/^[a-z][a-z0-9_]*$/.test(ip.w))return{e:`Line ${t.line}: “${ip.w}” can’t be the input’s name. Use a different word, like ${ip.w==='size'||nm.w==='size'?'len':'size'}.`};input=ip.w;i++}
         const b=list(t,input?[input]:[],'make');if(b.e)return b;if(!b.out.length)return{e:`Line ${t.line}: the block “${nm.w}” is empty. Put commands between the make line and “end”.`};
         const m={c:'make',name:nm.w,input,body:b.out,ln:t.line};out.push(m);stopMade.push(m);continue}
       if(made[t.w]){i++;const takes=T.some((x,k)=>ALIAS[x.w]==='make'&&T[k+1]&&T[k+1].w===t.w&&T[k+2]&&T[k+2].line===x.line&&!NOISE.has(T[k+2].w));
