@@ -44,15 +44,16 @@ for(const L of S.LEVELS)for(const nn of [3,4])for(const looks of [1,2])for(const
   if(q.choices.filter(c=>c.toLowerCase()===q.ans.toLowerCase()).length!==1)bad('two choices differ only in capitals',q);
   for(const c of q.choices){if(c===q.ans)continue;
     if(S.soundsLike(c,q.w))bad(`wrong choice ${c} sounds like ${q.w}`,q);
-    if(!match&&S.inSay(W,c))bad(`wrong choice ${c} is in the sentence "${W.say}"`,q);
+    if(!match&&wordsIn(q.speak).includes(c.toLowerCase()))bad(`wrong choice ${c} is spoken: "${q.speak}"`,q);
     for(const d of q.choices)if(d!==c&&S.soundsLike(c,d))bad(`choices ${c} and ${d} sound alike`,q)}
   const usable=W.look.filter(c=>S.okWrong(c,W,[q.w])).length;
   if(q.looks.length<Math.min(looks,usable,nn-1))bad(`expected ${looks} look-alike(s)`,q);
   if(match?q.speak!=='':!spokenOK(q.speak))bad('speak "'+q.speak+'"',q);
   if(!match&&!q.speak.includes(W.say))bad('sentence not spoken',q);
+  if(!match&&q.speak!==S.spoken(W))bad('speak differs from S.spoken',q);
   if(q.skill!=='read.sight.'+q.w)bad('skill id',q)}
 /* Asking a set word (sound or band changed mid-question) keeps it. */
 for(const L of S.LEVELS)for(const w of L.words)if(S.question({lv:L,word:w,last:w}).w!==w)bad('word '+w+' not kept');
 /* Hints point at a real difference. */
-for(const [w,W] of Object.entries(S.WORDS))for(const c of W.look){const h=S.hint(w,c);if(!h)bad(`no hint for ${w} vs ${c}`)}
+for(const [w,W] of Object.entries(S.WORDS))for(const c of W.look){const h=S.hint(w,c);if(!h||/\b1 letters/.test(h))bad(`hint for ${w} vs ${c}: ${h}`)}
 console.log(`${n} questions checked. ${fails.length?'PROBLEMS:\n'+fails.join('\n'):'No problems.'}`);process.exit(fails.length?1:0);

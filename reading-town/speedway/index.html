@@ -56,7 +56,7 @@ mark{background:var(--sun);color:#2e2300;border-radius:6px;padding:0 4px}
 .kart.turbo .flame{opacity:1}
 .kart.spin svg{animation:spin .9s ease-out}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media(max-width:500px){.kart{width:64px;height:30px;top:22px}.lane{height:56px}}
+@media(max-width:500px){.kart{width:60px;height:28px;top:14px}.lane{height:44px}.lname{font-size:11px}.wchoices .choice{height:68px}.sprout .wchoices .choice{height:80px}.qcard{gap:10px}}
 /* Questions */
 .qcard{display:grid;gap:14px;justify-items:center;text-align:center}
 .prompt{display:flex;align-items:center;gap:12px;justify-content:center}
@@ -93,7 +93,7 @@ mark{background:var(--sun);color:#2e2300;border-radius:6px;padding:0 4px}
       <div class="seg" id="band"><button data-b="sprout">Sprouts (3–5): 3 big words</button><button data-b="rookie">Rookies (5–7): 4 words</button></div></div>
     <div class="pick" id="pick"></div>
     <div class="levels" id="levels"></div>
-    <p class="muted" style="margin-top:22px">Grown-ups: these are very common words that are hard to sound out, so children learn them by sight. Some wrong choices look alike on purpose (was and saw, on and no, the and then), so your child has to read every letter. With the sound on, each word is spoken in a short sentence; with it off, your child finds the same word among look-alikes. Levels open in order; you can unlock them all at the bottom of the <a href="../index.html">town page</a>.</p>
+    <p class="muted" style="margin-top:22px">Grown-ups: these are very common words that are hard to sound out, so children learn them by sight. Some wrong choices look alike on purpose (was and saw, on and no, the and then), so your child has to read every letter. With the sound on, each word is spoken in a short sentence; with it off, your child finds the same word among look-alikes, which is easier, so read the words aloud together when you can. Levels open in order; you can unlock them all at the bottom of the <a href="../index.html">town page</a>.</p>
   </section>
 
   <section id="vLevel" hidden>
@@ -126,7 +126,7 @@ const isOpen=L=>L.n===1||A.get('read-unlock',false)||(A.get('read-speed-best',{}
 const levelOfWord=w=>S.LEVELS.find(x=>!x.mixed&&x.words.includes(w));
 function levels(){const best=A.get('read-speed-best',{}),tk=A.tokens();
   $('#levels').innerHTML=S.LEVELS.map(L=>{
-    if(!isOpen(L))return`<div class="lvl off"><span class="tag soon">🔒 Finish the level ${L.n-1} race first</span><b>${L.name}</b><span class="lets">${wordList(L)}</span></div>`;
+    if(!isOpen(L))return`<div class="lvl off"><span class="tag soon">🔒 Finish the ${S.LEVELS[L.n-2].name} race first</span><b>${L.name}</b><span class="lets">${wordList(L)}</span></div>`;
     const b=best[L.n]||0,t=tk['read.fuel.'+L.n]||0;
     return`<a class="lvl" href="#${L.n}">${t?`<span class="tag tk">⛽ Full Tank ready</span>`:''}<b>${L.name}</b><span class="lets">${wordList(L)}</span><span class="stars" aria-label="Best: ${b} of 3 stars">${'★'.repeat(b)}${'☆'.repeat(3-b)}</span></a>`}).join('');
   const k=A.weakest('read.sight.'),w=k&&k.split('.')[2],L=w&&levelOfWord(w);
@@ -179,7 +179,7 @@ function nextQ(same){busy=false;stopTimers();
   q=S.question({lv,n:rookie?4:3,looks:rookie&&mode==='practice'?2:1,last:keep?null:last,focus:keep?[keep]:focus,match:match(),word:keep});
   last=q.w;
   $('#qText').textContent=q.text;
-  $('#qShow').innerHTML=q.match?`<div class="show" aria-label="The word ${q.w}">${q.w}</div>`:'';
+  $('#qShow').innerHTML=q.match?`<div class="show" role="img" aria-label="The word ${q.w}">${q.w}</div>`:'';
   $('#qSay').hidden=q.match;
   $('#choices').innerHTML=q.choices.map(c=>`<button class="choice" data-w="${c}">${c}</button>`).join('');
   $('#fb').innerHTML='';

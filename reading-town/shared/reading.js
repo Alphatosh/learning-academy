@@ -295,7 +295,7 @@ function yardLearn(f){const ws=YARD.filter(o=>o.fam===f).map(o=>o.w),F=YFAMS[f];
    say = a short original sentence that uses the word; it is shown and spoken in Learn and after each answer.
    look = look-alike words (some outside the lists) mixed in as wrong choices: was/saw, on/no, the/then.
    Rules (checked by tests/speedkeys.js):
-   - a wrong choice never sounds like the word (to/two, will/well, and/an) and never appears in its sentence,
+   - a wrong choice never sounds like the word (to/two, will/well, and/an) and is never spoken with it (in its sentence or the prompt),
      so a child who taps a word they just heard in the sentence is never "right by accident";
    - every choice is different, and exactly one is the word.
    The plan's Set 3 lists "said" twice (it is already in Set 2), so Set 3 has 14 words. */
@@ -303,17 +303,17 @@ const SW=(w,say,look)=>({w,say,look:look.split(' ')});
 const SIGHT={
  the:SW('the','Pet the cat.','then they he'),a:SW('a','Get a hat.','an at as'),I:SW('I','I can hop.','in it is'),
  is:SW('is','Dad is wet.','in it his'),it:SW('it','Hit it!','in is at'),in:SW('in','Hop in!','is it on'),
- to:SW('to','Run to Mom.','do go so'),and:SW('and','Cat and dog.','hand sand land'),my:SW('my','Pat my dog.','me may by'),
+ to:SW('to','Run to Mom.','do go so'),and:SW('and','Cats and dogs ran.','hand sand land'),my:SW('my','Pat my dog.','me may by'),
  see:SW('see','See Sam run.','she seed bee'),go:SW('go','Go, go, go!','do got so'),we:SW('we','We ran.','me he wet'),
  can:SW('can','Pigs can dig.','car man cat'),up:SW('up','Get up!','us pup cup'),no:SW('no','Oh no!','on not so'),
  you:SW('you','Thank you!','your yes yell'),he:SW('he','He sat.','she the her'),she:SW('she','She ran.','he see shed'),
  me:SW('me','Hug me.','my we men'),like:SW('like','Cats like milk.','look lick bike'),look:SW('look','Look at Dad.','like book took'),
- said:SW('said','Mom said hi.','sad and sand'),was:SW('was','Sam was sad.','saw as wax'),for:SW('for','Gifts for Mom.','of from far'),
- of:SW('of','Lots of bugs.','off for on'),on:SW('on','Hop on!','no an one'),are:SW('are','Pigs are pink.','art car ear'),
+ said:SW('said','Mom said hi.','sand sail slid'),was:SW('was','Sam was sad.','saw as wax'),for:SW('for','Dad got gifts for Mom.','of from far'),
+ of:SW('of','Pigs eat lots of mud.','if for on'),on:SW('on','Hop on!','no an one'),are:SW('are','Pigs are pink.','arm car ear'),
  yes:SW('yes','Yes, Mom!','you yet eyes'),do:SW('do','Do not run.','to go so'),here:SW('here','Sit here.','her there where'),
  they:SW('they','They ran.','the then them'),have:SW('have','Pigs have tails.','has hive gave'),come:SW('come','Come back!','came some cone'),
  play:SW('play','Pups play.','pay plan clay'),this:SW('this','Pet this cat.','that his the'),what:SW('what','What fun!','that want where'),
- where:SW('where','Where did Dad hide?','here there when'),little:SW('little','Little ducks swim.','litter lit title'),
+ where:SW('where','Where did Dad hide?','here there when'),little:SW('little','Little ducks swim.','lift lit title'),
  big:SW('big','Big dogs bark.','bag dig pig'),down:SW('down','Sit down.','town own dog'),went:SW('went','Sam went home.','want wet west'),
  will:SW('will','Mom will help.','wall with hill'),with:SW('with','Sit with Dad.','will wish this'),there:SW('there','Sit there.','three these where')};
 const SETS={1:'the a I is it in to and my see go we can up no',2:'you he she me like look said was for of on are yes do here',
@@ -322,10 +322,12 @@ const SLEVELS=[{n:1,words:SETS[1].split(' '),name:'Set 1'},{n:2,words:SETS[2].sp
  {n:4,words:[1,2,3].flatMap(k=>SETS[k].split(' ')),name:'Grand Prix',mixed:1}];
 /* Words that sound the same, or nearly the same in some accents. Never a target and a choice together. */
 const ALIKE=[['to','two','too'],['for','four','fore'],['I','eye'],['no','know'],['here','hear'],['there','their'],['see','sea'],
- ['one','won'],['by','buy','bye'],['son','sun'],['and','an','end'],['will','well'],['then','than'],['where','wear','were'],['be','bee'],['are','our']];
+ ['one','won'],['by','buy','bye'],['son','sun'],['and','an','end'],['will','well'],['then','than'],['where','wear','were'],['be','bee'],['are','our'],['said','sad']];
 const soundsLike=(a,b)=>a.toLowerCase()===b.toLowerCase()||ALIKE.some(g=>g.includes(a)&&g.includes(b));
 const wordsIn=s=>s.toLowerCase().match(/[a-z']+/g)||[];
-const inSay=(W,c)=>wordsIn(W.say).includes(c.toLowerCase());
+/* What is spoken for a word: the word, its sentence, then the word again. */
+const spoken=W=>`${W.w}. ${W.say} Find ${W.w}.`;
+const inSay=(W,c)=>wordsIn(spoken(W)).includes(c.toLowerCase());
 /* Can c be a wrong choice for W beside the choices already picked? */
 const okWrong=(c,W,have)=>!soundsLike(c,W.w)&&!inSay(W,c)&&!have.some(h=>h===c||soundsLike(h,c));
 /* n = 3 or 4 choices. looks = how many look-alikes (at least 1 when one fits). match = sound off: show the word. */
@@ -340,19 +342,19 @@ function sightQ({lv,n=4,looks=1,last,focus=[],match=false,word}){
   for(const c of A.shuffle(Object.keys(SIGHT))){if(ch.length>=n)break;if(okWrong(c,W,ch))ch.push(c)}
   const q={W,w,skill:'read.sight.'+w,choices:A.shuffle(ch),ans:w,match,looks:ch.filter(c=>W.look.includes(c))};
   q.text=match?'Find the same word.':'Listen. Tap the word you hear.';
-  q.speak=match?'':`Find the word ${w}. ${W.say} Find ${w}.`;
+  q.speak=match?'':spoken(W);
   return q}
 /* Why a look-alike is different: point at the first letter that differs, or the length. */
-function sightHint(w,p){if(!p||p===w)return'';
-  if(w[0].toLowerCase()!==p[0].toLowerCase())return`<b>${w}</b> starts with <b>${w[0]}</b>. <b>${p}</b> starts with <b>${p[0]}</b>.`;
-  if(w.length!==p.length)return`<b>${w}</b> has ${w.length} letters. <b>${p}</b> has ${p.length}.`;
+function sightHint(w,p){if(!p||p===w)return'';const ls=k=>k===1?'1 letter':k+' letters';
+  if(w[0].toLowerCase()!==p[0].toLowerCase())return`<b>${cap(w)}</b> starts with <b>${w[0]}</b>. <b>${cap(p)}</b> starts with <b>${p[0]}</b>.`;
+  if(w.length!==p.length)return`<b>${cap(w)}</b> has ${ls(w.length)}. <b>${cap(p)}</b> has ${ls(p.length)}.`;
   for(let i=1;i<w.length;i++)if(w[i]!==p[i])return`Look at letter ${i+1}: <b>${w}</b> has <b>${w[i]}</b>, <b>${p}</b> has <b>${p[i]}</b>.`;
   return''}
 /* The sentence with the word marked, for the screen. */
 function sightSay(W){return W.say.replace(new RegExp(`\\b(${W.w})\\b`,'i'),'<mark>$1</mark>')}
 
 return{LETTERS,LEVELS,ORDER,DRAW,pic,question,soundLine,learnLine,learnText,style,useSound,cap,clash,startOf,
-  sight:{WORDS:SIGHT,SETS,LEVELS:SLEVELS,ALIKE,soundsLike,inSay,okWrong,question:sightQ,hint:sightHint,mark:sightSay},
+  sight:{WORDS:SIGHT,SETS,LEVELS:SLEVELS,ALIKE,soundsLike,inSay,spoken,okWrong,question:sightQ,hint:sightHint,mark:sightSay},
   rhyme:{FAMS,POOL,LEVELS:RLEVELS,question:rhymeQ,learn:rhymeLearn,rhymeAny,shareName,shareVowel,names,vowels,famWords,rimeLabel},
   yard:{WORDS:YARD,FAMS:YFAMS,LEVELS:YLEVELS,KNOWN,question:yardQ,learn:yardLearn,words:yardWords,buildable,okExtra,sameSound,tileSay,tileSound}};
 })();
