@@ -50,6 +50,7 @@ a.lvl:hover{border-color:var(--accent)}
 .w{border-radius:8px;padding:0 1px;cursor:pointer;transition:background .15s,color .15s}
 .w.lit{background:var(--accent);color:#fff}
 .w:hover{text-decoration:underline}
+.w:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
 .readrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 /* Questions */
 .qcard{display:grid;gap:14px;justify-items:center;text-align:center}
@@ -63,7 +64,7 @@ a.lvl:hover{border-color:var(--accent)}
 .choice.saying{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent);transform:scale(1.05)}
 .sprout .choices.big{grid-template-columns:repeat(3,minmax(0,150px))}.sprout .choice.pc{min-height:140px}
 @media(max-width:600px){.choices.big.four{grid-template-columns:repeat(2,minmax(0,140px))}}
-@media(max-width:460px){.choices.big,.sprout .choices.big{gap:8px}.choice.pc{min-height:112px}.choice.pc .pic{width:68px;height:68px}.choice.pc .emo{font-size:52px}.story{padding:10px 12px}}
+@media(max-width:460px){.ln{font-size:22px}.choices.big,.sprout .choices.big{gap:8px}.choice.pc{min-height:112px}.choice.pc .pic{width:68px;height:68px}.choice.pc .emo{font-size:52px}.story{padding:10px 12px}}
 .choice:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 .note{margin:0;font-weight:700;color:var(--good)}
 .fb{display:grid;gap:12px;justify-items:center;min-height:30px;max-width:560px}
@@ -141,7 +142,7 @@ function steps(cur){const n=lv.n,s=[['learn','Learn','#'+n],['practice','Practic
 
 /* ---------- The story, with every word in its own span so it can light up ---------- */
 function storyHTML(S){return`<div class="story" id="story"><h3>${S.title}</h3>${S.lines.map((l,i)=>{let out='',at=0;
-    for(const t of Lb.tokens(l)){out+=l.slice(at,t.at)+`<span class="w" data-at="${t.at}">${t.w}</span>`;at=t.at+t.w.length}
+    for(const t of Lb.tokens(l)){out+=l.slice(at,t.at)+`<span class="w" tabindex="0" data-at="${t.at}">${t.w}</span>`;at=t.at+t.w.length}
     return`<p class="ln" data-i="${i}">${out+l.slice(at)}</p>`}).join('')}</div>
   <div class="readrow">${A.soundOn()?'<button class="btn" data-read>🔊 Read it to me</button>':'<button class="btn" data-read>👉 Read along</button>'}</div>`}
 /* Reads the story one sentence at a time. Words light up from the voice's word positions when it sends them;
@@ -154,17 +155,22 @@ function readStory(then){quiet();const id=talk,box=$('#story');if(!box)return;co
     const light=j=>{if(j<0||j>=ws.length)return;ws.forEach((w,x)=>w.classList.toggle('lit',x===j));k=j};
     const per=w=>(voice?260+55*w.textContent.length:520+60*w.textContent.length)/(A.get('rate',0.85)/0.85);
     const step=()=>{if(!live()||got)return;if(k<ws.length-1){light(k+1);fb=setTimeout(step,per(ws[k]))}else if(!voice)fb=setTimeout(end,500)};
-    const end=()=>{if(ended)return;ended=true;clearTimeout(fb);clearTimeout(wd);if(live())setTimeout(next,voice?200:350)};
+    /* If the voice never got going (blocked, or it failed at once), light the sentence at a steady pace anyway. */
+    const end=()=>{if(ended)return;if(voice&&k<0&&!got&&live()){got=false;quietStep();return}ended=true;clearTimeout(fb);clearTimeout(wd);if(live())setTimeout(next,voice?200:350)};
+    const quietStep=()=>{if(!live())return;if(k<ws.length-1){light(k+1);fb=setTimeout(quietStep,per(ws[k]))}else{ended=true;clearTimeout(wd);setTimeout(next,350)}};
     if(!voice){step();return}
     const est=ws.reduce((s,w)=>s+per(w),0);
     /* Quotes aren't spoken, so map each spoken character back to where it is in the sentence. */
     const map=[];for(let c=0;c<text.length;c++)if(text[c]!=='"')map.push(c);
-    A.say(text.replace(/"/g,''),{onstart:()=>{fb=setTimeout(step,300)},onboundary:e=>{if(!live()||(e.name&&e.name!=='word'))return;got=true;clearTimeout(fb);
+    let started=false;const nostart=setTimeout(()=>{if(!started&&!got&&k<0&&live()){clearTimeout(wd);quietStep()}},1000);
+    A.say(text.replace(/"/g,''),{onstart:()=>{started=true;clearTimeout(nostart);fb=setTimeout(step,100)},onboundary:e=>{if(!live()||(e.name&&e.name!=='word'))return;got=true;clearTimeout(fb);
       const at=map[e.charIndex]??text.length;let j=0;ws.forEach((w,x)=>{if(+w.dataset.at<=at)j=x});light(j)},onend:end});
     wd=setTimeout(end,est*2+4000)};
   next()}
 function wireStory(then){const box=$('#story');
-  box.onclick=e=>{const w=e.target.closest('.w');if(!w)return;quiet();w.classList.add('lit');A.say(w.textContent)};
+  const hear=w=>{quiet();w.classList.add('lit');A.say(w.textContent)};
+  box.onclick=e=>{const w=e.target.closest('.w');if(w)hear(w)};
+  box.onkeydown=e=>{const w=e.target.closest('.w');if(w&&(e.key==='Enter'||e.key===' ')){e.preventDefault();hear(w)}};
   document.querySelector('[data-read]').onclick=()=>readStory(then)}
 
 /* ---------- Learn: one card per story ---------- */
@@ -219,7 +225,7 @@ function ask(S,qi,same){busy=false;stopTimers();quiet();
   if(fresh&&!same){$('#storyBox').scrollIntoView({block:'nearest'});const first=$('[data-read]');if(first)first.focus({preventScroll:true});if(A.soundOn())readStory(speakQ)}
   else{const c=$('#choices .choice');if(c)c.focus({preventScroll:true});speakQ()}}
 /* The question, then each picture's name while that picture lights up. */
-function speakQ(){quiet();const id=talk;if(!A.soundOn()||!q)return;const btns=[...$('#choices').querySelectorAll('button')];
+function speakQ(){quiet();const id=talk;const qp=$('#qPrompt');if(qp&&!busy)qp.scrollIntoView({block:'nearest'});if(!A.soundOn()||!q)return;const btns=[...$('#choices').querySelectorAll('button')];
   const parts=[[q.text,null],...q.choices.map((o,i)=>[o.w,btns[i]])];let i=0;
   const nx=()=>{btns.forEach(b=>b.classList.remove('saying'));if(id!==talk||i>=parts.length)return;const [t,b]=parts[i++];if(b)b.classList.add('saying');
     A.say(t,{onend:()=>{if(id===talk)setTimeout(nx,150)}})};nx()}
@@ -240,8 +246,8 @@ function right(){const p=A.pick(['Yes!','Great reading!','You got it!','Well don
 function wrong(b){A.shake(b);A.miss(q.skill);
   if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else{shelf.push(0);misses++;paintShelf()}
   const ln=showProof();
-  $('#fb').innerHTML=`<p class="explain">The answer is <b>${q.ans}</b>. Look back: the story says it in the yellow sentence.</p><button class="btn acc" id="go">Next &rarr;</button>`;
-  ln.scrollIntoView({block:'nearest'});
+  $('#fb').innerHTML=`<p class="explain">The answer is <b>${q.ans}</b>. Look back in the story: <b>${q.S.lines[q.line]}</b></p><button class="btn acc" id="go">Next &rarr;</button>`;
+  $('#fb').scrollIntoView({block:'nearest'});
   A.say(`Not quite. The answer is ${q.ans}. ${q.explainSay}`);
   $('#go').onclick=next;$('#go').focus({preventScroll:true})}
 

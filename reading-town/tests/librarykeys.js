@@ -65,6 +65,7 @@ for(const [id,S] of Object.entries(L.STORIES)){
 /* Generated questions, for both bands, many times. */
 const spokenOK=s=>s.split(/[ .,!?:]+/).filter(Boolean).every(t=>/^[A-Za-z']+$/.test(t));
 for(const [id,S] of Object.entries(L.STORIES))for(let qi=0;qi<3;qi++)for(const nn of [3,4])for(let i=0;i<2000;i++){
+  if(L.proofLine(S,S.qs[qi])<0)break; /* already reported above */
   const q=L.question({S,qi,n:nn});n++;const tag=`${id} Q${qi+1}`;
   if(q.choices.length!==nn)bad(`${tag}: expected ${nn} choices`);
   if(q.choices.filter(o=>o.w===q.ans).length!==1)bad(`${tag}: not exactly one right answer`);

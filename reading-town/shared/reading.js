@@ -365,13 +365,13 @@ function sightSay(W){return W.say.replace(new RegExp(`\\b(${W.w})\\b`,'i'),'<mar
    Rules (checked by tests/librarykeys.js): every story and title word is a Yard or sight word; question words are too,
    plus "who"; 3–5 sentences; the proof is in one sentence and holds the answer and no wrong choice; putting a wrong
    choice in place of the answer in the proof never gives words found in the story; who-questions use animals and
-   where-questions use places; pictures that look alike (cup/mug, pot/pan) never appear together. */
+   where-questions use places; pictures that look alike (cup/mug, pot/pan, bus/van) never appear together. */
 const ST=(id,title,lines,qs)=>({id,title,lines,qs:qs.map(([type,text,ans,wrong,proof])=>({type,text,ans,wrong:wrong.split(' '),proof}))});
 const STORIES={
  hat:ST('hat','The Big Hat',['The pig is in the sun.','"I like my big hat," said the pig.','A little cat is on the hat!','"No, no, cat!" said the pig.'],[
   ['who','Who is on the hat?','cat','pig dog fox','a little cat is on the hat'],
   ['what','What is the cat on?','hat','bed rug box','cat is on the hat'],
-  ['where','Where is the pig?','sun','bath bus van','the pig is in the sun']]),
+  ['where','Where is the pig?','sun','bath bus log','the pig is in the sun']]),
  fox:ST('fox','The Fox in the Box',['Look! A fox is in a box.','The box is on the bed.','"I like this box," said the fox.'],[
   ['who','Who is in the box?','fox','cat pig dog','a fox is in a box'],
   ['what','What is on the bed?','box','hat cup sock','the box is on the bed'],
@@ -379,7 +379,7 @@ const STORIES={
  duck:ST('duck','The Duck in the Bath',['A duck is in the bath.','A little bug is on a cup.','"Look here!" said the bug.','"Come and play!" said the duck.'],[
   ['who','Who is in the bath?','duck','pig cat fox','a duck is in the bath'],
   ['what','What is the bug on?','cup','hat box sock','bug is on a cup'],
-  ['where','Where is the duck?','bath','bed van bus','duck is in the bath']]),
+  ['where','Where is the duck?','bath','bed bus log','duck is in the bath']]),
  pot:ST('pot','The Fish in the Pot',['The cat can see a fish in a pot.','"I like fish!" said the cat.','"No, no!" said the fish.','The fish went down in the pot.'],[
   ['who','Who can see the fish?','cat','dog hen fox','the cat can see a fish'],
   ['what','What is in the pot?','fish','bug sock nut','a fish in a pot'],
@@ -391,7 +391,7 @@ const STORIES={
  map:ST('map','The Rat and the Map',['The rat and the fox have a map.','"Where will we go?" said the fox.','"We will go to the ship," said the rat.','They went up on the ship.'],[
   ['who','Who is with the rat?','fox','pig dog hen','the rat and the fox have a map'],
   ['what','What do the rat and the fox have?','map','box net pen','the rat and the fox have a map'],
-  ['where','Where will they go?','ship','bus van log','we will go to the ship']]),
+  ['where','Where will they go?','ship','bus log bed','we will go to the ship']]),
  sock:ST('sock','The Dog and the Sock',['The dog is on the rug.','The dog can see a sock in a box.','"I like this sock!" said the dog.','The dog will play with the sock.'],[
   ['who','Who can see the sock?','dog','cat pig fox','the dog can see a sock'],
   ['what','What is in the box?','sock','hat cup pen','a sock in a box'],
@@ -403,16 +403,16 @@ const STORIES={
  wig:ST('wig','The Pig in the Wig',['We are on the bus.','I can see a pig in a wig!','The pig is in the sun.','Look, the pig can see me!'],[
   ['who','Who is in the sun?','pig','cat hen dog','the pig is in the sun'],
   ['what','What is on the pig?','wig','hat sock cup','a pig in a wig'],
-  ['where','Where are we?','bus','van ship bed','we are on the bus']]),
- mop:ST('mop','The Cat and the Mop',['The cat is in the bath.','"I will mop," said the cat.','A rat is on the mop!','"Go, rat!" said the cat.','"No! I like this mop!" said the rat.'],[
+  ['where','Where are we?','bus','ship bed log','we are on the bus']]),
+ mop:ST('mop','The Cat and the Mop',['The cat is on the rug.','"I will mop," said the cat.','A rat is on the mop!','"Go, rat!" said the cat.','"No! I like this mop!" said the rat.'],[
   ['who','Who will mop?','cat','pig dog fox','i will mop said the cat'],
-  ['what','What is the rat on?','mop','rug bed box','rat is on the mop'],
-  ['where','Where is the cat?','bath','bed bus van','the cat is in the bath']]),
+  ['what','What is the rat on?','mop','bed box log','rat is on the mop'],
+  ['where','Where is the cat?','rug','bed bus bath','the cat is on the rug']]),
  ten:ST('ten','The Pig Is Ten',['The pig is on a little bed.','The pig is ten!','The hen is here with a bib.','The duck is here with a big cup.','"Yes!" said the pig.'],[
   ['who','Who is ten?','pig','hen duck cat','the pig is ten'],
-  ['what','What is the duck with?','cup','bib hat pot','the duck is here with a big cup'],
+  ['what','What is with the duck?','cup','bib hat pot','the duck is here with a big cup'],
   ['where','Where is the pig?','bed','rug bath bus','the pig is on a little bed']]),
- ship:ST('ship','The Fox on the Ship',['We went on a big ship.','A fox is on the ship with a map.','"I can see a fish!" said the fox.','"Where?" said the dog.','"There! It is in the net."'],[
+ ship:ST('ship','The Fox on the Ship',['We went on a big ship.','A fox is on the ship with a map.','"I can see a fish!" said the fox.','"Where?" said the dog.','"There! It is in the net," said the fox.'],[
   ['who','Who is on the ship with a map?','fox','cat pig hen','a fox is on the ship with a map'],
   ['what','What can the fox see?','fish','bug nut duck','i can see a fish said the fox'],
   ['where','Where is the fish?','net','pot cup bath','it is in the net']])};
@@ -422,7 +422,7 @@ const BOOKS=[{n:1,name:'In and On',stories:['hat','fox','duck']},{n:2,name:'Look
 const LIBWORDS=new Set([...YARD.map(o=>o.w),...Object.keys(SIGHT).map(w=>w.toLowerCase())]);
 const QWORDS=new Set([...LIBWORDS,'who']);
 const ANIMALS='cat pig dog fox hen duck bug rat bat'.split(' '),PLACES='sun bath bus van bed rug log box pot cup ship net'.split(' ');
-const LOOKALIKE=[['cup','mug'],['pot','pan']],WEAK=['zip','chip','chin','moth'];
+const LOOKALIKE=[['cup','mug'],['pot','pan'],['bus','van']],WEAK=['zip','chip','chin','moth'];
 const PICW=Object.fromEntries(YARD.map(o=>[o.w,o]));
 const norm=s=>(s.toLowerCase().match(/[a-z]+/g)||[]).join(' ');
 const storyText=S=>norm(S.lines.join(' '));
@@ -436,7 +436,7 @@ function libQ({S,qi,n=4}){const Q=S.qs[qi];
   const choices=A.shuffle([Q.ans,...wrong]).map(w=>PICW[w]);
   const q={S,Q,qi,type:Q.type,choices,ans:Q.ans,skill:'read.story.'+S.id,text:Q.text,line:proofLine(S,Q)};
   q.speak=`${Q.text} ${choices.map(o=>o.w).join(', ')}.`;
-  q.explainSay=`The story says: ${S.lines[q.line].replace(/["]/g,'')}`;
+  q.explainSay=q.line>=0?`The story says: ${S.lines[q.line].replace(/["]/g,'')}`:'';
   return q}
 
 return{LETTERS,LEVELS,ORDER,DRAW,pic,question,soundLine,learnLine,learnText,style,useSound,cap,clash,startOf,
