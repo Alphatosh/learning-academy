@@ -90,6 +90,7 @@ a.rm:hover{border-color:var(--accent)}
     <li><b>Rookies</b> (about ages 5 to 7) get a wide path, every question read aloud, and can lift a finger part-way and carry on. <b>Pros</b> (about ages 8 to 9) get a narrower path, and in the game the arrows and dots fade away.</li>
     <li><b>Mistakes:</b> a moving dot shows the stroke again (slower after two tries), and after three tries a Skip button appears. There are no timers.</li>
     <li><b>🧩 Sentence Builder</b> opens after one game of Trace a Letter. Children put word tiles in order to match a picture: the word with the capital letter goes first, and they pick the end mark (. or ?). Seven levels go from three-word sentences to asking sentences and joining with "and" and "but". Every sentence has only one right order (a check script reads every possible order), and Pros get one extra tile that never fits.</li>
+    <li><b>🔧 Punctuation Fix-It</b> opens after one game of Sentence Builder. Each sentence has one thing wrong: children tap the word where it's wrong, then pick the fix. Levels 1 to 4 (Rookies) are periods, capitals at the start and for I, question marks and exclamation marks for clear shouts; levels 5 to 8 (Pros) are capitals for names and places, commas in a list, apostrophes in short forms (can't, it's, I'm) and quotation marks around talking. Every sentence has only one right fix (a check script tries every small change of every word). Lists use no comma before "and", the style most US schools teach first.</li>
     <li><b>Players:</b> each child taps their own animal on the "Who's playing?" screen and keeps their own stars and progress. The players are shared with the rest of the Academy.</li>
     <li>Tracing needs a finger, mouse or pen (a stylus works well on tablets). With a keyboard you can watch each letter being written stroke by stroke and answer the "Where do you start?" questions.</li>
     <li>Words are read with the device's built-in voice, and the 🔊 button turns it off. Stars and progress are saved only in this browser on this device. No names or accounts are collected.</li>
@@ -105,14 +106,13 @@ const A=Academy,Wr=Writing,$=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const band=()=>A.get('band','rookie')==='pro'?'pro':'rookie';
 const LATER=[
- {icon:'🔧',name:'Punctuation Fix-It',skill:'Find the missing capital, full stop or question mark'},
  {icon:'📖',name:'Make Your Own Story',skill:'Pick a hero, a place and a problem, then write the story'}];
 const isOpen=n=>{const b=A.get('trace-best',{});return n===1||A.get('unlock',false)||(b[n-1]||0)>0||(band()==='pro'&&(b[1]||0)>0)};
 function rooms(){const b=A.get('trace-best',{}),got=Wr.LEVELS.reduce((s,L)=>s+(b[L.n]||0),0),max=Wr.LEVELS.length*3;
   $('#rooms').innerHTML=`<a class="rm" href="trace/index.html"><div class="art" aria-hidden="true">✏️</div><div class="txt"><span class="chip open">Open</span><h3>Trace a Letter</h3>
       <p class="muted" style="margin:0">Trace a to z, A to Z and 0 to 9 with your finger. ${Wr.LEVELS.length} levels.</p>
       <span class="stars" aria-label="${got} of ${max} game stars">${got?'★'.repeat(got):''}</span><span class="go">Go in &rarr;</span></div></a>`
-   +sentenceCard()
+   +sentenceCard()+fixitCard()
    +LATER.map(r=>`<div class="rm shut"><div class="art" aria-hidden="true">${r.icon}</div><div class="txt"><span class="chip">🚧 Being built</span><h3>${r.name}</h3><p class="muted" style="margin:0">${r.skill}.</p></div></div>`).join('')}
 /* Sentence Builder opens after any Trace a Letter game (plan §2), or with the unlock box. */
 const sbOpen=()=>A.get('unlock',false)||Object.values(A.get('trace-best',{})).some(s=>s>0);
@@ -121,9 +121,18 @@ function sentenceCard(){const SB=Wr.SENTENCE,b=A.get('sentence-best',{}),got=SB.
       <p class="muted" style="margin:0">Put word tiles in order to make a sentence that matches the picture. ${SB.LEVELS.length} levels.</p>
       <span class="stars" aria-label="${got} of ${max} game stars">${got?'★'.repeat(got):''}</span><span class="go">${open?'Go in':'Have a look'} &rarr;</span></div>`;
   return`<a class="rm${open?'':' shut'}" href="sentence/index.html">${txt}</a>`}
+/* Punctuation Fix-It opens after any Sentence Builder game, or with the unlock box. */
+const fxOpen=()=>A.get('unlock',false)||Object.values(A.get('sentence-best',{})).some(s=>s>0);
+function fixitCard(){const FX=Wr.FIXIT,b=A.get('fixit-best',{}),got=FX.LEVELS.reduce((s,L)=>s+(b[L.n]||0),0),max=FX.LEVELS.length*3,open=fxOpen();
+  return`<a class="rm${open?'':' shut'}" href="fixit/index.html"><div class="art" aria-hidden="true">🔧</div><div class="txt"><span class="chip${open?' open':''}">${open?'Open':'🔒 After one Sentence Builder game'}</span><h3>Punctuation Fix-It</h3>
+      <p class="muted" style="margin:0">Find the one mistake in each sentence and fix it: capitals, end marks, commas, apostrophes and quotes. ${FX.LEVELS.length} levels.</p>
+      <span class="stars" aria-label="${got} of ${max} game stars">${got?'★'.repeat(got):''}</span><span class="go">${open?'Go in':'Have a look'} &rarr;</span></div></a>`}
 function coach(){
-  /* the most-missed sentence level wins over a letter when it was missed more */
-  const m=A.get('miss',{}),ws=A.weakest('write.sentence.'),wt=A.weakest('write.trace.');
+  /* the most-missed punctuation skill, then sentence level, win over a letter when they were missed more */
+  const m=A.get('miss',{}),ws=A.weakest('write.sentence.'),wt=A.weakest('write.trace.'),wp=A.weakest('write.punct.');
+  if(wp&&fxOpen()&&(m[wp]||0)>=Math.max(m[ws]||0,m[wt]||0)){const L=Wr.FIXIT.LEVELS.find(x=>'write.punct.'+x.id===wp);if(L){
+    $('#coach').innerHTML=`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Coach's pick:</b> ${esc(L.name.toLowerCase())} in 🔧 Punctuation Fix-It was tricky last time.</p><a class="btn" href="fixit/index.html#${L.n}">Learn it again</a>`;
+    $('#coachSay').onclick=()=>A.say(`Coach's pick: ${L.name} in Punctuation Fix-It was tricky last time. Learn it again.`);return}}
   if(ws&&sbOpen()&&(!wt||(m[ws]||0)>=(m[wt]||0))){const L=Wr.SENTENCE.levelOf(+ws.split('.')[2]);if(L){
     $('#coach').innerHTML=`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Coach's pick:</b> ${esc(L.name.toLowerCase())} in 🧩 Sentence Builder was tricky last time.</p><a class="btn" href="sentence/index.html#${L.n}">Learn it again</a>`;
     $('#coachSay').onclick=()=>A.say(`Coach's pick: ${L.name} in Sentence Builder was tricky last time. Learn it again.`);return}}
