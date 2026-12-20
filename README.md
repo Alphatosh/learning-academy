@@ -14,6 +14,7 @@ Free, interactive learning games for kids, built as plain web pages. Each subjec
 | `music-studio/` | **Music Studio** (ages ~5–10) | Stage 1: `keys/` 🎹 Keyboard Corner (finding keys), `notes/` 🎼 Note Reader (treble staff, middle C to top F), `rhythm/` 🥁 Rhythm Drum (ta, ti-ti, ta-a, shh and a tap-along drum parade), `ear/` 👂 Ear Games (higher or lower, same or different, tiny steps, short tunes), `play/` 🎤 Play Along (listens to a real piano through the mic; `play/test.html` is the grown-ups' listening check) |
 | `writing-workshop/` | **Writing Workshop** (ages ~5–9) | `trace/` ✏️ Trace a Letter (trace a–z, A–Z and 0–9 stroke by stroke, Firefly Night), `sentence/` 🧩 Sentence Builder (put word tiles in order to match a picture, capital first and the right end mark; 7 levels up to asking sentences and joining with and/but; Word Train), `tests/` tracing and sentence answer-key checks |
 | `code-quest/` | **Code Quest** (ages ~5–11) | Phase 1: `robot-path/` 🤖 Robot Path (tap arrow tiles to program Bolt the robot: order, rocks, bug hunt, gems; puzzles in `robot-path/puzzles.js`), Phase 2: `loop-land/` 🔁 Loop Land (a repeat tile makes programs shorter; stars count tiles, not steps), Phase 3: `block-builder/` 🧩 Block Builder (drag-together Blockly blocks: move forward, turns, repeat, "if there's a rock ahead"; stars count blocks), Phase 4: `turtle/` 🐢 Turtle Art (Bolt draws with a pen: move, turn by an angle, pen up and down, repeats inside repeats, make a block with an input; blocks, then typed code; puzzles in `turtle/puzzles.js`), `kitchen/` 🍳 Algorithm Kitchen (recipe steps in order; sorting with the fewest swaps), `binary/` 💡 Binary Bulbs (make numbers with 16 8 4 2 1 bulbs) |
+| `science-explorers/` | **Science Explorers** (ages ~4–8) | `senses/` 👀 Five Senses (which body part does each sense, which sense tells you something, find the one that feels soft or sounds loud; Bea's Flower Trail), `tests/` answer-key and play-through checks. Weather & Seasons, How Plants Grow and Sink or Float come next |
 
 Each world keeps its own shared files in its `shared/` folder:
 
@@ -21,9 +22,10 @@ Each world keeps its own shared files in its `shared/` folder:
 - `reading-town/shared/academy.css`, `academy.js`, `reading.js`: the Academy look and core (saving per player, stars, speech) plus the reading content.
 - `music-studio/shared/academy.css`, `academy.js`, `music.css`, `music.js`: the Academy look and core (with kid profiles) plus the music content, the browser-made instrument sounds and the room engine. `listen.js` is the listening engine (YIN pitch detection, loudness gate, new-note detection, tuning); nothing heard is recorded, saved or sent.
 - `writing-workshop/shared/academy.css`, `academy.js`, `writing.css`, `writing.js`, `pad.js`, `build.js`: the Academy look and core (with kid profiles), the letter strokes and tracing checker, the sentences, the tracing pad and the sentence tile line.
+- `science-explorers/shared/academy.css`, `academy.js`, `science.js`: the Academy look and core (with kid profiles, saves start `sci-`) plus the science content (senses, "Which sense?" lines, objects and their describing words, the question maker).
 - `code-quest/shared/academy.css`, `academy.js`, `code.css`, `code.js`, `bolt.js`, `runner.js`: the Academy look and core (with kid profiles), the room engine, Bolt the robot, and the command runner every Code Quest stage uses (arrow tiles, Blockly blocks and, later, typed code all become the same command list).
 
-The root `shared/` folder holds what every world uses: `profiles.js` (kid profiles, used by the Math Arcade, Reading Town, Music Studio, Writing Workshop and Code Quest).
+The root `shared/` folder holds what every world uses: `profiles.js` (kid profiles, used by the Math Arcade, Reading Town, Music Studio, Writing Workshop, Code Quest and Science Explorers).
 
 Every page uses **relative links only**, so the same files work on GitHub Pages, from a local web server, and straight from a folder on a computer.
 
@@ -52,6 +54,7 @@ node writing-workshop/tests/sentencekeys.js  # reads every order of every senten
 node code-quest/tests/kitchen.js          # every recipe and sorting puzzle (fewest swaps checked by brute force)
 node code-quest/tests/puzzles.js          # solves every Robot Path, Loop Land and Block Builder puzzle; add --write to save each puzzle's best length
 node code-quest/tests/turtle.js           # solves every Turtle Art picture and checks the typed-code reader (about 3 minutes; --quick skips the searches)
+node science-explorers/tests/sensekeys.js # every Five Senses question: exactly one right answer, and each "Which sense?" line names something only one sense can tell
 node math-arcade/tests/keys.js            # runs every Hands-on Lab lesson, mini-game and race question kind many times and checks every answer key
 ```
 
@@ -59,6 +62,7 @@ The Hands-on Lab also has a play-through check that finishes every lesson in a r
 
 ```sh
 node math-arcade/tests/playthrough.js     # add part of a lesson id, such as array-turn or scale, to play just those
+node science-explorers/tests/senseplay.js   # plays every Five Senses level (Learn, Practice, Flower Trail) on a phone and a computer, with Sunshine and the coach's pick
 node writing-workshop/tests/sentenceplay.js  # plays every Sentence Builder level (practice and Word Train) on a phone and a computer, with drag, tap and keyboard
 ```
 

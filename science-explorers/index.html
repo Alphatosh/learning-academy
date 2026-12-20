@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" data-world="sci" data-link="https://alphatosh.github.io/learning-academy/science-explorers/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Science Explorers</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/academy.css">
+<script src="../shared/profiles.js"></script>
+<script src="shared/academy.js"></script>
+<script src="shared/science.js"></script>
+<style>
+/* VOICE: a curious, sunny garden: look, listen, touch and wonder. No clock.
+   IDEA: four corners of the garden in teaching order: senses, weather, plants, sink or float.
+   PICTURE: a garden with a sun, a cloud, a flower and Bea the bee looking through a magnifying glass.
+   COLOUR and TYPE: Science Explorers green, sunny yellow; Baloo 2 + Nunito.
+   LAYOUT: hero; the modules; coach's pick; notes for grown-ups. */
+.hero{background:var(--accent);color:#fff;overflow:hidden}
+.hero h1,.hero p,.hero .up{text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.hero .up{display:inline-flex;align-items:center;min-height:44px;margin-bottom:2px;color:#fff;font-weight:700;text-decoration:none}
+.hero .up:hover,.hero .up:focus-visible{text-decoration:underline}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
+.hero p{font-size:19px;max-width:44ch;margin-top:12px}
+.hero .row{margin-top:16px}
+.scene{width:100%;max-width:480px;height:auto;display:block;justify-self:center}
+.who{margin:0 0 20px}
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px}
+.rm{display:grid;grid-template-rows:auto 1fr;border-radius:22px;overflow:hidden;background:var(--card);border:3px solid var(--line);color:var(--ink);text-decoration:none}
+a.rm:hover{border-color:var(--accent)}
+.rm .art{height:120px;display:grid;place-items:center;font-size:66px;line-height:1;background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.rm .txt{padding:12px 16px 16px;display:grid;gap:4px;align-content:start}
+.rm h3{font-size:24px;margin:0}
+.rm .go{font:800 17px 'Baloo 2',sans-serif;color:var(--accent2)}
+.rm.shut{opacity:.72;border-style:dashed}.rm.shut .art{filter:grayscale(.5)}
+.rm .stars{color:light-dark(#a36f00,#ffcf3d);font-size:20px;letter-spacing:2px;overflow-wrap:anywhere}
+.chip{justify-self:start;font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--line);color:var(--ink)}
+.chip.open{background:#2a7a36;color:#fff}
+.coach{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:22px}
+.grown{border-top:2px solid var(--line)}
+.grown ul{max-width:78ch;padding-left:20px;margin:8px 0 0}
+.grown li{margin-bottom:6px}
+.unlock{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:700;min-height:44px}
+.unlock input{width:28px;height:28px;flex:none}
+@media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="hero band"><div class="wrap">
+  <div>
+    <a class="up" href="../index.html">&larr; Learning Academy</a>
+    <h1>Science Explorers</h1>
+    <p>Look, listen, touch and wonder with Bea the bee. Find out how your senses work, then explore the weather, plants and what sinks or floats.</p>
+    <div class="row"><button data-player></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars collected</span><button class="sound" data-sound></button></div>
+  </div>
+  <svg class="scene" viewBox="0 0 480 280" role="img" aria-label="A sunny garden with a cloud, a pink flower, and a bee looking through a magnifying glass">
+    <circle cx="410" cy="62" r="38" fill="#ffcf3d"/>
+    <g fill="#fff" opacity=".9"><circle cx="90" cy="70" r="26"/><circle cx="122" cy="58" r="32"/><circle cx="156" cy="72" r="24"/><rect x="88" y="70" width="70" height="26" rx="13"/></g>
+    <path d="M0 220 Q120 190 240 214 T480 206 V280 H0Z" fill="#2f7a2a"/>
+    <path d="M150 222 V150" stroke="#2a6a22" stroke-width="7"/><path d="M150 196 q-26 -6 -34 -26 q24 2 34 26" fill="#7cc76a"/>
+    <g transform="translate(150 140)"><g fill="#f28ab2">
+      <circle cx="0" cy="-20" r="15"/><circle cx="19" cy="-6" r="15"/><circle cx="12" cy="17" r="15"/><circle cx="-12" cy="17" r="15"/><circle cx="-19" cy="-6" r="15"/></g>
+      <circle r="12" fill="#ffcf3d"/></g>
+    <g transform="translate(300 150)">
+      <ellipse cx="-6" cy="-30" rx="18" ry="14" fill="#e8f6ff" opacity=".9"/><ellipse cx="16" cy="-32" rx="16" ry="12" fill="#e8f6ff" opacity=".9"/>
+      <ellipse cx="0" cy="0" rx="34" ry="24" fill="#ffcf3d"/>
+      <path d="M-14 -21 V21 M2 -24 V24" stroke="#2b2b2b" stroke-width="8"/>
+      <circle cx="26" cy="-6" r="4" fill="#2b2b2b"/><path d="M-34 0 l-12 4 l12 4z" fill="#2b2b2b"/>
+      <g transform="translate(58 18) rotate(-20)"><circle r="24" fill="#d9f2ff" fill-opacity=".55" stroke="#6b4a2a" stroke-width="7"/><path d="M-12 22 L-30 56" stroke="#6b4a2a" stroke-width="9" stroke-linecap="round"/></g>
+    </g>
+  </svg>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <div class="who row"><b>Who's exploring?</b>
+    <div class="seg" id="band"><button data-b="sprout">Sprouts (4–5)</button><button data-b="rookie">Rookies (5–8)</button></div></div>
+  <h2 style="margin-bottom:16px">The garden</h2>
+  <div class="rooms" id="rooms"></div>
+  <div class="coach" id="coach"></div>
+</div></main>
+
+<section class="band grown"><div class="wrap">
+  <h3>For grown-ups</h3>
+  <ul>
+    <li><b>👀 Five Senses</b> has four levels: which body part does each sense; which sense tells you something (a bell ringing, a lemon being sour); finding the thing that feels soft, sounds loud or tastes sweet; and a mix. Each level is Learn, then 5 practice questions, then Bea's Flower Trail (8 right answers make 8 flowers bloom).</li>
+    <li><b>Sprouts</b> (about ages 4 to 5) get 3 big picture choices and everything read aloud. <b>Rookies</b> (about ages 5 to 8) get 4 choices. There are no timers, and a wrong answer shows the right one with a one-sentence reason.</li>
+    <li><b>The facts:</b> we see with our eyes, hear with our ears, smell with our nose, taste with our tongue (and the nose helps), and feel with our skin all over the body. Each "Which sense?" question names something only one sense can tell you, like "a lemon tasting sour" rather than just "a lemon".</li>
+    <li><b>Try it for real:</b> after a level, find something soft, something loud and something that smells nice around the house, and ask which sense tells you.</li>
+    <li><b>Players:</b> each child taps their own animal on the "Who's playing?" screen and keeps their own stars and progress. The players are shared with the rest of the Academy.</li>
+    <li>Words are read with the device's built-in voice, and the 🔊 button turns it off. Stars and progress are saved only in this browser on this device. No names or accounts are collected.</li>
+  </ul>
+  <label class="unlock"><input type="checkbox" id="unlock"> Unlock every level (skip the order)</label>
+</div></section>
+
+<script>
+/* Ask "Who's playing?" once each time the world is opened (not on every page). */
+if(window.Profiles&&Profiles.canSave&&!Profiles.picked())Profiles.picker({required:true,reload:true});
+{
+const A=Academy,S=Science,$=s=>document.querySelector(s);
+const band=()=>A.get('band','sprout')==='rookie'?'rookie':'sprout';
+const LATER=[
+ {icon:'☀️',name:'Weather & Seasons',skill:'Sunny, rainy, windy and snowy days, and the four seasons'},
+ {icon:'🌱',name:'How Plants Grow',skill:'What a plant needs, and seed to flower'},
+ {icon:'🛁',name:'Sink or Float',skill:'Guess, then drop it in the tub and see'}];
+function rooms(){const b=A.get('senses-best',{}),got=S.LEVELS.reduce((s,L)=>s+(b[L.n]||0),0),max=S.LEVELS.length*3;
+  $('#rooms').innerHTML=`<a class="rm" href="senses/index.html"><div class="art" aria-hidden="true">👀</div><div class="txt"><span class="chip open">Open</span><h3>Five Senses</h3>
+      <p class="muted" style="margin:0">See, hear, smell, taste and touch. ${S.LEVELS.length} levels.</p>
+      <span class="stars" aria-label="${got} of ${max} game stars">${got?'★'.repeat(got):''}</span><span class="go">Go in &rarr;</span></div></a>`
+   +LATER.map(r=>`<div class="rm shut"><div class="art" aria-hidden="true">${r.icon}</div><div class="txt"><span class="chip">🚧 Being built</span><h3>${r.name}</h3><p class="muted" style="margin:0">${r.skill}.</p></div></div>`).join('')}
+function coach(){const w=A.weakest('sci.senses.'),s=w&&S.SENSE[w.split('.')[2]];
+  $('#coach').innerHTML=s?`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Coach's pick:</b> ${s.e} <b>${s.id}</b> was tricky last time. A quick look in 👀 Five Senses helps.</p><a class="btn" href="senses/index.html#1-learn-${s.id}">Learn it again</a>`
+    :'<p class="muted" style="margin:0">New here? Start with 👀 Five Senses, level 1.</p>';
+  const cs=$('#coachSay');if(cs)cs.onclick=()=>A.say(`Coach's pick: ${s.id} was tricky last time. Learn it again in Five Senses.`)}
+function paintBand(){document.querySelectorAll('#band button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===band()))}
+$('#band').onclick=e=>{const b=e.target.closest('button');if(!b)return;A.set('band',b.dataset.b);paintBand()};
+$('#unlock').checked=A.get('unlock',false);
+$('#unlock').onchange=e=>{A.set('unlock',e.target.checked);rooms()};
+paintBand();rooms();coach();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en" data-world="sci" data-link="https://alphatosh.github.io/learning-academy/science-explorers/senses/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Five Senses · Science Explorers</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="../shared/science.js"></script>
+<style>
+/* VOICE: a curious garden explorer: no clock, every picture named aloud, praise for trying.
+   IDEA: Bea the bee flies along a garden path; every right answer makes the next flower bloom.
+   PICTURE: a green garden band with 8 flower buds and Bea; the sense cards are big emoji with the body part.
+   COLOUR and TYPE: Science Explorers green, sunny yellow; Baloo 2 + Nunito.
+   LAYOUT: level list; a level is Learn (one card per sense) → Practice (5) → Bea's Flower Trail (8). */
+.intro{max-width:66ch;font-size:19px;margin-top:10px}
+.who{margin:18px 0 6px}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px;margin-top:18px}
+.lvl{display:grid;gap:4px;align-content:start;padding:18px;border-radius:20px;background:var(--card);border:2px solid var(--line);color:var(--ink);text-decoration:none}
+a.lvl:hover{border-color:var(--accent)}
+.lvl b{font:800 24px/1.1 'Baloo 2',sans-serif}
+.lvl.off{opacity:.6}
+.lvl .stars{font-size:26px;color:light-dark(#a36f00,#ffcf3d);letter-spacing:2px}
+.tag{justify-self:start;font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--sun);color:#2e2300}
+.tag.soon{background:var(--line);color:var(--ink)}
+.pick{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:16px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.steps a{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 18px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 19px 'Baloo 2',sans-serif;text-decoration:none}
+.steps a[aria-current]{background:var(--accent2);border-color:var(--accent2);color:light-dark(#fff,#10240c)}
+.steps i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(127,127,127,.18)}
+.emo{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;line-height:1}
+.lbl{font:800 19px/1.1 'Baloo 2',sans-serif}
+/* Learn */
+.ltabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.ltabs a{display:inline-flex;align-items:center;gap:6px;min-height:52px;padding:0 14px;border-radius:26px;border:2px solid var(--line);font:800 20px 'Baloo 2',sans-serif;color:var(--ink);text-decoration:none}
+.ltabs a[aria-current]{background:var(--accent2);border-color:var(--accent2);color:light-dark(#fff,#10240c)}
+.lhead{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.lhead .big{font-size:clamp(76px,14vw,110px)}
+.lhead h2{color:var(--accent2)}
+.lsay{font-size:21px;margin:0;max-width:52ch}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-top:16px}
+.pcard{display:grid;justify-items:center;align-content:start;gap:6px;padding:12px 8px;border-radius:18px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font:700 17px/1.2 Nunito,sans-serif;text-align:center}
+.pcard:hover{border-color:var(--accent)}
+.pcard .emo{font-size:48px}
+.pcard b{font:800 19px 'Baloo 2',sans-serif;color:var(--accent2)}
+.sub{font:800 21px 'Baloo 2',sans-serif;margin:18px 0 0}
+.lnext{margin-top:20px}
+/* Questions */
+.qcard{display:grid;gap:14px;justify-items:center;text-align:center}
+.prompt{display:flex;align-items:center;gap:12px;justify-content:center}
+.prompt p{font:800 clamp(22px,3vw,28px)/1.2 'Baloo 2',sans-serif;margin:0}
+.qshow{min-height:20px;display:grid;place-items:center;gap:4px;width:100%}
+button.target{border:0;cursor:pointer;color:var(--ink);font:inherit;display:grid;justify-items:center;gap:4px;padding:12px 20px;border-radius:20px;background:light-dark(#e6f4e2,#1b3317)}
+.target .emo{font-size:88px}
+.target .lbl{font-size:22px;max-width:22ch}
+.choices.big{justify-content:center;gap:14px}
+.choice.pc{min-width:0;width:122px;height:auto;min-height:118px;padding:8px 4px;display:grid;place-items:center;gap:2px}
+.choice.pc .emo{font-size:60px}
+.choice.saying{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent);transform:scale(1.05)}
+.sprout .choice.pc{width:min(150px,24vw);min-height:min(150px,24vw)}.sprout .choice.pc .emo{font-size:min(76px,15vw)}
+@media(max-width:460px){.choices.big{gap:10px}.choices.four{display:grid;grid-template-columns:repeat(2,auto);justify-content:center}.choice.pc .emo{font-size:52px}}
+.note{margin:0;font-weight:700;color:var(--good)}
+.fb{display:grid;gap:12px;justify-items:center;min-height:30px;max-width:560px}
+.fb .yes{font:800 26px 'Baloo 2',sans-serif;color:var(--good);margin:0}
+.exp{display:flex;gap:10px;align-items:center;text-align:left}
+.exp .emo{font-size:44px;flex:none}
+.dots{display:flex;gap:8px}
+.dots i{width:24px;height:24px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--good)}.dots i.try{background:var(--sun)}
+/* Bea's Flower Trail */
+.trail{position:relative;width:100%;max-width:560px;height:96px;border-radius:20px;overflow:hidden;background:linear-gradient(light-dark(#d9f0ff,#16314a) 0 45%,light-dark(#8fd07f,#2c5a25) 45%)}
+.trail .path{position:absolute;left:4%;right:4%;top:62px;height:10px;border-radius:5px;background:light-dark(#d8c08a,#6b5a36)}
+.trail .fl{position:absolute;top:44px;width:12%;text-align:center;font-size:30px;transform:translateX(-50%)}
+.trail .fl.bud{filter:grayscale(1);opacity:.55;font-size:22px;top:50px}
+.trail .bea{position:absolute;top:4px;font-size:38px;transform:translateX(-50%);transition:left .7s ease-in-out}
+.done{display:grid;gap:12px;justify-items:center;background:var(--sun);color:#2e2300;border-radius:20px;padding:22px;width:100%;max-width:560px}
+.done h2{color:#2e2300}
+.done .btn.alt{background:#fff;color:#2e2300;border-color:#fff}
+.bigstars{font-size:54px;letter-spacing:6px;color:#6b4800}
+@media(max-width:600px){#lvTitle{font-size:28px}.steps{gap:6px;margin:10px 0}.steps a{min-height:44px;padding:2px 12px;font-size:16px}.trail .fl{font-size:24px}.trail .bea{font-size:30px}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Explorers</a><span class="ttl">👀 Five Senses</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Five Senses</h1>
+    <p class="intro">You find out about the world with five senses: you see, hear, smell, taste and touch. Learn which part of you does each one, then help Bea the bee make 8 flowers bloom.</p>
+    <div class="who row"><b>Play as:</b>
+      <div class="seg" id="band"><button data-b="sprout">Sprouts (4–5): 3 choices</button><button data-b="rookie">Rookies (5–8): 4 choices</button></div></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: everything is read aloud, so Sprouts don't need to read. With the sound off, read the words under the pictures together. Levels open in order; you can unlock them all at the bottom of the <a href="../index.html">Science Explorers page</a>.</p>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,S=Science,$=s=>document.querySelector(s),GOAL=5,TRAIL=8,HEAD=2;
+let lv=null,mode='',q=null,busy=false,done=0,res=[],bloom=0,misses=0,qi=0,last=null,timers=[],sunny=false,sayId=0,pr={};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function later(fn,ms){const n=lv&&lv.n,m=mode;timers.push(setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
+function stopTimers(){timers.forEach(clearTimeout);timers=[];sayId++}
+/* Speak the question, then each choice's name while it lights up, so every name is tied to its picture. */
+function speakQ(){const id=++sayId;if(!A.soundOn()||!q)return;const btns=[...$('#qCh').querySelectorAll('button')];
+  const parts=[[q.say,null],...q.choices.map((o,i)=>[o.w,btns[i]])];let i=0;
+  const nx=()=>{btns.forEach(b=>b.classList.remove('saying'));if(id!==sayId||i>=parts.length)return;const [t,b]=parts[i++];if(b)b.classList.add('saying');
+    A.say(t,{onend:()=>{if(id===sayId)setTimeout(nx,150)}})};nx()}
+const quiet=()=>{sayId++;document.querySelectorAll('.saying').forEach(b=>b.classList.remove('saying'))};
+const band=()=>A.get('band','sprout')==='rookie'?'rookie':'sprout',nCh=()=>band()==='sprout'?3:4;
+const tokenId=()=>'sci.sun.senses.'+lv.n;
+/* A picture with a label, or (inside a button that is already named) hidden from screen readers. */
+const emo=(e,label)=>label?`<span class="emo" role="img" aria-label="${esc(label)}">${e}</span>`:`<span class="emo" aria-hidden="true">${e}</span>`;
+
+function paintBand(){document.querySelectorAll('#band button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===band()));document.body.classList.toggle('sprout',band()==='sprout')}
+$('#band').onclick=e=>{const b=e.target.closest('button');if(!b)return;A.set('band',b.dataset.b);paintBand()};
+
+const isOpen=L=>L.n===1||A.get('unlock',false)||(A.get('senses-best',{})[L.n-1]||0)>0;
+function levels(){const best=A.get('senses-best',{}),tk=A.tokens();
+  $('#levels').innerHTML=S.LEVELS.map(L=>{
+    if(!isOpen(L))return`<div class="lvl off"><span class="tag soon">🔒 Finish level ${L.n-1}'s trail first</span><b>${L.n}. ${L.name}</b><span class="muted">${L.blurb}</span></div>`;
+    const b=best[L.n]||0,t=tk['sci.sun.senses.'+L.n]||0;
+    return`<a class="lvl" href="#${L.n}">${t?`<span class="tag">☀️ ${t} Sunshine</span>`:''}<b>${L.n}. ${L.name}</b><span class="muted">${L.blurb}</span><span class="stars" aria-label="Best: ${b} of 3 stars">${'★'.repeat(b)}${'☆'.repeat(3-b)}</span></a>`}).join('');
+  /* Coach's pick: the most-missed sense, in the highest level that's open (it shows the most examples). */
+  const w=A.weakest('sci.senses.'),s=w&&S.SENSE[w.split('.')[2]],L=[...S.LEVELS].reverse().find(x=>x.n<4&&isOpen(x));
+  $('#pick').innerHTML=s?`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Coach's pick:</b> ${s.e} <b>${s.id}</b> was tricky last time.</p><a class="btn" href="#${L.n}-learn-${s.id}">Look at ${s.id} again</a>`:'';
+  const cs=$('#coachSay');if(cs)cs.onclick=()=>A.say(`Coach's pick: ${s.id} was tricky last time. Look at it again.`)}
+
+function steps(cur){const n=lv.n,s=[['learn','Learn','#'+n],['practice','Practice','#'+n+'-practice'],['play',"Bea's Flower Trail",'#'+n+'-play']];
+  $('#steps').innerHTML=s.map(([k,t,h],i)=>`<a href="${h}"${k===cur?' aria-current="step"':''}><i>${i+1}</i>${t}</a>`).join('')}
+
+/* ---------- Learn: one card per sense ---------- */
+function learn(id){mode='learn';steps('learn');const ss=S.SENSES,cur=S.SENSE[id]?id:ss[0].id,i=ss.findIndex(x=>x.id===cur),c=S.learnCard(cur,lv.n),s=c.s;
+  const hd=`${s.e} ${s.id[0].toUpperCase()+s.id.slice(1)}`;
+  $('#stage').innerHTML=`<div class="card">
+    <div class="ltabs">${ss.map(x=>`<a href="#${lv.n}-learn-${x.id}" aria-label="${x.id}"${x.id===cur?' aria-current="true"':''}><span aria-hidden="true">${x.e}</span>${x.id}</a>`).join('')}</div>
+    <div class="lhead">${emo(s.pe,'your '+s.part).replace('class="emo"','class="emo big"')}<div><h2>${hd}</h2><p class="muted" style="margin:4px 0 0;font-size:19px">You ${s.verb} with your <b>${s.part}</b>.</p></div></div>
+    <div class="prompt" style="justify-content:start;margin-top:12px"><button class="spk" id="lSay" aria-label="Hear this card">🔊</button><p class="lsay">${s.learn}</p></div>
+    ${c.examples.length?`<p class="sub">Things you ${s.verb}:</p><div class="pics">${c.examples.map(x=>`<button class="pcard" data-say="${esc(x.say)}" aria-label="${esc(x.w)}">${emo(x.e,'')}<span>${esc(x.w)}</span></button>`).join('')}</div>`:''}
+    ${c.props.length?`<p class="sub">Words for what you ${s.verb}:</p><div class="pics">${c.props.map(({p,objs})=>`<button class="pcard" data-say="${esc(p.id+'. '+objs.map(o=>o.w[0].toUpperCase()+o.w.slice(1)+' '+p.is).join('. ')+'.')}" aria-label="${p.id}"><b>${p.id}</b><span aria-hidden="true" class="emo" style="font-size:36px">${objs.map(o=>o.e).join(' ')}</span><span>${objs.map(o=>esc(o.name)).join(', ')}</span></button>`).join('')}</div>`:''}
+    <div class="row lnext">${i>0?`<a class="btn alt" href="#${lv.n}-learn-${ss[i-1].id}">&larr; ${ss[i-1].id}</a>`:''}${i<ss.length-1?`<a class="btn acc" href="#${lv.n}-learn-${ss[i+1].id}">Next: ${ss[i+1].id} &rarr;</a>`:`<a class="btn" href="#${lv.n}-practice">Start practice &rarr;</a>`}</div></div>`;
+  const line=`${s.id}. ${s.learn}`;$('#lSay').onclick=()=>A.say(line);
+  $('#stage').querySelectorAll('.pcard').forEach(b=>b.onclick=()=>A.say(b.dataset.say));
+  A.say(line)}
+
+/* ---------- Practice and Play share one question card ---------- */
+function frame(){$('#stage').innerHTML=`<div class="card qcard">
+    ${mode==='practice'?'<div class="dots" id="dots" role="img"></div>':'<div class="trail" id="trail" role="img"></div>'}
+    <p class="note" id="note"></p>
+    <div class="prompt" id="qPrompt"><button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p id="qText"></p></div>
+    <div class="qshow" id="qShow"></div>
+    <div class="choices big" id="qCh"></div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="done" id="done" hidden></div></div>`;
+  $('#qSay').onclick=speakQ;$('#qCh').onclick=answer;
+  $('#qShow').onclick=e=>{if(e.target.closest('.target')){quiet();A.say(q.T.say)}}}
+function paintDots(){const d=$('#dots');if(!d)return;d.setAttribute('aria-label',`Question ${Math.min(done+1,GOAL)} of ${GOAL}`);
+  d.innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${res[i]===1?'on':res[i]===0?'try':''}"></i>`).join('')}
+const FLOWERS=['🌼','🌷','🌻','🌸','🌺','🌼','🌷','🌻'];
+function paintTrail(){const t=$('#trail');if(!t)return;t.setAttribute('aria-label',`${bloom} of ${TRAIL} flowers bloomed`);
+  const x=i=>8+i*(84/(TRAIL-1));
+  t.innerHTML='<div class="path"></div>'+FLOWERS.map((f,i)=>`<span class="fl emo${i<bloom?'':' bud'}" style="left:${x(i)}%" aria-hidden="true">${i<bloom?f:'🌱'}</span>`).join('')
+    +`<span class="bea emo" style="left:${bloom?x(bloom-1):2}%" aria-hidden="true">🐝</span>`}
+
+function startPractice(){mode='practice';steps('practice');done=0;res=[];pr={};qi=0;last=null;frame();paintDots();nextQ()}
+function startPlay(){mode='play';steps('play');bloom=0;misses=0;qi=0;last=null;frame();
+  /* Sunshine is only used up when the trail is finished, so leaving or reloading never wastes it. */
+  sunny=(A.tokens()[tokenId()]||0)>0;if(sunny){bloom=HEAD;$('#note').textContent=`☀️ Sunshine: ${HEAD} flowers are already blooming!`}
+  paintTrail();nextQ()}
+
+function nextQ(){busy=false;
+  const ts=lv.types,type=mode==='practice'&&ts.length>1?ts[qi%ts.length]:A.pick(ts);qi++;
+  q=S.question({type,n:nCh(),last});last=q.key;
+  $('#qText').textContent=q.ask;
+  $('#qShow').innerHTML=q.T?`<button class="target" aria-label="Hear: ${esc(q.T.w)}">${emo(q.T.e,'')}<span class="lbl">${esc(q.T.w)}</span></button>`:'';
+  $('#qCh').innerHTML=q.choices.map(o=>`<button class="choice pc" data-v="${o.id}" aria-label="${esc(o.w)}">${emo(o.e,'')}<span class="lbl" aria-hidden="true">${esc(o.w)}</span></button>`).join('');
+  $('#qCh').classList.toggle('four',q.choices.length===4);
+  $('#fb').innerHTML='';
+  const f=$('#qCh button');if(f)f.focus({preventScroll:true});speakQ()}
+
+function answer(e){const b=e.target.closest('button');if(!b||b.disabled||busy)return;
+  const all=[...$('#qCh').querySelectorAll('button')];quiet();busy=true;all.forEach(x=>x.disabled=true);
+  const ok=b.dataset.v===q.ans,right=all.find(x=>x.dataset.v===q.ans);right.classList.add('good');
+  if(ok){const p=A.pick(['Yes!','Great job!','You got it!','Super!']);$('#fb').innerHTML=`<p class="yes">${p}</p>`;A.say(p);
+    if(mode==='practice'){res[done]=1;done++;if(pr[q.skill]!=='miss')pr[q.skill]='ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1200)}
+    else{bloom++;paintTrail();later(bloom>=TRAIL?finishPlay:nextQ,A.reduce?900:1500)}}
+  else{A.shake(b);A.miss(q.skill);
+    if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
+    $('#fb').innerHTML=`<div class="exp">${q.show.map(o=>emo(o.e,o.w)).join('')}<p class="explain">Not quite. ${esc(q.explain)}</p></div><button class="btn acc" id="go">Next &rarr;</button>`;
+    A.say('Not quite. '+q.explainSay);
+    $('#go').onclick=()=>mode==='practice'&&done>=GOAL?finishPractice():nextQ();$('#go').focus()}}
+
+function finish(html,speak){['#qPrompt','#qShow','#qCh','#fb','#note'].forEach(s=>$(s).hidden=true);
+  const d=$('#done');d.innerHTML=html;d.hidden=false;A.confetti();A.say(speak);d.querySelector('.btn').focus()}
+/* Misses are cleared only for senses answered right, with no slips, in this practice. */
+function finishPractice(){const got=A.trained(tokenId(),Object.keys(pr).filter(k=>pr[k]==='ok'),1);A.addStars(1);
+  const right=res.filter(x=>x===1).length;
+  finish(`<h2>Practice done!</h2><p>You got ${right} of ${GOAL}. You earned a ⭐ star${got?` and ☀️ <b>Sunshine</b>.<br>Sunshine makes ${HEAD} flowers bloom when your next trail starts.`:'. You already have ☀️ Sunshine waiting for this trail.'}</p>
+    <div class="row" style="justify-content:center"><a class="btn acc" href="#${lv.n}-play">Bea's Flower Trail &rarr;</a><button class="btn alt" id="again">Practice again</button></div>`,
+    got?'Practice done! You earned a star and some sunshine.':'Practice done! You earned a star.');
+  $('#again').onclick=()=>{startPractice();$('#stage').scrollIntoView({block:'start'})}}
+function finishPlay(){if(sunny)A.useToken([tokenId()]);const s=misses<=1?3:misses<=3?2:1;A.addStars(s);
+  const best=A.get('senses-best',{});best[lv.n]=Math.max(best[lv.n]||0,s);A.set('senses-best',best);
+  const nx=S.LEVELS[lv.n];
+  finish(`<h2>All ${TRAIL} flowers bloomed!</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>
+    <p>Bea says thank you! You earned ${s} star${s>1?'s':''}.${s<3?' Practice again to finish with fewer tries.':''}</p>
+    <div class="row" style="justify-content:center">${nx?`<a class="btn acc" href="#${nx.n}">Next: ${nx.name} &rarr;</a>`:''}<button class="btn ${nx?'alt':'acc'}" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Back to Explorers</a></div>`,
+    `All ${TRAIL} flowers bloomed! You earned ${s} star${s>1?'s':''}.`);
+  $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}
+
+function route(){stopTimers();A.hush();const [n,step,arg]=location.hash.slice(1).split('-');const L=S.LEVELS.find(x=>String(x.n)===n&&isOpen(x));
+  if(!L){lv=null;mode='';$('#vLevel').hidden=true;$('#vLevels').hidden=false;levels()}
+  else{lv=L;$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').textContent=`Level ${L.n}: ${L.name}`;
+    if(step==='practice')startPractice();else if(step==='play')startPlay();else learn(arg)}
+  if(lv&&(step==='practice'||step==='play'))$('#stage').scrollIntoView({block:'start'});else scrollTo({top:0})}
+addEventListener('hashchange',route);paintBand();route();
+}
+</script>
+</body>
+</html>
