@@ -530,7 +530,7 @@ function room(R,hooks={}){
     $('#qShow').innerHTML=q.ear?(q.ear.notes?`<button class="ear" id="ear" aria-label="Play the ${q.ear.notes[0].length>1?'tunes':'notes'} again">👂<span>Play it again</span></button><div class="beats nums${q.ear.notes[0].length>1?' tunes':''}" id="beats" aria-hidden="true">${q.ear.notes.map((g,i)=>`<i>${i+1}</i>`).join('')}</div>`
       :'<button class="ear" id="ear" aria-label="Play the rhythm again">👂<span>Play it again</span></button><div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>'):(q.show||'');
     $('#qShow').hidden=!q.ear&&!q.show;
-    if(q.answer==='custom'){$('#qAns').innerHTML='';if(hooks.mount)hooks.mount(q,$('#qAns'))}
+    if(q.answer==='custom'){$('#qAns').innerHTML='';if(hooks.mount)hooks.mount(q,$('#qAns'),api)}
     else if(q.answer==='keys'){$('#qAns').innerHTML=keyboard(Object.assign({play:true},q.kb));const k=$('#qAns .kb');wireKeys(k,(m,b)=>answerKey(m,b))}
     else{$('#qAns').innerHTML=`<div class="choices big${q.wide?' wide':''}${q.choices.length===7?' keypad':''}" id="qCh">${q.choices.map(c=>`<button class="choice ${c.cls||''}" data-v="${esc(c.v)}" aria-label="${esc(c.label)}">${c.html}</button>`).join('')}</div>`;
       $('#qCh').onclick=answer}

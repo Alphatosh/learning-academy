@@ -106,6 +106,10 @@ for(let lo=40;lo<=84;lo++)for(let hi=lo+3;hi<=Math.min(96,lo+30);hi++){const t=S
 ok(S.targets(null).join()==='62,64,65,67'&&S.targets({lo:60,hi:61}).join()===S.targets(null).join(),'default notes: D to G, inside C to A');
 /* collecting a held note: the middle of the hold, not the slide in or the fall at the end */
 {const C=S.Collect(1.5);let t=0;for(let i=0;i<80&&!C.done;i++){t+=.03;C.add(i<6?55+i:i>60?50:60+(i%3-1)*.1,t)}ok(C.done&&Math.abs(C.value-60)<.15,'collect: '+C.value)}
+/* stopping early in Steady Note gets "you stopped early", and a voice wobbling across ±6 semitones isn't "on it" */
+{const J=S.Judge({kind:'steady',target:64,band:'rookie'});let t=0;for(;t<1.6;t+=.03)J.frame(64,t);while(!J.done){t+=.03;J.frame(null,t)}
+  ok(!J.result.ok&&/stopped early/.test(S.advice(J.result,'E').text),'stopped-early advice: '+S.advice(J.result,'E').text);
+  const K=S.Judge({kind:'match',target:64});t=0;for(let i=0;i<200&&!K.done;i++){t+=.03;K.frame(64+(i%2?5.9:-5.9),t)}ok(!K.result.ok&&K.result.dir!=='on','wobble across ±6: '+K.result.dir)}
 /* the advice words */
 ok(/low/.test(S.advice({dir:'low',cents:-120},'E').text)&&/up/.test(S.advice({dir:'low',cents:-120},'E').text)&&/down/.test(S.advice({dir:'high',cents:90},'E').text)&&/didn't hear/.test(S.advice({silent:true},'E').text),'advice');
 

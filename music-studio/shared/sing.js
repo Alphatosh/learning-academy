@@ -66,9 +66,11 @@ function Judge(o){const band=o.band==='pro'?'pro':'rookie',kind=o.kind==='steady
   const hold=o.hold||STEADY.hold[band],need=o.need||(kind==='steady'?STEADY.need[band]:MATCH.need);
   const J={kind,target:o.target,tol,hold,need,done:false,result:null,inZone:0,voiced:0,progress:0,share:0,start:null};
   let t0=null,last=null;const devs=[],raws=[];
-  function end(silent){J.done=true;const md=median(devs),mr=median(raws);
+  function end(silent){J.done=true;
+    /* unwrap around the first heard pitch, so a voice wobbling across ±6 semitones isn't averaged to "on it" */
+    const d0=devs[0],un=devs.map(d=>d-12*Math.round((d-d0)/12)),md0=median(un),md=md0==null?null:fold(o.target+md0,o.target),mr=median(raws);
     const ok=!silent&&(kind==='match'?J.inZone>=need:J.share>=need);
-    J.result={ok,silent:!!silent,share:J.share,inZone:J.inZone,
+    J.result={ok,silent:!!silent,share:J.share,inZone:J.inZone,kind,voiced:J.voiced,hold,need,
       cents:md==null?null:Math.round(md*100),dir:md==null?null:zone(md,tol),octave:mr==null?0:octaveOf(mr,o.target)};
     return J}
   J.frame=(midi,t)=>{if(J.done)return J;if(t0==null)t0=t;const dt=last==null?0:Math.min(.1,Math.max(0,t-last));last=t;
@@ -91,6 +93,7 @@ function Judge(o){const band=o.band==='pro'?'pro':'rookie',kind=o.kind==='steady
 
 /* Words for a result: what happened and what to try next. */
 function advice(r,letter){if(r.silent)return{text:"I didn't hear any singing. Tap ▶ Try again and sing out!",say:"I didn't hear any singing. Try again and sing out!"};
+  if(r.kind==='steady'&&!r.ok&&r.voiced<r.need*r.hold&&r.dir==='on')return{text:'Lovely note! But you stopped early. Keep singing until the bar is full.',say:'Lovely note! But you stopped early. Keep singing until the bar is full.'};
   const c=Math.abs(r.cents||0);
   const how=c>=150?'quite a bit':c>=80?'a little':'just a tiny bit';
   if(r.dir==='low')return{text:`You were ${how} <b>low</b>. Listen to my ${letter} again and slide your voice <b>up</b> into the green zone.`,say:`You were ${how} low. Listen again and slide your voice up.`};
