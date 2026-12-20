@@ -20,7 +20,7 @@ const SENSES=[
  {id:'taste',verb:'taste',part:'tongue',partOne:'your tongue',pe:'👅',e:'👅',
   learn:'You taste with your tongue. Tiny taste buds tell you sweet, sour, salty and bitter. Your nose helps you taste too!'},
  {id:'touch',verb:'feel', part:'skin',  partOne:'your skin',  pe:'✋',e:'✋',
-  learn:'You feel with your skin, all over your body. Your fingertips feel the most. Touch tells you soft or hard, hot or cold.'}];
+  learn:'You feel with your skin, all over your body. Your fingertips can feel even tiny bumps. Touch tells you soft or hard, hot or cold.'}];
 const SENSE=Object.fromEntries(SENSES.map(s=>[s.id,s]));
 
 /* Which sense? {id, w: words shown, say: spoken, e: picture, s: sense, why} */
@@ -42,12 +42,12 @@ const ITEMS=[
  I('socks','🧦','smell','socks that stink','Stinky socks have a smell. You smell it with your nose.'),
  I('lemon','🍋','taste','a lemon tasting sour','Sour is a taste. You taste with your tongue.'),
  I('honey','🍯','taste','honey tasting sweet','Sweet is a taste. You taste with your tongue.'),
- I('popcorn','🍿','taste','salty popcorn','Salty is a taste. You taste with your tongue.'),
+ I('popcorn','🍿','taste','popcorn tasting salty','Salty is a taste. You taste with your tongue.'),
  I('lolly','🍭','taste','a lollipop tasting sweet','Sweet is a taste. You taste with your tongue.'),
  I('cactus','🌵','touch','a cactus feeling prickly','Prickly is how something feels. You feel it with your skin.'),
  I('ice','🧊','touch','an ice cube feeling cold','Cold is how something feels. You feel it with your skin.'),
- I('kitten','🐱','touch','a kitten\'s soft fur','Soft is how something feels. You feel it with your skin.'),
- I('bath','🛁','touch','warm bath water','Warm is how something feels. You feel it with your skin.'),
+ I('kitten','🐱','touch','a kitten\'s fur feeling soft','Soft is how something feels. You feel it with your skin.'),
+ I('bath','🛁','touch','bath water feeling warm','Warm is how something feels. You feel it with your skin.'),
  I('rock','🪨','touch','a rock feeling hard','Hard is how something feels. You feel it with your skin.')];
 
 /* Describing words for Sense detective. */
@@ -70,12 +70,12 @@ const OBJECTS=[
  O('rock','🪨','a rock',['hard'],['cold']),
  O('ice','🧊','an ice cube',['cold','hard']),
  O('snowman','⛄','a snowman',['cold'],['soft','hard']),
- O('fire','🔥','a fire',['hot'],[],{hot:'A fire is hot. Never touch it! Your skin feels its heat even from far away.'}),
+ O('fire','🔥','a fire',['hot'],['stinky'],{hot:'A fire is hot. Never touch it! Your skin feels its heat even from far away.'}),
  O('sun','☀️','the sun',['hot'],[],{hot:'The sun is very hot. You feel its warmth on your skin.'}),
  O('cactus','🌵','a cactus',['prickly'],['hard']),
- O('hedgehog','🦔','a hedgehog',['prickly'],['soft']),
+ O('hedgehog','🦔','a hedgehog',['prickly'],['soft','hard']),
  O('drum','🥁','a drum',['loud','hard']),
- O('engine','🚒','a fire engine',['loud','hard'],[],{loud:'A fire engine\'s siren is loud. You hear it with your ears.'}),
+ O('engine','🚒','a fire engine',['loud','hard'],['hot'],{loud:'A fire engine\'s siren is loud. You hear it with your ears.'}),
  O('honey','🍯','honey',['sweet'],['soft','hard']),
  O('lolly','🍭','a lollipop',['sweet','hard']),
  O('lemon','🍋','a lemon',['sour'],['soft','hard']),
@@ -99,7 +99,9 @@ const withAns=(ans,pool,n)=>shuffle([ans,...shuffle(pool.filter(x=>x.id!==ans.id
 /* One question. o = {type, n: choices (3 or 4), last: the last question's key, to avoid a repeat} */
 function question(o){const n=o.n||4,type=o.type||'part';let q;
   if(type==='part'){const s=pick(SENSES.filter(x=>x.id!==o.last));
-    q={type,key:s.id,ask:`Which part helps you ${s.verb}?`,choices:withAns(partChoice(s),SENSES.map(partChoice),n),ans:s.id,
+    /* The nose helps you taste too (the Learn card says so), so it's never a wrong choice for taste. */
+    const pool=SENSES.filter(x=>!(s.id==='taste'&&x.id==='smell')).map(partChoice);
+    q={type,key:s.id,ask:`What do you ${s.verb} with?`,choices:withAns(partChoice(s),pool,n),ans:s.id,
       skill:'sci.senses.'+s.id,explain:`You ${s.verb} with ${s.partOne}.`,show:[partChoice(s)]}}
   else if(type==='sense'){const it=pick(ITEMS.filter(x=>x.id!==o.last)),s=SENSE[it.s];
     q={type,key:it.id,ask:'Which sense tells you this?',T:{id:it.id,e:it.e,w:it.w,say:it.say},

@@ -15,6 +15,8 @@ const CUE={see:/colour|see|twinkl|green|watch|swimming|sky/,hear:/ring|bark|boom
 
 const ids=new Set(S.SENSES.map(s=>s.id));
 if(S.SENSES.length!==5||[...ids].join()!=='see,hear,smell,taste,touch')bad('there must be exactly the five senses');
+/* Partly-true words the review asked for. */
+const M=(id,t)=>{if(!S.OBJ[id].maybe.includes(t))bad(`${id} should be partly ${t}`)};M('hedgehog','hard');M('engine','hot');M('fire','stinky');
 for(const s of S.SENSES)for(const k of['verb','part','partOne','pe','e','learn'])if(!s[k])bad(`sense ${s.id} has no ${k}`);
 
 const seenItem=new Set();
@@ -49,6 +51,7 @@ for(const L of S.LEVELS)for(const n of[3,4])for(const type of L.types){let last=
     if(q.choices.filter(c=>c.id===q.ans).length!==1)bad('the answer must be one of the choices, once',q);
     if(!q.ask||!q.say||!q.explain||!q.skill.startsWith('sci.senses.')||!ids.has(q.skill.split('.')[2]))bad('question is missing words or its skill',q);
     if(q.choices.some(c=>!c.e||!c.w))bad('a choice has no picture or name',q);
+    if(type==='part'&&q.ans==='taste'&&q.choices.some(c=>c.id==='smell'))bad('the nose helps you taste, so it must not be a wrong choice for taste',q);
     if(type==='part'&&q.choices.some(c=>!S.SENSES.some(s=>s.id===c.id&&s.pe===c.e)))bad('a body-part choice is wrong',q);
     if(type==='sense'){const it=S.ITEMS.find(x=>x.id===q.key);if(it.s!==q.ans)bad('sense answer is wrong',q)}
     if(type==='prop'){const p=q.prop;

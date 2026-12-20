@@ -10,7 +10,8 @@
 [data-world=math]{--accent:#e8412c;--accent2:light-dark(#c4301d,#ff7a66)}
 [data-world=read]{--accent:#7b4fd6;--accent2:light-dark(#6338c2,#b9a0ff)}
 [data-world=write]{--accent:#14958f;--accent2:light-dark(#0e7570,#5fd6cf)}
-[data-world=sci]{--accent:#55a447;--accent2:light-dark(#3d8331,#8bd77e)}
+/* Science Explorers: the starter kit's green #55a447 is too light behind white text (3.1:1), so its darker #2f7a2a is used (5.3:1). */
+[data-world=sci]{--accent:#2f7a2a;--accent2:light-dark(#3d8331,#8bd77e)}
 [data-world=bio]{--accent:#2f8a3d;--accent2:light-dark(#2f8a3d,#6fd07c)}
 [data-world=chem]{--accent:#e07a1f;--accent2:light-dark(#b45e10,#ffab5e)}
 [data-world=phys]{--accent:#1f6fc0;--accent2:light-dark(#1f6fc0,#72b5f7)}

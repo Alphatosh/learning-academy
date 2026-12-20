@@ -54,7 +54,7 @@ node writing-workshop/tests/sentencekeys.js  # reads every order of every senten
 node code-quest/tests/kitchen.js          # every recipe and sorting puzzle (fewest swaps checked by brute force)
 node code-quest/tests/puzzles.js          # solves every Robot Path, Loop Land and Block Builder puzzle; add --write to save each puzzle's best length
 node code-quest/tests/turtle.js           # solves every Turtle Art picture and checks the typed-code reader (about 3 minutes; --quick skips the searches)
-node science-explorers/tests/sensekeys.js # every Five Senses question: exactly one right answer, and each "Which sense?" line names something only one sense can tell
+node science-explorers/tests/sensekeys.js  # every Five Senses question: exactly one right answer, and each "Which sense?" line names something only one sense can tell
 node math-arcade/tests/keys.js            # runs every Hands-on Lab lesson, mini-game and race question kind many times and checks every answer key
 ```
 
@@ -62,7 +62,7 @@ The Hands-on Lab also has a play-through check that finishes every lesson in a r
 
 ```sh
 node math-arcade/tests/playthrough.js     # add part of a lesson id, such as array-turn or scale, to play just those
-node science-explorers/tests/senseplay.js   # plays every Five Senses level (Learn, Practice, Flower Trail) on a phone and a computer, with Sunshine and the coach's pick
+node science-explorers/tests/senseplay.js    # plays every Five Senses level (Learn, Practice, Flower Trail) on a phone and a computer, with Sunshine and the coach's pick
 node writing-workshop/tests/sentenceplay.js  # plays every Sentence Builder level (practice and Word Train) on a phone and a computer, with drag, tap and keyboard
 ```
 

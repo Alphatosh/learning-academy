@@ -91,7 +91,7 @@ if(fails.length){console.log('\n✗ '+fails.length+' problem(s)');process.exit(1
 
 /* The right answer, worked out from the question on screen with the same content tables. */
 async function rightId(page){return page.evaluate(()=>{const S=Science,t=document.querySelector('#qText').textContent,ids=[...document.querySelectorAll('#qCh button')].map(b=>b.dataset.v);
-  let m=t.match(/^Which part helps you (\w+)\?/);if(m){const s=S.SENSES.find(x=>x.verb===m[1]);return s.id}
+  let m=t.match(/^What do you (\w+) with\?/);if(m){const s=S.SENSES.find(x=>x.verb===m[1]);return s.id}
   if(/^Which sense tells you this\?/.test(t)){const w=document.querySelector('.target .lbl').textContent;return S.ITEMS.find(x=>x.w===w).s}
   const p=S.PROPS.find(x=>x.ask===t);return ids.find(id=>S.OBJ[id].tags.includes(p.id))})}
 async function answerRight(page){const id=await rightId(page);

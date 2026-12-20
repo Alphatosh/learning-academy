@@ -61,6 +61,8 @@ button.target{border:0;cursor:pointer;color:var(--ink);font:inherit;display:grid
 .choice.saying{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent);transform:scale(1.05)}
 .sprout .choice.pc{width:min(150px,24vw);min-height:min(150px,24vw)}.sprout .choice.pc .emo{font-size:min(76px,15vw)}
 @media(max-width:460px){.choices.big{gap:10px}.choices.four{display:grid;grid-template-columns:repeat(2,auto);justify-content:center}.choice.pc .emo{font-size:52px}}
+.nosound .target,.nosound .pcard{pointer-events:none;cursor:default}
+.pcard .warn{color:light-dark(#b3261e,#ff8a80);font-weight:800}
 .note{margin:0;font-weight:700;color:var(--good)}
 .fb{display:grid;gap:12px;justify-items:center;min-height:30px;max-width:560px}
 .fb .yes{font:800 26px 'Baloo 2',sans-serif;color:var(--good);margin:0}
@@ -107,6 +109,7 @@ button.target{border:0;cursor:pointer;color:var(--ink);font:inherit;display:grid
 <script>
 {
 const A=Academy,S=Science,$=s=>document.querySelector(s),GOAL=5,TRAIL=8,HEAD=2;
+let kb=false;addEventListener('keydown',()=>kb=true,true);addEventListener('pointerdown',()=>kb=false,true);
 let lv=null,mode='',q=null,busy=false,done=0,res=[],bloom=0,misses=0,qi=0,last=null,timers=[],sunny=false,sayId=0,pr={};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function later(fn,ms){const n=lv&&lv.n,m=mode;timers.push(setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
@@ -115,7 +118,8 @@ function stopTimers(){timers.forEach(clearTimeout);timers=[];sayId++}
 function speakQ(){const id=++sayId;if(!A.soundOn()||!q)return;const btns=[...$('#qCh').querySelectorAll('button')];
   const parts=[[q.say,null],...q.choices.map((o,i)=>[o.w,btns[i]])];let i=0;
   const nx=()=>{btns.forEach(b=>b.classList.remove('saying'));if(id!==sayId||i>=parts.length)return;const [t,b]=parts[i++];if(b)b.classList.add('saying');
-    A.say(t,{onend:()=>{if(id===sayId)setTimeout(nx,150)}})};nx()}
+    let gone=false;const go=()=>{if(gone)return;gone=true;if(id===sayId)setTimeout(nx,150)};
+    if(!A.say(t,{onend:go}))go();else setTimeout(go,4000)};nx()}
 const quiet=()=>{sayId++;document.querySelectorAll('.saying').forEach(b=>b.classList.remove('saying'))};
 const band=()=>A.get('band','sprout')==='rookie'?'rookie':'sprout',nCh=()=>band()==='sprout'?3:4;
 const tokenId=()=>'sci.sun.senses.'+lv.n;
@@ -147,7 +151,7 @@ function learn(id){mode='learn';steps('learn');const ss=S.SENSES,cur=S.SENSE[id]
     <div class="lhead">${emo(s.pe,'your '+s.part).replace('class="emo"','class="emo big"')}<div><h2>${hd}</h2><p class="muted" style="margin:4px 0 0;font-size:19px">You ${s.verb} with your <b>${s.part}</b>.</p></div></div>
     <div class="prompt" style="justify-content:start;margin-top:12px"><button class="spk" id="lSay" aria-label="Hear this card">🔊</button><p class="lsay">${s.learn}</p></div>
     ${c.examples.length?`<p class="sub">Things you ${s.verb}:</p><div class="pics">${c.examples.map(x=>`<button class="pcard" data-say="${esc(x.say)}" aria-label="${esc(x.w)}">${emo(x.e,'')}<span>${esc(x.w)}</span></button>`).join('')}</div>`:''}
-    ${c.props.length?`<p class="sub">Words for what you ${s.verb}:</p><div class="pics">${c.props.map(({p,objs})=>`<button class="pcard" data-say="${esc(p.id+'. '+objs.map(o=>o.w[0].toUpperCase()+o.w.slice(1)+' '+p.is).join('. ')+'.')}" aria-label="${p.id}"><b>${p.id}</b><span aria-hidden="true" class="emo" style="font-size:36px">${objs.map(o=>o.e).join(' ')}</span><span>${objs.map(o=>esc(o.name)).join(', ')}</span></button>`).join('')}</div>`:''}
+    ${c.props.length?`<p class="sub">Words for what you ${s.verb}:</p><div class="pics">${c.props.map(({p,objs})=>`<button class="pcard" data-say="${esc(p.id+'. '+objs.map(o=>S.propWhy(o,p)).join(' '))}" aria-label="${p.id}"><b>${p.id}</b><span aria-hidden="true" class="emo" style="font-size:36px">${objs.map(o=>o.e).join(' ')}</span><span>${objs.map(o=>esc(o.name)).join(', ')}</span>${objs.some(o=>o.id==='fire')?'<span class="warn">Never touch fire!</span>':''}</button>`).join('')}</div>`:''}
     <div class="row lnext">${i>0?`<a class="btn alt" href="#${lv.n}-learn-${ss[i-1].id}">&larr; ${ss[i-1].id}</a>`:''}${i<ss.length-1?`<a class="btn acc" href="#${lv.n}-learn-${ss[i+1].id}">Next: ${ss[i+1].id} &rarr;</a>`:`<a class="btn" href="#${lv.n}-practice">Start practice &rarr;</a>`}</div></div>`;
   const line=`${s.id}. ${s.learn}`;$('#lSay').onclick=()=>A.say(line);
   $('#stage').querySelectorAll('.pcard').forEach(b=>b.onclick=()=>A.say(b.dataset.say));
@@ -186,7 +190,8 @@ function nextQ(){busy=false;
   $('#qCh').innerHTML=q.choices.map(o=>`<button class="choice pc" data-v="${o.id}" aria-label="${esc(o.w)}">${emo(o.e,'')}<span class="lbl" aria-hidden="true">${esc(o.w)}</span></button>`).join('');
   $('#qCh').classList.toggle('four',q.choices.length===4);
   $('#fb').innerHTML='';
-  const f=$('#qCh button');if(f)f.focus({preventScroll:true});speakQ()}
+  /* Move focus to the first choice only for keyboard players; on a touch screen its ring looks like a picked answer. */
+  const f=$('#qCh button');if(f&&kb)f.focus({preventScroll:true});speakQ()}
 
 function answer(e){const b=e.target.closest('button');if(!b||b.disabled||busy)return;
   const all=[...$('#qCh').querySelectorAll('button')];quiet();busy=true;all.forEach(x=>x.disabled=true);
@@ -197,7 +202,7 @@ function answer(e){const b=e.target.closest('button');if(!b||b.disabled||busy)re
   else{A.shake(b);A.miss(q.skill);
     if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
     $('#fb').innerHTML=`<div class="exp">${q.show.map(o=>emo(o.e,o.w)).join('')}<p class="explain">Not quite. ${esc(q.explain)}</p></div><button class="btn acc" id="go">Next &rarr;</button>`;
-    A.say('Not quite. '+q.explainSay);
+    A.say('Not quite. '+q.explainSay+' Tap Next.');
     $('#go').onclick=()=>mode==='practice'&&done>=GOAL?finishPractice():nextQ();$('#go').focus()}}
 
 function finish(html,speak){['#qPrompt','#qShow','#qCh','#fb','#note'].forEach(s=>$(s).hidden=true);
@@ -207,7 +212,7 @@ function finishPractice(){const got=A.trained(tokenId(),Object.keys(pr).filter(k
   const right=res.filter(x=>x===1).length;
   finish(`<h2>Practice done!</h2><p>You got ${right} of ${GOAL}. You earned a ⭐ star${got?` and ☀️ <b>Sunshine</b>.<br>Sunshine makes ${HEAD} flowers bloom when your next trail starts.`:'. You already have ☀️ Sunshine waiting for this trail.'}</p>
     <div class="row" style="justify-content:center"><a class="btn acc" href="#${lv.n}-play">Bea's Flower Trail &rarr;</a><button class="btn alt" id="again">Practice again</button></div>`,
-    got?'Practice done! You earned a star and some sunshine.':'Practice done! You earned a star.');
+    (got?'Practice done! You earned a star and some sunshine.':'Practice done! You earned a star.')+" Tap Bea's Flower Trail to play.");
   $('#again').onclick=()=>{startPractice();$('#stage').scrollIntoView({block:'start'})}}
 function finishPlay(){if(sunny)A.useToken([tokenId()]);const s=misses<=1?3:misses<=3?2:1;A.addStars(s);
   const best=A.get('senses-best',{});best[lv.n]=Math.max(best[lv.n]||0,s);A.set('senses-best',best);
@@ -215,7 +220,7 @@ function finishPlay(){if(sunny)A.useToken([tokenId()]);const s=misses<=1?3:misse
   finish(`<h2>All ${TRAIL} flowers bloomed!</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>
     <p>Bea says thank you! You earned ${s} star${s>1?'s':''}.${s<3?' Practice again to finish with fewer tries.':''}</p>
     <div class="row" style="justify-content:center">${nx?`<a class="btn acc" href="#${nx.n}">Next: ${nx.name} &rarr;</a>`:''}<button class="btn ${nx?'alt':'acc'}" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Back to Explorers</a></div>`,
-    `All ${TRAIL} flowers bloomed! You earned ${s} star${s>1?'s':''}.`);
+    `All ${TRAIL} flowers bloomed! You earned ${s} star${s>1?'s':''}.`+(nx?' Tap Next to go on.':''));
   $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}
 
 function route(){stopTimers();A.hush();const [n,step,arg]=location.hash.slice(1).split('-');const L=S.LEVELS.find(x=>String(x.n)===n&&isOpen(x));
