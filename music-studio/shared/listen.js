@@ -122,7 +122,8 @@ const store={get(){try{const v=+localStorage.getItem(TUNE_KEY);return isFinite(v
 const refFor=c=>440*Math.pow(2,c/1200);
 
 function Mic(){
-  /* opts: Tracker options. Play Along uses {glide:false, every:false} (a piano: key presses only). */
+  /* opts: Tracker options. Play Along uses {glide:false, every:false} (a piano: key presses only); Sing Studio
+     uses {glide:true, every:true, minClarity:.8, useTune:false} (a pitch every frame for the live voice line). */
   const M={on:false,error:'',settings:null,tracker:null,listeners:new Set(),frames:new Set(),tune:0,opts:{}};
   let stream=null,ctx=null,an=null,buf=null,timer=0,gen=0,starting=null;
   M.tune=store.get();
@@ -133,7 +134,10 @@ function Mic(){
     if(!(root.AudioContext||root.webkitAudioContext))return 'noaudio';return ''};
   M.onNote=f=>{M.listeners.add(f);return()=>M.listeners.delete(f)};
   M.onFrame=f=>{M.frames.add(f);return()=>M.frames.delete(f)};
-  M.setTune=c=>{M.tune=Math.round(c)||0;store.set(M.tune);if(M.tracker)M.tracker.ref=refFor(M.tune)};
+  /* opts.useTune:false (Sing Studio): a voice copies the app's own guide note, which is always at A = 440 Hz,
+     so the piano's tuning offset is left out there. */
+  const refNow=()=>M.opts.useTune===false?440:refFor(M.tune);
+  M.setTune=c=>{M.tune=Math.round(c)||0;store.set(M.tune);if(M.tracker)M.tracker.ref=refNow()};
   M.quiet=sec=>{if(M.tracker)M.tracker.quiet(sec)};
   M.busy=()=>false; /* the page can say when the app itself is making sound */
   /* Start listening. Safe to call twice (the second call waits for the first), and safe to stop() while the
@@ -157,7 +161,7 @@ function Mic(){
     catch(e){M.stop();M.error='failed';fire('state');return false}
     const tr=stream.getAudioTracks()[0];M.settings=tr&&tr.getSettings?tr.getSettings():null;M.label=tr?tr.label:'';
     if(tr)tr.addEventListener('ended',()=>{M.stop();M.error='ended';fire('state')});
-    M.tracker=Tracker(Object.assign({},M.opts,{ref:refFor(M.tune),busy:()=>M.busy(),
+    M.tracker=Tracker(Object.assign({},M.opts,{ref:refNow(),busy:()=>M.busy(),
       onNote:e=>{M.listeners.forEach(f=>{try{f(e)}catch(err){console.error(err)}})},
       onFrame:f=>{M.frames.forEach(g=>{try{g(f)}catch(err){console.error(err)}})}}));
     M.sampleRate=ctx.sampleRate;M.on=true;M.error='';
