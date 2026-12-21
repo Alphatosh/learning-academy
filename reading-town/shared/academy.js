@@ -58,6 +58,8 @@ function say(text,o={}){if(!soundOn()&&!o.force)return false;if(!canSpeak())retu
   if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';
   u.rate=o.rate||get('rate',0.85);u.pitch=1.05;
   if(o.onend){u.onend=o.onend;u.onerror=o.onend}
+  /* Story Library: onstart and onboundary (word positions) light up each word as it's read. Not every voice sends boundaries. */
+  if(o.onstart)u.onstart=o.onstart;if(o.onboundary)u.onboundary=o.onboundary;
   synth.speak(u);return true}
 function hush(){if(canSpeak())synth.cancel()}
 function paintSound(){const on=soundOn(),can=canSpeak();document.documentElement.classList.toggle('nosound',!on);

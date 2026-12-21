@@ -84,6 +84,7 @@ a.bld:hover{border-color:var(--accent)}
     <li><b>Ten minutes a day</b> is plenty. Say the sounds along with your child, and point at the words when you read together.</li>
     <li><b>Builder's Yard</b> is for Rookies: hear a word, put letter blocks in order to build it, then <b>Blend it!</b> Sprouts can try it with only the blocks they need. Letter sounds aren't spoken one by one (this device's voice says most of them wrongly); the blocks light up in order and the whole word is said.</li>
     <li><b>Sight-Word Speedway</b> is for Rookies: hear a very common word (the, was, said, where) in a short sentence and tap it from written words. Some wrong choices look alike on purpose (was and saw, on and no), so your child reads every letter. There's no clock; the other karts only move when your child answers.</li>
+    <li><b>Story Library</b> (Rookie shelf) uses only words from Builder's Yard and the Speedway, so every word is one your child has met. Each story is read aloud with the words lighting up, then your child answers who, what and where by tapping a picture. After a slip, the sentence with the answer lights up: show your child how to look back. The Pro shelf, for longer stories read alone, comes later.</li>
     <li><b>Sprouts</b> (about ages 3 to 5) get 3 big choices and every prompt read aloud. <b>Rookies</b> (about ages 5 to 7) get 4 choices and a 🔊 button on every prompt. Choose on each building's page; each player's choice is kept for every building.</li>
     <li>Letters are taught by their <b>sound</b> (s says "sss"), short vowels only (a as in apple) and the hard c and g (cat, goat).</li>
     <li>Spoken words use this device's built-in voice. <a href="garden/sounds.html">Check how the letter sounds play here</a>. Everything also works with the sound off.</li>
@@ -103,7 +104,7 @@ const B=[
  {id:'harbor',icon:'⛵',name:'Rhyme Harbor',skill:'Hearing words that rhyme',band:'Sprouts and Rookies',href:'harbor/index.html',built:true},
  {id:'yard',icon:'🧱',name:"Builder's Yard",skill:'Blending sounds into short words',band:'Rookies',href:'yard/index.html',built:true},
  {id:'speedway',icon:'🏁',name:'Sight-Word Speedway',skill:'Reading common words on sight',band:'Rookies',href:'speedway/index.html',built:true},
- {id:'library',icon:'📚',name:'Story Library',skill:'Understanding what you read',band:'Rookies and Pros'}];
+ {id:'library',icon:'📚',name:'Story Library',skill:'Understanding what you read',band:'Rookies and Pros',href:'library/index.html',built:true}];
 const art=(b,i)=>`<svg viewBox="0 0 120 112" aria-hidden="true"><rect x="18" y="44" width="84" height="64" rx="4" fill="#fff4dc" stroke="#d9c7a0" stroke-width="2"/><path d="M8 48 L60 8 L112 48Z" fill="${ROOF[i]}"/><rect x="48" y="74" width="24" height="34" rx="3" fill="${ROOF[i]}" opacity=".85"/><circle cx="60" cy="58" r="15" fill="#fff"/><text x="60" y="66" font-size="22" text-anchor="middle">${b.icon}</text></svg>`;
 function town(){const dn=A.get('read-done',{}),all=A.get('read-unlock',false);
   $('#town').innerHTML=B.map((b,i)=>{const open=all||i===0||dn[B[i-1].id];
@@ -124,6 +125,9 @@ function coach(){const w=A.weakest('read.'),p=w&&w.split('.');let html='<p class
   if(p&&p[1]==='sight'){const w=p[2],L=R.sight.LEVELS.find(x=>!x.mixed&&x.words.includes(w));
     const ok=L&&(L.n===1||A.get('read-unlock',false)||(A.get('read-speed-best',{})[L.n-1]||0)>0);
     if(ok)html=`<p style="margin:0"><b>Coach's pick:</b> the word <b>${w}</b> was tricky. A quick look on the Sight-Word Speedway helps.</p><a class="btn" href="speedway/index.html#${L.n}-learn-${w}">Look at ${w}</a>`}
+  if(p&&p[1]==='story'){const id=p[2],S=R.library.STORIES[id],L=S&&R.library.BOOKS.find(x=>x.stories.includes(id));
+    const ok=L&&(L.n===1||A.get('read-unlock',false)||(A.get('read-story-best',{})[L.n-1]||0)>0);
+    if(ok)html=`<p style="margin:0"><b>Coach's pick:</b> the story <b>${S.title}</b> was tricky. Hearing it again in the Story Library helps.</p><a class="btn" href="library/index.html#${L.n}-learn-${id}">Read ${S.title}</a>`}
   $('#coach').innerHTML=html}
 $('#unlock').checked=A.get('read-unlock',false);
 $('#unlock').onchange=e=>{A.set('read-unlock',e.target.checked);town()};
