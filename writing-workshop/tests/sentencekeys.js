@@ -20,98 +20,9 @@ const W=require('../shared/writing.js'),SB=W.SENTENCE;
 const SHOW=process.argv.includes('--show');
 const fails=[];let n=0;const bad=m=>{fails.push(m)};
 
-/* ---------- word lists (plans/writing-workshop-plan.md §4) ---------- */
-const SHORT='cat dog pig bug hen fox duck frog bus cup bed mud den hat tub sun box van jam big red wet hot sad '+
-  'nap dig hop sit run swim yap peck set sing'.split(' ').join(' ');
-const DOLCH=('a and away big blue can come down find for funny go help here I in is it jump little look make me my not one '+
-  'play red run said see the three to two up we where yellow you all am are at ate be black brown but came did do eat four '+
-  'get good have he into like must new no now on our out please pretty ran ride saw say she so soon that there they this '+
-  'too under want was well went what white who will with yes').split(' ');
-const NAMES=['Sam','Pam'];
-const LIST=new Set([...SHORT.split(' '),...DOLCH.map(w=>w.toLowerCase()),...NAMES.map(w=>w.toLowerCase())]);
-const onList=w=>{w=w.toLowerCase();return LIST.has(w)||(/s$/.test(w)&&LIST.has(w.slice(0,-1)))||(/es$/.test(w)&&LIST.has(w.slice(0,-2)))};
-
-/* ---------- lexicon ---------- */
-/* nouns: k = kind (animal, person, thing, place, vehicle, sky, food, any), size 1 (bug) to 9 (sun),
-   box = things can be IN it, bird = for peck/sing */
-const LEX={};const add=(ws,e)=>ws.split(' ').forEach(w=>LEX[w]={w,...e});
-const N=(k,size,o={})=>({c:'n',k,size,...o});
-add('cat dog pig fox',N('animal',3));add('hen duck',N('animal',3,{bird:1}));add('bug',N('animal',1));add('frog',N('animal',2));
-add('bed',N('thing',5,{box:1}));add('cup',N('thing',2,{box:1}));add('hat',N('thing',2,{box:1}));add('box',N('thing',3,{box:1}));
-add('tub',N('thing',4,{box:1}));add('bus van',N('vehicle',6,{box:1}));add('den',N('place',5,{box:1}));add('sun',N('sky',9));
-add('jam cake pie',N('food',1,{bare:1}));add('mud',N('place',5,{box:1,bare:1}));   /* jam, cake, mud need no "the" */
-add('the a',{c:'det'});
-add('i',{c:'pro',agr:'non',k:'person',size:4,cap:1});add('you we',{c:'pro',agr:'non',k:'person',size:4});
-add('he she',{c:'pro',agr:'3sg',k:'person',size:4});add('it',{c:'pro',agr:'3sg',k:'any',size:1});
-add('sam pam',{c:'name',agr:'3sg',k:'person',size:4,cap:1});
-let SEM=true;   /* false = grammar only (used by --show) */
-const anim=x=>x.k==='animal'||x.k==='person';
-const A=(w,ok)=>LEX[w]={w,c:'adj',ok:x=>!SEM||x.k==='any'||ok(x)};
-A('big',()=>true);A('little',()=>true);A('red',()=>true);A('hot',()=>true);A('wet',x=>x.k!=='sky');A('sad',anim);
-const LOC=(w,ok)=>LEX[w]={w,c:'loc',ok:x=>!SEM||x.k==='any'||ok(x)};
-LOC('up',x=>anim(x)||x.k==='sky');LOC('here',()=>true);
-/* verbs: subj = who can do it; obj: undefined (none), 'opt' or 'req' */
-const V=(base,subj,o={})=>{const e={c:'v',base,subj:x=>!SEM||x.k==='any'||subj(x),...o};LEX[base]={...e,s:0};
-  LEX[base+(/[sxz]$|sh$|ch$|go$/.test(base)?'es':'s')]={...e,s:1}};
-['nap','run','hop','dig','swim','jump','play'].forEach(v=>V(v,anim));V('sit',x=>x.k!=='sky');   /* things sit on things too */
-V('yap',x=>x.head==='dog');V('peck',x=>!!x.bird);V('set',x=>x.k==='sky');V('sing',x=>x.k==='person'||!!x.bird);
-V('go',x=>anim(x)||x.k==='vehicle');V('see',anim,{obj:'opt'});V('like',anim,{obj:'req'});
-add('can',{c:'can'});add('is',{c:'is'});add('in on',{c:'prep'});add('and but',{c:'conj'});
-const L=w=>w==null?null:LEX[w.toLowerCase()]||null;
-
-/* ---------- grammar ---------- */
-/* a noun phrase: I / Sam / the (adj) (adj) noun, or two of them joined with "and" (then plural) */
-const all=(np,f)=>np.members.every(m=>f(m));
-const size=np=>Math.max(...np.members.map(m=>m.size));
-function npSimple(t,i){const e=L(t[i]),out=[];if(!e)return out;
-  if(e.c==='pro'||e.c==='name')out.push({end:i+1,np:{agr:e.agr,members:[{...e,head:t[i].toLowerCase()}]}});
-  if(e.c==='n'&&e.bare)out.push({end:i+1,np:{agr:'3sg',members:[{...e,head:t[i].toLowerCase()}]}});
-  if(e.c==='det'){let j=i+1;const adjs=[];while(L(t[j])&&L(t[j]).c==='adj'&&adjs.length<2){adjs.push(L(t[j]));j++}
-    const nn=L(t[j]);if(nn&&nn.c==='n'){const m={...nn,head:t[j].toLowerCase()};if(adjs.every(a=>a.ok(m)))out.push({end:j+1,np:{agr:'3sg',members:[m]}})}}
-  return out}
-function NP(t,i){const out=npSimple(t,i);
-  for(const r of out.slice())if((t[r.end]||'').toLowerCase()==='and')for(const r2 of npSimple(t,r.end+1))
-    out.push({end:r2.end,np:{agr:'non',members:[...r.np.members,...r2.np.members]}});
-  return out}
-/* in: the place holds things and is bigger. on: anything but the sky, on something no more than a little smaller
-   (a cat can sit on a hat, but a bed can't be on a cat). */
-function ppOk(x,prep,y){if(!SEM)return true;if(y.members.length>1)return false;const Y=y.members[0];if(Y.k==='any')return true;
-  if(x.members.some(m=>m.k==='sky'))return false;const sx=x.members.some(m=>m.k==='any')?1:size(x);
-  return prep==='in'?!!Y.box&&Y.size>sx:Y.k!=='sky'&&Y.size>=sx-1}
-function PP(t,i,x){const out=[];if(!(L(t[i])&&L(t[i]).c==='prep'))return out;
-  for(const r of npSimple(t,i+1))if(ppOk(x,t[i].toLowerCase(),r.np))out.push(r.end);return out}
-/* after a verb: an object (if it takes one), then a where-phrase or "up"/"here" */
-function tails(t,j,subj,v){const starts=[];if(v.obj!=='req')starts.push(j);
-  if(v.obj)for(const r of NP(t,j))starts.push(r.end);
-  const ends=[];for(const s of starts){ends.push(s);ends.push(...PP(t,s,subj));const l=L(t[s]);if(l&&l.c==='loc'&&all(subj,l.ok))ends.push(s+1);
-    /* a where word on its own at the end: "The bus can go in." "The duck swims on." */
-    if(l&&l.c==='prep')ends.push(s+1)}
-  return ends}
-function pred(t,j,subj){const out=[],e=L(t[j]);if(!e)return out;
-  if((e.c==='adj'||e.c==='loc')&&all(subj,e.ok))out.push(j+1);
-  out.push(...PP(t,j,subj));
-  if(subj.members.some(m=>m.k==='any'))for(const r of npSimple(t,j))out.push(r.end);   /* It is a cup. */
-  return out}
-function VP(t,i,subj){const e=L(t[i]),out=[];if(!e)return out;
-  if(e.c==='v'&&(e.s?subj.agr==='3sg':subj.agr==='non')&&all(subj,e.subj))out.push(...tails(t,i+1,subj,e));
-  if(e.c==='can'){const v=L(t[i+1]);if(v&&v.c==='v'&&!v.s&&all(subj,v.subj))out.push(...tails(t,i+2,subj,v))}
-  if(e.c==='is'&&subj.agr==='3sg')out.push(...pred(t,i+1,subj));
-  return out}
-function clause(t,i){const out=[];for(const r of NP(t,i))out.push(...VP(t,r.end,r.np));return out}
-function statement(t,end){for(const e of clause(t,0)){if(e===end)return true;
-    if(L(t[e])&&L(t[e]).c==='conj'&&clause(t,e+1).includes(end))return true}return false}
-function question(t,end){const q=L(t[0]);if(!q)return false;
-  if(q.c==='can')for(const r of NP(t,1)){const v=L(t[r.end]);if(v&&v.c==='v'&&!v.s&&all(r.np,v.subj)&&tails(t,r.end+1,r.np,v).includes(end))return true}
-  if(q.c==='is')for(const r of NP(t,1))if(r.np.agr==='3sg'&&pred(t,r.end,r.np).includes(end))return true;
-  return false}
-/* the whole thing: capital first (and nowhere else but I and names), a period after a telling sentence,
-   a question mark after an asking one */
-function sensible(t){if(!t.length||!SB.isCap(t[0]))return false;
-  for(let i=1;i<t.length-1;i++)if(SB.isCap(t[i])&&!(L(t[i])&&L(t[i]).cap))return false;
-  const m=t[t.length-1],body=t.slice(0,-1);if(body.some(w=>!L(w)))return false;
-  return m==='.'?statement(body,body.length):m==='?'?question(body,body.length):false}
-/* why a grammar-only order isn't sensible (for --show): the sense rules it breaks */
-function whyNot(t){SEM=false;const g=sensible(t);SEM=true;return g?'breaks a sense rule':'not a sentence'}
+/* ---------- the grammar and word lists (shared with tests/fixitkeys.js) ---------- */
+const G=require('./grammar.js');
+const {onList,L,sensible,whyNot}=G;
 
 /* every order of k tiles chosen from a bag (repeated words counted once) */
 function orders(bag,k){const out=new Set();const used=bag.map(()=>false),cur=[];
@@ -162,7 +73,7 @@ for(const Lv of SB.LEVELS){
     const sw=SB.makeFix(it,(a,b)=>a+Math.floor(Math.random()*(b-a+1)));const c2=SB.checkBuild(it,sw,SB.markOf(it.s));
     if(c2.ok)bad(`checkBuild accepts a swap of "${it.s}": ${sw.join(' ')}`);
     if(it.x){const wx=ws.slice();wx[ws.length-1]=it.x;const c3=SB.checkBuild(it,wx,SB.markOf(it.s));if(c3.ok||c3.reason!=='extra')bad(`checkBuild "${it.s}" with the extra tile → ${c3.reason}`)}
-    if(SHOW){SEM=false;const g=readings(Lv.n&&it.x?[...ws,it.x]:ws,ws.length).filter(x=>show(x.split(' '))!==key);SEM=true;
+    if(SHOW){G.setSem(false);const g=readings(Lv.n&&it.x?[...ws,it.x]:ws,ws.length).filter(x=>show(x.split(' '))!==key);G.setSem(true);
       console.log(`\n${it.s}  (+${it.x})`);g.forEach(x=>console.log(`   not: ${show(x.split(' '))}  — ${whyNot(x.split(' '))}`))}}
 }
 

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en" data-world="write" data-link="https://alphatosh.github.io/learning-academy/writing-workshop/fixit/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Punctuation Fix-It · Writing Workshop</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/writing.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="../shared/writing.js"></script>
+<style>
+/* VOICE: a friendly fixer: find the one mistake, pick the fix, no clock.
+   IDEA: each sentence has one thing wrong. Tap the word where it's wrong, then pick the fix from the choices. In the
+   game, every fix repairs a part of Fix-It Bot.
+   LAYOUT: level list; then a level is Learn (the rule, worked examples, your turn) → Practice (5) → Play (Fix-It Bot). */
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Workshop</a><span class="ttl">🔧 Punctuation Fix-It</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span></span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Punctuation Fix-It</h1>
+    <div class="prompt left"><button class="spk" id="introSay" aria-label="Hear this">🔊</button><p class="intro" style="margin:0">Every sentence here has one thing wrong: a missing capital, end mark, comma, apostrophe or quotation marks. Tap the word where it's wrong, then pick the fix. Every fix repairs a part of <b>Fix-It Bot</b>.</p></div>
+    <div class="who row"><b>Choose your band:</b>
+      <div class="seg" id="band"><button data-b="rookie">Rookies (5–7): read aloud, a hint button</button><button data-b="pro">Pros (8–9): names, commas, apostrophes, quotes</button></div></div>
+    <div class="shutnote card" id="shut" hidden><p style="margin:0"><b>🔒 Punctuation Fix-It opens after one game of 🧩 Sentence Builder.</b> Finish any level's Word Train first, or a grown-up can unlock everything at the bottom of the <a href="../index.html">workshop page</a>.</p><div class="row" style="margin-top:12px"><a class="btn" href="../sentence/index.html">Go to Sentence Builder &rarr;</a></div></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: levels open in order (Pros can skip ahead after level 1). Levels 1 to 4 are for Rookies and 5 to 8 for Pros, but anyone can play them. Every sentence has only one right fix (a check script tries every small change of every word), and there's never a sentence where a period and an exclamation mark could both be right. In comma questions the missing comma is always the one after the first thing in the list; a comma before "and" is accepted as fine, and tapping that word gives a hint, not a miss. Everything works with taps or the keyboard.</p>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,FX=Writing.FIXIT,$=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GOAL=5,FULL=8,TOKEN={icon:'🔋',name:'Spare Battery',head:2,gives:'starts Fix-It Bot with 2 parts already fixed'};
+const PARTS=[['📡','antenna'],['👀','eyes'],['💡','light'],['⚙️','gears'],['🦾','left arm'],['🦾','right arm'],['🦿','left leg'],['🦿','right leg']];
+const LV=FX.LEVELS;
+const band=()=>A.get('band','rookie')==='pro'?'pro':'rookie';
+const best=()=>A.get('fixit-best',{});
+/* the bench opens after any Sentence Builder game (plan §2), or with the grown-ups' unlock box */
+const benchOpen=()=>A.get('unlock',false)||Object.values(A.get('sentence-best',{})).some(s=>s>0);
+const isOpen=n=>benchOpen()&&(n===1||A.get('unlock',false)||(best()[n-1]||0)>0||(band()==='pro'&&(best()[1]||0)>0));
+const tokenId=n=>`write.battery.${n}`;
+const skill=L=>`write.punct.${L.id}`;
+let lv=null,mode='',run=0,timer=0;
+function later(fn,ms){const r=run;clearTimeout(timer);timer=setTimeout(()=>{if(r===run)fn()},ms)}
+
+function paintBand(){document.querySelectorAll('#band button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===band()))}
+$('#band').onclick=e=>{const b=e.target.closest('button');if(!b)return;A.set('band',b.dataset.b);paintBand();levels()};
+
+function coach(){const w=A.weakest('write.punct.');if(!w)return null;const L=LV.find(x=>skill(x)===w);return L&&isOpen(L.n)?L:null}
+function levels(){const b=best(),tk=A.tokens(),open=benchOpen();$('#shut').hidden=open;
+  $('#levels').innerHTML=LV.map(L=>{const sub=`<span class="sub">${esc(L.sub)}</span>`,pro=L.pro?'<span class="tag pro">For Pros</span>':'';
+    if(!isOpen(L.n))return`<div class="lvl off"><span class="tag soon">🔒 ${open?`Finish level ${L.n-1} first`:'Not open yet'}</span><b>Level ${L.n}: ${esc(L.name)}</b>${sub}</div>`;
+    const s=b[L.n]||0,t=tk[tokenId(L.n)]||0;
+    return`<a class="lvl" href="#${L.n}">${t?`<span class="tag tk">${TOKEN.icon} ${TOKEN.name}</span>`:pro}<b>Level ${L.n}: ${esc(L.name)}</b>${sub}<span class="stars" aria-label="Best Fix-It Bot: ${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</span></a>`}).join('');
+  const c=coach();$('#pick').innerHTML=c?`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Coach's pick:</b> level ${c.n}, ${esc(c.name.toLowerCase())}, was tricky last time.</p><a class="btn" href="#${c.n}">Learn it again</a>`:'';
+  if(c)$('#coachSay').onclick=()=>A.say(`Coach's pick: level ${c.n}, ${c.name}, was tricky last time. Learn it again.`)}
+const INTRO="Every sentence here has one thing wrong. Tap the word where it's wrong, then pick the fix. Every fix repairs a part of Fix-It Bot.";
+$('#introSay').onclick=()=>A.say(INTRO);
+
+function steps(cur){const n=lv.n,s=[['learn','Learn','#'+n],['practice','Practice','#'+n+'-practice'],['play','Fix-It Bot','#'+n+'-play']];
+  $('#steps').innerHTML=s.map(([k,t,h],i)=>`<a href="${h}"${k===cur?' aria-current="step"':''}><i>${i+1}</i>${t}</a>`).join('')}
+
+/* A sentence as a line of words (not buttons). mark: 'bad' or 'fix' on the spot. */
+function shown(text,sp,mark){return`<div class="fxline shown" role="img" aria-label="${esc(FX.pretty(text))}">${FX.words(text).map((w,k)=>
+  `<span class="fw${sp&&k>=sp.i&&k<=sp.j?' '+mark:''}">${esc(FX.pretty(w))}</span>`).join('')}</div>`}
+
+/* ---------- Learn ---------- */
+function learn(){mode='learn';steps('learn');
+  $('#stage').innerHTML=`<div class="card">
+    <div class="prompt left"><button class="spk" id="rSay" aria-label="Hear the rule">🔊</button><p class="rule">${esc(lv.rule)}</p></div>
+    <div class="exs">${lv.learn.map((it,i)=>{const sp=FX.spot(it);return`<div class="fxex"><button class="spk sm" data-ex="${i}" aria-label="Hear: ${esc(FX.sayable(it.s))}">🔊</button>
+      <div><p class="fxlab">❌ Not right</p>${shown(it.b,sp,'bad')}</div><span class="fxarrow" aria-hidden="true">→</span><div><p class="fxlab">✅ Fixed</p>${shown(it.s,sp,'fix')}</div></div>`}).join('')}</div>
+    <div class="tools"><button class="btn acc" id="watch">👀 Watch one being fixed</button></div>
+    <div id="watchBox" class="watch" aria-live="polite"></div>
+    <h2 class="your">Your turn</h2>
+    <div id="qBox"></div>
+    <div class="row lnext"><a class="btn" href="#${lv.n}-practice">Start practice &rarr;</a></div></div>`;
+  $('#rSay').onclick=()=>A.say(lv.rule);
+  document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>A.say(FX.sayable(lv.learn[+b.dataset.ex].s)));
+  $('#watch').onclick=()=>watch(lv.learn[0]);
+  const r0=run;const one=()=>{if(r0!==run)return;$('#qBox').innerHTML='';question($('#qBox'),pickItem(),()=>{
+    $('#qBox').insertAdjacentHTML('beforeend',`<div class="row" style="justify-content:center;margin-top:10px"><button class="btn alt" id="another">Try another</button><a class="btn" href="#${lv.n}-practice">Start practice &rarr;</a></div>`);
+    $('#another').onclick=one;$('#another').focus({preventScroll:true})},{learn:true})};
+  one();A.say(lv.rule)}
+/* The first example: the sentence with the mistake, the spot lights up, then the fix pops in. */
+let watchT=0;
+function watch(it){clearTimeout(watchT);const box=$('#watchBox'),r0=run,sp=FX.spot(it);box.innerHTML=shown(it.b,null,'');
+  const steps=[()=>{box.querySelectorAll('.fw').forEach((e,k)=>{if(k>=sp.i&&k<=sp.j)e.classList.add('bad')});A.say('Find the mistake.',{rate:1})},
+    ()=>{box.innerHTML=shown(it.s,sp,'fix pop');A.say(`${FX.why(it)} ${FX.sayable(it.s)}`)}];
+  let i=0;const step=()=>{if(r0!==run||i>=steps.length)return;steps[i++]();watchT=setTimeout(step,A.reduce?900:1400)};watchT=setTimeout(step,A.reduce?500:900)}
+
+/* ---------- picking questions ---------- */
+let used=[],lastS='';
+function pickItem(){const it=FX.pick(lv.list,used,lastS);lastS=it.s;return it}
+
+/* ---------- one question in a box: tap the spot, then pick the fix. cb(rightFirstTime) ---------- */
+function question(box,it,cb,opt={}){const r0=run;let fired=false,spotTries=0,fixTries=0,found=false;
+  const answer=ok=>{if(fired||r0!==run)return;fired=true;cb(ok)};
+  const rookie=band()==='rookie',sp=FX.spot(it),ws=FX.words(it.b);
+  const ASK="One thing is wrong. Tap the word where it's wrong.",ASK2='Which fix is right? Pick one.';
+  box.innerHTML=`<div class="prompt"><button class="spk" data-q aria-label="Hear the question">🔊</button><p class="ask">${ASK}</p></div>
+    <div class="fxline" role="group" aria-label="The sentence: tap the word where it's wrong">${ws.map((w,k)=>`<button class="fw" data-w="${k}">${esc(FX.pretty(w))}</button>`).join('')}</div>
+    ${rookie?'<div class="tools"><button class="btn alt" data-hint>💡 Hear the sentence</button></div>':''}
+    <div class="fb" aria-live="polite"></div>
+    <div class="choices fxchoices" hidden></div>`;
+  const fb=box.querySelector('.fb'),ask=box.querySelector('.ask'),line=box.querySelector('.fxline'),wb=[...line.querySelectorAll('.fw')],cbx=box.querySelector('.fxchoices');
+  let ch=null;box.querySelector('[data-q]').onclick=()=>A.say(found?`${ASK2} ${ch.map(c=>c.say).join('. Or, ')}.`:`${ASK} ${FX.sayable(it.b)}`);
+  const hint=box.querySelector('[data-hint]');if(hint)hint.onclick=()=>A.say(FX.sayable(it.b),{rate:.8});
+  if(rookie&&!opt.learn)A.say(`${ASK} ${FX.sayable(it.b)}`);
+  const inSpot=k=>k>=sp.i&&k<=sp.j;
+  /* step 2: the spot is found (or shown): offer the fixes */
+  function offer(pre){found=true;wb.forEach((b,k)=>{b.disabled=true;if(inSpot(k))b.classList.add('spot')});ask.textContent=ASK2;
+    ch=FX.choices(it,A.shuffle);cbx.innerHTML=ch.map((c,k)=>`<button class="choice" data-c="${k}" aria-label="${esc(c.say)}">${esc(FX.pretty(c.text))}</button>`).join('');cbx.hidden=false;
+    const bs=[...cbx.querySelectorAll('.choice')];bs[0].focus({preventScroll:true});if(rookie||pre)A.say(`${pre||''} ${rookie?`${ASK2} ${ch.map(c=>c.say).join('. Or, ')}.`:''}`);
+    bs.forEach(b=>b.onclick=()=>{const c=ch[+b.dataset.c];
+      if(c.ok){bs.forEach(x=>x.disabled=true);b.classList.add('good');fix(true);const first=!spotTries&&!fixTries;fb.scrollIntoView({block:'nearest'});
+        const p=A.pick(first?['Yes!','Fixed it!','Great fixing!','Perfect!']:['You did it!','Well done!','Fixed!']);
+        fb.innerHTML=`<p class="yes">${p}</p><p class="explain">${esc(FX.why(it))}</p>`;A.say(`${p} ${FX.sayable(it.s)}`);later(()=>answer(first),opt.learn?400:2200);return}
+      fixTries++;A.shake(b);b.disabled=true;b.classList.add('nope');
+      if(fixTries===1){const t=`Not quite. ${lv.rule}`;fb.innerHTML=`<p class="explain">${esc(t)} Try another fix.</p>`;A.say(`${t} Try another fix.`);return}
+      /* second wrong pick: show the fix and why */
+      bs.forEach(x=>{x.disabled=true;if(ch[+x.dataset.c].ok)x.classList.add('good')});fix(false);
+      fb.innerHTML=`<p class="explain">Here it is: <b>${esc(FX.pretty(it.s))}</b> ${esc(FX.why(it))}</p><div class="row" style="justify-content:center;margin-top:10px"><button class="btn acc" data-next>Next &rarr;</button></div>`;
+      A.say(`Here it is. ${FX.why(it)}`);const nx=fb.querySelector('[data-next]');nx.onclick=()=>answer(false);nx.focus({preventScroll:true})})}
+  /* put the right words in the sentence */
+  function fix(good){const s=FX.words(it.s);wb.forEach((b,k)=>{if(inSpot(k)){b.textContent=FX.pretty(s[k]);b.classList.add('fixed','pop')}});
+    line.classList.add(good?'good':'shown-fix');line.setAttribute('aria-label',FX.pretty(it.s));if(hint)hint.hidden=true}
+  wb.forEach((b,k)=>b.onclick=()=>{if(found)return;
+    if(inSpot(k)){fb.innerHTML=`<p class="yes">${spotTries?'Yes, it\'s here.':A.pick(['You found it!','Yes, that\'s it!','Good eyes!'])}</p>`;offer();return}
+    /* commas: a comma before "and" is fine too, so tapping that word is a hint, not a miss */
+    if(lv.kind==='comma'&&(ws[k+1]||'').toLowerCase()==='and'){const t='A comma could go there too, but that one is fine either way. The missing comma is earlier. Look again.';fb.innerHTML=`<p class="explain">${t}</p>`;A.say(t);return}
+    spotTries++;A.shake(b);
+    if(spotTries===1){const t=`Not that word. Look again. ${lv.rule}`;fb.innerHTML=`<p class="explain">${esc(t)}</p>`;A.say(t);return}
+    fb.innerHTML=`<p class="explain">The mistake is here, in the yellow word${sp.j>sp.i?'s':''}.</p>`;offer('The mistake is here.')});
+  wb[0].focus({preventScroll:true})}
+
+/* ---------- Practice and Play share one card ---------- */
+let done=0,res=[],okCount=0,got=0,misses=0,boosted=false;
+function frame(){$('#stage').innerHTML=`<div class="card qcard">
+    ${mode==='practice'?'<div class="dots" id="dots" role="img"></div>':'<div class="bot" id="bot" role="img"></div>'}
+    <p class="note" id="note"></p>
+    <div id="qBox"></div>
+    <div class="done" id="done" hidden></div></div>`}
+function paintDots(){const d=$('#dots');if(!d)return;d.setAttribute('aria-label',`Sentence ${Math.min(done+1,GOAL)} of ${GOAL}`);
+  d.innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${res[i]===1?'on':res[i]===0?'try':''}"></i>`).join('')}
+function paintBot(grow){const t=$('#bot');if(!t)return;t.setAttribute('aria-label',`Fix-It Bot: ${got} of ${FULL} parts fixed`);
+  t.innerHTML=`<span class="face${got>=FULL?' happy':''}" aria-hidden="true">🤖</span><span class="parts">`+PARTS.map(([e,n],i)=>`<i class="${i<got?'on':''}${grow&&i===got-1?' grow':''}" title="${n}">${i<got?e:'🔧'}</i>`).join('')+'</span>'}
+
+/* ---------- Practice ---------- */
+function startPractice(){mode='practice';steps('practice');done=0;res=[];okCount=0;frame();paintDots();nextPractice()}
+function nextPractice(){question($('#qBox'),pickItem(),ok=>{res[done]=ok?1:0;done++;if(ok)okCount++;else A.miss(skill(lv));paintDots();
+    done>=GOAL?finishPractice():nextPractice();$('#stage').scrollIntoView({block:'start'})})}
+
+/* ---------- Play: Fix-It Bot ---------- */
+function startPlay(){mode='play';steps('play');got=0;misses=0;frame();
+  /* the Spare Battery is only used up when the game is finished, so leaving or reloading never wastes it */
+  boosted=(A.tokens()[tokenId(lv.n)]||0)>0;if(boosted){got=TOKEN.head;$('#note').textContent=`${TOKEN.icon} ${TOKEN.name}: ${TOKEN.head} parts are already fixed!`}
+  paintBot(false);nextPlay()}
+function nextPlay(){question($('#qBox'),pickItem(),ok=>{if(!ok){misses++;A.miss(skill(lv))}got++;paintBot(true);
+    if(got>=FULL)later(finishPlay,500);else{nextPlay();$('#stage').scrollIntoView({block:'start'})}})}
+
+/* ---------- Finishing ---------- */
+function finish(html,speak){['#qBox','#note'].forEach(s=>{const e=$(s);if(e)e.hidden=true});
+  const d=$('#done');d.innerHTML=html;d.hidden=false;A.confetti();A.say(speak);const f=d.querySelector('.btn');if(f)f.focus()}
+/* Misses for the level are cleared when at least 4 of the 5 were right first time. */
+function finishPractice(){const got1=A.trained(tokenId(lv.n),okCount>=4?[skill(lv)]:[],1);A.addStars(1);
+  finish(`<h2>Practice done!</h2><p>You got ${okCount} of ${GOAL} right first time. You earned a ⭐ star${got1?` and a ${TOKEN.icon} <b>${TOKEN.name}</b>.<br>A ${TOKEN.name} ${TOKEN.gives}.`:`. You already have a ${TOKEN.icon} ${TOKEN.name} waiting.`}</p>
+    <div class="row" style="justify-content:center"><a class="btn acc" href="#${lv.n}-play">Fix-It Bot &rarr;</a><button class="btn alt" id="again">Practice again</button></div>`,
+    got1?`Practice done! You earned a star and a ${TOKEN.name}.`:'Practice done! You earned a star.');
+  $('#again').onclick=()=>{startPractice();$('#stage').scrollIntoView({block:'start'})}}
+function finishPlay(){const s=misses<=1?3:misses<=3?2:1;if(boosted)A.useToken([tokenId(lv.n)]);boosted=false;A.addStars(s);
+  const b=best();b[lv.n]=Math.max(b[lv.n]||0,s);A.set('fixit-best',b);const dn=A.get('done',{});dn.fixit=true;A.set('done',dn);
+  const nx=LV[lv.n];
+  finish(`<h2>Fix-It Bot is working again!</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>
+    <p>All ${FULL} parts are fixed. You earned ${s} star${s>1?'s':''}.${s<3?' Practice helps you earn more next time.':''}</p>
+    <div class="row" style="justify-content:center">${nx?`<a class="btn acc" href="#${lv.n+1}">Next: Level ${nx.n} &rarr;</a>`:''}<button class="btn ${nx?'alt':'acc'}" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Workshop</a></div>`,
+    `Fix-It Bot is working again! You earned ${s} star${s>1?'s':''}.`);
+  $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}
+
+/* ---------- Routes: #3, #3-practice, #3-play ---------- */
+function route(){run++;A.hush();clearTimeout(timer);clearTimeout(watchT);
+  const [n,step]=decodeURIComponent(location.hash.slice(1)).split('-');const L=LV.find(x=>String(x.n)===n&&isOpen(x.n));
+  if(!L){lv=null;mode='';$('#vLevel').hidden=true;$('#vLevels').hidden=false;levels();scrollTo({top:0});return}
+  if(lv!==L){used=[]}
+  lv=L;$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').textContent=`Level ${L.n}: ${L.name}`;
+  if(step==='practice')startPractice();else if(step==='play')startPlay();else learn();
+  $('#stage').scrollIntoView({block:'start'})}
+addEventListener('hashchange',route);paintBand();route();
+}
+</script>
+</body>
+</html>

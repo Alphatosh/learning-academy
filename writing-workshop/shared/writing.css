@@ -137,3 +137,29 @@ a.lvl:hover{border-color:var(--accent)}
 .train i.grow{animation:pop .6s}
 @media(max-width:480px){.slot,.tile{min-width:52px;min-height:54px;padding:4px 10px;font-size:22px}.slot.mslot{font-size:28px}}
 @media(max-width:480px){.line.shown .slot{min-width:46px;padding:4px 8px}.line.shown .slot small{font-size:11px}}
+/* ---------- 🔧 Punctuation Fix-It ---------- */
+.fxline{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:14px 10px;margin-top:12px;border-radius:20px;border-bottom:4px solid var(--line)}
+.fxline.good{border-color:var(--good)}
+.fxline.shown{padding:4px 0;margin:4px 0 0;border:0;justify-content:start;gap:6px}
+.fw{display:inline-grid;place-items:center;min-width:48px;min-height:58px;padding:4px 12px;border-radius:14px;font:800 28px/1 'Baloo 2',sans-serif;color:var(--ink);background:var(--card);border:3px solid var(--line);box-shadow:0 3px 0 var(--line);cursor:pointer;white-space:nowrap}
+button.fw:hover:not(:disabled){border-color:var(--accent)}
+.fw:disabled{cursor:default;opacity:1}
+.fxline.shown .fw{min-height:46px;min-width:0;font-size:22px;padding:2px 9px;box-shadow:none;cursor:default}
+.fw.spot{border-color:#c98f00;background:color-mix(in srgb,var(--sun) 34%,var(--card))}
+.fw.bad{border-color:#d2452f;border-style:dashed;background:color-mix(in srgb,#d2452f 12%,var(--card))}
+.fw.fix,.fw.fixed,.fxline.good .fw.fixed{border-color:var(--good);border-style:solid;background:color-mix(in srgb,var(--good) 18%,var(--card))}
+.fw.pop{animation:pop .4s}
+.fxex{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 0;border-bottom:2px dashed var(--line)}
+.fxlab{margin:0;font:700 15px Nunito,sans-serif;color:var(--soft)}
+.fxarrow{font:800 30px 'Baloo 2',sans-serif;color:var(--accent2)}
+.fxchoices{justify-content:center;margin-top:16px}.fxchoices .choice{font:800 28px 'Baloo 2',sans-serif;min-width:110px;white-space:nowrap}
+.fxchoices .choice.nope{text-decoration:line-through;opacity:.55}
+/* Fix-It Bot meter */
+.bot{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;background:#1d2b38;border-radius:20px;padding:10px 12px;margin:0 auto;max-width:560px}
+.bot .face{font-size:46px;line-height:1;filter:grayscale(.8);transition:filter .4s}
+.bot .face.happy{filter:none;animation:pop .6s}
+.bot .parts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.bot i{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#2c3e50;font-style:normal;font-size:22px;line-height:1;opacity:.55;border-bottom:4px solid #0f1820}
+.bot i.on{background:#14958f;opacity:1}
+.bot i.grow{animation:pop .6s}
+@media(max-width:480px){.fw{min-height:52px;padding:4px 9px;font-size:23px}.fxchoices .choice{font-size:24px;min-width:90px}.bot i{width:36px;height:36px;font-size:19px}}
