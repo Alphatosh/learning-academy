@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en" data-world="write" data-link="https://alphatosh.github.io/learning-academy/writing-workshop/story/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make Your Own Story · Writing Workshop</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/writing.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="../shared/writing.js"></script>
+<style>
+/* VOICE: a cosy storyteller's corner: you choose, you write, it becomes your book. No marks, no clock.
+   IDEA: pick a hero, a place, a problem and an ending from picture cards; write 5 pages from sentence frames
+   (Rookies tap word cards, Pros type with a word bank); the story becomes a little book to read aloud and print.
+   LAYOUT: home (how stories work, make a story, my stories) → pick (4 rows of cards) → write (5 pages) → the book. */
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Workshop</a><span class="ttl">📖 Make Your Own Story</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span></span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vHome">
+    <h1>Make Your Own Story</h1>
+    <div class="prompt left"><button class="spk" id="introSay" aria-label="Hear this">🔊</button><p class="intro" style="margin:0">Pick a hero, a place, a problem and an ending. Then write your story one page at a time, and it becomes your own little book. Every story you finish earns a ⭐.</p></div>
+    <div class="who row"><b>Who's writing?</b>
+      <div class="seg" id="band"><button data-b="rookie">Rookies (5–7): tap the words</button><button data-b="pro">Pros (8–9): type your own words</button></div></div>
+    <div class="shutnote card" id="shut" hidden><p style="margin:0"><b>🔒 Make Your Own Story opens after one game of 🔧 Punctuation Fix-It.</b> Finish any level's Fix-It Bot first, or a grown-up can unlock everything at the bottom of the <a href="../index.html">workshop page</a>.</p><div class="row" style="margin-top:12px"><a class="btn" href="../fixit/index.html">Go to Punctuation Fix-It &rarr;</a></div></div>
+    <div id="open">
+      <div class="card sparts">
+        <div class="prompt left"><button class="spk" id="howSay" aria-label="Hear how a story works">🔊</button><h2 style="font-size:clamp(24px,3vw,30px)">A story has a beginning, a middle and an end</h2></div>
+        <div class="bme">
+          <div><span class="big" aria-hidden="true">🦊🌳</span><b>Beginning</b><span>Who is it about, and where do they live?</span></div>
+          <div><span class="big" aria-hidden="true">🪁</span><b>Middle</b><span>Something goes wrong.</span></div>
+          <div><span class="big" aria-hidden="true">🦉</span><b>End</b><span>How it gets better.</span></div>
+        </div>
+        <div class="row"><a class="btn alt" href="#example">📖 Read an example story</a></div>
+      </div>
+      <div class="row" style="margin-top:20px" id="go"></div>
+    </div>
+    <h2 style="margin-top:30px">My stories</h2>
+    <p class="muted" id="shelfNote"></p>
+    <div class="shelf" id="shelf"></div>
+    <div id="delBox"></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: stories are saved only in this browser, for this player, and typed words never leave this device (no spell-check service, and stories with typed words are only read aloud with a voice built into the device). <b>Delete my stories</b> removes this player's stories at once. Stories aren't marked right or wrong; Pros see a checklist (a capital at the start of each sentence, an end mark, a describing word) to help them check their own writing.</p>
+  </section>
+
+  <section id="vPick" hidden>
+    <a class="btn alt" href="#">&larr; My stories</a>
+    <nav class="steps" id="pSteps" aria-label="Steps"></nav>
+    <div class="card">
+      <div class="prompt left"><button class="spk" id="pSay" aria-label="Hear the question">🔊</button><h2 id="pAsk"></h2></div>
+      <div class="scards" id="pCards"></div>
+      <div class="row" style="margin-top:16px"><button class="btn alt" id="pBack">&larr; Back</button><button class="btn alt" id="pRandom">🎲 Surprise me</button></div>
+    </div>
+  </section>
+
+  <section id="vWrite" hidden>
+    <a class="btn alt" href="#">&larr; My stories</a>
+    <nav class="steps" id="wSteps" aria-label="Steps"></nav>
+    <div class="card spage" id="wCard"></div>
+  </section>
+
+  <section id="vBook" hidden>
+    <div class="row noprint"><a class="btn alt" href="#">&larr; My stories</a></div>
+    <div id="bDone" class="done noprint" hidden></div>
+    <div class="book" id="book"></div>
+    <div class="row bookbar noprint" id="bBar"></div>
+    <p class="muted noprint" id="voiceNote" hidden></p>
+    <div id="bCheck" class="noprint"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,S=Writing.STORY,$=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MAX_STORIES=40,MAX_LEN=240,ROWS=S.ROWS;
+const band=()=>A.get('band','rookie')==='pro'?'pro':'rookie';
+/* the bench opens after any Punctuation Fix-It game (plan §2), or with the grown-ups' unlock box */
+const benchOpen=()=>A.get('unlock',false)||Object.values(A.get('fixit-best',{})).some(s=>s>0);
+let run=0,timer=0,reading=false;
+function later(fn,ms){const r=run;clearTimeout(timer);timer=setTimeout(()=>{if(r===run)fn()},ms)}
+
+/* ---------- saving: only in this browser, for this player (write-p1.stories, write-p1.story-draft) ---------- */
+const stories=()=>{const s=A.get('stories',[]);return Array.isArray(s)?s:[]};
+const draft=()=>{const d=A.get('story-draft',null);return d&&typeof d==='object'?{picks:{},words:{},typed:{},...d}:null};
+const saveDraft=d=>A.set('story-draft',d);
+function newDraft(){const d={picks:{},words:{},typed:{}};saveDraft(d);return d}
+
+/* ---------- speech. Typed words are only read with a voice built into this device (localService), because
+   online voices send the text away to be spoken. Rookie stories hold only our own words. ---------- */
+function localVoice(){const vs=A.voices().filter(v=>v.localService),want=A.get('voice','');
+  return vs.find(v=>v.name===want)||vs.find(v=>/en[-_]US/i.test(v.lang))||vs[0]||null}
+try{speechSynthesis.getVoices()}catch(e){}
+function speak(text,o={}){if(!o.typed)return A.say(text,o);
+  if(!A.soundOn()||!A.canSpeak())return false;const v=localVoice();
+  if(!v){const n=$('#voiceNote');if(n){n.hidden=false;n.textContent='Reading aloud needs a voice that is built into this device, so typed words never leave it. This device only has online voices, so the story is not read aloud.'}return false}
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=o.rate||A.get('rate',0.9);u.pitch=1.05;
+  if(o.onend){u.onend=o.onend;u.onerror=o.onend}speechSynthesis.speak(u);return true}
+function stopReading(){reading=false;A.hush()}
+
+/* ---------- home ---------- */
+function paintBand(){document.querySelectorAll('#band button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===band()))}
+$('#band').onclick=e=>{const b=e.target.closest('button');if(!b)return;A.set('band',b.dataset.b);paintBand()};
+const INTRO='Pick a hero, a place, a problem and an ending. Then write your story one page at a time, and it becomes your own little book. Every story you finish earns a star.';
+$('#introSay').onclick=()=>A.say(INTRO);
+$('#howSay').onclick=()=>A.say('A story has a beginning, a middle and an end. The beginning says who it is about and where they live. In the middle, something goes wrong. The end says how it gets better.');
+function cover(st){const h=S.find('hero',st.picks.hero),pr=S.find('problem',st.picks.problem);return(h?h.pic:'📖')+(pr?pr.pic:'')}
+function home(){const open=benchOpen(),d=draft(),list=stories();$('#shut').hidden=open;$('#open').hidden=!open;
+  const started=d&&Object.keys(d.picks).length;
+  $('#go').innerHTML=open?`<a class="btn acc" href="#new">✨ Make a new story</a>${started?'<a class="btn" href="#continue">✏️ Carry on with my story</a>':''}`:'';
+  $('#shelfNote').textContent=list.length?`${list.length} stor${list.length>1?'ies':'y'}, kept only on this device for this player.`:'Your finished stories will be kept here, only on this device, for this player.';
+  $('#shelf').innerHTML=list.map(st=>`<a class="sbook" href="#read-${esc(st.id)}"><span class="cov" aria-hidden="true">${cover(st)}</span><b>${esc(st.title)}</b><span class="muted">${esc(st.made||'')}${st.typed?' · typed':''}</span></a>`).join('');
+  delBox(false)}
+/* Delete my stories: asks once, then removes this player's stories and any story being written */
+function delBox(asking){const box=$('#delBox'),n=stories().length,d=draft();
+  if(!n&&!d){box.innerHTML='';return}
+  box.innerHTML=asking?`<div class="card delask" role="alertdialog" aria-labelledby="delQ"><p id="delQ"><b>Delete ${n?`all ${n} of this player's stor${n>1?'ies':'y'}`:'the story being written'}?</b> They can't be brought back.</p>
+      <div class="row"><button class="btn acc" id="delYes">Yes, delete them</button><button class="btn alt" id="delNo">No, keep them</button></div></div>`
+    :`<button class="btn alt" id="delAsk">🗑️ Delete my stories</button>`;
+  if(asking){$('#delYes').onclick=()=>{A.set('stories',[]);A.set('story-draft',null);home();const b=$('#delAsk');(b||$('#introSay')).focus();
+      $('#shelfNote').textContent='Your stories were deleted from this device.'};
+    $('#delNo').onclick=()=>{delBox(false);$('#delAsk').focus()};$('#delNo').focus()}
+  else $('#delAsk').onclick=()=>delBox(true)}
+
+/* ---------- step bar ---------- */
+function steps(box,cur){const d=draft()||{picks:{}},done=ROWS.every(r=>d.picks[r.id]);
+  const items=[...ROWS.map((r,i)=>[`pick-${i}`,r.name.replace('Pick a','A').replace('Pick an','An'),i===0||d.picks[ROWS[i-1].id]]),['write-0','Write',done]];
+  box.innerHTML=items.map(([h,t,ok],i)=>ok?`<a href="#${h}"${h===cur||(cur.startsWith('write')&&h==='write-0')?' aria-current="step"':''}><i>${i+1}</i>${esc(t)}</a>`:`<span class="off"><i>${i+1}</i>${esc(t)}</span>`).join('')}
+
+/* ---------- picking the cards ---------- */
+function pick(i){const r=ROWS[i],d=draft()||newDraft();steps($('#pSteps'),`pick-${i}`);
+  $('#pAsk').textContent=r.ask;$('#pSay').onclick=()=>A.say(r.ask);
+  $('#pCards').innerHTML=r.cards.map(c=>{const name=S.label(r.id,c);return`<button class="scard" data-id="${esc(c.id)}" aria-pressed="${d.picks[r.id]===c.id}"><span class="big" aria-hidden="true">${c.pic}</span><b>${esc(name)}</b></button>`}).join('');
+  const choose=id=>{const d=draft()||newDraft(),c=r.cards.find(x=>x.id===id);d.picks[r.id]=id;saveDraft(d);
+    document.querySelectorAll('#pCards .scard').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
+    A.say(S.label(r.id,c));later(()=>{location.hash=i<ROWS.length-1?`#pick-${i+1}`:'#write-0'},A.reduce?250:650)};
+  document.querySelectorAll('#pCards .scard').forEach(b=>b.onclick=()=>choose(b.dataset.id));
+  $('#pRandom').onclick=()=>{const now=(draft()||{picks:{}}).picks[r.id];choose(A.pick(r.cards.filter(x=>x.id!==now)).id)};
+  $('#pBack').onclick=()=>{location.hash=i?`#pick-${i-1}`:'#'};
+  if(band()==='rookie')A.say(r.ask);
+  const f=$('#pCards .scard[aria-pressed=true]')||$('#pCards .scard');f.focus({preventScroll:true})}
+
+/* ---------- writing the pages ---------- */
+const textOf=(d,pg)=>band()==='pro'?(d.typed[pg.key]??''):d.words[pg.key]!=null?S.fill(pg,d.picks,d.words[pg.key]):'';
+/* a page is done when a Rookie has tapped a word, or a Pro has written more than the start words */
+function pageDone(d,pg){if(band()==='pro'){const t=(d.typed[pg.key]||'').trim();return!!t&&t!==S.start(pg,d.picks).trim()}
+  return pg.choices.includes(d.words[pg.key])}
+function write(n){const d=draft();const pgs=S.pages(d.picks),pg=pgs[n],pro=band()==='pro',last=n===pgs.length-1;steps($('#wSteps'),`write-${n}`);
+  const [a,b]=S.fillIn(pg.text,d.picks).split('_'),w=d.words[pg.key];
+  $('#wCard').innerHTML=`<p class="pnum">Page ${n+1} of ${pgs.length}</p>
+    <div class="pdots" role="img" aria-label="Page ${n+1} of ${pgs.length}">${pgs.map((g,k)=>`<i class="${k===n?'now':pageDone(d,g)?'on':''}"></i>`).join('')}</div>
+    <div class="spic" role="img" aria-label="Picture for page ${n+1}">${S.pic(pg,d.picks)}</div>
+    ${pro?`<p class="idea"><b>An idea:</b> ${esc(a)}<span class="gap">___</span>${esc(b)}</p>
+      <label class="tlab" for="tx">Write page ${n+1}. You can change any of the words.</label>
+      <textarea id="tx" rows="3" maxlength="${MAX_LEN}" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" data-gramm="false"></textarea>
+      <p class="muted blab">Word bank: tap a word to add it.</p><div class="wbank" id="wbank">${S.bank(pg,d.picks).map(x=>`<button class="wb${pg.choices.includes(x)?' hot':''}">${esc(x)}</button>`).join('')}</div>
+      <div id="check" class="scheck" aria-live="polite"></div>`
+    :`<div class="prompt"><button class="spk" id="wSay" aria-label="Hear the page">🔊</button><p class="ask">Tap a word to finish the sentence.</p></div>
+      <p class="sline" id="sline" aria-live="polite">${esc(a)}<span class="sblank${w?' full':''}">${w?esc(w):'<span class="sr">blank</span>'}</span>${esc(b)}</p>
+      <div class="choices swords" role="group" aria-label="Word cards">${pg.choices.map(c=>`<button class="choice" data-w="${esc(c)}" aria-pressed="${c===w}">${esc(c)}</button>`).join('')}</div>`}
+    <p class="note" id="wNote"></p>
+    <div class="row wnav"><button class="btn alt" id="wBack">&larr; Back</button><button class="btn acc" id="wNext">${last?'📖 Make my book':'Next page &rarr;'}</button></div>`;
+  const next=$('#wNext'),note=$('#wNote');
+  function paintNext(){const d=draft(),ok=pageDone(d,pg);
+    if(!last){next.disabled=!ok;note.textContent=ok?'':pro?'Write a few words of your own to go on.':'Tap a word first.';return}
+    const left=pgs.map((g,k)=>pageDone(d,g)?0:k+1).filter(Boolean);next.disabled=!!left.length;
+    note.textContent=left.length?`Page${left.length>1?'s':''} ${left.join(' and ')} still need${left.length>1?'':'s'} words.`:''}
+  $('#wBack').onclick=()=>{location.hash=n?`#write-${n-1}`:`#pick-${ROWS.length-1}`};
+  next.onclick=()=>{if(next.disabled)return;if(last)finish();else location.hash=`#write-${n+1}`};
+  if(pro){const tx=$('#tx');tx.value=d.typed[pg.key]??S.start(pg,d.picks);
+    const keep=()=>{const d=draft();d.typed[pg.key]=tx.value.slice(0,MAX_LEN);saveDraft(d);paintCheck();paintNext()};
+    tx.addEventListener('input',keep);
+    $('#wbank').onclick=e=>{const bt=e.target.closest('.wb');if(!bt)return;const word=bt.textContent;
+      const s=tx.selectionStart??tx.value.length,en=tx.selectionEnd??s,before=tx.value.slice(0,s);
+      const add=(before&&!/\s$/.test(before)?' ':'')+word+' ';if(tx.value.length-(en-s)+add.length>MAX_LEN)return;
+      tx.setRangeText(add,s,en,'end');keep();if(e.detail===0||e.pointerType==='mouse')tx.focus()};
+    paintCheck();if(!d.typed[pg.key]){tx.focus({preventScroll:true});tx.setSelectionRange(tx.value.length,tx.value.length)}}
+  else{const say=()=>{const d=draft();A.say(d.words[pg.key]?S.fill(pg,d.picks,d.words[pg.key]):`Tap a word to finish the sentence. ${S.sayFrame(pg,d.picks)}`)};
+    $('#wSay').onclick=say;
+    document.querySelectorAll('.swords .choice').forEach(bt=>bt.onclick=()=>{const d=draft();d.words[pg.key]=bt.dataset.w;saveDraft(d);
+      document.querySelectorAll('.swords .choice').forEach(x=>x.setAttribute('aria-pressed',x===bt));
+      const bl=$('#sline .sblank');bl.textContent=bt.dataset.w;bl.classList.add('full','pop');
+      A.say(S.fill(pg,d.picks,bt.dataset.w));paintNext();
+      const dots=document.querySelectorAll('.pdots i');dots.forEach((x,k)=>{if(k!==n)x.className=pageDone(d,pgs[k])?'on':''})});
+    say();(document.querySelector('.swords .choice[aria-pressed=true]')||document.querySelector('.swords .choice')).focus({preventScroll:true})}
+  paintNext()}
+/* the Pros' checklist across every page written so far */
+function checkHtml(texts){const c=S.checklist(texts),pg=p=>p.length?` <span class="muted">(look at page${p.length>1?'s':''} ${p.join(', ')})</span>`:'';
+  const row=(ok,t,extra)=>`<li class="${ok?'ok':''}"><span aria-hidden="true">${ok?'✅':'⬜'}</span> ${t}${ok?'':extra}<span class="sr">${ok?' Done.':' Not yet.'}</span></li>`;
+  return`<h3>My checklist</h3><ul>${row(c.caps.ok,'Every sentence starts with a capital letter.',pg(c.caps.pages))}${row(c.marks.ok,'Every sentence ends with . ? or !',pg(c.marks.pages))}${row(c.describe.ok,`A describing word${c.describe.ok?`: <b>${esc(c.describe.words.slice(0,4).join(', '))}</b>`:''}`,' <span class="muted">(like big, happy or red)</span>')}</ul>`}
+function paintCheck(){const d=draft(),box=$('#check');if(!box)return;box.innerHTML=checkHtml(S.pages(d.picks).map(g=>d.typed[g.key]||''))}
+
+/* ---------- finishing: save the story here, 1 star ---------- */
+let finishing=false;
+function finish(){if(finishing)return;const d=draft();if(!d)return;const pgs=S.pages(d.picks);if(!pgs.every(g=>pageDone(d,g)))return;finishing=true;
+  const pro=band()==='pro';
+  const st={id:Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),title:S.title(d.picks),made:new Date().toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}),
+    band:band(),picks:{...d.picks},typed:pro,texts:pgs.map(g=>textOf(d,g).trim().slice(0,MAX_LEN))};
+  const list=stories();list.unshift(st);const dropped=list.length>MAX_STORIES;A.set('stories',list.slice(0,MAX_STORIES));A.set('story-draft',null);
+  A.addStars(1);const dn=A.get('done',{});dn.story=true;A.set('done',dn);A.set('story-count',(A.get('story-count',0)||0)+1);
+  justMade={id:st.id,dropped};location.hash='#read-'+st.id;finishing=false}
+let justMade=null;
+
+/* ---------- the book ---------- */
+let bk=null,cur=0;
+function bookPages(st){const pgs=S.pages(st.picks);
+  return[{cover:1,pic:cover(st),text:st.title},...pgs.map((g,k)=>({pic:S.pic(g,st.picks),text:st.texts[k]||''})),{pic:'⭐',text:S.END}]}
+function book(st,example){stopReading();bk={st,pages:bookPages(st),example};cur=0;$('#voiceNote').hidden=true;
+  const h=S.find('hero',st.picks.hero);
+  $('#book').innerHTML=bk.pages.map((p,k)=>`<section class="bpage${p.cover?' cover':''}" data-k="${k}" aria-label="${p.cover?'Cover':k===bk.pages.length-1?'The last page':`Page ${k}`}">
+      <div class="bpic" role="img" aria-label="${esc(p.cover?`${h?h.name+' the '+h.kind:'The hero'}`:`Picture for page ${k}`)}">${p.pic}</div>
+      ${p.cover?`<h2 class="btitle">${esc(p.text)}</h2><p class="muted">${example?'An example story':`A story made on ${esc(st.made||'')}`}</p>`:`<p class="btext">${esc(p.text)}</p>`}
+      <span class="bnum noscreen">${k?k:''}</span></section>`).join('');
+  $('#bBar').innerHTML=`<button class="btn alt" id="bPrev" aria-label="Previous page">◀</button><span class="bpos" id="bPos" aria-live="polite"></span><button class="btn alt" id="bNext" aria-label="Next page">▶</button>
+    <button class="btn acc" id="bRead">🔊 Read my book</button><button class="btn" id="bPrint">🖨️ Print</button>
+    ${example?'<a class="btn alt" href="#new">✨ Make my own</a>':'<a class="btn alt" href="#new">✨ Make another</a>'}`;
+  $('#bPrev').onclick=()=>{stopReading();show(cur-1)};$('#bNext').onclick=()=>{stopReading();show(cur+1)};
+  $('#bRead').onclick=()=>reading?(stopReading(),paintRead()):readAll(cur>=bk.pages.length-1?0:cur);
+  $('#bPrint').onclick=()=>{stopReading();paintRead();window.print()};
+  show(0);
+  const done=$('#bDone');if(justMade&&justMade.id===st.id){done.hidden=false;
+    done.innerHTML=`<h2>Your book is ready!</h2><p>You earned a ⭐ star. Your story is saved on this device.${justMade.dropped?` Only your newest ${MAX_STORIES} stories are kept, so the oldest one was let go.`:''}</p>`;
+    A.confetti();A.say('Your book is ready! You earned a star.');justMade=null}else done.hidden=true;
+  const ck=$('#bCheck');ck.innerHTML=st.typed?`<div class="card scheck">${checkHtml(st.texts)}<p class="muted" style="margin:6px 0 0">The checklist helps you check your own writing. Your story is yours, so it's never marked wrong.</p></div>`:'';
+  $('#bRead').focus({preventScroll:true})}
+function show(k){if(!bk)return;cur=Math.max(0,Math.min(bk.pages.length-1,k));
+  document.querySelectorAll('#book .bpage').forEach((e,i)=>e.classList.toggle('cur',i===cur));
+  $('#bPos').textContent=cur?`Page ${cur} of ${bk.pages.length-1}`:'Cover';$('#bPrev').disabled=cur===0;$('#bNext').disabled=cur===bk.pages.length-1}
+function paintRead(){const b=$('#bRead');if(b)b.textContent=reading?'⏹ Stop reading':'🔊 Read my book'}
+/* read from page k to the end, turning the pages */
+function readAll(k){stopReading();const r0=run,typed=bk.st.typed;reading=true;paintRead();
+  const step=i=>{if(!reading||r0!==run||!bk||i>=bk.pages.length){reading=false;paintRead();return}show(i);
+    const ok=speak(bk.pages[i].text,{typed,onend:()=>{if(reading&&r0===run)setTimeout(()=>step(i+1),A.reduce?200:500)}});
+    if(!ok){reading=false;paintRead()}};
+  step(k)}
+/* the example: Rafi, the woods, the lost kite, a friend helps, with the first word card on every page */
+function example(){const picks={hero:'rafi',place:'woods',problem:'kite',ending:'owl'};
+  return{id:'example',title:S.title(picks),made:'',picks,typed:false,texts:S.pages(picks).map(g=>S.fill(g,picks,g.choices[0]))}}
+
+/* ---------- routes: #new, #continue, #pick-0…3, #write-0…4, #read-<id>, #example ---------- */
+function view(id){['#vHome','#vPick','#vWrite','#vBook'].forEach(v=>$(v).hidden=v!==id)}
+function route(){run++;stopReading();clearTimeout(timer);const h=decodeURIComponent(location.hash.slice(1));
+  if(h==='example'){view('#vBook');book(example(),true);scrollTo({top:0});return}
+  if(h.startsWith('read-')){const st=stories().find(s=>s.id===h.slice(5));if(st){view('#vBook');book(st,false);scrollTo({top:0});return}}
+  if(benchOpen()){
+    if(h==='new'){newDraft();location.replace('#pick-0');return}
+    if(h==='continue'){const d=draft();if(d){const i=ROWS.findIndex(r=>!d.picks[r.id]);location.replace(i<0?'#write-0':`#pick-${i}`);return}}
+    let m=/^pick-(\d)$/.exec(h);if(m&&+m[1]<ROWS.length){const d=draft()||newDraft(),i=ROWS.findIndex(r=>!d.picks[r.id]);
+      if(i>=0&&+m[1]>i){location.replace(`#pick-${i}`);return}view('#vPick');pick(+m[1]);scrollTo({top:0});return}
+    m=/^write-(\d)$/.exec(h);const d=draft();if(m&&d){const i=ROWS.findIndex(r=>!d.picks[r.id]);if(i>=0){location.replace(`#pick-${i}`);return}
+      const n=Math.min(+m[1],S.pages(d.picks).length-1);view('#vWrite');write(n);scrollTo({top:0});return}}
+  view('#vHome');home();scrollTo({top:0})}
+addEventListener('hashchange',route);
+/* printing: let the voice stop, and print every page of the book */
+addEventListener('beforeprint',()=>{stopReading();paintRead()});
+paintBand();route();
+}
+</script>
+</body>
+</html>

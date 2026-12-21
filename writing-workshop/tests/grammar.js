@@ -10,7 +10,13 @@
    shouts ("Look out!", "Wow, a big fox!"), short forms (can't, don't, isn't, it's, I'm), names of people and
    places, and talking in quotation marks (Sam said, "I can run."). correct(text) says whether a whole written
    sentence, with its capitals and punctuation, is right. The extra words never appear in Sentence Builder's tiles,
-   so they don't change what that check finds. */
+   so they don't change what that check finds.
+
+   Part 3 adds 📖 Make Your Own Story's sentences: the past-tense story words (was, lived, lost, felt, came...),
+   story openers (Once there was..., One day, ..., Then, Now, At last, ...), the heroes' names and the story nouns
+   and describing words, each with simple sense rules (only an animal can feel sad, only a kite can be lost here,
+   up goes with a tree, under with a log or a bush). Every story word is new to the grammar's verbs, so nothing
+   Sentence Builder or Fix-It uses can be read by Part 3. */
 const W=require('../shared/writing.js'),SB=W.SENTENCE;
 const isCap=SB.isCap;
 
@@ -162,6 +168,7 @@ function capsOk(ws,first){for(let i=0;i<ws.length;i++){const w=ws[i];if(w===','|
 /* one plain sentence (words, commas and one end mark at the end) */
 function plain(t){if(t.length<2)return false;const m=t[t.length-1],body=t.slice(0,-1);
   if(!MARK.test(m)||body.some(w=>MARK.test(w)||w==='"'))return false;
+  if(story(body))return m==='.';   /* Part 3: Make Your Own Story's sentences are telling sentences */
   if(body.some(w=>w!==','&&!L(w)))return shout(body)&&m==='!'&&body.every(w=>w===','||L(w)||INTJ.flat().includes(w.toLowerCase()));
   if(shout(body))return m==='!';
   if(m==='?')return question(body,body.length);
@@ -182,5 +189,64 @@ function correct(text){let t;try{t=expand(fine(text))}catch(e){return false}
   if(L(verb).ask&&inner[inner.length-1]!=='?')return false;
   return true}
 
+/* ====================== Part 3: Make Your Own Story ====================== */
+/* the heroes' names: capitals like other names (none is also an ordinary word) */
+const STORY_NAMES=['Rafi','Lulu','Tobi','Nina','Bodo','Mimi'];
+add(STORY_NAMES.join(' ').toLowerCase(),{c:'name',agr:'3sg',k:'animal',size:3,cap:1});
+/* the story lexicon (kept apart from LEX: "nap" is a noun here, a verb in Sentence Builder) */
+const S3={};const sadd=(ws,e)=>ws.split(' ').forEach(w=>S3[w]={w,...e});
+sadd('fox frog turtle bunny bear hen bird owl',{c:'n',k:'animal'});
+sadd(STORY_NAMES.join(' ').toLowerCase(),{c:'name',k:'animal'});
+sadd('kite',{c:'n',k:'thing'});sadd('basket box bag jar',{c:'n',k:'thing',holds:1});
+sadd('storm',{c:'n',k:'weather'});sadd('rainbow',{c:'n',k:'weather',out:1});
+sadd('party nap',{c:'n',k:'event'});sadd('cake',{c:'n',k:'food',bare:1});
+/* places: where an animal lives (home) or a spot something can be (spot), with the where words that fit */
+const SP=(w,k,preps,o={})=>S3[w]={w,c:'n',k,preps:preps.split(' '),...o};
+SP('woods','home','in',{pl:1});SP('sea','home','by');SP('farm','home','on');SP('hill','home','on');SP('town','home','in');SP('pond','home','by');
+SP('tree','spot','up by');SP('grass','spot','in');SP('log','spot','under on');SP('rocks','spot','by on',{pl:1});SP('bush','spot','in under');
+SP('roof','spot','on');SP('mud','spot','in');
+/* describing words and what they can describe */
+const SA=(ws,kinds,o={})=>ws.split(' ').forEach(w=>S3[w]={w,c:'adj',kinds:kinds.split(' '),...o});
+SA('little big small','animal thing weather event home spot');SA('red blue new','thing');
+SA('happy kind brave sad scared wise glad hungry safe','animal');SA('dark loud','weather');SA('cold wet','animal weather');
+SA('fun long good','event');SA('bright pretty','weather');SA('empty','thing',{holds:1});SA('stuck','animal',{where:1});
+const fits=(a,x)=>a.kinds.includes(x.k)&&(!a.holds||x.holds);
+const STORY_WORDS=new Set([...Object.keys(S3),...('once there was called lived one day lost looked for it up under by came felt '+
+  'so very saw stuck then helped now had everyone sang danced played ate at last ran went walked home out smiled laughed').split(' ')]);
+const lw=w=>(w||'').toLowerCase();
+/* a story noun phrase: a name, everyone, it, or a/the + up to 2 describing words + a noun (cake needs no a/the) */
+function snp(t,i){const out=[],e=S3[lw(t[i])];
+  if(e&&e.c==='name')out.push({end:i+1,x:{k:'animal',name:1}});
+  if(lw(t[i])==='everyone')out.push({end:i+1,x:{k:'animal',every:1}});
+  if(lw(t[i])==='it')out.push({end:i+1,x:{k:'thing',it:1}});
+  if(e&&e.c==='n'&&e.bare)out.push({end:i+1,x:e});
+  const d=lw(t[i]);if(d==='a'||d==='the'){let j=i+1;const adjs=[];while(S3[lw(t[j])]&&S3[lw(t[j])].c==='adj'&&adjs.length<2){adjs.push(S3[lw(t[j])]);j++}
+    const n=S3[lw(t[j])];if(n&&n.c==='n'&&!n.bare&&!(d==='a'&&n.pl)&&adjs.every(a=>fits(a,n)&&!a.where))out.push({end:j+1,x:n,det:d,adjs})}
+  return out}
+/* where: in|on|by|up|under + a place of the right sort that takes that word */
+function spp(t,i,kind){const out=[],p=lw(t[i]);if(!['in','on','by','up','under'].includes(p))return out;
+  for(const r of snp(t,i+1))if(r.x.k===kind&&r.x.preps&&r.x.preps.includes(p)&&r.det)out.push(r.end);return out}
+const OBJ={lost:x=>x.k==='thing'&&!x.it,saw:x=>x.k==='animal'&&!x.every,had:x=>x.k==='event',helped:x=>x.k==='animal'&&!!x.name,ate:x=>x.k==='food'};
+/* what comes after the subject x */
+function svp(t,i,x){const out=[],v=lw(t[i]),animal=x.k==='animal'&&!x.it;
+  if(v==='was'||v==='felt'){let j=i+1;if(['so','very'].includes(lw(t[j])))j++;const a=S3[lw(t[j])];
+    if(a&&a.c==='adj'&&fits(a,x)&&(v==='was'||animal)&&!x.every){out.push(j+1);if(a.where)out.push(...spp(t,j+1,'spot'))}}
+  if(v==='lived'&&animal&&!x.every)out.push(...spp(t,i+1,'home'));
+  if(OBJ[v]&&animal)for(const r of snp(t,i+1))if(OBJ[v](r.x))out.push(r.end);
+  if(v==='looked'&&animal&&lw(t[i+1])==='for'&&lw(t[i+2])==='it'){out.push(i+3);out.push(...spp(t,i+3,'spot'))}
+  if(v==='came'&&x.k==='weather'){out.push(i+1);if(x.out&&lw(t[i+1])==='out')out.push(i+2)}
+  if(['came','ran','went','walked'].includes(v)&&animal&&lw(t[i+1])==='home')out.push(i+2);
+  if(['sang','danced','played','smiled','laughed'].includes(v)&&animal)out.push(i+1);
+  return out}
+const OPEN=[[],['then'],['then',','],['now'],['one','day',','],['at','last',',']];
+/* a whole story sentence (words and commas, no end mark) */
+function story(t){const n=t.length,l=t.map(lw);
+  if(l[0]==='once'&&l[1]==='there'&&l[2]==='was')for(const r of snp(t,3))
+    if(r.det==='a'&&r.x.k==='animal'&&!r.x.name&&l[r.end]==='called'&&S3[l[r.end+1]]&&S3[l[r.end+1]].c==='name'&&r.end+2===n)return true;
+  for(const o of OPEN){if(o.some((w,k)=>l[k]!==w))continue;
+    for(const r of snp(t,o.length)){if(r.x.it)continue;if(svp(t,r.end,r.x).includes(n))return true}}
+  return false}
+
 module.exports={SHORT,DOLCH,NAMES,FIX_NAMES,PLACES,SHORTFORM,LIST,onList,onFixList,LEX,L,setSem,
-  NP,npSimple,statement,question,sensible,whyNot,shout,STRONG,split,fine,expand,correct};
+  NP,npSimple,statement,question,sensible,whyNot,shout,STRONG,split,fine,expand,correct,
+  STORY_NAMES,S3,STORY_WORDS,story};
