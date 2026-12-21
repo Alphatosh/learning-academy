@@ -16,9 +16,9 @@ function experiment(box,item,kit,onDone){
   let guess=null,missed=false;
   box.innerHTML=`<div class="exp">
     <ol class="pte" aria-label="Experiment steps"><li class="now" data-s="p">Predict</li><li data-s="t">Test</li><li data-s="e">Explain</li></ol>
-    <div class="prompt"><button class="spk" id="xSay" aria-label="Hear the question">🔊</button><p class="ask">${esc(item.ask)}</p></div>
+    <div class="prompt"><button class="spk" id="xSay" aria-label="Hear the question">🔊</button><p class="ask" tabindex="-1">${esc(item.ask)}</p></div>
     <div class="lanes">${scenes.map((s,i)=>`<div class="lane" data-i="${i}">${s.html}<p class="lres" aria-live="polite"></p></div>`).join('')}</div>
-    <div class="guess" role="group" aria-label="Your prediction">${choices.map(c=>`<button class="pick" data-id="${c.id}">${esc(c.label)}</button>`).join('')}</div>
+    <div class="guess" role="group" aria-label="Your prediction">${choices.map(c=>`<button class="gpick" data-id="${c.id}">${esc(c.label)}</button>`).join('')}</div>
     <div class="row" id="xTestRow" hidden><button class="btn acc go" id="xTest">▶ Test it</button><span class="muted" id="xYour"></span></div>
     <div id="xOut" aria-live="polite"></div>
     <div id="xWhy" hidden></div></div>`;
@@ -26,8 +26,8 @@ function experiment(box,item,kit,onDone){
   const step=s=>box.querySelectorAll('.pte li').forEach(li=>{li.classList.toggle('now',li.dataset.s===s);li.classList.toggle('did',ORDER.indexOf(li.dataset.s)<ORDER.indexOf(s))});
   scenes.forEach((s,i)=>s.mount(box.querySelector(`.lane[data-i="${i}"]`)));
   const sayAsk=()=>A.say(item.ask);$('#xSay').onclick=sayAsk;sayAsk();
-  box.querySelector('.guess').onclick=e=>{const b=e.target.closest('.pick');if(!b||guess)return;guess=b.dataset.id;P.Sfx.play('tap');
-    box.querySelectorAll('.guess .pick').forEach(x=>{x.disabled=true;x.setAttribute('aria-pressed',x===b)});
+  box.querySelector('.guess').onclick=e=>{const b=e.target.closest('.gpick');if(!b||guess)return;guess=b.dataset.id;P.Sfx.play('tap');
+    box.querySelectorAll('.guess .gpick').forEach(x=>{x.disabled=true;x.setAttribute('aria-pressed',x===b)});
     $('#xYour').textContent=`You predicted: ${choices.find(c=>c.id===guess).label}.`;$('#xTestRow').hidden=false;step('t');$('#xTest').focus();
     A.say('Good prediction. Now press Test to find out.')};
   $('#xTest').onclick=async()=>{const b=$('#xTest');b.disabled=true;P.Sfx.play('go');
@@ -35,7 +35,7 @@ function experiment(box,item,kit,onDone){
     scenes.forEach((s,i)=>{box.querySelector(`.lane[data-i="${i}"] .lres`).textContent=s.text(item.what)});
     $('#xTestRow').hidden=true;step('e');explain()};
   function explain(){const right=guess===key,ans=choices.find(c=>c.id===key).label;
-    box.querySelectorAll('.guess .pick').forEach(x=>{if(x.dataset.id===key)x.classList.add('good');else if(x.dataset.id===guess)x.classList.add('miss')});
+    box.querySelectorAll('.guess .gpick').forEach(x=>{if(x.dataset.id===key)x.classList.add('good');else if(x.dataset.id===guess)x.classList.add('miss')});
     const head=right?'<b>You predicted it!</b> ':`<b>Surprise!</b> The answer was: ${esc(ans)}. `;
     const tail=right?'':' Scientists get surprised all the time. That’s how they learn.';
     $('#xOut').innerHTML=P.Newt.says(`<p>${head}${esc(item.result)}${tail}</p>`,right?'happy':'think');
@@ -48,6 +48,7 @@ function experiment(box,item,kit,onDone){
     const sayWhy=()=>A.say(item.why.q+' '+opts.map(o=>o.t).join('. Or, '));
     $('#wSay').onclick=sayWhy;
     A.say((right?'You predicted it! ':'Surprise! ')+item.result+' '+item.why.q);
+    $('#xWhy .why').focus();
     $('#xWhy').querySelector('.whys').onclick=e=>{const b=e.target.closest('.why');if(!b||b.disabled)return;const o=opts[+b.dataset.i];
       const good=[...box.querySelectorAll('.why')].find(x=>opts[+x.dataset.i].ok),right=opts.find(x=>x.ok).t;
       box.querySelectorAll('.why').forEach(x=>x.disabled=true);good.classList.add('good');

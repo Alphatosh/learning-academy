@@ -52,11 +52,11 @@ async function run(browser,v){console.log(`\n${v.name}`);
     /* Experiments: always predict wrong; get the first "why" wrong */
     const s0=+(await page.locator('[data-stars]').first().textContent());
     await page.evaluate(h=>{location.hash=h},`#${L.n}-practice`);
-    for(let k=0;k<L.practice;k++){await page.waitForSelector('.exp .guess .pick:not([disabled])');
+    for(let k=0;k<L.practice;k++){await page.waitForSelector('.exp .guess .gpick:not([disabled])');
       const key=await page.evaluate(k=>Forces.outcome(Forces.LEVELS.find(l=>l.n===+location.hash.slice(1,2)).practice[k]),k);
-      await page.locator(`.guess .pick:not([data-id="${key}"])`).first().click();
+      await page.locator(`.guess .gpick:not([data-id="${key}"])`).first().click();
       await page.click('#xTest');await page.waitForSelector('#xWhy:not([hidden]) .why',{timeout:20000});
-      if(!await page.locator(`.guess .pick.good[data-id="${key}"]`).count())bad(w,`experiment ${k+1}: the right prediction isn't marked`);
+      if(!await page.locator(`.guess .gpick.good[data-id="${key}"]`).count())bad(w,`experiment ${k+1}: the right prediction isn't marked`);
       if(await page.locator('.lane .lres:empty').count())bad(w,`experiment ${k+1}: a lane shows no result`);
       const right=await page.evaluate(k=>{const it=Forces.LEVELS.find(l=>l.n===+location.hash.slice(1,2)).practice[k];return it.why.opts[it.why.a]},k);
       const whys=page.locator('.why');const n=await whys.count();let target=-1;

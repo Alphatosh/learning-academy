@@ -19,7 +19,7 @@ function cart(col,letter,bricks){let b='';for(let i=0;i<bricks;i++)b+=`<rect x="
     <text x="0" y="-16" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="15" fill="#fff">${letter}</text>
     <circle cx="-14" cy="-7" r="7" fill="#26282e"/><circle cx="14" cy="-7" r="7" fill="#26282e"/><circle cx="-14" cy="-7" r="2.5" fill="#ccc"/><circle cx="14" cy="-7" r="2.5" fill="#ccc"/></g>`}
 function ticks(kind,from,to,every=1,label=2){let s='';for(let m=from;m<=to;m+=every){const x=fx(kind,m);s+=`<line class="sc-tick" x1="${x}" x2="${x}" y1="${gy(kind)+14}" y2="${gy(kind)+(m%label===0?26:21)}"/>`;
-  if(m%label===0)s+=`<text class="sc-text" x="${x}" y="${gy(kind)+42}" text-anchor="middle" font-size="17">${m}${m===to?' m':''}</text>`}return s}
+  if(m%label===0)s+=`<text class="sc-text" x="${x}" y="${gy(kind)+42}" text-anchor="middle" font-size="21">${m}${m===to?' m':''}</text>`}return s}
 function zoneSvg(kind,z){if(!z)return'';const x1=fx(kind,z[0]),x2=fx(kind,z[1]),w=Math.max(10,x2-x1);
   return`<g class="zone"><rect x="${x1}" y="${gy(kind)-78}" width="${w}" height="78" fill="#3fb950" opacity=".22"/><rect x="${x1}" y="${gy(kind)-78}" width="${w}" height="78" fill="none" stroke="#2f8a3d" stroke-width="3" stroke-dasharray="7 5"/>
     <path d="M${(x1+x2)/2} ${gy(kind)-78} v-26 l20 7 -20 7" fill="#2f8a3d" stroke="#2f8a3d" stroke-width="3" stroke-linejoin="round"/></g>`}
@@ -36,7 +36,7 @@ function ramp(setup,o){const m=F.ramp(setup),hp=setup.books*F.BOOK*PXM,horiz=Mat
   const html=`<svg class="scene" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${o.label?o.label+': ':''}a ramp ${setup.books} book${setup.books>1?'s':''} high onto a ${surf.name.toLowerCase()} floor${setup.bricks?`, the cart carries ${setup.bricks} brick${setup.bricks>1?'s':''}`:''}${setup.start===0.5?', starting halfway up':''}`)}">
     ${o.label?`<text class="sc-text" x="14" y="28" font-size="22" font-weight="800" font-family="Baloo 2,sans-serif">${esc(o.label)}</text>`:''}
     <rect class="sc-ground" x="0" y="${GY}" width="${FL.ramp.x0}" height="14"/><rect x="${FL.ramp.x0}" y="${GY}" width="${W-FL.ramp.x0}" height="14" fill="${SURFCOL[setup.surf]}"/>
-    <text class="sc-text" x="${W-14}" y="${GY-8}" text-anchor="end" font-size="16" font-weight="700">${surf.icon} ${surf.name}</text>
+    <text class="sc-text" x="${W-14}" y="${GY-8}" text-anchor="end" font-size="20" font-weight="700">${surf.icon} ${surf.name}</text>
     ${zoneSvg('ramp',o.zone)}${ticks('ramp',0,12)}
     ${books}<path class="sc-board" d="M${tx} ${ty} L${FL.ramp.x0} ${GY}" stroke-width="7" stroke-linecap="round"/>
     ${setup.start===0.5?`<circle cx="${posRamp(m.L)[0]}" cy="${posRamp(m.L)[1]}" r="6" fill="#ffcf3d" stroke="#8a6400" stroke-width="2"/>`:''}
@@ -62,21 +62,21 @@ function push(setup,o){const m=F.push(setup),col=COL[o.colour||'a'],F0=F.PUSH[se
   const html=`<svg class="scene" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${o.label?o.label+': ':''}a cart${setup.bricks?` with ${setup.bricks} brick${setup.bricks>1?'s':''}`:', empty,'} on a ${surf.name.toLowerCase()} floor, ready for a ${F.PUSH[setup.push].name.toLowerCase()} of ${F0} newtons`)}">
     ${o.label?`<text class="sc-text" x="14" y="28" font-size="22" font-weight="800" font-family="Baloo 2,sans-serif">${esc(o.label)}</text>`:''}
     <rect class="sc-ground" x="0" y="${GY}" width="${FL.push.x0}" height="14"/><rect x="${FL.push.x0}" y="${GY}" width="${W-FL.push.x0}" height="14" fill="${SURFCOL[surf.id]}"/>
-    <text class="sc-text" x="${W-14}" y="${GY-8}" text-anchor="end" font-size="16" font-weight="700">${surf.icon} ${surf.name}</text>
+    <text class="sc-text" x="${W-14}" y="${GY-8}" text-anchor="end" font-size="20" font-weight="700">${surf.icon} ${surf.name}</text>
     ${zoneSvg('push',o.zone)}${ticks('push',0,12)}${ghostSvg('push',o.ghosts)}
     <g class="mover" transform="translate(${fx('push',0)} ${GY})">
       <g class="arrow"><rect x="${-30-aw}" y="-27" width="${aw}" height="12" fill="#e8412c"/><path d="M-30 -36 L-12 -21 L-30 -6Z" fill="#e8412c"/>
       <text class="sc-text" x="${-34-aw/2}" y="-44" text-anchor="middle" font-size="15" font-weight="800">push ${F0} N</text></g>
       ${cart(col,o.letter||'',setup.bricks||0)}</g>
     <text class="sc-text stuck" x="${fx('push',0)+40}" y="${GY-60}" font-size="17" font-weight="800" visibility="hidden">It didn’t move: the push was smaller than friction</text>
-    <text class="sc-text offend" x="${W-14}" y="${GY-40}" text-anchor="end" font-size="17" font-weight="800" visibility="hidden">slid off the end ➜</text></svg>`;
+    <text class="sc-text offend" x="${W-14}" y="${GY-40}" text-anchor="end" font-size="17" font-weight="800" visibility="hidden">rolled off the end ➜</text></svg>`;
   let el=null;
   function draw(t){const p=m.at(t),g=el.querySelector('.mover'),off=p.x>F.FLOOR+0.4;g.setAttribute('transform',`translate(${fx('push',p.x)} ${GY})`);g.style.visibility=off?'hidden':'';
     el.querySelector('.arrow').style.visibility=p.pushing&&t<end?'':'hidden';el.querySelector('.offend').setAttribute('visibility',off?'visible':'hidden');
     if(!m.moved&&t>=end)el.querySelector('.stuck').setAttribute('visibility','visible');Phys.Sfx.roll(Math.min(1,p.v/4))}
   return{html,model:m,mount(box){el=box.querySelector('svg.scene')||box},
     run(){Phys.Sfx.play('push');return Sim.play(Math.max(end,0.6),draw).then(ok=>{Phys.Sfx.roll(0);return ok})},
-    text(){const L=o.label||'The cart';return!m.moved?`${L} didn’t move at all`:m.d>F.FLOOR?`${L} slid more than ${F.FLOOR} m, off the end`:`${L} slid ${m.d.toFixed(1)} m`}}}
+    text(){const L=o.label||'The cart';return!m.moved?`${L} didn’t move at all`:m.d>F.FLOOR?`${L} rolled more than ${F.FLOOR} m, off the end`:`${L} rolled ${m.d.toFixed(1)} m`}}}
 
 function puller(x,n,col,face){return`<g transform="translate(${x} ${TGY})"><ellipse cx="0" cy="-22" rx="20" ry="22" fill="${col}" stroke="rgba(0,0,0,.35)" stroke-width="2"/>
   <circle cx="${face*6-5}" cy="-30" r="3" fill="#1d1f24"/><circle cx="${face*6+5}" cy="-30" r="3" fill="#1d1f24"/>
