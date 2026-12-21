@@ -9,6 +9,7 @@
      Battery given and then spent, misses counted and cleared, and the best stars saved
    - a whole question can be answered with only the keyboard
    - the workshop hub shows the bench as open, and the coach's pick appears after misses
+   - in comma levels, tapping the word before "and" gives a hint and doesn't count as a miss
    - the page never scrolls sideways, and there are no script errors.
    Exits with code 1 if anything fails. */
 const path=require('path'),http=require('http'),fs=require('fs');
@@ -48,7 +49,12 @@ for(const v of VIEWS){console.log(`\n${v.name}`);const W=v.name,touch=v.width<50
   async function solve(w,wrong){await p.waitForSelector('#qBox .fxline button.fw:not(:disabled)',{state:'visible',timeout:6000});
     const it=await current();if(!it){bad(w,'unknown sentence on screen');return}
     const sp=FX.spot(it),n=FX.words(it.b).length;
-    if(wrong){const others=[...Array(n).keys()].filter(k=>k<sp.i||k>sp.j);
+    const ws=FX.words(it.b),comma=FX.LEVELS.find(L=>L.list.includes(it)||L.learn.includes(it)).kind==='comma';
+    /* commas: the word before "and" is a hint, not a miss; check that once, then leave it out of the wrong taps */
+    if(wrong&&comma){const k=ws.findIndex((x,i)=>(ws[i+1]||'').toLowerCase()==='and');if(k>=0&&(k<sp.i||k>sp.j)){await press(`#qBox [data-w="${k}"]`);
+      if(!/fine either way/.test(await p.textContent('#qBox .fb')))bad(w,'tapping the word before "and" did not give the comma hint');
+      if(await p.isVisible('#qBox .fxchoices'))bad(w,'the comma hint counted as a wrong tap')}}
+    if(wrong){const others=[...Array(n).keys()].filter(k=>(k<sp.i||k>sp.j)&&!(comma&&(ws[k+1]||'').toLowerCase()==='and'));
       if(others.length){for(const k of others.slice(0,2))await press(`#qBox [data-w="${k}"]`);
         if(others.length>1&&!(await p.isVisible('#qBox .fxchoices')))bad(w,'two wrong taps did not show the spot');
         if(others.length===1)await press(`#qBox [data-w="${sp.i}"]`)}

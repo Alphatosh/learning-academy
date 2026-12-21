@@ -9,8 +9,8 @@
    - tries EVERY small change on EVERY word of b: a capital made small or small made capital; the end mark or comma
      changed to . ? ! , or none; an apostrophe put in, moved or taken out; a quotation mark put before or after;
      and quotation marks put round every run of words. Exactly one result may be right, and it must be s.
-     That is the "only one right fix" rule: a sentence where "." and "!" could both be right, or a lowercase word that
-     could also be a name, fails here;
+     That is the "only one right fix" rule: a sentence where "." and "!" could both be right fails here (names that
+     are also ordinary words, like Rose, are kept out by the word lists instead);
    - checks the choices on screen: the right one makes s, each wrong one makes a sentence correct() says is wrong;
    - checks every word is on the word lists (short-vowel list, Dolch pre-primer and primer, the names and places,
      the shout words) and known to the grammar.
@@ -80,6 +80,7 @@ for(const L of FX.LEVELS){
     if(ch.length<3)bad(`${tag}: only ${ch.length} choices`);
     if(L.n<=4&&ch.length!==4)bad(`${tag}: Rookies get 4 choices`);
     if(new Set(ch.map(c=>c.text)).size!==ch.length)bad(`${tag}: two choices are the same`);
+    if(new Set(ch.map(c=>c.say)).size!==ch.length)bad(`${tag}: two choices are read aloud the same way`);
     for(const c of ch){const out=FX.apply(it,c.t);n++;
       if(c.ok&&out!==it.s)bad(`${tag}: the right choice makes "${out}"`);
       if(!c.ok&&G.correct(out))bad(`${tag}: the wrong choice "${c.text}" also makes a right sentence: "${out}"`);

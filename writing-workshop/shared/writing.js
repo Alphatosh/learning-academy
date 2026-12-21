@@ -454,7 +454,7 @@ const F=[
    {b:'Wow, a big fox.',s:'Wow, a big fox!'},
    {b:'Oh no, the cup.',s:'Oh no, the cup!'},
    {b:'Hooray.',s:'Hooray!'},
-   {b:'Stop, Pam.',s:'Stop, Pam!'},
+   {b:'Help, Sam.',s:'Help, Sam!'},
    {b:'Oh no, the bus.',s:'Oh no, the bus!'},
    {b:'Ouch, my leg.',s:'Ouch, my leg!'}]},
  {n:5,id:'names',kind:'cap',name:'Names of people and places',sub:'I see Sam. We go to Ohio.',pro:true,
@@ -472,7 +472,7 @@ const F=[
    {b:'We see pam in Spain.',s:'We see Pam in Spain.'},
    {b:'Is ben in Rome?',s:'Is Ben in Rome?'}]},
  {n:6,id:'comma',kind:'comma',name:'Commas in a list',sub:'I see a cat, a dog and a pig.',pro:true,
-  rule:'In a list of three things, put a comma after the first one. The word "and" joins the last two.',
+  rule:'In a list of three things, put a comma after the first one. The word "and" joins the last two. A comma before "and" is fine too, but here the missing comma is always the first one.',
   learn:[{b:'I see a cat a dog and a pig.',s:'I see a cat, a dog and a pig.'},{b:'Sam Pam and I play.',s:'Sam, Pam and I play.'}],
   list:[
    {b:'I see a cat a dog and a pig.',s:'I see a cat, a dog and a pig.'},
@@ -486,7 +486,7 @@ const F=[
    {b:'I see a hen a frog and a bug.',s:'I see a hen, a frog and a bug.'},
    {b:'Can Sam Pam and Ben go?',s:'Can Sam, Pam and Ben go?'}]},
  {n:7,id:'apostrophe',kind:'apos',name:'Apostrophes in short forms',sub:"can't, it's, I'm",pro:true,
-  rule:"A short form joins two words, like can not → can't. The apostrophe goes where letters were left out.",
+  rule:"A short form joins two words, like cannot becomes can't. The apostrophe goes where letters were left out.",
   learn:[{b:'I cant run.',s:"I can't run."},{b:'Im on the bed.',s:"I'm on the bed."}],
   list:[
    {b:'I cant run.',s:"I can't run."},
@@ -534,30 +534,30 @@ function choices(it,shuffle){const L=F.find(x=>x.list.includes(it)||x.learn.incl
     if(L.kind==='apos'){const c=p.core.replace(/'/g,'');for(let k=1;k<=c.length;k++)put([p.lead+c.slice(0,k)+"'"+c.slice(k)+p.mark+p.trail]);put([p.lead+"'"+c+p.mark+p.trail])}
     if(L.kind==='cap')marks.forEach(m=>put(mk(m)));
     else{marks.forEach(m=>put(mk(m)));put([p.lead+(/^[A-Z]/.test(core)?lowOf(core):capOf(core))+r.mark+p.trail])}}
-  const texts=out.map(t=>t.join(' ')),list=out.map((t,k)=>({t,ok:k===0,text:texts[k],say:spell(texts[k],texts)}));return shuffle?shuffle(list):list}
+  const texts=out.map(t=>t.join(' ')),list=out.map((t,k)=>({t,ok:k===0,text:texts[k],say:spell(texts[k],texts,L.kind)}));return shuffle?shuffle(list):list}
 /* the sentence with a choice put in the spot */
 function apply(it,t){const {i,j}=spot(it),b=words(it.b);return[...b.slice(0,i),...t,...b.slice(j+1)].join(' ')}
-const LONG={"can't":'can not',"don't":'do not',"isn't":'is not',"it's":'it is',"i'm":'I am'};
+const LONG={"can't":'cannot',"don't":'do not',"isn't":'is not',"it's":'it is',"i'm":'I am'};
 /* why the fix is right, in one short line */
 function why(it){const L=F.find(x=>x.list.includes(it)||x.learn.includes(it)),{i,j}=spot(it),r=words(it.s).slice(i,j+1),p=parts(r[0]);
   if(L.kind==='end')return p.mark==='?'?'It asks something, so it ends with a question mark.':p.mark==='!'?'It is a shout or a surprise, so it ends with an exclamation mark.':'It tells something, so it ends with a period.';
   if(L.kind==='cap')return L.id==='names'?`${p.core} is a name, so it starts with a capital letter.`:p.core==='I'?'The word I is always a capital letter.':'A sentence starts with a capital letter.';
-  if(L.kind==='comma')return`A comma goes after “${p.core}”, the first thing in the list. The word “and” joins the last two.`;
-  if(L.kind==='apos'){const k=p.core.toLowerCase(),l=LONG[k]||'two words',long=/^[A-Z]/.test(p.core)?capOf(l):l;return`${p.core} is short for ${long}. The apostrophe goes where letters were left out.`}
+  if(L.kind==='comma')return`A comma goes after the word ${p.core}, the first thing in the list. The word “and” joins the last two.`;
+  if(L.kind==='apos'){const k=p.core.toLowerCase(),l=LONG[k]||'two words',w=k==="i'm"?"I'm":k;return`The word ${w} is short for ${l}. The apostrophe goes where letters were left out.`}
   return'The quotation marks go around the words that were said, and the end mark goes inside them.'}
 /* the words to show on screen as buttons, and how they read aloud */
 const sayable=t=>t.replace(/"/g,'');
 /* a choice read aloud, naming what differs between the choices (the voice can't say "naps?" and "naps." differently):
    "Naps." → "capital Naps, then a period"; "can't" → "c, a, n, apostrophe, t"; quotes → "quote mark, Look out!, quote mark" */
 const MNAME={'.':'a period','?':'a question mark','!':'an exclamation mark',',':'a comma'};
-function spell(t,all){all=all||[t];const P=all.map(x=>words(x).map(parts)),ps=words(t).map(parts);
+function spell(t,all,kind){all=all||[t];const P=all.map(x=>words(x).map(parts)),ps=words(t).map(parts);
   const caseDiffers=P.some(a=>a.some((p,k)=>/^[A-Z]/.test(p.core)!==/^[A-Z]/.test(P[0][k].core)));
   const markDiffers=P.some(a=>a.some((p,k)=>p.mark!==P[0][k].mark));
   const quotes=ps.some(p=>p.lead||p.trail)||all.some(x=>x.includes('"'));
   return ps.map(p=>{const out=[];if(p.lead)out.push('quote mark');
     if(quotes)out.push(p.core+p.mark);
     else{out.push(p.core.includes("'")?[...p.core].map(c=>c==="'"?'apostrophe':c).join(', '):(caseDiffers&&/^[A-Z]/.test(p.core)?'capital ':caseDiffers?'small ':'')+p.core);
-      if(markDiffers)out.push(p.mark?'then '+MNAME[p.mark]:'with no mark')}
+      if(markDiffers&&(p.mark||kind==='end'))out.push(p.mark?'then '+MNAME[p.mark]:'with no mark')}
     if(p.trail)out.push('quote mark');return out.join(', ')}).join(', ')}
 /* on screen, quotation marks are shown curly, as in books: "I → “I, run." → run.” */
 const pretty=t=>t.split(' ').map(w=>w.replace(/^"/,'\u201c').replace(/"$/,'\u201d')).join(' ');

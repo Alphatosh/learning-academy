@@ -29,7 +29,7 @@
     <div class="shutnote card" id="shut" hidden><p style="margin:0"><b>🔒 Punctuation Fix-It opens after one game of 🧩 Sentence Builder.</b> Finish any level's Word Train first, or a grown-up can unlock everything at the bottom of the <a href="../index.html">workshop page</a>.</p><div class="row" style="margin-top:12px"><a class="btn" href="../sentence/index.html">Go to Sentence Builder &rarr;</a></div></div>
     <div class="pick" id="pick"></div>
     <div class="levels" id="levels"></div>
-    <p class="muted" style="margin-top:22px">Grown-ups: levels open in order (Pros can skip ahead after level 1). Levels 1 to 4 are for Rookies and 5 to 8 for Pros, but anyone can play them. Every sentence has only one right fix (a check script tries every small change of every word), and there's never a sentence where a period and an exclamation mark could both be right. Commas in lists follow the plain style taught in most US schools: no comma before "and". Everything works with taps or the keyboard.</p>
+    <p class="muted" style="margin-top:22px">Grown-ups: levels open in order (Pros can skip ahead after level 1). Levels 1 to 4 are for Rookies and 5 to 8 for Pros, but anyone can play them. Every sentence has only one right fix (a check script tries every small change of every word), and there's never a sentence where a period and an exclamation mark could both be right. In comma questions the missing comma is always the one after the first thing in the list; a comma before "and" is accepted as fine, and tapping that word gives a hint, not a miss. Everything works with taps or the keyboard.</p>
   </section>
 
   <section id="vLevel" hidden>
@@ -115,19 +115,19 @@ function question(box,it,cb,opt={}){const r0=run;let fired=false,spotTries=0,fix
   box.innerHTML=`<div class="prompt"><button class="spk" data-q aria-label="Hear the question">🔊</button><p class="ask">${ASK}</p></div>
     <div class="fxline" role="group" aria-label="The sentence: tap the word where it's wrong">${ws.map((w,k)=>`<button class="fw" data-w="${k}">${esc(FX.pretty(w))}</button>`).join('')}</div>
     ${rookie?'<div class="tools"><button class="btn alt" data-hint>💡 Hear the sentence</button></div>':''}
-    <div class="choices fxchoices" hidden></div>
-    <div class="fb" aria-live="polite"></div>`;
+    <div class="fb" aria-live="polite"></div>
+    <div class="choices fxchoices" hidden></div>`;
   const fb=box.querySelector('.fb'),ask=box.querySelector('.ask'),line=box.querySelector('.fxline'),wb=[...line.querySelectorAll('.fw')],cbx=box.querySelector('.fxchoices');
   let ch=null;box.querySelector('[data-q]').onclick=()=>A.say(found?`${ASK2} ${ch.map(c=>c.say).join('. Or, ')}.`:`${ASK} ${FX.sayable(it.b)}`);
   const hint=box.querySelector('[data-hint]');if(hint)hint.onclick=()=>A.say(FX.sayable(it.b),{rate:.8});
-  if(rookie||opt.learn)A.say(`${ASK} ${FX.sayable(it.b)}`);
+  if(rookie&&!opt.learn)A.say(`${ASK} ${FX.sayable(it.b)}`);
   const inSpot=k=>k>=sp.i&&k<=sp.j;
   /* step 2: the spot is found (or shown): offer the fixes */
-  function offer(){found=true;wb.forEach((b,k)=>{b.disabled=true;if(inSpot(k))b.classList.add('spot')});ask.textContent=ASK2;
+  function offer(pre){found=true;wb.forEach((b,k)=>{b.disabled=true;if(inSpot(k))b.classList.add('spot')});ask.textContent=ASK2;
     ch=FX.choices(it,A.shuffle);cbx.innerHTML=ch.map((c,k)=>`<button class="choice" data-c="${k}" aria-label="${esc(c.say)}">${esc(FX.pretty(c.text))}</button>`).join('');cbx.hidden=false;
-    const bs=[...cbx.querySelectorAll('.choice')];bs[0].focus({preventScroll:true});if(rookie)A.say(`${ASK2} ${ch.map(c=>c.say).join('. Or, ')}.`);
+    const bs=[...cbx.querySelectorAll('.choice')];bs[0].focus({preventScroll:true});if(rookie||pre)A.say(`${pre||''} ${rookie?`${ASK2} ${ch.map(c=>c.say).join('. Or, ')}.`:''}`);
     bs.forEach(b=>b.onclick=()=>{const c=ch[+b.dataset.c];
-      if(c.ok){bs.forEach(x=>x.disabled=true);b.classList.add('good');fix(true);const first=!spotTries&&!fixTries;
+      if(c.ok){bs.forEach(x=>x.disabled=true);b.classList.add('good');fix(true);const first=!spotTries&&!fixTries;fb.scrollIntoView({block:'nearest'});
         const p=A.pick(first?['Yes!','Fixed it!','Great fixing!','Perfect!']:['You did it!','Well done!','Fixed!']);
         fb.innerHTML=`<p class="yes">${p}</p><p class="explain">${esc(FX.why(it))}</p>`;A.say(`${p} ${FX.sayable(it.s)}`);later(()=>answer(first),opt.learn?400:2200);return}
       fixTries++;A.shake(b);b.disabled=true;b.classList.add('nope');
@@ -141,9 +141,11 @@ function question(box,it,cb,opt={}){const r0=run;let fired=false,spotTries=0,fix
     line.classList.add(good?'good':'shown-fix');line.setAttribute('aria-label',FX.pretty(it.s));if(hint)hint.hidden=true}
   wb.forEach((b,k)=>b.onclick=()=>{if(found)return;
     if(inSpot(k)){fb.innerHTML=`<p class="yes">${spotTries?'Yes, it\'s here.':A.pick(['You found it!','Yes, that\'s it!','Good eyes!'])}</p>`;offer();return}
+    /* commas: a comma before "and" is fine too, so tapping that word is a hint, not a miss */
+    if(lv.kind==='comma'&&(ws[k+1]||'').toLowerCase()==='and'){const t='A comma could go there too, but that one is fine either way. The missing comma is earlier. Look again.';fb.innerHTML=`<p class="explain">${t}</p>`;A.say(t);return}
     spotTries++;A.shake(b);
     if(spotTries===1){const t=`Not that word. Look again. ${lv.rule}`;fb.innerHTML=`<p class="explain">${esc(t)}</p>`;A.say(t);return}
-    fb.innerHTML=`<p class="explain">The mistake is here, in the yellow word${sp.j>sp.i?'s':''}.</p>`;A.say('The mistake is here.');offer()});
+    fb.innerHTML=`<p class="explain">The mistake is here, in the yellow word${sp.j>sp.i?'s':''}.</p>`;offer('The mistake is here.')});
   wb[0].focus({preventScroll:true})}
 
 /* ---------- Practice and Play share one card ---------- */
