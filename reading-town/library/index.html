@@ -97,6 +97,9 @@ a.lvl:hover{border-color:var(--accent)}
 .choice.tx .ltr{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--bg);font:800 18px 'Baloo 2',sans-serif}
 .choice.tx.good .ltr{background:rgba(255,255,255,.3)}
 .fb .explain{text-align:left;width:100%}
+.choice.tx:disabled:not(.good){opacity:.7}
+.choice.tx.picked{opacity:1;color:var(--ink);border-color:#c2410c;border-style:dashed}
+.choice.tx.picked .ltr{background:#c2410c;color:#fff}
 </style>
 </head>
 <body>
@@ -163,12 +166,14 @@ function steps(cur){const n=lv.key,s=[['learn',lv.pro?'Read':'Learn','#'+n],['pr
   $('#steps').innerHTML=s.map(([k,t,h],i)=>`<a href="${h}"${k===cur?' aria-current="step"':''}><i>${i+1}</i>${t}</a>`).join('')}
 
 /* ---------- The story, with every word in its own span so it can light up or be tapped ---------- */
-function wordsHTML(l){let out='',at=0;for(const t of Lb.tokens(l)){out+=esc(l.slice(at,t.at))+`<span class="w" tabindex="0" data-at="${t.at}">${t.w}</span>`;at=t.at+t.w.length}return out+esc(l.slice(at))}
-const tapNote=()=>A.soundOn()?'Tap any word you\'re not sure of to hear it.':'Turn the sound on (top right) to hear any word you tap.';
+/* roving = Pro shelf: only one word is in the Tab order, and arrow keys move between words, so a long story
+   is one Tab stop on the way to the question. */
+function wordsHTML(l,roving){let out='',at=0;for(const t of Lb.tokens(l)){out+=esc(l.slice(at,t.at))+`<span class="w" tabindex="${roving?-1:0}" data-at="${t.at}">${t.w}</span>`;at=t.at+t.w.length}return out+esc(l.slice(at))}
+const tapNote=()=>A.soundOn()?'Tap any word you\'re not sure of to hear it. (Keyboard: arrow keys move between words.)':'Turn the sound on (top right) to hear any word you tap.';
 function storyHTML(S){
   /* Pro shelf: paragraphs the child reads alone. Each sentence is its own span, so its proof can light up. */
-  if(S.pro)return`<div class="story pro" id="story"><h3 tabindex="-1">${esc(S.title)}</h3>${S.para.map(p=>`<p class="para">${p.map(i=>`<span class="sn" data-i="${i}">${wordsHTML(S.lines[i])}</span>`).join(' ')}</p>`).join('')}</div>
-    <p class="muted tapnote">${tapNote()}</p>`;
+  if(S.pro)return`<div class="story pro" id="story"><h3 tabindex="-1">${esc(S.title)}</h3>${S.para.map(p=>`<p class="para">${p.map(i=>`<span class="sn" data-i="${i}">${wordsHTML(S.lines[i],true)}</span>`).join(' ')}</p>`).join('')}</div>
+    <p class="muted tapnote">${tapNote()}</p>`.replace('tabindex="-1" data-at','tabindex="0" data-at');
   return`<div class="story" id="story"><h3>${S.title}</h3>${S.lines.map((l,i)=>`<p class="ln" data-i="${i}">${wordsHTML(l)}</p>`).join('')}</div>
   <div class="readrow">${A.soundOn()?'<button class="btn" data-read>🔊 Read it to me</button>':'<button class="btn" data-read>👉 Read along</button>'}</div>`}
 /* Reads the story one sentence at a time. Words light up from the voice's word positions when it sends them;
@@ -197,7 +202,10 @@ function readStory(then){quiet();const id=talk,box=$('#story');if(!box)return;co
 function wireStory(then){const box=$('#story');
   const hear=w=>{quiet();w.classList.add('lit');if(!A.say(w.textContent))later(()=>w.classList.remove('lit'),600)};
   box.onclick=e=>{const w=e.target.closest('.w');if(w)hear(w)};
-  box.onkeydown=e=>{const w=e.target.closest('.w');if(w&&(e.key==='Enter'||e.key===' ')){e.preventDefault();hear(w)}};
+  box.onkeydown=e=>{const w=e.target.closest('.w');if(!w)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();hear(w);return}
+    if(!box.classList.contains('pro'))return;
+    const ws=[...box.querySelectorAll('.w')],i=ws.indexOf(w),j={ArrowRight:i+1,ArrowDown:i+1,ArrowLeft:i-1,ArrowUp:i-1,Home:0,End:ws.length-1}[e.key];
+    if(j===undefined||!ws[j])return;e.preventDefault();w.tabIndex=-1;ws[j].tabIndex=0;ws[j].focus()};
   const rb=document.querySelector('[data-read]');if(rb)rb.onclick=()=>readStory(then)}
 
 /* ---------- Learn (Read, on the Pro shelf): one card per story ---------- */
@@ -270,7 +278,7 @@ function showProof(){const ln=proofEl();ln.classList.add('proof');return ln}
 
 function answer(b){if(busy||!q)return;busy=true;quiet();const o=q.choices[+b.dataset.k],ok=o.w===q.ans;
   document.querySelectorAll('#choices .choice').forEach(x=>{x.disabled=true;if(q.choices[+x.dataset.k].w===q.ans)x.classList.add('good')});
-  paintHelp();if(ok)right();else wrong(b,o)}
+  if(!ok)b.classList.add('picked');paintHelp();if(ok)right();else wrong(b,o)}
 function next(){const i=at();if(mode==='practice'?i>=GOAL:i>=plan.length)return mode==='practice'?finishPractice():finishPlay();ask(plan[i].S,plan[i].qi)}
 function score(ok){if(mode==='practice'){res[done]=ok?1:0;done++;pr[q.skill]=ok?(pr[q.skill]||'ok'):'miss';paintDots()}else{shelf.push(ok?1:0);if(!ok)misses++;paintShelf()}}
 const stop=s=>s.replace(/[.!?]$/,'');
