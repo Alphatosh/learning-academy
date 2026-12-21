@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" data-world="phys" data-link="https://alphatosh.github.io/learning-academy/physics-lab/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physics Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/academy.css">
+<link rel="stylesheet" href="shared/physics.css">
+<script src="../shared/profiles.js"></script>
+<script src="shared/academy.js"></script>
+<script src="forces/forces.js"></script>
+<script src="shared/physics.js"></script>
+<style>
+/* VOICE: a bright science lab; Professor Newt is the guide. Predict, test, explain. Surprises are good.
+   LAYOUT: hero; the modules (open, then coming later); coach's pick; notes for grown-ups. */
+.hero{background:var(--accent);color:#fff;overflow:hidden}
+.hero .up{display:inline-flex;align-items:center;min-height:44px;margin-bottom:2px;color:#fff;font-weight:700;opacity:.9;text-decoration:none}
+.hero .up:hover,.hero .up:focus-visible{opacity:1;text-decoration:underline}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
+.hero p{font-size:19px;opacity:.95;max-width:44ch;margin-top:12px}
+.hero .row{margin-top:16px}
+.hscene{width:100%;height:auto;display:block}
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px}
+.rm{display:grid;grid-template-rows:auto 1fr;border-radius:22px;overflow:hidden;background:var(--card);border:3px solid var(--line);color:var(--ink);text-decoration:none}
+a.rm:hover{border-color:var(--accent)}
+.rm .art{height:120px;display:grid;place-items:center;font-size:66px;line-height:1;background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.rm .txt{padding:12px 16px 16px;display:grid;gap:4px;align-content:start}
+.rm h3{font-size:24px;margin:0}
+.rm .go{font:800 17px 'Baloo 2',sans-serif;color:var(--accent2)}
+.rm.shut{opacity:.78;border-style:dashed;grid-template-rows:none;grid-template-columns:78px minmax(0,1fr)}.rm.shut .art{filter:grayscale(.5);font-size:40px;height:auto}
+.rm.shut .txt{padding:10px 14px}.rm.shut h3{font-size:20px}
+.rm .stars{color:light-dark(#a36f00,#ffcf3d);font-weight:800}
+.chip{justify-self:start;font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--line);color:var(--ink)}
+.chip.open{background:#2a7a36;color:#fff}
+.later{margin-top:30px}
+.coach{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:22px}
+.grown{border-top:2px solid var(--line)}
+.grown ul{max-width:78ch;padding-left:20px;margin:8px 0 0}
+.grown li{margin-bottom:6px}
+.unlock{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:700;min-height:44px}
+.unlock input{width:28px;height:28px;flex:none}
+@media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.hscene{max-width:440px;margin:0 auto}}
+</style>
+</head>
+<body>
+<header class="hero band"><div class="wrap">
+  <div>
+    <a class="up" href="../index.html">&larr; Learning Academy</a>
+    <h1>Physics Lab</h1>
+    <p>Meet Professor Newt. Roll carts down ramps, push, pull and run tug-of-wars. Predict what will happen, test it, and find out why.</p>
+    <div class="row"><button data-player></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars collected</span><button class="sound" data-sound></button></div>
+  </div>
+  <svg class="hscene" viewBox="0 0 520 260" role="img" aria-label="Professor Newt, a green newt in a lab coat and safety goggles, next to a ramp on a stack of books, with a cart rolling down toward a green flag">
+    <g opacity=".22" fill="#fff"><circle cx="470" cy="34" r="22"/><circle cx="40" cy="28" r="12"/></g>
+    <rect x="0" y="222" width="520" height="38" fill="rgba(255,255,255,.18)"/>
+    <g><rect x="150" y="198" width="46" height="24" rx="3" fill="#e8412c"/><rect x="150" y="174" width="46" height="24" rx="3" fill="#ffcf3d"/><rect x="150" y="150" width="46" height="24" rx="3" fill="#55a447"/></g>
+    <path d="M190 150 L360 222" stroke="#fff3d6" stroke-width="9" stroke-linecap="round"/>
+    <g transform="translate(300 196) rotate(23)"><rect x="-24" y="-26" width="48" height="20" rx="6" fill="#ffcf3d" stroke="#8a6400" stroke-width="2"/><circle cx="-13" cy="-4" r="7" fill="#26282e"/><circle cx="13" cy="-4" r="7" fill="#26282e"/></g>
+    <path d="M330 176 h40 M336 186 h28" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6"/>
+    <g transform="translate(470 222)"><path d="M0 0 V-60" stroke="#fff" stroke-width="4"/><path d="M0 -60 l30 10 -30 10z" fill="#3fb950" stroke="#fff" stroke-width="2"/></g>
+    <g id="heroNewt" transform="translate(10 102) scale(1.25)"></g>
+  </svg>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <h2 style="margin-bottom:16px">The lab</h2>
+  <div class="rooms" id="rooms"></div>
+  <div class="coach" id="coach"></div>
+  <h2 class="later" style="margin-bottom:16px">Coming later</h2>
+  <div class="rooms" id="later"></div>
+</div></main>
+
+<section class="band grown"><div class="wrap">
+  <h3>For grown-ups</h3>
+  <ul>
+    <li><b>Ages 8 to 11.</b> Each module has levels that go from about age 8 to about age 11. In 🛝 Ramps &amp; Forces, levels 1 and 2 (gravity on ramps, friction) suit 8 and 9 year olds; levels 3 and 4 (mass, newtons, balanced and unbalanced forces) suit 10 and 11.</li>
+    <li><b>Predict, test, explain.</b> Every practice question is a small experiment. Children guess what will happen, run the simulation, then pick the reason. A wrong guess never costs anything (“scientists get surprised all the time”); the “why” question is where Coach's pick learns what was tricky.</li>
+    <li><b>The science stays true.</b> The simulations are simple, but they follow the real physics we teach: a higher ramp gives more speed, rough floors have more friction, a heavy and a light cart roll the same, and a bigger mass needs a bigger push.</li>
+    <li><b>Try it at home:</b> each module ends with a real experiment you can do together, like toy cars and a stack of books.</li>
+    <li><b>Players:</b> each child taps their own animal on the “Who's playing?” screen and keeps their own stars and progress. The players are shared with the rest of the Academy.</li>
+    <li>Questions are read aloud with the device's built-in voice, with little sounds as things move. The 🔊 button turns both off; everything still works with pictures and words. Stars and progress are saved only on this device. Nothing is sent anywhere.</li>
+  </ul>
+  <label class="unlock"><input type="checkbox" id="unlock"> Unlock every level (skip the order)</label>
+</div></section>
+
+<script>
+/* Ask "Who's playing?" once each time the Physics Lab is opened (not on every page). */
+if(window.Profiles&&Profiles.canSave&&!Profiles.picked())Profiles.picker({required:true,reload:true});
+{
+const A=Academy,P=Phys,$=s=>document.querySelector(s);
+document.getElementById('heroNewt').innerHTML=P.Newt.inner();
+function rooms(){$('#rooms').innerHTML=Object.values(P.ROOMS).map(R=>{const lvs=R.levels(),got=lvs.reduce((s,L)=>s+P.levelStars(R.id,L),0),max=lvs.reduce((s,L)=>s+R.playStars(L),0);
+    return`<a class="rm" href="${R.page}"><div class="art" aria-hidden="true">${R.icon}</div><div class="txt"><span class="chip open">Open · ages ${R.ages}</span><h3>${R.name}</h3><p class="muted" style="margin:0">${R.skill}. ${lvs.length} levels.</p>
+      <span class="stars">${got?`★ ${got} of ${max} game stars`:''}</span><span class="go">Go in &rarr;</span></div></a>`}).join('');
+  $('#later').innerHTML=P.LATER.map(([i,n,s,a])=>`<div class="rm shut"><div class="art" aria-hidden="true">${i}</div><div class="txt"><span class="chip">🔜 Later · ages ${a}</span><h3>${n}</h3><p class="muted" style="margin:0">${s}.</p></div></div>`).join('')}
+function coach(){const c=P.coach();
+  $('#coach').innerHTML=c?`<p style="margin:0"><b>Coach's pick:</b> ${P.esc(c.what)} was tricky last time. A quick look in ${c.room.icon} ${c.room.name} helps.</p><a class="btn" href="${c.href}">Learn it again</a>`
+    :'<p class="muted" style="margin:0">New here? Start in 🛝 Ramps &amp; Forces.</p>'}
+$('#unlock').checked=A.get('unlock',false);
+$('#unlock').onchange=e=>{A.set('unlock',e.target.checked);coach()};
+rooms();coach();
+}
+</script>
+</body>
+</html>
