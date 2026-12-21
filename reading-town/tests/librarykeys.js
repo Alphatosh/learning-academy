@@ -1,4 +1,4 @@
-/* Answer-key check for the Story Library (Rookie shelf). Run from the repo root:  node reading-town/tests/librarykeys.js
+/* Answer-key check for the Story Library (Rookie shelf, then the Pro shelf with its own rules at the bottom). Run from the repo root:  node reading-town/tests/librarykeys.js
    Fails any story or title word that isn't a Builder's Yard word or a Sight-Word Speedway word, then checks every
    question: the proof is copied from one sentence and holds the answer and no wrong choice, no wrong choice would
    also be true (put in place of the answer, the proof never matches the story), who-questions use animals and
@@ -75,5 +75,99 @@ for(const [id,S] of Object.entries(L.STORIES))for(let qi=0;qi<3;qi++)for(const n
   if(q.line<0)bad(`${tag}: no proof sentence`);
   if(q.skill!=='read.story.'+id)bad(`${tag}: skill id`)}
 const yardUsed=[...used].filter(w=>YARD.has(w)),sightUsed=[...used].filter(w=>SIGHT.has(w)&&!YARD.has(w));
-console.log(`${Object.keys(L.STORIES).length} stories, ${n} questions checked. Words used: ${used.size} (${yardUsed.length} Yard, ${sightUsed.length} sight).`);
+console.log(`Rookie shelf: ${Object.keys(L.STORIES).length} stories, ${n} questions checked. Words used: ${used.size} (${yardUsed.length} Yard, ${sightUsed.length} sight).`);
+
+/* ===================== 📘 Pro shelf: its own rules (longer, freer stories; 4 written choices) =====================
+   No word list here: Pros read freely, with 🔊 on any word. Instead every question must have exactly one defensible
+   answer, checked as far as a script can:
+   - find (literal): the answer's key words are all in its proof sentence, and no wrong choice's key words are;
+   - word: the word is in the story and its proof sentence, no choice is the word, and the answer doesn't hold it;
+   - every wrong choice has its own reason, every why/word/next question has a tip, and the answer is never the
+     one long choice (a test-wise child could pick it without reading);
+   - every question, of every type, has a proof sentence copied from the story.
+   The rest (is a "why" really the reason? is the "next" the only likely one?) is for the human reviewer, who reads
+   each question with its reasons. */
+const P=L.pro,pn0=n;
+const pwords=s=>s.toLowerCase().replace(/'/g,'').match(/[a-z]+/g)||[];
+const STOP=new Set('a an the to of and in on at it is was be by as so but or for with from into onto up down out off her his him he she they them their its it this that there then will would can could did do does had has have not no were are am i you we my your our very too just'.split(' '));
+const stem=w=>w.replace(/ies$/,'y').replace(/(ing|ed|es|s)$/,'');
+const keys=s=>pwords(s).filter(w=>!STOP.has(w)).map(stem);
+const sylls=w=>Math.max(1,(w.replace(/e$/,'').match(/[aeiouy]+/g)||[]).length);
+let pq=0;const ROOKIE=new Set(Object.keys(L.STORIES)),pin=[];
+const okKey=k=>/^p\d$/.test(k);
+P.BOOKS.forEach((B,i)=>{if(B.key!=='p'+(i+1)||B.n!==i+1||!B.pro)bad(`Pro book ${i+1}: key should be p${i+1}`);
+  if(B.stories.length!==2)bad(`Pro book ${B.key} should have 2 stories`);pin.push(...B.stories);
+  if(!/^[A-Z][A-Za-z ]+$/.test(B.name))bad(`Pro book ${B.key} name`)});
+if(new Set(pin).size!==pin.length)bad('a Pro story is in two books');
+for(const id of Object.keys(P.STORIES)){if(!pin.includes(id))bad(`Pro story ${id} is on no book`);if(ROOKIE.has(id))bad(`Pro story id ${id} is also a Rookie story (misses would mix)`)}
+for(const k of [...L.BOOKS.map(b=>b.key),...P.BOOKS.map(b=>b.key)])if(L.BOOKS.concat(P.BOOKS).filter(b=>b.key===k).length!==1)bad(`book key ${k} used twice`);
+L.BOOKS.forEach(B=>{if(B.key!==String(B.n))bad(`Rookie book ${B.n} key`)});
+const grades=[];
+for(const [id,S] of Object.entries(P.STORIES)){const tag0='Pro '+id;
+  if(S.id!==id||!S.pro)bad(tag0+': id');
+  if(L.find(id).S!==S)bad(tag0+': find() gives another story');
+  if(S.paras.length<2||S.paras.length>3)bad(`${tag0}: ${S.paras.length} paragraphs (the plan says 2 to 3)`);
+  S.paras.forEach((p,i)=>{if(p.length<2||p.length>4)bad(`${tag0}: paragraph ${i+1} has ${p.length} sentences (2 to 4 keeps it short)`)});
+  if(S.lines.join('|')!==S.paras.flat().join('|')||S.para.flat().length!==S.lines.length)bad(tag0+': lines and paragraphs differ');
+  let nw=0,ns=0;
+  for(const l of S.lines){const ws=pwords(l);nw+=ws.length;ns++;ns+=0;
+    if(!/^[A-Za-z" ,!?.']+$/.test(l))bad(`${tag0}: odd characters in "${l}"`);
+    if(!/[.!?]"?$/.test(l))bad(`${tag0}: "${l}" does not end a sentence`);
+    if(ws.length>16)bad(`${tag0}: "${l}" has ${ws.length} words (16 at most)`);
+    if((l.match(/"/g)||[]).length%2)bad(`${tag0}: unmatched quote in "${l}"`);
+    if(L.tokens(l).map(t=>t.w.toLowerCase().replace(/'/g,'')).join(' ')!==ws.join(' '))bad(`${tag0}: tokens differ in "${l}"`)}
+  if(nw<50||nw>130)bad(`${tag0}: ${nw} words (50 to 130 keeps it a short read)`);
+  /* Flesch–Kincaid grade, rough: 8–11 year olds read about grades 2–5. */
+  const all=S.lines.flatMap(pwords),sy=all.reduce((s,w)=>s+sylls(w),0),gr=0.39*all.length/S.lines.length+11.8*sy/all.length-15.59;grades.push(`${id} ${gr.toFixed(1)}`);
+  if(gr<1||gr>5.5)bad(`${tag0}: reading grade ${gr.toFixed(1)} is outside 1–5.5`);
+  if(S.qs.map(q=>q.type).join(' ')!==P.TYPES.join(' '))bad(`${tag0}: questions should be ${P.TYPES.join(', ')} in that order`);
+  const text=' '+L.storyText(S)+' ';
+  S.qs.forEach((Q,i)=>{const tag=`${tag0} Q${i+1} "${Q.text}"`;const all=[Q.ans,...Q.wrong];
+    if(!/^[A-Z][A-Za-z ,"']*\?$/.test(Q.text))bad(`${tag}: should be a plain question`);
+    const starts={find:/^(Who|What|Where|When|How|In what)\b/,word:/^In the story, what does "[a-z]+" mean\?$/,why:/^Why\b/,next:/\bmost likely\b/}[Q.type];
+    if(!starts||!starts.test(Q.text))bad(`${tag}: doesn't read like a ${Q.type} question`);
+    if(Q.wrong.length!==3||Q.why.length!==3)bad(`${tag}: needs exactly 3 wrong choices`);
+    if(new Set(all.map(a=>pwords(a).join(' '))).size!==4)bad(`${tag}: repeated choice`);
+    for(const c of all){if(!/^[A-Z][A-Za-z ,.']*$/.test(c))bad(`${tag}: choice "${c}" has odd characters`);if(pwords(c).length>8)bad(`${tag}: choice "${c}" is long`);
+      if(!keys(c).length)bad(`${tag}: choice "${c}" has no key word`)}
+    Q.why.forEach((r,j)=>{if(!r||!/^[A-Z].*[.!]$/.test(r)||pwords(r).length>16)bad(`${tag}: wrong choice "${Q.wrong[j]}" needs a short reason ending with a full stop`)});
+    if(Q.type==='find'){if(Q.tip)bad(`${tag}: find-questions explain with the proof sentence, not a tip`)}
+    else if(!Q.tip||!/[.!]$/.test(Q.tip)||pwords(Q.tip).length>24)bad(`${tag}: needs a short tip`);
+    /* The answer isn't given away by its length. */
+    const len=c=>pwords(c).length,mx=Math.max(...Q.wrong.map(len));
+    if(len(Q.ans)>mx+1)bad(`${tag}: the answer (${len(Q.ans)} words) is much longer than every wrong choice (${mx})`);
+    /* The proof: plain words copied from one sentence. */
+    if(Q.proof!==L.norm(Q.proof))bad(`${tag}: proof should be plain lower-case words`);
+    const li=L.proofLine(S,Q);if(li<0){bad(`${tag}: proof "${Q.proof}" is not inside one sentence`);return}
+    const sk=new Set(keys(S.lines[li]));
+    if(Q.type==='find'){
+      for(const k of keys(Q.ans))if(!sk.has(k))bad(`${tag}: the proof sentence doesn't say "${k}" from the answer`)}
+    /* For every type: the proof sentence never states a wrong choice, and no wrong choice just rewords the answer. */
+    const ak=new Set(keys(Q.ans));
+    Q.wrong.forEach(w=>{const wk=keys(w);if(wk.every(k=>sk.has(k)))bad(`${tag}: the proof sentence also says "${w}", so it could be right too`);
+      const same=wk.filter(k=>ak.has(k)).length;if(same&&same>=Math.ceil(ak.size*2/3)&&same>=wk.length-1)bad(`${tag}: "${w}" is too close to the answer "${Q.ans}"`)});
+    if(Q.type==='word'){const word=(Q.text.match(/"([a-z]+)"/)||[])[1];
+      if(!word||!pwords(S.lines[li]).includes(word))bad(`${tag}: the word isn't in its proof sentence`);
+      if(word&&!(text.includes(' '+word+' ')))bad(`${tag}: the word isn't in the story`);
+      if(word&&all.some(c=>pwords(c).length===1&&pwords(c)[0]===word))bad(`${tag}: a choice is the word itself`);
+      if(word&&keys(Q.ans).includes(stem(word)))bad(`${tag}: the answer gives the word away`)}
+    if(Q.type==='next'&&li<S.lines.length-4)bad(`${tag}: the clue for "what next" should be near the end`)});
+  /* Generated questions: 4 choices, exactly one right, every place used for the answer, plain speech. */
+  for(let qi=0;qi<S.qs.length;qi++){if(L.proofLine(S,S.qs[qi])<0)continue;const where=[0,0,0,0];
+    for(let i=0;i<4000;i++){const q=P.question({S,qi});pq++;const t=`${tag0} Q${qi+1}`;
+      if(q.choices.length!==4)bad(`${t}: expected 4 choices`);
+      const right=q.choices.filter(o=>o.ok);if(right.length!==1||right[0].w!==q.ans)bad(`${t}: not exactly one right answer`);
+      if(q.choices.some(o=>!o.ok&&!o.why))bad(`${t}: a wrong choice has no reason`);
+      if(new Set(q.choices.map(o=>o.w)).size!==4)bad(`${t}: repeated choice`);
+      where[q.choices.findIndex(o=>o.ok)]++;
+      if(!spokenOK(q.speak.replace(/"/g,'')))bad(`${t}: spoken text "${q.speak}"`);
+      if(q.line<0||q.skill!=='read.story.'+id||!q.pro)bad(`${t}: line or skill id`)}
+    if(where.some(c=>c<800))bad(`${tag0} Q${qi+1}: the answer isn't spread over all 4 places (${where})`)}}
+/* Opening rules: book 1 of each shelf is always open; the next opens after the one before has stars. */
+const reset=()=>{for(const k in store)delete store[k]};
+reset();if(!L.isOpen(P.BOOKS[0])||L.isOpen(P.BOOKS[1])||!L.isOpen(L.BOOKS[0])||L.isOpen(L.BOOKS[1]))bad('opening: only book 1 of each shelf should be open at first');
+window.Academy.set('read-story-best',{p1:2});if(!L.isOpen(P.BOOKS[1])||L.isOpen(P.BOOKS[2])||L.isOpen(L.BOOKS[1]))bad('opening: stars on Pro book 1 should open Pro book 2 only');
+window.Academy.set('read-story-best',{1:3});if(L.isOpen(P.BOOKS[1])||!L.isOpen(L.BOOKS[1]))bad('opening: Rookie stars should not open Pro books');
+window.Academy.set('read-unlock',true);if(!P.BOOKS.concat(L.BOOKS).every(L.isOpen))bad('opening: unlock should open every book');reset();
+console.log(`Pro shelf: ${Object.keys(P.STORIES).length} stories, ${pq} questions checked. Reading grades: ${grades.join(', ')}.`);
 console.log(fails.length?'PROBLEMS:\n'+fails.join('\n'):'No problems.');process.exit(fails.length?1:0);

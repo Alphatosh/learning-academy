@@ -416,20 +416,22 @@ const STORIES={
   ['who','Who is on the ship with a map?','fox','cat pig hen','a fox is on the ship with a map'],
   ['what','What can the fox see?','fish','bug nut duck','i can see a fish said the fox'],
   ['where','Where is the fish?','net','pot cup bath','it is in the net']])};
-const BOOKS=[{n:1,name:'In and On',stories:['hat','fox','duck']},{n:2,name:'Look and See',stories:['pot','bat','map']},
- {n:3,name:'Here and There',stories:['sock','nut','wig']},{n:4,name:'Big and Little',stories:['mop','ten','ship']}];
+/* key = the book's route and save key: '1'…'4' here, 'p1'…'p4' on the Pro shelf. */
+const BOOKS=[{n:1,key:'1',name:'In and On',stories:['hat','fox','duck']},{n:2,key:'2',name:'Look and See',stories:['pot','bat','map']},
+ {n:3,key:'3',name:'Here and There',stories:['sock','nut','wig']},{n:4,key:'4',name:'Big and Little',stories:['mop','ten','ship']}];
 /* The words a Rookie-shelf story may use. */
 const LIBWORDS=new Set([...YARD.map(o=>o.w),...Object.keys(SIGHT).map(w=>w.toLowerCase())]);
 const QWORDS=new Set([...LIBWORDS,'who']);
 const ANIMALS='cat pig dog fox hen duck bug rat bat'.split(' '),PLACES='sun bath bus van bed rug log box pot cup ship net'.split(' ');
 const LOOKALIKE=[['cup','mug'],['pot','pan'],['bus','van']],WEAK=['zip','chip','chin','moth'];
 const PICW=Object.fromEntries(YARD.map(o=>[o.w,o]));
-const norm=s=>(s.toLowerCase().match(/[a-z]+/g)||[]).join(' ');
+/* Plain lower-case words. Apostrophes are dropped (that's → thats), so a Pro-shelf proof can be copied from a sentence. */
+const norm=s=>(s.toLowerCase().replace(/'/g,'').match(/[a-z]+/g)||[]).join(' ');
 const storyText=S=>norm(S.lines.join(' '));
 /* Which sentence holds the proof (−1 if none). */
 const proofLine=(S,Q)=>S.lines.findIndex(l=>(' '+norm(l)+' ').includes(' '+Q.proof+' '));
 /* Words of a sentence, with where each starts (for lighting words as they are spoken). */
-function tokens(line){const out=[];const re=/[A-Za-z]+/g;let m;while((m=re.exec(line)))out.push({w:m[0],at:m.index});return out}
+function tokens(line){const out=[];const re=/[A-Za-z]+(?:'[A-Za-z]+)*/g;let m;while((m=re.exec(line)))out.push({w:m[0],at:m.index});return out}
 /* One question. qi = which of the story's 3 questions; n = 3 (Sprouts) or 4 (Rookies) picture choices. */
 function libQ({S,qi,n=4}){const Q=S.qs[qi];
   const wrong=A.shuffle(Q.wrong.slice()).slice(0,n-1);
@@ -439,9 +441,136 @@ function libQ({S,qi,n=4}){const Q=S.qs[qi];
   q.explainSay=q.line>=0?`The story says: ${S.lines[q.line].replace(/["]/g,'')}`:'';
   return q}
 
+/* ---------- 📘 Pro shelf (plan §5, ages 8–11) ----------
+   Original stories of 2–3 short paragraphs that the child reads alone; tapping any word says it. Each story has 4
+   questions, answered by tapping one of 4 written choices:
+     find: the answer is written in one sentence of the story (its proof);
+     word: what a word in the story means, worked out from its sentence;
+     why:  why something happened (the proof is the sentence with the clue);
+     next: what will most likely happen next (the proof is the clue sentence).
+   A question: [type, text, answer, proof, tip, 'wrong | why it is wrong' ×3]. The proof is words copied from ONE
+   sentence (lower case, no punctuation); it lights up after a slip and with a Bookmark. The tip explains the answer
+   for why, word and next questions. Every wrong choice carries its own reason, shown if the child picks it.
+   Rules (checked by tests/librarykeys.js, Pro section): exactly one defensible answer; a find-question's answer is
+   written in its proof sentence and no wrong choice is; a word-question's word is in its proof sentence and in no
+   choice, and the answer doesn't give the word away; the answer is never the one long choice; 2–3 paragraphs. */
+const PS=(id,title,paras,qs)=>{let k=0;const para=paras.map(p=>p.map(()=>k++));
+  return{id,title,pro:true,paras,para,lines:paras.flat(),qs:qs.map(([type,text,ans,proof,tip,...wr])=>
+    ({type,text,ans,proof,tip,wrong:wr.map(s=>s.split(' | ')[0]),why:wr.map(s=>s.split(' | ')[1])}))}};
+const PRO_STORIES={
+ kite:PS('kite','Nell and the Stuck Kite',[
+  ['Nell ran across the park with her red kite.','The wind pulled it high above the trees.','Then the string snapped, and the kite drifted down into an oak tree.'],
+  ['Nell stared up at it.','The kite was caught on a branch, much too high to reach.','"I need something long," she said.','Her brother Arlo looked around and spotted a rake leaning against the shed.']],[
+  ['find','What broke and made the kite fall?','The string','then the string snapped and the kite drifted down into an oak tree','',
+   'The wind | The wind pulled the kite up high. It didn\'t break.','A branch | The branch caught the kite after it fell.','The kite\'s tail | The story never says the tail broke.'],
+  ['word','In the story, what does "drifted" mean?','Moved slowly through the air','then the string snapped and the kite drifted down into an oak tree','After the string snapped, the kite floated gently down into the tree. That is what drifted means.',
+   'Shot up very fast | The kite was coming down, not shooting up.','Tore into pieces | Nothing in the story says the kite tore.','Stayed in one place | The kite moved down into the tree.'],
+  ['why','Why did Nell say she needed something long?','The kite was too high to reach.','the kite was caught on a branch much too high to reach','The kite was stuck on a branch she couldn\'t reach, so she needed something long to get it down.',
+   'She wanted to fly the kite higher. | The kite was stuck in a tree, not flying.','She wanted to sweep up leaves. | Nell wanted her kite back, not to tidy up.','She wanted to measure the tree. | Nothing in the story is about measuring.'],
+  ['next','What will Arlo most likely do next?','Use the rake to reach the kite','her brother arlo looked around and spotted a rake leaning against the shed','Nell needs something long, and a rake is long. Arlo has just spotted one.',
+   'Rake the leaves into a pile | Nell needs her kite back, not a pile of leaves.','Fly the kite across the park | The kite is still stuck in the tree.','Buy a new kite at a shop | They are trying to get Nell\'s kite back.']]),
+ lost:PS('lost','The Missing Library Book',[
+  ['Omar had to return his library book on Friday.','On Thursday night, he looked for it everywhere.','It was not on his desk, and it was not under his bed.'],
+  ['His sister Lena was reading on the sofa.','Omar noticed a library sticker on the back of her book.','The cover had a green dragon on it, just like his.'],
+  ['"That\'s my book!" said Omar, smiling.','Lena laughed.','"Sorry, I borrowed it," she said.','"I just have one chapter left."']],[
+  ['find','When did Omar have to return the book?','On Friday','omar had to return his library book on friday','',
+   'On Thursday night | That is when Omar looked for the book.','On Monday morning | Monday is not in the story.','Next month | The book was due much sooner than that.'],
+  ['word','In the story, what does "noticed" mean?','Saw','omar noticed a library sticker on the back of her book','To notice something is to see it and pay attention to it. The sticker was Omar\'s clue.',
+   'Peeled off | Omar didn\'t take the sticker off. He saw it.','Forgot about | The sticker was Omar\'s clue, so he didn\'t forget it.','Drew | Nothing in the story says Omar drew anything.'],
+  ['why','Why did Omar smile?','He had found his missing book.','thats my book said omar smiling','Lena was reading his lost library book, so Omar was happy to have found it.',
+   'Lena told him a funny joke. | Lena laughed after Omar spoke. Nobody told a joke.','The book was under his bed. | Omar looked under his bed, and it wasn\'t there.','He had finished his homework. | The story isn\'t about homework.'],
+  ['next','What will Lena most likely do next?','Finish the last chapter, then return it','i just have one chapter left','Lena said sorry and has only one chapter left, so she will finish it and hand it back.',
+   'Hide the book from Omar | She said sorry, so she isn\'t trying to keep it.','Start the book again from the beginning | She has just one chapter left to read.','Throw the book in the trash | It is a library book, and she is enjoying it.']]),
+ storm:PS('storm','The Night the Lights Went Out',[
+  ['Dark clouds rolled over Juno\'s house, and thunder boomed.','Rain hammered on the windows.','Suddenly, every light in the house went out.'],
+  ['Dad found a flashlight in the kitchen drawer and clicked it on.','"The storm has cut the power," he said.','"It will come back soon."'],
+  ['Juno and Dad played cards on the rug by the flashlight.','After a while, its light began to flicker and grow weak.','"The batteries are running out," said Juno.','Dad opened the drawer again and took out a new pack of batteries.']],[
+  ['find','What did Dad find in the kitchen drawer first?','A flashlight','dad found a flashlight in the kitchen drawer and clicked it on','',
+   'A pack of batteries | Dad took those out later, when the light grew weak.','A deck of cards | They played cards, but the drawer gave them a flashlight first.','A candle | There is no candle in the story.'],
+  ['word','In the story, what does "hammered" mean?','Hit hard and loudly','rain hammered on the windows','Hammered means hit again and again, hard and loud, like a hammer does.',
+   'Fell softly and quietly | It was a loud storm, with booming thunder.','Was fixed with a hammer | Rain can\'t use tools. Here it means hit hard.','Stopped falling | The storm kept going.'],
+  ['why','Why did every light in the house go out?','The storm cut the power.','the storm has cut the power he said','Dad said the storm had cut the power, so every light went out.',
+   'Juno switched them off. | Dad said the storm did it.','The batteries ran out. | That happened to the flashlight, later on.','It was time for bed. | Nothing in the story is about bedtime.'],
+  ['next','What will Dad most likely do next?','Put the new batteries in the flashlight','dad opened the drawer again and took out a new pack of batteries','The flashlight is running out of power, and Dad has just taken out new batteries.',
+   'Throw the flashlight away | He took out new batteries to fix it.','Turn on all the lamps | The power hasn\'t come back yet.','Go outside to play in the rain | It is a storm, and they are inside playing cards.']]),
+ snow:PS('snow','The Snow Fort',[
+  ['When Priya woke up, the garden was white.','Snow had fallen all night, and it was deep enough to reach her knees.','School was closed for the day.'],
+  ['Priya and her friend Ben decided to build a fort.','They rolled big snowballs and stacked them into a wall.','By lunchtime, the wall was as tall as Ben.'],
+  ['Then the sun came out, and the air grew warm.','Drops of water began to drip from the top of the wall.']],[
+  ['find','How tall was the wall by lunchtime?','As tall as Ben','by lunchtime the wall was as tall as ben','',
+   'As tall as a house | The story says the wall was as tall as Ben.','Up to Priya\'s knees | That is how deep the snow was.','Taller than the school | The story compares the wall to Ben.'],
+  ['word','In the story, what does "stacked" mean?','Piled one on another','they rolled big snowballs and stacked them into a wall','To stack things is to pile them one on top of another, like blocks in a tower.',
+   'Threw at each other | They were building a wall, not having a snowball fight.','Melted in the sun | The sun came out later, after the wall was built.','Hid under the snow | They used the snowballs to build a wall.'],
+  ['why','Why was school closed for the day?','There was too much snow.','snow had fallen all night and it was deep enough to reach her knees','Snow fell all night and came up to Priya\'s knees, so it was too deep to get to school.',
+   'It was the weekend. | School isn\'t open at weekends, so it wouldn\'t need to close.','The power was cut. | Nothing in this story says the power went out.','Priya was sick. | Priya was well enough to build a fort all morning.'],
+  ['next','What will most likely happen to the wall now?','It will start to melt.','drops of water began to drip from the top of the wall','The sun is out, the air is warm, and water is dripping. The snow wall is melting.',
+   'It will grow taller by itself. | Snow doesn\'t grow, and this wall is dripping.','More snow will fall on it. | The sun is out, and the air is warm.','It will turn into hard ice. | Warm air melts snow. It doesn\'t freeze it.']]),
+ beans:PS('beans','Two Bean Plants',[
+  ['Tomas and his grandma planted two bean seeds in two pots.','They put one pot on a sunny windowsill.','They put the other pot in a dark cupboard.'],
+  ['Every morning, Tomas gave both pots the same amount of water.','After two weeks, the bean on the windowsill had wide green leaves and a strong stem.','The bean in the cupboard was pale yellow, with a thin, floppy stem.'],
+  ['"Plants need light to grow well," said Grandma.','Tomas carried the pale bean to the windowsill.']],[
+  ['find','Where did they put the second pot?','In a dark cupboard','they put the other pot in a dark cupboard','',
+   'On a sunny windowsill | That is where the first pot went.','Out in the garden | The story never says a pot went in the garden.','Under the bed | The story never says a pot went under a bed.'],
+  ['word','In the story, what does "floppy" mean?','Soft and bending over','the bean in the cupboard was pale yellow with a thin floppy stem','A floppy stem is soft and droops over. It can\'t hold the plant up well.',
+   'Stiff and straight | That is how the strong stem on the windowsill was.','Covered in spots | The story says nothing about spots.','Bright and shiny | The cupboard bean was pale, not bright.'],
+  ['why','Why did the cupboard bean grow pale and weak?','It did not get any light.','plants need light to grow well said grandma','The cupboard was dark, and Grandma said plants need light to grow well.',
+   'It got less water. | Tomas gave both pots the same amount of water.','It was planted later. | Both seeds were planted at the same time.','Its pot was too small. | The story says nothing about the size of the pots.'],
+  ['next','What will most likely happen to the pale bean now?','It will slowly turn greener and stronger.','tomas carried the pale bean to the windowsill','Now the pale bean gets sunlight, and Grandma said plants need light to grow well.',
+   'It will stay pale forever. | Now it has light, which plants need to grow well.','It will grow best in the cupboard. | Tomas just moved it out of the dark cupboard.','It will never need water again. | Plants need water as well as light.']]),
+ chrysalis:PS('chrysalis','The Class Caterpillar',[
+  ['Miss Reyes brought a caterpillar to class in a box with fresh leaves.','Every day, it munched the leaves and grew fatter.','The class gave it new leaves each morning.'],
+  ['One Monday, the caterpillar hung upside down from a twig and stopped moving.','By Tuesday, it had made a hard green case around itself.','"That is a chrysalis," said Miss Reyes.','"Inside, the caterpillar is changing."'],
+  ['Two weeks later, the chrysalis began to wiggle.','A crack appeared in its side, and something folded and damp pushed out.']],[
+  ['find','What did the caterpillar hang from?','A twig','one monday the caterpillar hung upside down from a twig and stopped moving','',
+   'A leaf | It ate the leaves, but it hung from a twig.','The lid of the box | The story says it hung from a twig.','A piece of string | There is no string in this story.'],
+  ['word','In the story, what does "munched" mean?','Chewed and ate','every day it munched the leaves and grew fatter','To munch is to chew and eat. The caterpillar grew fatter because it ate so much.',
+   'Painted | The caterpillar grew fatter, so it was eating.','Slept on | It grew fatter, so it was eating the leaves.','Threw away | The caterpillar kept the leaves and ate them.'],
+  ['why','Why did the class give the caterpillar new leaves each morning?','It ate leaves every day.','every day it munched the leaves and grew fatter','The caterpillar munched leaves every day, so it needed fresh ones.',
+   'To make the box look pretty. | The leaves were the caterpillar\'s food.','For the children to eat. | The leaves were for the caterpillar.','To hide the chrysalis. | The class gave leaves before there was a chrysalis.'],
+  ['next','What will most likely come out of the chrysalis?','A butterfly','inside the caterpillar is changing','A caterpillar changes inside its chrysalis and comes out as a butterfly, with folded, damp wings.',
+   'A bigger caterpillar | Miss Reyes said it was changing inside.','A baby bird | Birds hatch from eggs, not from a chrysalis.','A green leaf | Leaves grow on plants, not inside a chrysalis.']]),
+ swim:PS('swim','Kai and the Big Race',[
+  ['Kai stood at the edge of the pool, waiting for his first swimming race.','His legs felt wobbly, and his stomach fluttered.','Five other swimmers lined up beside him.'],
+  ['The whistle blew, and Kai dived in.','He kicked hard and pulled through the water with long strokes.','Halfway down the pool he felt tired, but he heard his mom cheering.'],
+  ['Kai kept going and touched the wall in third place.','The coach held up ribbons for the first three swimmers.','"Kai!" she called, smiling.']],[
+  ['find','In what place did Kai finish the race?','Third','kai kept going and touched the wall in third place','',
+   'First | Third place means two swimmers finished before him.','Second | The story says he touched the wall in third place.','Last | Three swimmers finished after him.'],
+  ['word','In the story, what does "fluttered" mean?','Felt jumpy and nervous','his legs felt wobbly and his stomach fluttered','Fluttered means moved quickly and lightly, like wings. Kai felt that way because he was nervous.',
+   'Felt full of food | Kai was waiting for a race, not eating.','Hurt from a cut | Nothing in the story says Kai was hurt.','Felt calm and still | His legs were wobbly too. He was nervous, not calm.'],
+  ['why','Why did Kai keep going when he felt tired?','His mom was cheering him on.','halfway down the pool he felt tired but he heard his mom cheering','He was tired, but hearing his mom cheer gave him the push to keep swimming.',
+   'The race was already over. | He was only halfway down the pool.','His legs felt wobbly. | That was before the race started.','The coach pushed him along. | The coach was not in the water with him.'],
+  ['next','What will the coach most likely do next?','Give Kai a ribbon','the coach held up ribbons for the first three swimmers','Ribbons are for the first three swimmers. Kai came third, and the coach is calling his name.',
+   'Give Kai a gold cup for winning | Kai came third, not first.','Ask Kai to swim the race again | The race is over.','Send Kai home without a ribbon | Ribbons are for the first three, and Kai came third.']]),
+ play:PS('play','Ava the Lion',[
+  ['Ava had the part of the lion in the class play.','For weeks, she practiced her lines at home in front of the mirror.','She knew every word by heart.'],
+  ['On the night of the play, Ava peeked out from behind the curtain.','The hall was packed with parents.','Suddenly her mind went blank, and she could not remember her first line.'],
+  ['Her friend Sam whispered, "Roar first, and then the words will come."','Ava took a deep breath and stepped onto the stage.']],[
+  ['find','Where did Ava practice her lines?','At home, by a mirror','for weeks she practiced her lines at home in front of the mirror','',
+   'Behind the curtain | That is where she peeked out on the night of the play.','In the school hall | The hall is where the play was.','At Sam\'s house | The story says she practiced at home.'],
+  ['word','In the story, what does "packed" mean?','Very full','the hall was packed with parents','Packed means so full that there is hardly any room left.',
+   'Empty | Her mind went blank because so many people were there.','Put in a suitcase | That is another meaning. Here it means full of people.','Very dark | The story says nothing about the hall being dark.'],
+  ['why','Why did Ava forget her first line?','Seeing the crowd made her nervous.','the hall was packed with parents','She knew her lines, but seeing the hall packed with people made her nervous, and her mind went blank.',
+   'She had never learned her lines. | She knew every word by heart.','Sam told her the wrong words. | Sam spoke after she forgot, to help her.','The hall was empty and quiet. | The hall was packed with parents.'],
+  ['next','What will Ava most likely do first on the stage?','Roar like a lion','her friend sam whispered roar first and then the words will come','Sam said to roar first, and Ava is playing the lion. Then the words will come.',
+   'Run off the stage | She took a deep breath and stepped on, ready to try.','Sing a song about the sea | Nothing in the story is about a song.','Ask Sam to play the lion | She stepped onto the stage herself.']])};
+const PRO_BOOKS=[{n:1,key:'p1',pro:true,name:'Lost and Found',stories:['kite','lost']},{n:2,key:'p2',pro:true,name:'Wild Weather',stories:['storm','snow']},
+ {n:3,key:'p3',pro:true,name:'Growing Things',stories:['beans','chrysalis']},{n:4,key:'p4',pro:true,name:'Brave Days',stories:['swim','play']}];
+const PRO_TYPES=['find','word','why','next'];
+/* One Pro question: all 4 written choices, shuffled. Each choice: {w: its text, ok, why (for a wrong one)}. */
+function proQ({S,qi}){const Q=S.qs[qi];
+  const choices=A.shuffle([{w:Q.ans,ok:true},...Q.wrong.map((w,i)=>({w,ok:false,why:Q.why[i]}))]);
+  const q={S,Q,qi,type:Q.type,pro:true,choices,ans:Q.ans,skill:'read.story.'+S.id,text:Q.text,line:proofLine(S,Q)};
+  q.speak=`${Q.text} ${choices.map(o=>o.w).join('. ')}.`;
+  return q}
+/* Both shelves: find a story's book, and whether a book is open (book 1 of each shelf always is). */
+const shelfOf=B=>B.pro?PRO_BOOKS:BOOKS;
+function findStory(id){for(const [st,bs] of [[STORIES,BOOKS],[PRO_STORIES,PRO_BOOKS]])if(st[id])return{S:st[id],B:bs.find(b=>b.stories.includes(id))};return null}
+function bookOpen(B){const sh=shelfOf(B),i=sh.indexOf(B);return i===0||A.get('read-unlock',false)||(A.get('read-story-best',{})[sh[i-1].key]||0)>0}
+
 return{LETTERS,LEVELS,ORDER,DRAW,pic,question,soundLine,learnLine,learnText,style,useSound,cap,clash,startOf,
   sight:{WORDS:SIGHT,SETS,LEVELS:SLEVELS,ALIKE,soundsLike,inSay,spoken,okWrong,question:sightQ,hint:sightHint,mark:sightSay},
   rhyme:{FAMS,POOL,LEVELS:RLEVELS,question:rhymeQ,learn:rhymeLearn,rhymeAny,shareName,shareVowel,names,vowels,famWords,rimeLabel},
-  library:{STORIES,BOOKS,LIBWORDS,QWORDS,ANIMALS,PLACES,LOOKALIKE,WEAK,PICW,norm,storyText,proofLine,tokens,question:libQ},
+  library:{STORIES,BOOKS,LIBWORDS,QWORDS,ANIMALS,PLACES,LOOKALIKE,WEAK,PICW,norm,storyText,proofLine,tokens,question:libQ,
+    find:findStory,isOpen:bookOpen,shelfOf,pro:{STORIES:PRO_STORIES,BOOKS:PRO_BOOKS,TYPES:PRO_TYPES,question:proQ}},
   yard:{WORDS:YARD,FAMS:YFAMS,LEVELS:YLEVELS,KNOWN,question:yardQ,learn:yardLearn,words:yardWords,buildable,okExtra,sameSound,tileSay,tileSound}};
 })();

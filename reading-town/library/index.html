@@ -84,6 +84,19 @@ a.lvl:hover{border-color:var(--accent)}
 .done h2{color:#2e2300}
 .done .btn.alt{background:#fff;color:#2e2300;border-color:#fff}
 .bigstars{font-size:54px;letter-spacing:6px;color:#6b4800}
+/* Pro shelf: paragraphs read alone, and 4 written answers */
+.shelfnote{max-width:66ch;margin:4px 0 0}
+.story.pro .para{margin:0 0 12px;font:600 clamp(19px,2.6vw,22px)/1.65 'Nunito',sans-serif}
+.story.pro .para:last-child{margin-bottom:4px}
+.story.pro h3:focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-radius:6px}
+.sn{border-radius:8px;padding:2px 0;transition:background .3s;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.sn.proof{background:light-dark(#ffe36b,#5c4d00);box-shadow:0 0 0 3px light-dark(#e0b800,#c9a400)}
+.tapnote{margin:6px 0 0;font-size:16px}
+.choices.tx{display:grid;gap:10px;width:100%;max-width:620px}
+.choice.tx{width:100%;min-height:60px;height:auto;padding:10px 14px;display:flex;align-items:center;gap:12px;text-align:left;font:700 clamp(18px,2.4vw,21px)/1.3 'Nunito',sans-serif;text-transform:none}
+.choice.tx .ltr{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--bg);font:800 18px 'Baloo 2',sans-serif}
+.choice.tx.good .ltr{background:rgba(255,255,255,.3)}
+.fb .explain{text-align:left;width:100%}
 </style>
 </head>
 <body>
@@ -92,14 +105,18 @@ a.lvl:hover{border-color:var(--accent)}
 <main class="band"><div class="wrap">
   <section id="vLevels">
     <h1>Story Library</h1>
-    <p class="intro">Every book on the Rookie shelf has three little stories. Listen as each word lights up, then answer who, what and where by tapping a picture. If you're not sure, look back in the story!</p>
-    <div class="who row"><b>Play as:</b>
-      <div class="seg" id="band"><button data-b="sprout">Sprouts (3–5): 3 pictures</button><button data-b="rookie">Rookies (5–7): 4 pictures</button></div></div>
+    <p class="intro">Pick a book from a shelf. On the 📗 <b>Rookie shelf</b>, listen as each word lights up, then answer who, what and where by tapping a picture. On the 📘 <b>Pro shelf</b>, read longer stories yourself and answer by tapping one of four written answers. If you're not sure, look back in the story!</p>
     <div class="pick" id="pick"></div>
     <h2 style="margin-top:22px">📗 Rookie shelf</h2>
+    <div class="who row"><b>Play as:</b>
+      <div class="seg" id="band"><button data-b="sprout">Sprouts (3–5): 3 pictures</button><button data-b="rookie">Rookies (5–7): 4 pictures</button></div></div>
     <div class="levels" id="levels"></div>
-    <div class="levels"><div class="lvl off"><span class="tag soon">🚧 Being built</span><b>📘 Pro shelf</b><span class="lets">Longer stories to read yourself, with why and what-happens-next questions.</span></div></div>
-    <p class="muted" style="margin-top:22px">Grown-ups: every word in these stories is one your child has met in Reading Town: the short words from Builder's Yard (cat, pig, box, bed…) and the sight words from the Speedway (the, said, is, with…). So a child who has been through the town can read each story alone, and the spoken story helps while they learn. Questions are answered from the story, and a slip shows the sentence that holds the answer. Point at each word as it lights up, and ask your own questions too: "Where is the fox? How do you know?" Books open in order; you can unlock them all at the bottom of the <a href="../index.html">town page</a>.</p>
+    <h2 style="margin-top:28px">📘 Pro shelf <span class="muted" style="font-size:.6em">ages 8–11</span></h2>
+    <p class="shelfnote">Two stories in every book, each 2 or 3 short paragraphs to read yourself. Tap any word to hear it. The questions ask what the story says, what a word means, why something happened and what will most likely happen next.</p>
+    <div class="levels" id="proLevels"></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: every word in the Rookie shelf's stories is one your child has met in Reading Town: the short words from Builder's Yard (cat, pig, box, bed…) and the sight words from the Speedway (the, said, is, with…). So a child who has been through the town can read each story alone, and the spoken story helps while they learn. A slip shows the sentence that holds the answer. Point at each word as it lights up, and ask your own questions too: "Where is the fox? How do you know?"</p>
+    <p class="muted">The Pro shelf's stories use everyday words, not just town words. Your child reads them alone and can tap any word to hear it; nothing is read aloud unless they ask. After a slip, they see the right answer, why the one they picked doesn't fit, and the sentence or clue to look back at. For the why and what-next questions, ask "How do you know?"</p>
+    <p class="muted">Books open in order on each shelf. The first book on each shelf is always open, so an older reader can start on the Pro shelf. You can unlock every book at the bottom of the <a href="../index.html">town page</a>.</p>
   </section>
 
   <section id="vLevel" hidden>
@@ -112,41 +129,50 @@ a.lvl:hover{border-color:var(--accent)}
 
 <script>
 {
-const A=Academy,R=Reading,Lb=R.library,$=s=>document.querySelector(s),GOAL=5;
+const A=Academy,R=Reading,Lb=R.library,P=Lb.pro,$=s=>document.querySelector(s),GOAL=5;
 const SPINES=['#e8412c','#1f6fc0','#55a447','#e07a1f','#7b4fd6','#ff8fb1','#14958f','#c48f12','#8a5ae0'];
 let lv=null,mode='',q=null,busy=false,done=0,res=[],plan=[],shelf=[],misses=0,timers=[],fueled=false,marks=0,pr={},talk=0,storyShown=null;
 /* Delayed steps are cancelled when the screen changes, and check they still belong to the screen that started them. */
-function later(fn,ms){const n=lv&&lv.n,m=mode;timers.push(setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
+function later(fn,ms){const n=lv&&lv.key,m=mode;timers.push(setTimeout(()=>{if(lv&&lv.key===n&&mode===m)fn()},ms))}
 function stopTimers(){timers.forEach(clearTimeout);timers=[]}
 /* Anything being read aloud (a story or a question) stops when talk changes. */
 function quiet(){talk++;A.hush();document.querySelectorAll('.w.lit,.choice.saying').forEach(x=>x.classList.remove('lit','saying'))}
 const band=()=>A.get('read-band','sprout');
-const tokenId=()=>'read.mark.'+lv.n;
-const stories=L=>L.stories.map(id=>Lb.STORIES[id]);
+/* Each book has a key: '1'…'4' on the Rookie shelf, 'p1'…'p4' on the Pro shelf. It is the route, the best-stars key
+   and the Bookmark's id, so Rookie saves made before the Pro shelf existed still work. */
+const tokenId=()=>'read.mark.'+lv.key;
+const stories=L=>L.stories.map(id=>(L.pro?P.STORIES:Lb.STORIES)[id]);
+const bookName=L=>`${L.pro?'Pro Book':'Book'} ${L.n}: ${L.name}`;
+const bookShort=L=>`${L.pro?'Pro Book':'Book'} ${L.n}`;
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const isOpen=Lb.isOpen;
 
-function paintBand(){document.querySelectorAll('#band button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===band()));document.body.classList.toggle('sprout',band()==='sprout')}
-$('#band').onclick=e=>{const b=e.target.closest('button');if(!b)return;A.set('read-band',b.dataset.b);paintBand();if(q&&!busy&&(mode==='practice'||mode==='play'))ask(q.S,q.qi,true)};
+function paintBand(){document.querySelectorAll('#band button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===band()));document.body.classList.toggle('sprout',band()==='sprout'&&!(lv&&lv.pro))}
+$('#band').onclick=e=>{const b=e.target.closest('button');if(!b)return;A.set('read-band',b.dataset.b);paintBand();if(q&&!q.pro&&!busy&&(mode==='practice'||mode==='play'))ask(q.S,q.qi,true)};
 
-const isOpen=L=>L.n===1||A.get('read-unlock',false)||(A.get('read-story-best',{})[L.n-1]||0)>0;
-const bookOf=id=>Lb.BOOKS.find(B=>B.stories.includes(id));
-function levels(){const best=A.get('read-story-best',{}),tk=A.tokens();
-  $('#levels').innerHTML=Lb.BOOKS.map(L=>{const titles=stories(L).map(S=>S.title).join(' · ');
-    if(!isOpen(L))return`<div class="lvl off"><span class="tag soon">🔒 Finish Book ${L.n-1} first</span><b>Book ${L.n}: ${L.name}</b><span class="lets">${titles}</span></div>`;
-    const b=best[L.n]||0,t=tk['read.mark.'+L.n]||0;
-    return`<a class="lvl" href="#${L.n}">${t?`<span class="tag tk">🔖 Bookmark ready</span>`:''}<b>Book ${L.n}: ${L.name}</b><span class="lets">${titles}</span><span class="stars" aria-label="Best: ${b} of 3 stars">${'★'.repeat(b)}${'☆'.repeat(3-b)}</span></a>`}).join('');
-  const k=A.weakest('read.story.'),id=k&&k.split('.')[2],S=id&&Lb.STORIES[id],L=S&&bookOf(id);
-  $('#pick').innerHTML=L&&isOpen(L)?`<p style="margin:0"><b>Coach's pick:</b> <b>${S.title}</b> was tricky last time.</p><a class="btn" href="#${L.n}-learn-${id}">Read it again</a>`:''}
+function cards(list){const best=A.get('read-story-best',{}),tk=A.tokens();
+  return list.map(L=>{const titles=stories(L).map(S=>S.title).join(' · ');
+    if(!isOpen(L))return`<div class="lvl off"><span class="tag soon">🔒 Finish ${bookShort(Lb.shelfOf(L)[L.n-2])} first</span><b>${bookName(L)}</b><span class="lets">${titles}</span></div>`;
+    const b=best[L.key]||0,t=tk['read.mark.'+L.key]||0;
+    return`<a class="lvl" href="#${L.key}">${t?`<span class="tag tk">🔖 Bookmark ready</span>`:''}<b>${bookName(L)}</b><span class="lets">${titles}</span><span class="stars" aria-label="Best: ${b} of 3 stars">${'★'.repeat(b)}${'☆'.repeat(3-b)}</span></a>`}).join('')}
+function levels(){$('#levels').innerHTML=cards(Lb.BOOKS);$('#proLevels').innerHTML=cards(P.BOOKS);
+  const k=A.weakest('read.story.'),id=k&&k.split('.')[2],f=id&&Lb.find(id);
+  $('#pick').innerHTML=f&&isOpen(f.B)?`<p style="margin:0"><b>Coach's pick:</b> <b>${f.S.title}</b> was tricky last time.</p><a class="btn" href="#${f.B.key}-learn-${id}">Read it again</a>`:''}
 
-function steps(cur){const n=lv.n,s=[['learn','Learn','#'+n],['practice','Practice','#'+n+'-practice'],['play','Story Walk','#'+n+'-play']];
+function steps(cur){const n=lv.key,s=[['learn',lv.pro?'Read':'Learn','#'+n],['practice','Practice','#'+n+'-practice'],['play','Story Walk','#'+n+'-play']];
   $('#steps').innerHTML=s.map(([k,t,h],i)=>`<a href="${h}"${k===cur?' aria-current="step"':''}><i>${i+1}</i>${t}</a>`).join('')}
 
-/* ---------- The story, with every word in its own span so it can light up ---------- */
-function storyHTML(S){return`<div class="story" id="story"><h3>${S.title}</h3>${S.lines.map((l,i)=>{let out='',at=0;
-    for(const t of Lb.tokens(l)){out+=l.slice(at,t.at)+`<span class="w" tabindex="0" data-at="${t.at}">${t.w}</span>`;at=t.at+t.w.length}
-    return`<p class="ln" data-i="${i}">${out+l.slice(at)}</p>`}).join('')}</div>
+/* ---------- The story, with every word in its own span so it can light up or be tapped ---------- */
+function wordsHTML(l){let out='',at=0;for(const t of Lb.tokens(l)){out+=esc(l.slice(at,t.at))+`<span class="w" tabindex="0" data-at="${t.at}">${t.w}</span>`;at=t.at+t.w.length}return out+esc(l.slice(at))}
+const tapNote=()=>A.soundOn()?'Tap any word you\'re not sure of to hear it.':'Turn the sound on (top right) to hear any word you tap.';
+function storyHTML(S){
+  /* Pro shelf: paragraphs the child reads alone. Each sentence is its own span, so its proof can light up. */
+  if(S.pro)return`<div class="story pro" id="story"><h3 tabindex="-1">${esc(S.title)}</h3>${S.para.map(p=>`<p class="para">${p.map(i=>`<span class="sn" data-i="${i}">${wordsHTML(S.lines[i])}</span>`).join(' ')}</p>`).join('')}</div>
+    <p class="muted tapnote">${tapNote()}</p>`;
+  return`<div class="story" id="story"><h3>${S.title}</h3>${S.lines.map((l,i)=>`<p class="ln" data-i="${i}">${wordsHTML(l)}</p>`).join('')}</div>
   <div class="readrow">${A.soundOn()?'<button class="btn" data-read>🔊 Read it to me</button>':'<button class="btn" data-read>👉 Read along</button>'}</div>`}
 /* Reads the story one sentence at a time. Words light up from the voice's word positions when it sends them;
-   otherwise (or with the sound off, for "Read along") they light up at a steady pace. */
+   otherwise (or with the sound off, for "Read along") they light up at a steady pace. Rookie shelf only. */
 function readStory(then){quiet();const id=talk,box=$('#story');if(!box)return;const lines=[...box.querySelectorAll('.ln')],S=q?q.S:storyShown,voice=A.soundOn();let li=0;
   const live=()=>id===talk&&document.body.contains(box);
   const next=()=>{if(!live())return;box.querySelectorAll('.lit').forEach(x=>x.classList.remove('lit'));
@@ -167,23 +193,24 @@ function readStory(then){quiet();const id=talk,box=$('#story');if(!box)return;co
       const at=map[e.charIndex]??text.length;let j=0;ws.forEach((w,x)=>{if(+w.dataset.at<=at)j=x});light(j)},onend:end});
     wd=setTimeout(end,est*2+4000)};
   next()}
+/* Tapping (or Enter on) a word says it: the 🔊 help on any word. */
 function wireStory(then){const box=$('#story');
-  const hear=w=>{quiet();w.classList.add('lit');A.say(w.textContent)};
+  const hear=w=>{quiet();w.classList.add('lit');if(!A.say(w.textContent))later(()=>w.classList.remove('lit'),600)};
   box.onclick=e=>{const w=e.target.closest('.w');if(w)hear(w)};
   box.onkeydown=e=>{const w=e.target.closest('.w');if(w&&(e.key==='Enter'||e.key===' ')){e.preventDefault();hear(w)}};
-  document.querySelector('[data-read]').onclick=()=>readStory(then)}
+  const rb=document.querySelector('[data-read]');if(rb)rb.onclick=()=>readStory(then)}
 
-/* ---------- Learn: one card per story ---------- */
+/* ---------- Learn (Read, on the Pro shelf): one card per story ---------- */
 function learn(arg){mode='learn';steps('learn');const ss=stories(lv),S=ss.find(x=>x.id===arg)||ss[0],i=ss.indexOf(S);storyShown=S;
-  /* The story's picture words, in the order they come. */
-  const cast=[...new Set(S.lines.flatMap(l=>Lb.tokens(l).map(t=>t.w.toLowerCase())))].filter(w=>Lb.PICW[w]&&!Lb.WEAK.includes(w)).map(w=>R.pic(Lb.PICW[w])).join('');
+  /* Rookie shelf: the story's picture words, in the order they come. */
+  const cast=lv.pro?'':[...new Set(S.lines.flatMap(l=>Lb.tokens(l).map(t=>t.w.toLowerCase())))].filter(w=>Lb.PICW[w]&&!Lb.WEAK.includes(w)).map(w=>R.pic(Lb.PICW[w])).join('');
   $('#stage').innerHTML=`<div class="card">
-    <div class="ltabs">${ss.map(x=>`<a href="#${lv.n}-learn-${x.id}"${x===S?' aria-current="true"':''}>${x.title}</a>`).join('')}</div>
-    <p class="muted" style="margin:0">Story ${i+1} of ${ss.length}. Listen, and follow each word as it lights up. Tap any word to hear it.</p>
-    <div class="cast">${cast}</div>
+    <div class="ltabs">${ss.map(x=>`<a href="#${lv.key}-learn-${x.id}"${x===S?' aria-current="true"':''}>${x.title}</a>`).join('')}</div>
+    <p class="muted" style="margin:0">Story ${i+1} of ${ss.length}. ${lv.pro?'Read it yourself, from start to end. Then try the questions: some are answered right in the story, and some need you to think about the clues.':'Listen, and follow each word as it lights up. Tap any word to hear it.'}</p>
+    ${cast?`<div class="cast">${cast}</div>`:''}
     ${storyHTML(S)}
-    <div class="row lnext">${i>0?`<a class="btn alt" href="#${lv.n}-learn-${ss[i-1].id}">&larr; ${ss[i-1].title}</a>`:''}${i<ss.length-1?`<a class="btn acc" href="#${lv.n}-learn-${ss[i+1].id}">Next story &rarr;</a>`:''}<a class="btn" href="#${lv.n}-practice">Start practice &rarr;</a></div></div>`;
-  wireStory();if(A.soundOn())readStory()}
+    <div class="row lnext">${i>0?`<a class="btn alt" href="#${lv.key}-learn-${ss[i-1].id}">&larr; ${ss[i-1].title}</a>`:''}${i<ss.length-1?`<a class="btn acc" href="#${lv.key}-learn-${ss[i+1].id}">Next story &rarr;</a>`:''}<a class="btn" href="#${lv.key}-practice">Start practice &rarr;</a></div></div>`;
+  wireStory();if(!lv.pro&&A.soundOn())readStory()}
 
 /* ---------- Practice and the Story Walk share one card ---------- */
 function frame(){$('#stage').innerHTML=`<div class="card qcard">
@@ -191,7 +218,7 @@ function frame(){$('#stage').innerHTML=`<div class="card qcard">
     <p class="note" id="note"></p>
     <div id="storyBox" style="width:100%;display:grid;justify-items:center"></div>
     <div class="prompt" id="qPrompt"><button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p id="qText"></p></div>
-    <div class="choices big" id="choices" role="group" aria-label="Pictures"></div>
+    <div class="choices ${lv.pro?'tx':'big'}" id="choices" role="group" aria-label="${lv.pro?'Answers':'Pictures'}"></div>
     <div class="row" id="helpRow" style="justify-content:center"></div>
     <div class="fb" id="fb" aria-live="polite"></div>
     <div class="done" id="done" hidden></div></div>`;
@@ -199,56 +226,70 @@ function frame(){$('#stage').innerHTML=`<div class="card qcard">
   $('#choices').onclick=e=>{const b=e.target.closest('.choice');if(b)answer(b)}}
 function paintDots(){const d=$('#dots');if(!d)return;d.setAttribute('aria-label',`Question ${Math.min(done+1,GOAL)} of ${GOAL}`);
   d.innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${res[i]===1?'on':res[i]===0?'try':''}"></i>`).join('')}
-function paintShelf(){const b=$('#books');if(!b)return;
-  b.innerHTML=plan.map((_,i)=>`<i class="${shelf[i]===1?'on':shelf[i]===0?'try':''}" style="--c:${SPINES[i]};--h:${70+(i*37)%30}%"></i>`).join('');
+function paintShelf(){const b=$('#books');if(!b)return;b.style.gridTemplateColumns=`repeat(${plan.length},1fr)`;
+  b.innerHTML=plan.map((_,i)=>`<i class="${shelf[i]===1?'on':shelf[i]===0?'try':''}" style="--c:${SPINES[i%SPINES.length]};--h:${70+(i*37)%30}%"></i>`).join('');
   $('#shelfBox').setAttribute('aria-label',`${shelf.filter(x=>x!==undefined).length} of ${plan.length} books on the shelf`)}
 
-/* Practice: 5 of the book's 9 questions, kept in story order. The Story Walk: all 9, story by story. */
+/* Practice: 5 of the book's questions, kept in story order. The Story Walk: all of them, story by story. */
 function startPractice(){mode='practice';steps('practice');done=0;res=[];pr={};storyShown=null;
   const all=stories(lv).flatMap(S=>S.qs.map((_,qi)=>({S,qi}))),drop=new Set(A.shuffle(all.map((_,i)=>i)).slice(0,all.length-GOAL));
   plan=all.filter((_,i)=>!drop.has(i));frame();paintDots();ask(plan[0].S,plan[0].qi)}
 function startPlay(){mode='play';steps('play');shelf=[];misses=0;storyShown=null;plan=stories(lv).flatMap(S=>S.qs.map((_,qi)=>({S,qi})));frame();
   /* The Bookmark is only used up when the walk is finished, so leaving or reloading never wastes it. */
-  fueled=(A.tokens()[tokenId()]||0)>0;marks=fueled?2:0;if(fueled)$('#note').textContent='🔖 Bookmark: you can look back twice. It lights up the sentence with the answer.';
+  fueled=(A.tokens()[tokenId()]||0)>0;marks=fueled?2:0;if(fueled)$('#note').textContent='🔖 Bookmark: you can look back twice. It lights up the sentence with the answer or the clue.';
   paintShelf();ask(plan[0].S,plan[0].qi)}
 const at=()=>mode==='practice'?done:shelf.length;
 
 /* same = ask this question again (the band changed mid-question). */
 function ask(S,qi,same){busy=false;stopTimers();quiet();
-  q=Lb.question({S,qi,n:band()==='rookie'?4:3});
+  q=S.pro?P.question({S,qi}):Lb.question({S,qi,n:band()==='rookie'?4:3});
   const fresh=storyShown!==S;if(fresh||!$('#story')){$('#storyBox').innerHTML=storyHTML(S);storyShown=S;wireStory(speakQ)}
   $('#story').querySelectorAll('.proof').forEach(x=>x.classList.remove('proof'));
   $('#qText').textContent=q.text;
-  $('#choices').classList.toggle('four',q.choices.length===4);
-  $('#choices').innerHTML=q.choices.map(o=>`<button class="choice pc" data-w="${o.w}" aria-label="${o.w}">${R.pic(o)}<span class="nm" aria-hidden="true">${o.w}</span></button>`).join('');
+  if(q.pro)$('#choices').innerHTML=q.choices.map((o,i)=>`<button class="choice tx" data-k="${i}"><span class="ltr" aria-hidden="true">${'ABCD'[i]}</span><span class="tt">${esc(o.w)}</span></button>`).join('');
+  else{$('#choices').classList.toggle('four',q.choices.length===4);
+    $('#choices').innerHTML=q.choices.map((o,i)=>`<button class="choice pc" data-k="${i}" aria-label="${o.w}">${R.pic(o)}<span class="nm" aria-hidden="true">${o.w}</span></button>`).join('')}
   $('#fb').innerHTML='';paintHelp();
-  if(fresh&&!same){$('#storyBox').scrollIntoView({block:'nearest'});const first=$('[data-read]');if(first)first.focus({preventScroll:true});if(A.soundOn())readStory(speakQ)}
+  /* Pro shelf: nothing is read aloud by itself. The child reads; 🔊 on the question, and tapping a word, help. */
+  if(q.pro){if(fresh&&!same){$('#storyBox').scrollIntoView({block:'start'});$('#story h3').focus({preventScroll:true})}
+    else{$('#qPrompt').scrollIntoView({block:'nearest'});const c=$('#choices .choice');if(c)c.focus({preventScroll:true})}}
+  else if(fresh&&!same){$('#storyBox').scrollIntoView({block:'nearest'});const first=$('[data-read]');if(first)first.focus({preventScroll:true});if(A.soundOn())readStory(speakQ)}
   else{const c=$('#choices .choice');if(c)c.focus({preventScroll:true});speakQ()}}
-/* The question, then each picture's name while that picture lights up. */
+/* The question, then each choice while it lights up. */
 function speakQ(){quiet();const id=talk;const qp=$('#qPrompt');if(qp&&!busy)qp.scrollIntoView({block:'nearest'});if(!A.soundOn()||!q)return;const btns=[...$('#choices').querySelectorAll('button')];
   const parts=[[q.text,null],...q.choices.map((o,i)=>[o.w,btns[i]])];let i=0;
   const nx=()=>{btns.forEach(b=>b.classList.remove('saying'));if(id!==talk||i>=parts.length)return;const [t,b]=parts[i++];if(b)b.classList.add('saying');
-    A.say(t,{onend:()=>{if(id===talk)setTimeout(nx,150)}})};nx()}
+    A.say(t.replace(/"/g,''),{onend:()=>{if(id===talk)setTimeout(nx,150)}})};nx()}
+const proofEl=()=>$('#story').querySelector(`[data-i="${q.line}"]`);
 function paintHelp(){const h=$('#helpRow');if(!h)return;
   h.innerHTML=mode==='play'&&marks>0&&!busy?`<button class="btn alt" id="mark">🔖 Look back (${marks} left)</button>`:'';
-  const m=$('#mark');if(m)m.onclick=()=>{marks--;const ln=$('#story').querySelector(`.ln[data-i="${q.line}"]`);ln.classList.add('proof');ln.scrollIntoView({block:'nearest'});
-    quiet();A.say(q.S.lines[q.line].replace(/"/g,''));paintHelp();const c=$('#choices .choice');if(c)c.focus({preventScroll:true})}}
-function showProof(){const ln=$('#story').querySelector(`.ln[data-i="${q.line}"]`);ln.classList.add('proof');return ln}
+  const m=$('#mark');if(m)m.onclick=()=>{marks--;const ln=proofEl();ln.classList.add('proof');ln.scrollIntoView({block:'nearest'});
+    /* Rookies hear the sentence; Pros read it themselves. */
+    quiet();if(!q.pro)A.say(q.S.lines[q.line].replace(/"/g,''));paintHelp();const c=$('#choices .choice');if(c)c.focus({preventScroll:true})}}
+function showProof(){const ln=proofEl();ln.classList.add('proof');return ln}
 
-function answer(b){if(busy||!q)return;busy=true;quiet();const ok=b.dataset.w===q.ans;
-  document.querySelectorAll('#choices .choice').forEach(x=>{x.disabled=true;if(x.dataset.w===q.ans)x.classList.add('good')});
-  paintHelp();if(ok)right();else wrong(b)}
+function answer(b){if(busy||!q)return;busy=true;quiet();const o=q.choices[+b.dataset.k],ok=o.w===q.ans;
+  document.querySelectorAll('#choices .choice').forEach(x=>{x.disabled=true;if(q.choices[+x.dataset.k].w===q.ans)x.classList.add('good')});
+  paintHelp();if(ok)right();else wrong(b,o)}
 function next(){const i=at();if(mode==='practice'?i>=GOAL:i>=plan.length)return mode==='practice'?finishPractice():finishPlay();ask(plan[i].S,plan[i].qi)}
-function right(){const p=A.pick(['Yes!','Great reading!','You got it!','Well done!']);showProof();
+function score(ok){if(mode==='practice'){res[done]=ok?1:0;done++;pr[q.skill]=ok?(pr[q.skill]||'ok'):'miss';paintDots()}else{shelf.push(ok?1:0);if(!ok)misses++;paintShelf()}}
+const stop=s=>s.replace(/[.!?]$/,'');
+function right(){const p=A.pick(['Yes!','Great reading!','You got it!','Well done!']);showProof();score(true);
+  if(q.pro){/* A Pro sees why it's right (the tip, or the sentence that says it), then taps Next. */
+    $('#fb').innerHTML=`<p class="yes">${p}</p><p class="explain">${q.Q.tip?esc(q.Q.tip):`The story says: <b>${esc(q.S.lines[q.line])}</b>`}</p><button class="btn acc" id="go">Next &rarr;</button>`;
+    A.say(p);$('#fb').scrollIntoView({block:'nearest'});$('#go').onclick=next;$('#go').focus({preventScroll:true});return}
   $('#fb').innerHTML=`<p class="yes">${p} It's the ${q.ans}.</p>`;A.say(`${p} ${q.ans}.`);
-  if(mode==='practice'){res[done]=1;done++;pr[q.skill]=pr[q.skill]||'ok';paintDots()}else{shelf.push(1);paintShelf()}
   later(next,A.reduce?1300:1700)}
-function wrong(b){A.shake(b);A.miss(q.skill);
-  if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else{shelf.push(0);misses++;paintShelf()}
-  const ln=showProof();
-  $('#fb').innerHTML=`<p class="explain">The answer is <b>${q.ans}</b>. Look back in the story: <b>${q.S.lines[q.line]}</b></p><button class="btn acc" id="go">Next &rarr;</button>`;
+function wrong(b,o){A.shake(b);A.miss(q.skill);score(false);showProof();
+  if(q.pro){/* The right answer, why the picked one isn't right, then the tip or the sentence to look back at. */
+    $('#fb').innerHTML=`<p class="explain">Right answer: <b>${esc(stop(q.ans))}</b>.</p><p class="explain">You picked <i>${esc(stop(o.w))}</i>. ${esc(o.why)}</p>
+      <p class="explain">${q.type==='find'?`Look back in the story: <b>${esc(q.S.lines[q.line])}</b>`:esc(q.Q.tip)}</p>
+      <div class="row" style="justify-content:center"><button class="spk" id="fbSay" aria-label="Hear this">🔊</button><button class="btn acc" id="go">Next &rarr;</button></div>`;
+    $('#fbSay').onclick=()=>{quiet();A.say([...$('#fb').querySelectorAll('.explain')].map(x=>x.textContent).join(' ').replace(/"/g,''))};
+    A.say('Not quite.')}
+  else{$('#fb').innerHTML=`<p class="explain">The answer is <b>${q.ans}</b>. Look back in the story: <b>${q.S.lines[q.line]}</b></p><button class="btn acc" id="go">Next &rarr;</button>`;
+    A.say(`Not quite. The answer is ${q.ans}. ${q.explainSay}`)}
   $('#fb').scrollIntoView({block:'nearest'});
-  A.say(`Not quite. The answer is ${q.ans}. ${q.explainSay}`);
   $('#go').onclick=next;$('#go').focus({preventScroll:true})}
 
 function finish(html,speak){quiet();['#qPrompt','#choices','#fb','#note','#helpRow','#storyBox'].forEach(s=>$(s).hidden=true);
@@ -256,27 +297,30 @@ function finish(html,speak){quiet();['#qPrompt','#choices','#fb','#note','#helpR
 /* Misses are cleared only for stories answered right, with no slips, in this practice. */
 function finishPractice(){const got=A.trained(tokenId(),Object.keys(pr).filter(k=>pr[k]==='ok'),1);A.addStars(1);
   const r=res.filter(x=>x===1).length;
-  finish(`<h2>Practice done!</h2><p>You got ${r} of ${GOAL}. You earned a ⭐ star${got?' and a 🔖 <b>Bookmark</b>.<br>On the Story Walk, a Bookmark lets you look back twice: it lights up the sentence with the answer.':'. You already have a 🔖 Bookmark waiting for this walk.'}</p>
-    <div class="row" style="justify-content:center"><a class="btn acc" href="#${lv.n}-play">Story Walk &rarr;</a><button class="btn alt" id="again">Practice again</button></div>`,
+  finish(`<h2>Practice done!</h2><p>You got ${r} of ${GOAL}. You earned a ⭐ star${got?` and a 🔖 <b>Bookmark</b>.<br>On the Story Walk, a Bookmark lets you look back twice: it lights up the sentence with the ${lv.pro?'answer or the clue':'answer'}.`:'. You already have a 🔖 Bookmark waiting for this walk.'}</p>
+    <div class="row" style="justify-content:center"><a class="btn acc" href="#${lv.key}-play">Story Walk &rarr;</a><button class="btn alt" id="again">Practice again</button></div>`,
     got?'Practice done! You earned a star and a bookmark.':'Practice done! You earned a star.');
   $('#again').onclick=()=>{startPractice();$('#stage').scrollIntoView({block:'start'})}}
 function finishPlay(){if(fueled)A.useToken([tokenId()]);const s=misses<=1?3:misses<=3?2:1;A.addStars(s);
-  const best=A.get('read-story-best',{});best[lv.n]=Math.max(best[lv.n]||0,s);A.set('read-story-best',best);
+  const best=A.get('read-story-best',{});best[lv.key]=Math.max(best[lv.key]||0,s);A.set('read-story-best',best);
   const dn=A.get('read-done',{});dn.library=true;A.set('read-done',dn);
-  const nx=Lb.BOOKS[lv.n],r=plan.length-misses;
+  const nx=Lb.shelfOf(lv)[lv.n],r=plan.length-misses,ns=stories(lv).length;
   finish(`<h2>The shelf is full!</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>
-    <p>You answered ${r} of ${plan.length} questions about 3 stories, and earned ${s} star${s>1?'s':''}.${s<3?' Reading the stories again helps you remember who, what and where.':''}</p>
-    <div class="row" style="justify-content:center">${nx?`<a class="btn acc" href="#${nx.n}">Next: Book ${nx.n} &rarr;</a>`:''}<button class="btn ${nx?'alt':'acc'}" id="again">Walk again</button><a class="btn alt" href="#">All books</a><a class="btn alt" href="../index.html">Back to town</a></div>`,
+    <p>You answered ${r} of ${plan.length} questions about ${ns} stories, and earned ${s} star${s>1?'s':''}.${s<3?(lv.pro?' Reading the stories again, and looking for clues, helps with why and what-next questions.':' Reading the stories again helps you remember who, what and where.'):''}</p>
+    <div class="row" style="justify-content:center">${nx?`<a class="btn acc" href="#${nx.key}">Next: ${bookShort(nx)} &rarr;</a>`:''}<button class="btn ${nx?'alt':'acc'}" id="again">Walk again</button><a class="btn alt" href="#">All books</a><a class="btn alt" href="../index.html">Back to town</a></div>`,
     `The shelf is full! You earned ${s} star${s>1?'s':''}.`);
   $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}
 
-/* Sound turned off mid-story: stop reading. The read button changes to match. */
-document.addEventListener('academy-sound',()=>{quiet();const b=$('[data-read]');if(b)b.textContent=A.soundOn()?'🔊 Read it to me':'👉 Read along'});
+/* Sound turned off mid-story: stop reading. The read button and the tap note change to match. */
+document.addEventListener('academy-sound',()=>{quiet();const b=$('[data-read]');if(b)b.textContent=A.soundOn()?'🔊 Read it to me':'👉 Read along';
+  document.querySelectorAll('.tapnote').forEach(x=>x.textContent=tapNote())});
 
-function route(){stopTimers();quiet();busy=false;q=null;storyShown=null;const [n,step,arg]=location.hash.slice(1).split('-');const L=Lb.BOOKS.find(x=>String(x.n)===n&&isOpen(x));
+function route(){stopTimers();quiet();busy=false;q=null;storyShown=null;const [n,step,arg]=location.hash.slice(1).split('-');
+  const L=[...Lb.BOOKS,...P.BOOKS].find(x=>x.key===n&&isOpen(x));
   if(!L){lv=null;mode='';$('#vLevel').hidden=true;$('#vLevels').hidden=false;levels()}
-  else{lv=L;$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').textContent=`Book ${L.n}: ${L.name}`;
+  else{lv=L;$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').textContent=bookName(L);
     if(step==='practice')startPractice();else if(step==='play')startPlay();else learn(arg&&decodeURIComponent(arg))}
+  paintBand();
   if(lv&&(step==='practice'||step==='play'))$('#stage').scrollIntoView({block:'start'});else scrollTo({top:0})}
 addEventListener('hashchange',route);paintBand();route();
 }
