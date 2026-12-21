@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en" data-world="code" data-link="https://alphatosh.github.io/learning-academy/code-quest/game-maker/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Maker · Code Quest</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/code.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="../shared/bolt.js"></script>
+<script src="game.js"></script>
+<script src="challenges.js"></script>
+<script src="../shared/code.js"></script>
+<style>
+/* VOICE: Bolt the game designer: "Every game is made of events. Let's make one!"
+   IDEA: sprites on a 9 × 7 stage. Scripts start with event hats (when ▶ is pressed, when a key is pressed, when this
+   sprite is clicked, every ½ second) and use move, turn, point, jump, say, hide/show, a score variable, "if touching",
+   "if at the edge", "if score is at least" and win / game over. Challenges are checked by 🧪 Test it, which plays the
+   game with a tester (game.js). Level 5 is the child's own game, saved on this device.
+   LAYOUT: level list; a level is Learn → Practice (4 challenges) → Game jam (2 games; Level 5: build it, then play it). */
+.hero-bolt{width:90px;height:90px;flex:none}
+.lvhead{display:flex;gap:14px;align-items:center}
+.gm .right{gap:12px}
+@media(min-width:761px){.gm .left{position:sticky;top:12px}}
+/* The stage */
+.gwrap{width:100%;max-width:min(520px,70vh);display:grid;gap:10px;padding-top:28px}
+.gstage{position:relative;width:100%;aspect-ratio:9/7;container-type:inline-size;border-radius:16px;border:3px solid var(--line);
+  background-color:light-dark(#f4fbff,#10222b);background-image:linear-gradient(to right,light-dark(#d9ebf3,#1d3a47) 1.5px,transparent 1.5px),linear-gradient(to bottom,light-dark(#d9ebf3,#1d3a47) 1.5px,transparent 1.5px);
+  background-size:calc(100% / 9) calc(100% / 7);outline:none}
+.gstage:focus-visible{outline:4px solid var(--accent);outline-offset:3px}
+.gstage.run{border-color:var(--accent)}
+.gfield{position:absolute;inset:0}
+.gspr{position:absolute;width:calc(100% / 9);height:calc(100% / 7);padding:0;margin:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;color:inherit;
+  transition:left .22s ease,top .22s ease}
+.gspr .gpic{display:grid;place-items:center;width:100%;height:100%}
+.gspr .gpic svg{width:86%;height:86%}
+.gemo{font-size:7cqw;line-height:1}
+.gdir[hidden]{display:none}
+.gdir{position:absolute;right:2%;bottom:2%;font-size:2.6cqw;line-height:1;color:var(--accent2);pointer-events:none}
+.gspr[hidden]{display:none}
+.gspr.sel{outline:4px dashed var(--ink);outline-offset:-3px;border-radius:12px}
+.gspr.ghosted{opacity:.35}
+.gspr.ran .gpic{filter:drop-shadow(0 0 6px #ffcf3d)}
+.gspr.bump{animation:gbump .3s 2}
+@keyframes gbump{50%{transform:translateX(6%)}}
+.gsay{position:absolute;bottom:88%;left:50%;transform:translateX(-50%);white-space:nowrap;padding:2px 8px;border-radius:10px;background:#fff;color:#1d1f24;border:2px solid #1d1f24;font:800 2.6cqw/1.2 'Baloo 2',sans-serif;display:none;z-index:3;pointer-events:none}
+.gsay.on{display:block}
+.gscore{position:absolute;top:-30px;left:0;font:800 20px 'Baloo 2',sans-serif;color:var(--ink)}
+.gover{position:absolute;inset:0;display:grid;place-items:center;border-radius:13px;font:800 9cqw 'Baloo 2',sans-serif;background:color-mix(in srgb,var(--sun) 72%,transparent);color:#2e2300;z-index:4}
+.gover.lost{background:color-mix(in srgb,#e8412c 55%,transparent);color:#fff}
+.gover[hidden]{display:none}
+.gctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+.gpad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:56px 56px;gap:6px;justify-content:center}
+.gpad .k{min-width:0;min-height:0;padding:0;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 26px 'Baloo 2',sans-serif;cursor:pointer}
+.gpad .k:active,.gpad .k.on{background:var(--sun);color:#2e2300;border-color:var(--sun)}
+.gpad .k[data-k=up]{grid-column:2;grid-row:1}.gpad .k[data-k=left]{grid-column:1;grid-row:2}.gpad .k[data-k=down]{grid-column:2;grid-row:2}.gpad .k[data-k=right]{grid-column:3;grid-row:2}
+.gpad .k[data-k=space]{grid-column:1/4;grid-row:3;font-size:18px;height:48px}
+.gpad{grid-template-rows:56px 56px 48px}
+.gnote{margin:0;text-align:center;color:var(--soft);font-weight:700;min-height:24px}
+/* Sprite tabs and the blocks */
+.gtabs{display:flex;flex-wrap:wrap;gap:8px}
+.gtabs button{display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:4px 14px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 17px 'Baloo 2',sans-serif;cursor:pointer}
+.gtabs button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.gtabs button.ran{box-shadow:0 0 0 4px var(--sun)}
+.gtabs .ti svg{width:26px;height:26px;display:block}
+.gtabs .n{font:700 13px Nunito,sans-serif;opacity:.8}
+.bly{height:440px;width:100%;border-radius:18px;border:3px solid var(--line);overflow:hidden;background:var(--bg);position:relative}
+.bly.wait{display:grid;place-items:center;text-align:center;padding:18px;font-weight:700;color:var(--soft)}
+.bly .cq-now>.blocklyPath{stroke:#ffcf3d!important;stroke-width:5px!important}
+.hview{min-height:200px;max-height:460px;overflow:auto;padding:12px;border-radius:18px;border:3px solid var(--line);background:var(--bg)}
+.nobly{display:grid;gap:8px;padding:12px 16px;border-radius:16px;background:light-dark(#fff1c7,#3d3210);border:3px solid #e0a100}
+.nobly p{margin:0}
+.tapadd{border:2px solid var(--line);border-radius:16px;padding:4px 12px 10px;background:var(--card)}
+.tapadd summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.tapadd .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+.tapadd .btn{min-height:46px;padding:4px 12px;font-size:16px}
+.tapadd select{min-height:46px;font:700 16px Nunito,sans-serif;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 6px;max-width:100%}
+.tapadd label{display:inline-flex;gap:6px;align-items:center;font-weight:700}
+.tapadd .where{margin:8px 0 0;font-weight:700;color:var(--accent2)}
+.addb{color:#fff;border:0}
+/* Blocks drawn in HTML (Learn, Show me, and the button editor) */
+.k-ev{background:#a86a00}.k-mo{background:#1f6fc0}.k-lo{background:#7a4fd0}.k-sc{background:#c4501b}.k-ct{background:#2f8a3d}.k-en{background:#0a7ea4}
+.gplan{display:grid;gap:14px}
+.gplan h4{margin:0;font:800 19px 'Baloo 2',sans-serif;display:flex;gap:6px;align-items:center}
+.gplan h4 svg{width:28px;height:28px}
+.gscripts{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.pplan{display:grid;gap:4px;justify-items:start;font:800 16px/1.2 'Baloo 2',sans-serif}
+.pb{display:inline-block;padding:6px 12px;border-radius:10px;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.25);border:0;text-align:left;font:inherit}
+.pb.hat{border-radius:16px 16px 10px 10px;padding-top:9px}
+.pb.box{padding:0;display:grid;justify-items:start;border-radius:12px}
+.pb.box>.pbh{padding:6px 12px}
+.pb.box>.pbi{display:grid;gap:4px;justify-items:start;margin:0 0 8px 16px;padding:6px 8px 6px 10px;border-radius:0 10px 10px 0;background:var(--card);min-width:110px;border-left:6px solid rgba(0,0,0,.18)}
+.pbi .empty{color:var(--soft);font:700 14px Nunito,sans-serif}
+.pb.now,.pb.box.now>.pbh{outline:5px solid var(--sun);outline-offset:2px}
+.pb.tgt,.pb.box.tgt>.pbh{outline:4px dashed var(--ink);outline-offset:2px}
+button.pb{cursor:pointer;min-height:44px}
+.pb.bad{outline:5px solid #e8412c;outline-offset:2px}
+.watchbox{display:grid;gap:10px;padding:12px;border-radius:16px;border:2px dashed var(--accent)}
+.gtests{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.gtests:empty{display:none}
+.gtests li{display:flex;gap:8px;align-items:center;padding:6px 12px;border-radius:12px;background:var(--bg);font-weight:700}
+.gtests li.ok{background:light-dark(#dff3e2,#183c20)}.gtests li.no{background:light-dark(#ffe3de,#43201b)}
+.gcheck{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.gcheck li{display:flex;gap:8px;align-items:flex-start;font-weight:700}
+.gsetup{display:grid;gap:8px;width:100%;padding:12px;border-radius:16px;border:2px solid var(--line);background:var(--card)}
+.gsetup .row{gap:8px}
+.gsetup select{min-height:46px;font:700 16px Nunito,sans-serif;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 6px}
+.gsetup b svg{width:32px;height:32px;vertical-align:middle}
+.gsetup label{display:inline-flex;gap:6px;align-items:center;font-weight:700}
+.gsetup input[type=checkbox]{width:24px;height:24px}
+.ideas{margin:10px 0 0;padding-left:22px;font-size:19px;max-width:62ch}
+.ideas li{margin-bottom:6px}
+@media(max-width:760px){.bly{height:400px}.gwrap{max-width:min(440px,100%)}}
+@media(max-width:420px){.bly{height:360px}.gpad{grid-template-columns:repeat(3,58px)}}
+@media(prefers-reduced-motion:reduce){.gspr{transition:none}.gspr.bump{animation:none}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Code Quest</a><span class="ttl">🎮 Game Maker</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <div class="lvhead"><span id="heroBolt"></span><div><h1>Game Maker</h1>
+    <div class="prompt" style="margin-top:10px"><button class="spk" id="introSay" aria-label="Hear this">🔊</button><p class="intro" style="margin:0">Make games with blocks! Keys move Bolt, clicks make things happen, a score counts points, and you choose how to win. Then make your very own game.</p></div></div></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: Game Maker is for about ages 9 to 11, after 🧩 Block Builder and 🐢 Turtle Art. Every script starts with an <b>event</b> (when ▶ is pressed, when a key is pressed, when a sprite is clicked, every half second), the idea behind every app and game. Children meet a <b>variable</b> (the score: set it, change it, check it), <b>conditions</b> (if touching, if at the edge, if the score is at least 5) and a way to win or lose. Each challenge is checked by 🧪 Test it, which plays the game with a robot tester and says which part went wrong; any program that passes counts. Level 5 is the child’s own game, saved only on this device. The drag-together blocks (Blockly, free and open source) are downloaded from a public code library when the page opens; if they can’t load, everything can still be built with buttons. A tablet or computer is easiest; on a phone, use “No dragging? Build with buttons”. Levels open in order once the one before has been practised; you can unlock them all at the bottom of the <a href="../index.html">Code Quest page</a>.</p>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,C=Code,G=Game,LV=GameLevels,$=s=>document.querySelector(s),esc=C.esc;
+$('#introSay').onclick=()=>A.say('Make games with blocks! Keys move Bolt, clicks make things happen, a score counts points, and you choose how to win. Then make your very own game. Pick a level.');
+$('#heroBolt').innerHTML=Bolt.svg({cls:'hero-bolt',label:'Bolt the robot, ready to play'});
+/* Words for the voice: arrows and emoji are read as words (or left out). */
+const speak=t=>String(t).replace(/→/g,' right arrow ').replace(/←/g,' left arrow ').replace(/↑/g,' up arrow ').replace(/↓/g,' down arrow ').replace(/▶/g,' start ').replace(/½/g,'half a')
+  .replace(/\p{Extended_Pictographic}\uFE0F?/gu,'').replace(/[“”]/g,'').replace(/\s+/g,' ').trim();
+const sayIt=t=>A.say(speak(t));
+let UID=0;const uid=()=>'h'+(++UID)+Math.random().toString(36).slice(2,6);
+const withIds=progs=>{const p=JSON.parse(JSON.stringify(progs||{}));for(const l of Object.values(p))G.each(l,c=>{if(!c.id)c.id=uid()});return p};
+const pic=s=>G.kindOf(s)==='bolt'?Bolt.svg({label:''}):`<span aria-hidden="true">${G.iconOf(s)}</span>`;
+const spriteName=(sprites,id)=>{const s=sprites.find(z=>z.id===id);return s?G.nameOf(s):id};
+const iconName=s=>`${G.kindOf(s)==='bolt'?'🤖':G.iconOf(s)} ${G.nameOf(s)}`;
+
+/* ---------- Blocks drawn in HTML (read-only plans and the button editor) ---------- */
+const KIND={start:'ev',key:'ev',click:'ev',tick:'ev',move:'mo',turn:'mo',point:'mo',jump:'mo',say:'lo',hide:'lo',show:'lo',set:'sc',change:'sc',if:'ct',win:'en',lose:'en'};
+const ARW={up:'↑',right:'→',down:'↓',left:'←'};
+function blockText(c,sprites){if(c.when)return c.when==='start'?'▶ when ▶ is pressed':c.when==='key'?`⌨️ when ${G.KEYNAME[c.key]} key is pressed`:c.when==='click'?'👆 when this sprite is clicked':`🕒 every ${c.every===0.5?'½':c.every} second${c.every===1||c.every===0.5?'':'s'}`;
+  if(c.c==='move')return`➤ move ${c.n} step${c.n>1?'s':''}`;if(c.c==='turn')return c.d==='around'?'⤺ turn around':c.d==='right'?'↻ turn right':'↺ turn left';if(c.c==='point')return`🧭 point ${c.d} ${ARW[c.d]}`;
+  if(c.c==='jump')return'✨ jump to a random spot';if(c.c==='say')return`💬 say ${c.t}`;if(c.c==='hide')return'🙈 hide';if(c.c==='show')return'👀 show';
+  if(c.c==='set')return`🔢 set score to ${c.n}`;if(c.c==='change')return`➕ change score by ${c.n}`;
+  if(c.c==='if')return c.test==='touch'?`🤝 if touching ${spriteName(sprites,c.who)}`:c.test==='edge'?'🧱 if at the edge':`🏅 if score is at least ${c.n}`;
+  if(c.c==='win')return'🏆 win the game';if(c.c==='lose')return'💥 game over';return c.c}
+/* tag: 'button' makes hats and ifs choosable (the button editor's "new blocks go here"). */
+function blocksHTML(list,sprites,o={},path=[]){return list.map((c,i)=>{const p=path.concat(i),k='k-'+KIND[c.c||c.when],t=esc(blockText(c,sprites)),pid=p.join('.');
+  const tag=o.pick&&(c.c==='if')?'button':'div',attr=`data-id="${c.id||''}" data-path="${pid}"${tag==='button'?' type="button"':''}`;
+  if(c.c==='if')return`<div class="pb box ${k}" ${attr.replace(/ type="button"/,'')}><${tag} class="pbh pb ${k}" ${tag==='button'?`type="button" data-pick="${pid}"`:''} style="box-shadow:none">${t}</${tag}><div class="pbi">${(c.do||[]).length?blocksHTML(c.do,sprites,o,p):'<span class="empty">(empty)</span>'}</div></div>`;
+  return`<div class="pb ${k}" ${attr}>${t}</div>`}).join('')}
+function scriptHTML(sc,k,sprites,o={}){const hat=o.pick?`<button type="button" class="pb hat k-ev" data-id="${sc.id||''}" data-pick="${k}">${esc(blockText(sc))}</button>`:`<div class="pb hat k-ev" data-id="${sc.id||''}">${esc(blockText(sc))}</div>`;
+  return`<div class="pplan" data-k="${k}">${hat}${blocksHTML(sc.do||[],sprites,o,[k])}</div>`}
+function planHTML(progs,sprites,only){return`<div class="gplan" role="img" aria-label="${esc(sprites.filter(s=>(progs[s.id]||[]).length&&(!only||only===s.id)).map(s=>`${G.nameOf(s)}’s scripts: ${G.progWords(progs[s.id])}`).join('. ')||'No scripts')}">`+
+  sprites.filter(s=>(progs[s.id]||[]).length&&(!only||only===s.id)).map(s=>`<div><h4>${pic(s)} ${esc(G.nameOf(s))}’s scripts</h4><div class="gscripts">${progs[s.id].map((sc,k)=>scriptHTML(sc,k,sprites)).join('')}</div></div>`).join('')+'</div>'}
+function lightPlan(wrap,ran){if(!wrap)return;wrap.querySelectorAll('.now').forEach(e=>e.classList.remove('now'));for(const r of ran||[]){const e=r.id&&wrap.querySelector(`[data-id="${r.id}"]`);if(e)e.classList.add('now')}
+  clearTimeout(wrap._t);wrap._t=setTimeout(()=>wrap.querySelectorAll('.now').forEach(e=>e.classList.remove('now')),450)}
+
+/* ---------- Blockly (from a CDN; a second CDN if the first fails), the same setup as Block Builder and Turtle Art ---------- */
+const CDNS=['https://cdn.jsdelivr.net/npm/blockly@11.2.2/','https://unpkg.com/blockly@11.2.2/'];
+let loading=null,media=CDNS[0]+'media/',defined=false,SPR=[],CURID='bolt';
+const COL={ev:'#a86a00',mo:'#1f6fc0',lo:'#7a4fd0',sc:'#c4501b',ct:'#2f8a3d',en:'#0a7ea4'};
+function addScript(src,ms){return new Promise(res=>{const s=document.createElement('script');let over=false;
+  const fin=v=>{if(over)return;over=true;clearTimeout(t);if(!v)s.remove();res(v)};const t=setTimeout(()=>fin(false),ms);
+  s.src=src;s.onload=()=>fin(true);s.onerror=()=>fin(false);document.head.appendChild(s)})}
+function loadBlockly(){if(window.Blockly&&Blockly.inject){define();return Promise.resolve(true)}if(loading)return loading;
+  loading=(async()=>{for(const u of CDNS){if(await addScript(u+'blockly.min.js',12000)&&window.Blockly&&Blockly.inject){media=u+'media/';try{define();return true}catch(e){console.error(e);break}}}loading=null;return false})();return loading}
+const whoOpts=()=>{const l=SPR.filter(s=>s.id!==CURID).map(s=>[iconName(s),s.id]);return l.length?l:[['(no other sprite)','none']]};
+function define(){if(defined)return;defined=true;const B=Blockly.Blocks,dd=o=>new Blockly.FieldDropdown(o),nums=l=>l.map(n=>[String(n),String(n)]);
+  const hat=(type,tip,fill)=>{B[type]={init(){fill(this);this.setNextStatement(true);this.setColour(COL.ev);this.setTooltip(tip);this.hat='cap'}}};
+  const cmd=(type,col,tip,fill)=>{B[type]={init(){fill(this);this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(col);this.setTooltip(tip)}}};
+  const iff=(type,tip,fill)=>{B[type]={init(){fill(this);this.appendStatementInput('DO');this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(COL.ct);this.setTooltip(tip)}}};
+  hat('gm_start','Runs once, when the game starts.',b=>b.appendDummyInput().appendField('▶ when ▶ is pressed'));
+  hat('gm_key','Runs every time this key is pressed.',b=>b.appendDummyInput().appendField('⌨️ when').appendField(dd(G.KEYS.map(k=>[G.KEYNAME[k],k])),'KEY').appendField('key is pressed'));
+  hat('gm_click','Runs every time someone clicks or taps this sprite.',b=>b.appendDummyInput().appendField('👆 when this sprite is clicked'));
+  hat('gm_tick','Runs again and again while the game plays.',b=>b.appendDummyInput().appendField('🕒 every').appendField(dd([['½','0.5'],['1','1'],['2','2']]),'EVERY').appendField('second'));
+  cmd('gm_move',COL.mo,'Walks this many steps the way the sprite faces. It stops at the edge.',b=>b.appendDummyInput().appendField('➤ move').appendField(dd(nums(G.MOVES)),'N').appendField('steps'));
+  cmd('gm_turn',COL.mo,'Turns on the spot, from the way the sprite faces now.',b=>b.appendDummyInput().appendField('turn').appendField(dd([['right ↻','right'],['left ↺','left'],['around ⤺','around']]),'D'));
+  cmd('gm_point',COL.mo,'Faces this way, whichever way it faced before.',b=>b.appendDummyInput().appendField('🧭 point').appendField(dd([['up ↑','up'],['right →','right'],['down ↓','down'],['left ←','left']]),'D'));
+  cmd('gm_jump',COL.mo,'Jumps to a random empty square.',b=>b.appendDummyInput().appendField('✨ jump to a random spot'));
+  cmd('gm_say',COL.lo,'Shows a speech bubble.',b=>b.appendDummyInput().appendField('💬 say').appendField(dd(G.SAYS.map(t=>[t,t])),'T'));
+  cmd('gm_hide',COL.lo,'Hides the sprite. A hidden sprite can’t be clicked or touched.',b=>b.appendDummyInput().appendField('🙈 hide'));
+  cmd('gm_show',COL.lo,'Shows the sprite again.',b=>b.appendDummyInput().appendField('👀 show'));
+  cmd('gm_set',COL.sc,'Puts this number in the score.',b=>b.appendDummyInput().appendField('🔢 set score to').appendField(dd(nums(G.SETS)),'N'));
+  cmd('gm_change',COL.sc,'Adds this number to the score (−1 takes one away).',b=>b.appendDummyInput().appendField('➕ change score by').appendField(dd(nums(G.CHANGES)),'N'));
+  iff('gm_if_touch','Only if the two sprites are on the same square, the blocks inside run.',b=>b.appendDummyInput().appendField('🤝 if touching').appendField(new Blockly.FieldDropdown(whoOpts),'WHO'));
+  iff('gm_if_edge','Only if the next step would leave the stage, the blocks inside run.',b=>b.appendDummyInput().appendField('🧱 if at the edge'));
+  iff('gm_if_score','Only if the score is this number or more, the blocks inside run.',b=>b.appendDummyInput().appendField('🏅 if score is at least').appendField(dd(nums(G.SCORES)),'N'));
+  cmd('gm_win',COL.en,'Ends the game: you win!',b=>b.appendDummyInput().appendField('🏆 win the game'));
+  cmd('gm_lose',COL.en,'Ends the game: game over.',b=>b.appendDummyInput().appendField('💥 game over'))}
+const themes={};
+function theme(dark){const k=dark?'gm-dark':'gm-light';if(themes[k])return themes[k];
+  return themes[k]=Blockly.Theme.defineTheme(k,{base:Blockly.Themes.Classic,
+    componentStyles:dark?{workspaceBackgroundColour:'#14151a',flyoutBackgroundColour:'#1f2128',flyoutOpacity:1,scrollbarColour:'#5b6170',insertionMarkerColour:'#ffffff',insertionMarkerOpacity:.4,toolboxBackgroundColour:'#1f2128'}
+      :{workspaceBackgroundColour:'#f3f4f6',flyoutBackgroundColour:'#e6e9ef',flyoutOpacity:1,scrollbarColour:'#9aa0ad',insertionMarkerColour:'#000000',insertionMarkerOpacity:.3,toolboxBackgroundColour:'#e6e9ef'},
+    fontStyle:{family:'Nunito, sans-serif',weight:'bold',size:13}})}
+const TBORDER=['start','key','click','tick','move','turn','point','jump','say','hide','show','set','change','touch','edge','score','win','lose'];
+const BTYPE={start:'gm_start',key:'gm_key',click:'gm_click',tick:'gm_tick',move:'gm_move',turn:'gm_turn',point:'gm_point',jump:'gm_jump',say:'gm_say',hide:'gm_hide',show:'gm_show',set:'gm_set',change:'gm_change',touch:'gm_if_touch',edge:'gm_if_edge',score:'gm_if_score',win:'gm_win',lose:'gm_lose'};
+
+/* ---------- The editor: sprite tabs, the blocks (Blockly, or HTML if it can't load) and the button panel ----------
+   It owns progs ({spriteId:[scripts]}). o: {sprites() → list, blocks, progs, onChange(), canEditSprites}. */
+function editor(box,o){let progs=withIds(o.progs),cur=o.sprites()[0].id,ws=null,mode='',loadingWs=false,target=null,hist=[],alive=true;
+  o.sprites().forEach(s=>{if(!progs[s.id])progs[s.id]=[]});
+  box.innerHTML=`<div class="gtabs" role="group" aria-label="Whose scripts"></div><div id="edArea"><div class="bly wait" role="status">Loading the blocks…</div></div><div class="pnl"></div>`;
+  const q=s=>box.querySelector(s),sprites=()=>o.sprites(),snap=()=>JSON.stringify(G.clean(progs));
+  function tabs(){q('.gtabs').innerHTML=sprites().map(s=>`<button type="button" data-tab="${s.id}" aria-pressed="${s.id===cur}"><span class="ti">${pic(s)}</span>${esc(G.nameOf(s))} <span class="n">(${G.size(progs[s.id]||[])})</span></button>`).join('')}
+  q('.gtabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)pick(b.dataset.tab)};
+  function pick(id){if(!sprites().some(s=>s.id===id))return;cur=id;CURID=cur;SPR=sprites();if(!progs[cur])progs[cur]=[];target=null;tabs();
+    if(mode==='blockly'){try{ws.updateToolbox(toolbox())}catch(e){}loadWs()}else if(mode==='html')drawHTML();panelWhere();o.onSprite&&o.onSprite(cur)}
+  /* Blockly */
+  function loadWs(){if(!ws)return;loadingWs=true;SPR=sprites();CURID=cur;try{ws.clear();Blockly.serialization.workspaces.load(G.toState(progs[cur]),ws)}catch(e){console.error(e)}loadingWs=false;ws.clearUndo()}
+  function toolbox(){return{kind:'flyoutToolbox',contents:TBORDER.filter(k=>o.blocks.includes(k)).map(k=>({kind:'block',type:BTYPE[k]}))}}
+  function startBlockly(div){const dark=matchMedia('(prefers-color-scheme: dark)').matches,small=innerWidth<600;SPR=sprites();CURID=cur;
+    ws=Blockly.inject(div,{toolbox:toolbox(),renderer:'zelos',theme:theme(dark),trashcan:false,sounds:false,media,maxBlocks:G.MAXB,
+      move:{scrollbars:true,drag:true,wheel:false},zoom:{controls:true,wheel:false,startScale:small?.6:.72,maxScale:1.4,minScale:.4,scaleSpeed:1.15}});
+    ws.addChangeListener(Blockly.Events.disableOrphans);
+    const mq=matchMedia('(prefers-color-scheme: dark)'),follow=e=>{try{ws.setTheme(theme(e.matches))}catch(x){}};mq.addEventListener('change',follow);
+    const dispose=ws.dispose.bind(ws);ws.dispose=()=>{mq.removeEventListener('change',follow);dispose()};
+    let syncT=0;const sync=()=>{if(!ws)return;if(ws.isDragging&&ws.isDragging()){syncT=setTimeout(sync,150);return}
+      const r=G.fromState(Blockly.serialization.workspaces.save(ws));box.dataset.loose=r.loose;if(JSON.stringify(G.clean({a:r.prog}))===JSON.stringify(G.clean({a:progs[cur]})))return;progs[cur]=r.prog;changed()};
+    ws.addChangeListener(e=>{if(loadingWs||e.isUiEvent)return;clearTimeout(syncT);syncT=setTimeout(sync,60)});
+    mode='blockly';loadWs()}
+  /* HTML blocks (no Blockly): the program is drawn, and hats and ifs can be tapped to choose where new blocks go. */
+  function drawHTML(){const list=progs[cur]||[];q('#edArea .hview').innerHTML=list.length?`<div class="gscripts">${list.map((sc,k)=>scriptHTML(sc,k,sprites(),{pick:true})).join('')}</div>`:`<p class="muted" style="margin:0">${esc(G.nameOf(sprites().find(s=>s.id===cur)))} has no scripts yet. Add one with “New script” below.</p>`;
+    const t=tgt();if(t){const sel=t.inner.length?`.pplan[data-k="${t.k}"] [data-path="${[t.k,...t.inner].join('.')}"]`:`.pplan[data-k="${t.k}"] > .hat`;const e=q('#edArea '+sel);if(e)e.classList.add('tgt')}}
+  let wired=false;
+  function noBlockly(){mode='html';q('#edArea').innerHTML=`<div class="nobly" role="status"><p><b>🧩 The drag-together blocks couldn’t load</b> (they come from the internet). You can still build everything with the buttons below.</p><div class="row"><button class="btn alt" id="retryB">Try the blocks again</button></div></div><div class="hview" style="margin-top:10px" aria-live="polite"></div>`;
+    q('#retryB').onclick=()=>{q('#edArea').innerHTML='<div class="bly wait" role="status">Loading the blocks…</div>';start()};
+    if(!wired){wired=true;q('#edArea').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;const p=b.dataset.pick.split('.').map(Number);target={k:p[0],inner:p.slice(1)};if(mode==='html')drawHTML();panelWhere()})}
+    const d=q('details.tapadd');if(d)d.open=true;drawHTML()}
+  function start(){const slow=setTimeout(()=>{const d=q('#edArea .wait');if(d)d.textContent='Still loading the blocks… This can take a little while on a slow connection. You can already use “No dragging? Build with buttons” below.'},4000);
+    loadBlockly().then(ok=>{clearTimeout(slow);if(!alive)return;if(!ok)return noBlockly();const area=q('#edArea');area.innerHTML='<div class="bly" role="group" aria-label="Block workspace: drag blocks here, or use the buttons below"></div>';startBlockly(area.firstChild)})}
+  /* After any change */
+  function changed(){const s=snap();if(hist[hist.length-1]!==s){hist.push(s);if(hist.length>60)hist.shift()}tabs();if(mode==='html')drawHTML();panelWhere();o.onChange&&o.onChange()}
+  function setAll(p,keepHist){progs=withIds(p);sprites().forEach(s=>{if(!progs[s.id])progs[s.id]=[]});target=null;if(mode==='blockly')loadWs();changed()}
+  function edited(){if(mode==='blockly')loadWs();changed()}
+  /* The button panel. Target: {k: script number, inner: path of ifs inside it}; null = the last script. */
+  function tgt(){const list=progs[cur]||[];if(!list.length)return null;let t=target&&list[target.k]?target:{k:list.length-1,inner:[]};
+    let node=list[t.k],ok=[];for(const i of t.inner){const c=(node.do||[])[i];if(!c||c.c!=='if')break;ok.push(i);node=c}return{k:t.k,inner:ok,node}}
+  const has=k=>o.blocks.includes(k);
+  const sel=(id,label,opts)=>`<label>${label} <select id="${id}">${opts.map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join('')}</select></label>`;
+  function panel(){const st=[['move','➤ move','mo'],['turn','turn','mo'],['point','🧭 point','mo'],['jump','✨ jump','mo'],['say','💬 say','lo'],['hide','🙈 hide','lo'],['show','👀 show','lo'],['set','🔢 set score','sc'],['change','➕ change score','sc'],
+      ['touch','🤝 if touching','ct'],['edge','🧱 if at the edge','ct'],['score','🏅 if score is at least','ct'],['win','🏆 win','en'],['lose','💥 game over','en']].filter(([k])=>has(k));
+    const hats=[['start','▶ when ▶ is pressed'],['key','⌨️ when a key is pressed'],['click','👆 when this sprite is clicked'],['tick','🕒 every …']].filter(([k])=>has(k));
+    q('.pnl').innerHTML=`<details class="tapadd"${mode==='html'?' open':''}><summary>➕ No dragging? Build with buttons</summary>
+      <div class="row"><b>New script:</b>${sel('pHat','',hats)}${has('key')?sel('pKey','key',G.KEYS.map(k=>[k,G.KEYNAME[k]])):''}${has('tick')?sel('pEvery','every',[['0.5','½ second'],['1','1 second'],['2','2 seconds']]):''}<button class="btn addb k-ev" id="addHat">+ Add script</button></div>
+      <div class="row"><b>Add a block:</b> ${st.map(([k,t,c])=>`<button class="btn addb k-${c}" data-add="${k}">+ ${t}</button>`).join('')}</div>
+      <div class="row">${has('move')?sel('pN','Steps',G.MOVES.map(n=>[n,n])):''}${has('turn')?sel('pTurn','Turn',[['right','right ↻'],['left','left ↺'],['around','around ⤺']]):''}${has('point')?sel('pPoint','Point',G.ORDER.map(d=>[d,`${d} ${ARW[d]}`])):''}
+        ${has('say')?sel('pSay','Say',G.SAYS.map(t=>[t,t])):''}${has('set')?sel('pSet','Set to',G.SETS.map(n=>[n,n])):''}${has('change')?sel('pChange','Change by',G.CHANGES.map(n=>[n,n])):''}
+        ${has('touch')?'<span id="pWhoBox"></span>':''}${has('score')?sel('pScore','At least',G.SCORES.map(n=>[n,n])):''}</div>
+      <div class="row"><button class="btn alt" id="pOut" hidden>⤴ Done with this if</button><button class="btn alt" id="pRm">⌫ Take away the last block</button><button class="btn alt" id="pRmS">🗑 Take away this script</button></div>
+      <p class="where" id="where" aria-live="polite"></p></details>`;
+    const hatSel=q('#pHat'),sync=()=>{const v=hatSel.value;if(q('#pKey'))q('#pKey').parentNode.hidden=v!=='key';if(q('#pEvery'))q('#pEvery').parentNode.hidden=v!=='tick'};hatSel.onchange=sync;sync();
+    q('#addHat').onclick=()=>{const w=hatSel.value,sc={when:w,do:[],id:uid()};if(w==='key')sc.key=q('#pKey').value;if(w==='tick')sc.every=+q('#pEvery').value;
+      progs[cur].push(sc);target={k:progs[cur].length-1,inner:[]};C.Sfx.play('on');edited();say(`New script: ${blockText(sc)}. The blocks you add now go under it.`)};
+    q('.pnl').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;const t=tgt();
+      if(!t){say('Add a script first: choose a hat in “New script” and press + Add script.','oops');return}
+      if(G.size(progs[cur])>=G.MAXB){say(`That’s ${G.MAXB} blocks, the most a sprite can hold.`,'oops');return}
+      const k=b.dataset.add,v=id=>q('#'+id)&&q('#'+id).value;let c;
+      if(k==='move')c={c:'move',n:+v('pN')};else if(k==='turn')c={c:'turn',d:v('pTurn')};else if(k==='point')c={c:'point',d:v('pPoint')};else if(k==='say')c={c:'say',t:v('pSay')};
+      else if(k==='set')c={c:'set',n:+v('pSet')};else if(k==='change')c={c:'change',n:+v('pChange')};
+      else if(k==='touch'){const w=v('pWho');if(!w){say('There’s no other sprite to touch.','oops');return}c={c:'if',test:'touch',who:w,do:[]}}
+      else if(k==='edge')c={c:'if',test:'edge',do:[]};else if(k==='score')c={c:'if',test:'score',n:+v('pScore'),do:[]};else c={c:k};
+      c.id=uid();(t.node.do=t.node.do||[]).push(c);if(c.c==='if')target={k:t.k,inner:[...t.inner,t.node.do.length-1]};else target={k:t.k,inner:t.inner};
+      C.Sfx.play('on');edited();if(c.c==='if')say('The blocks you add now go inside the if. Press ⤴ Done with this if when it’s finished.')});
+    q('#pOut').onclick=()=>{const t=tgt();if(t&&t.inner.length){target={k:t.k,inner:t.inner.slice(0,-1)};if(mode==='html')drawHTML();panelWhere()}};
+    q('#pRm').onclick=()=>{const t=tgt();if(!t){say('There are no blocks to take away.','oops');return}const list=t.node.do||[];
+      if(list.length){list.pop();C.Sfx.play('off');edited();return}
+      if(t.inner.length){let n=progs[cur][t.k];for(const i of t.inner.slice(0,-1))n=n.do[i];n.do.splice(t.inner[t.inner.length-1],1);target={k:t.k,inner:t.inner.slice(0,-1)};C.Sfx.play('off');edited();return}
+      say('This script has only its hat. Use 🗑 Take away this script to remove it.','oops')};
+    q('#pRmS').onclick=()=>{const t=tgt();if(!t){say('There are no scripts to take away.','oops');return}progs[cur].splice(t.k,1);target=null;C.Sfx.play('off');edited()};
+    panelWhere()}
+  function panelWhere(){if(!q('#where'))return;const t=tgt(),s=sprites().find(z=>z.id===cur),nm=s?G.nameOf(s):cur;
+    q('#where').textContent=!t?`${nm} has no scripts. Start with “New script”.`:t.inner.length?`New blocks go inside “${blockText(t.node,sprites())}”, in ${nm}’s script “${blockText(progs[cur][t.k])}”.`:`New blocks go at the end of ${nm}’s script “${blockText(t.node)}”.`;
+    q('#pOut').hidden=!(t&&t.inner.length);
+    const wb=q('#pWhoBox');if(wb){const opts=sprites().filter(z=>z.id!==cur);const was=q('#pWho')&&q('#pWho').value;wb.innerHTML=opts.length?sel('pWho','Touching',opts.map(z=>[z.id,iconName(z)])):'';if(was&&q('#pWho')&&opts.some(z=>z.id===was))q('#pWho').value=was}}
+  let sayFn=()=>{};const say=(t,c)=>sayFn(t,c);
+  tabs();panel();start();hist.push(snap());
+  return{get progs(){return progs},get cur(){return cur},pick,set:setAll,
+    setSay(f){sayFn=f},
+    refresh(){sprites().forEach(s=>{if(!progs[s.id])progs[s.id]=[]});for(const id of Object.keys(progs))if(!sprites().some(s=>s.id===id))delete progs[id];if(!sprites().some(s=>s.id===cur))cur=sprites()[0].id;SPR=sprites();CURID=cur;tabs();if(mode==='blockly'){try{ws.updateToolbox(toolbox())}catch(e){}loadWs()}else if(mode==='html')drawHTML();panelWhere()},
+    undo(){if(hist.length<2){say('There’s nothing to undo.','oops');return}hist.pop();progs=withIds(JSON.parse(hist[hist.length-1]));sprites().forEach(s=>{if(!progs[s.id])progs[s.id]=[]});target=null;if(mode==='blockly')loadWs();tabs();if(mode==='html')drawHTML();panelWhere();o.onChange&&o.onChange()},
+    mark(ran){const mine=(ran||[]).filter(r=>r.sprite===cur);box.querySelectorAll('.gtabs [data-tab]').forEach(b=>{if(ran.some(r=>r.sprite===b.dataset.tab)){b.classList.add('ran');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('ran'),450)}});
+      if(mode==='blockly'&&ws){mine.forEach(r=>{const b=r.id&&ws.getBlockById(r.id);if(b){b.getSvgRoot().classList.add('cq-now');setTimeout(()=>{try{b.getSvgRoot().classList.remove('cq-now')}catch(e){}},450)}})}
+      else if(mode==='html')lightPlan(q('#edArea'),mine)},
+    markProblem(pb){if(pb.sprite&&pb.sprite!==cur)pick(pb.sprite);if(!pb.id)return;if(mode==='blockly'&&ws){const b=ws.getBlockById(pb.id);if(b){ws.highlightBlock(pb.id);setTimeout(()=>{try{ws.highlightBlock(null)}catch(e){}},2500)}}
+      else{const e=q(`#edArea [data-id="${pb.id}"]`);if(e){e.classList.add('bad');setTimeout(()=>e.classList.remove('bad'),2500)}}},
+    looseNote:()=>+box.dataset.loose?' (Grey blocks aren’t joined to a hat, so they never run.)':'',
+    dispose(){alive=false;if(ws){try{ws.dispose()}catch(e){}ws=null}}}}
+
+/* ---------- The player: the stage, ▶ Start, the key pad and the game clock ----------
+   o: {game() → {sprites,score}, progs() → scripts, onRan(ran), onEnd(state), onSelect(id), onCell(x,y), onProblem(),
+   editing: when not running, clicking a sprite chooses it (and onCell places it)}. */
+function player(box,o){let w=null,timer=0,run=false,replaying=false,sel=null;
+  box.innerHTML=`<div class="gwrap"><div class="gstage" tabindex="0" aria-label="Game stage. When the game is running, use the arrow keys and space here."></div>
+    <div class="gctl"><button class="btn acc go" id="gGo">▶ Start</button><button class="btn alt" id="gStop" disabled>⏹ Stop</button></div>
+    <div class="gpad" role="group" aria-label="Game keys">${[['up','↑','Up arrow'],['left','←','Left arrow'],['down','↓','Down arrow'],['right','→','Right arrow'],['space','space','Space']].map(([k,t,l])=>`<button type="button" class="k" data-k="${k}" aria-label="${l} key">${t}</button>`).join('')}</div>
+    <p class="gnote" id="gNote" aria-live="polite"></p></div>`;
+  const q=s=>box.querySelector(s),stEl=q('.gstage');
+  const st=G.stage(stEl,{onClick:id=>{if(run&&!replaying){G.click(w,id);after()}else if(!run&&!replaying&&o.onSelect){o.onSelect(id)}},onCell:(x,y)=>{if(!run&&!replaying&&o.onCell)o.onCell(x,y)}});
+  const fresh=()=>{w=G.world(o.game(),o.progs());return w};
+  function note(t){q('#gNote').textContent=t}
+  function movers(){if(o.editing)return null;const m=new Set(['bolt']);for(const [id,l] of Object.entries(o.progs()||{}))G.each(l,c=>{if(c.c==='move'||c.c==='turn'||c.c==='point'||(c.c==='if'&&c.test==='edge'))m.add(id)});return m}
+  function draw(fx){st.draw(w,{fx,ghosts:!run&&!replaying&&o.editing,sel:!run&&!replaying&&o.editing?sel:null,movers:movers()})}
+  function sounds(fx){const ks=new Set(fx.map(f=>f.k));if(ks.has('win'))return C.Sfx.play('win');if(ks.has('lose'))return C.Sfx.play('stop');
+    if(fx.some(f=>f.k==='score'&&f.up))C.Sfx.play('gem');else if(ks.has('edge'))C.Sfx.play('bump');else if(ks.has('jump'))C.Sfx.play('on');else if(ks.has('move'))C.Sfx.play('step');else if(ks.has('turn'))C.Sfx.play('turn');else if(ks.has('hide'))C.Sfx.play('off')}
+  function after(){const fx=w.fx;w.fx=[];draw(fx);sounds(fx);
+    if(w.ran.length){o.onRan&&o.onRan(w.ran);w.sprites.forEach(s=>{const b=stEl.querySelector(`[data-sid="${s.id}"]`);if(b&&w.ran.some(r=>r.sprite===s.id)){b.classList.add('ran');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('ran'),400)}})}w.ran=[];
+    if(run&&w.state!=='running')end()}
+  function end(){clearInterval(timer);run=false;stEl.classList.remove('run');q('#gGo').textContent='▶ Play again';q('#gStop').disabled=true;
+    note(w.state==='won'?'🏆 You win!':'💥 Game over!');o.onEnd&&o.onEnd(w.state)}
+  function go(){if(replaying)stopReplay();if(o.check&&!o.check())return;fresh();run=true;stEl.classList.add('run');q('#gGo').textContent='↺ Restart';q('#gStop').disabled=false;note('Playing! Use the keys, or click the sprites.');
+    G.start(w);after();if(!run)return;clearInterval(timer);timer=setInterval(()=>{G.tick(w);after()},500);stEl.focus({preventScroll:true})}
+  function stop(msg){clearInterval(timer);if(replaying)stopReplay();run=false;stEl.classList.remove('run');q('#gGo').textContent='▶ Start';q('#gStop').disabled=true;fresh();draw([]);note(msg||'')}
+  q('#gGo').onclick=go;q('#gStop').onclick=()=>stop('Stopped.');
+  function press(k){if(!run||replaying)return;G.key(w,k);after();const b=q(`.k[data-k="${k}"]`);if(b){b.classList.add('on');setTimeout(()=>b.classList.remove('on'),150)}}
+  q('.gpad').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;if(!run&&!replaying){note('Press ▶ Start first.');return}press(b.dataset.k)});
+  const KMAP={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',' ':'space',Spacebar:'space'};
+  const onKey=e=>{const k=KMAP[e.key];if(!k||!run||replaying||e.repeat)return;const a=document.activeElement;
+    if(a&&a!==document.body&&!box.contains(a))return;if(a&&a.tagName==='BUTTON'&&a.closest('.gctl'))return;e.preventDefault();press(k)};
+  document.addEventListener('keydown',onKey);
+  /* Space on a focused pad button: the keydown above presses space, so the button's own click is stopped. */
+  q('.gpad').addEventListener('keyup',e=>{if(e.key===' '||e.key==='Spacebar')e.preventDefault()});
+  /* Replay a test slowly: the tester's keys light up on the pad. */
+  let rt=0,gen=null;
+  function stopReplay(){clearTimeout(rt);replaying=false;gen=null;q('#gGo').disabled=false}
+  function replay(t,seed,done){stop();replaying=true;q('#gGo').disabled=true;q('#gStop').disabled=false;w=G.world(o.game(),o.progs(),{seed});gen=G.steps(w,t);draw([]);note(`🎬 Watching the test: ${t.name}`);
+    const step=()=>{if(!replaying)return;const r=gen.next();if(r.done){const fin=w;replaying=false;q('#gGo').disabled=false;q('#gStop').disabled=true;note(`🎬 End of the test: ${t.name}`);done&&done(fin);return}
+      const s=r.value;if(s.k==='key'){const b=q(`.k[data-k="${s.key}"]`);if(b){b.classList.add('on');setTimeout(()=>b.classList.remove('on'),250)}note(`🎬 The tester pressed ${G.KEYSHORT[s.key]}`)}
+      else if(s.k==='click')note(`🎬 The tester clicked ${spriteName(w.sprites,s.id)}`);else if(s.k==='put')note(`🎬 The tester put ${spriteName(w.sprites,s.id)} there`);
+      else if(s.k==='tick')note(`🎬 Time: ${w.t} second${w.t===1?'':'s'}`);
+      o.onRan&&w.ran.length&&o.onRan(w.ran);const fx=w.fx;w.fx=[];w.ran=[];draw(fx);sounds(fx);rt=setTimeout(step,s.k==='tick'?A.reduce?500:380:s.k==='start'?700:450)};
+    step()}
+  fresh();draw([]);
+  return{stop,replay,redraw(){if(!run&&!replaying){fresh();draw([])}},get running(){return run||replaying},select(id){sel=id;if(!run&&!replaying)draw([])},
+    dispose(){clearInterval(timer);clearTimeout(rt);document.removeEventListener('keydown',onKey)}}}
+
+/* ---------- One challenge: stage, blocks, 🧪 Test it, hints ---------- */
+let cur=null;
+function puzzle(el,ch,lv,opt={}){let h=0,help=0,fails=0,lastFail=null,solved=false;
+  const sprites=()=>ch.sprites,game=()=>({sprites:ch.sprites,score:ch.score||0});
+  el.innerHTML=`<div class="game gm"><div class="left" id="pl"></div><div class="right">
+    <div class="prompt"><button class="spk" id="pSay" aria-label="Hear what to do">🔊</button><p class="goalline">${esc(ch.goal)}</p></div>
+    <div id="ed"></div>
+    <div class="acts"><button class="btn acc go" id="test">🧪 Test it</button><button class="btn alt" id="undo">↶ Undo</button><button class="btn alt" id="reset">↺ Start over</button></div>
+    <p class="msg" id="msg" aria-live="polite"></p><ul class="gtests" id="res" aria-label="Test results"></ul>
+    <div class="hints" id="hints"></div><div id="watch"></div></div></div>`;
+  const q=s=>el.querySelector(s);
+  function say(t,cls=''){const m=q('#msg');m.textContent=t;m.className='msg '+cls}
+  q('#pSay').onclick=()=>sayIt(ch.goal);
+  const ed=editor(q('#ed'),{sprites,blocks:lv.blocks,progs:ch.start,onChange:()=>{if(P&&P.running)P.stop('Your program changed, so the game stopped.');q('#res').innerHTML=''}});ed.setSay(say);
+  const P=player(q('#pl'),{game,progs:()=>ed.progs,onRan:r=>ed.mark(r),onSelect:id=>ed.pick(id),check:()=>{const pb=G.problems(ed.progs,ch.sprites);if(pb.length){ed.markProblem(pb[0]);say(pb[0].msg,'oops');sayIt(pb[0].msg);return false}return true},
+    onEnd:s=>say(s==='won'?'🏆 You won! Press 🧪 Test it to check the challenge.':'💥 Game over! Press ▶ Play again, or change your blocks.',s==='won'?'good':'oops')});
+  function test(){P.stop();const pb=G.problems(ed.progs,ch.sprites);if(pb.length){ed.markProblem(pb[0]);say(pb[0].msg,'oops');sayIt(pb[0].msg);return}
+    const res=G.check(ch,ed.progs);q('#res').innerHTML=res.map(r=>`<li class="${r.ok?'ok':'no'}"><span aria-hidden="true">${r.ok?'✅':'❌'}</span><span>${esc(r.name)}<span class="sr">${r.ok?': passed':': not yet'}</span></span></li>`).join('');
+    const bad=res.find(r=>!r.ok);
+    if(!bad){solved=true;q('#hints').innerHTML='';const n=G.sizeAll(G.clean(ed.progs));
+      const t=!opt.best?'🎉 Every test passed! Your game works.':help>=2?'🎉 Every test passed! Bolt showed you how, so this one gets 1 star.':help?'🎉 Every test passed! You used a hint, so this one gets 2 stars.':'🎉 Every test passed! Your game works. That’s 3 stars!';
+      say(t+ed.looseNote(),'good');sayIt(t);C.Sfx.play('win');opt.onSolved&&opt.onSolved({help,first:fails===0,blocks:n});return}
+    fails++;if(fails===1)opt.onFirstFail&&opt.onFirstFail();lastFail={t:ch.tests.find(x=>x.name===bad.name),seed:bad.seed||1};
+    say(`Not yet: ${bad.fail}`,'oops');sayIt('Not yet. '+bad.fail);h=Math.max(h,0);hints()}
+  q('#test').onclick=test;
+  q('#undo').onclick=()=>{P.stop();ed.undo()};
+  q('#reset').onclick=()=>{P.stop();ed.set(ch.start||{});q('#watch').innerHTML='';say('Back to the start of this challenge.')};
+  function hints(){const hb=q('#hints'),T=opt.token&&opt.token();
+    const next=h===0?['watch','🎬 Watch the test']:h===1?['part','🔎 Which part?']:['me','🤖 Show me'];
+    hb.innerHTML=`<button class="btn alt" id="hint">${next[1]}</button>${T?`<button class="btn" id="tok">${T}</button>`:''}`;
+    q('#hint').onclick=()=>{const k=next[0];if(h<2)h++;
+      if(k==='watch'){if(!lastFail)return;say(`Watch the tester try “${lastFail.t.name}”. ${lastFail.t.fail}`,'oops');P.replay(lastFail.t,lastFail.seed,()=>hints());if(innerWidth<761)q('#pl').scrollIntoView({block:'start',behavior:A.reduce?'auto':'smooth'})}
+      else if(k==='part'){help=Math.max(help,1);ed.pick(ch.hint.sprite);say(`🔎 ${ch.hint.text}`,'oops');sayIt(ch.hint.text)}
+      else showMe();hints()};
+    const tb=q('#tok');if(tb)tb.onclick=()=>{if(toolbox())opt.useToken();hints()}}
+  function showMe(){help=2;const sol=withIds(ch.sol);
+    q('#watch').innerHTML=`<div class="watchbox"><p style="margin:0"><b>Here’s a program that works:</b></p>${planHTML(sol,ch.sprites)}<div class="row"><button class="btn alt" id="copy">📥 Put these blocks in my program</button></div></div>`;
+    q('#copy').onclick=()=>{P.stop();ed.set(ch.sol);say('The blocks are in your program. Press ▶ Start to play it, then 🧪 Test it.','good');q('#test').focus()};
+    say('Here’s a program that works. Look at each sprite’s scripts.','good');sayIt('Here is a program that works.')}
+  /* 🧰 Toolbox token: adds one script of a working program that's missing, never the last one missing. */
+  function toolbox(){const have=G.clean(ed.progs),startC=G.clean(ch.start||{}),miss=[];
+    for(const s of ch.sprites)for(const sc of (G.clean(ch.sol)[s.id]||[])){const J=JSON.stringify(sc);if(!(have[s.id]||[]).some(x=>JSON.stringify(x)===J)&&!(startC[s.id]||[]).some(x=>JSON.stringify(x)===J))miss.push([s.id,sc])}
+    if(miss.length<2){say('Your program needs only one more script. You can do it! Try 🔎 Which part?','good');return false}
+    const [sid,sc]=miss[0],p=JSON.parse(JSON.stringify(ed.progs));(p[sid]=p[sid]||[]).push(sc);ed.set(p);ed.pick(sid);
+    say(`🧰 Toolbox! A script for ${spriteName(ch.sprites,sid)} is in place: “${blockText(sc)}”. Add the rest, then 🧪 Test it.`,'good');sayIt('Toolbox! One script is in place.');return true}
+  return{stop:()=>{P.dispose();ed.dispose()}}}
+
+/* ---------- Learn ---------- */
+let learnBits=null;
+function stopLearn(){if(learnBits){learnBits.P.dispose();learnBits=null}if(cur)cur.stop();cur=null}
+function learn(lv,id){stopLearn();const t=lv.learn.find(x=>x.id===id),body=$('#lbody');
+  body.innerHTML=`<div class="prompt"><button class="spk" id="lSay" aria-label="Hear this">🔊</button><h2 class="ltitle">${esc(t.title)}</h2></div><p class="ltext">${esc(t.text)}</p>${t.list?`<ul class="ideas">${t.list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}<div id="lgame" style="margin-top:16px"></div>`;
+  $('#lSay').onclick=()=>A.say(t.say);A.say(t.say);
+  if(!t.sprites)return;
+  const progs=withIds(t.progs);
+  $('#lgame').innerHTML=`<div class="game gm"><div class="left" id="lpl"></div><div class="right"><div><b>The scripts</b> <span class="count">(${G.sizeAll(progs)} blocks)</span></div><div id="lplan">${planHTML(progs,t.sprites)}</div></div></div>`;
+  const P=player($('#lpl'),{game:()=>({sprites:t.sprites,score:t.score||0}),progs:()=>progs,onRan:r=>lightPlan($('#lplan'),r)});learnBits={P}}
+
+/* ---------- Practice: 4 challenges. Next opens when every test passes. ---------- */
+function practice(lv,api){if(lv.own)return build(lv,api);const list=lv.practice;let i=0,first=0;const ok=[];
+  function show(){const ch=list[i];api.$('#game').innerHTML=`<div class="card"><div class="puzzlehead"><div class="dots" role="img" aria-label="Challenge ${i+1} of ${list.length}">${list.map((_,k)=>`<i class="${ok[k]===1?'on':ok[k]===0?'try':k===i?'now':''}"></i>`).join('')}</div><span class="count">${esc(ch.title)} · challenge ${i+1} of ${list.length}</span></div><div id="pz"></div><div class="row" id="nextRow" style="margin-top:14px" hidden><button class="btn acc" id="next">${i<list.length-1?'Next challenge &rarr;':'Finish practice &rarr;'}</button></div></div>`;
+    let slipped=false;
+    cur=puzzle(api.$('#pz'),ch,lv,{practice:true,onFirstFail:()=>{if(!slipped){slipped=true;A.miss(lv.skill)}},
+      onSolved:info=>{if(ok[i]!=null)return;ok[i]=info.first&&!info.help?1:0;if(ok[i])first++;api.$('#nextRow').hidden=false;api.$('#next').focus()}});
+    sayIt(ch.goal);
+    api.$('#next').onclick=()=>{if(cur)cur.stop();cur=null;i++;if(i<list.length){show();api.$('#game').scrollIntoView({block:'start'})}else api.finishPractice(first,list.length,[lv.skill])}}
+  show()}
+
+/* ---------- Game jam: 2 games. 3 stars without hints, 2 after 🔎 Which part?, 1 after 🤖 Show me. ---------- */
+function play(lv,api){if(lv.own)return playMine(lv,api);const list=lv.play;let i=0;const got=[];const tid=api.tokenId(),tokens=()=>A.tokens()[tid]||0;
+  function show(){const ch=list[i];
+    api.$('#game').innerHTML=`<div class="card"><div class="puzzlehead"><div class="dots" role="img" aria-label="Game ${i+1} of ${list.length}">${list.map((_,k)=>`<i class="${got[k]!=null?'on':k===i?'now':''}"></i>`).join('')}</div><span class="count">${esc(ch.title)} · game ${i+1} of ${list.length}</span></div><div id="pz"></div><div class="row" id="nextRow" style="margin-top:14px" hidden><span class="bigstars" id="pstars" style="font-size:40px"></span><button class="btn acc" id="next">${i<list.length-1?'Next game &rarr;':'See my stars &rarr;'}</button></div></div>`;
+    let slipped=false;
+    cur=puzzle(api.$('#pz'),ch,lv,{best:true,onFirstFail:()=>{if(!slipped){slipped=true;A.miss(lv.skill)}},
+      token:()=>tokens()?`🧰 Use a Toolbox (${tokens()})`:'',useToken:()=>A.useToken([tid]),
+      onSolved:info=>{const s=Math.max(got[i]||0,3-info.help);got[i]=s;api.$('#pstars').textContent='★'.repeat(s)+'☆'.repeat(3-s);api.$('#pstars').setAttribute('aria-label',`${s} of 3 stars`);api.$('#nextRow').hidden=false;api.$('#next').focus()}});
+    sayIt(`${ch.title}. ${ch.goal}`);
+    api.$('#next').onclick=()=>{if(cur)cur.stop();cur=null;i++;if(i<list.length){show();api.$('#game').scrollIntoView({block:'start'})}else end()}}
+  function end(){const best=A.get('game-best',{});let add=0;list.forEach((p,k)=>{const b=best[p.id]||0;if(got[k]>b){add+=got[k]-b;best[p.id]=got[k]}});A.set('game-best',best);
+    const total=got.reduce((s,x)=>s+x,0),s=Math.max(1,Math.round(total/list.length));
+    api.finishPlay({s,add,title:'Game jam done!',extra:`<p>${list.map((p,k)=>`${esc(p.title)}: ${'★'.repeat(got[k])}${'☆'.repeat(3-got[k])}`).join(' · ')}</p><p>${add?`You earned ${add} new star${add>1?'s':''}!`:'No new stars this time. Your best games are saved.'}</p>`,
+      say:`Game jam done! ${add?`You earned ${add} new star${add>1?'s':''}.`:''}`})}
+  show()}
+
+/* ---------- Level 5: your own game. Build it (practice), then play it (game). Saved in game-mine. ---------- */
+const mine=()=>{const m=A.get('game-mine',null);return m&&m.sprites&&m.sprites.length?m:JSON.parse(JSON.stringify(GameMine))};
+const MAXS=6;
+function build(lv,api){let g=mine(),sel=g.sprites[0].id;
+  api.$('#game').innerHTML=`<div class="card"><div class="game gm"><div class="left"><div id="pl" style="width:100%;display:grid;justify-items:center"></div>
+      <div class="gsetup" id="setup"></div></div>
+    <div class="right"><div class="prompt"><button class="spk" id="bSay" aria-label="Hear what to do">🔊</button><p class="goalline">Make your own game! Give your sprites scripts, press ▶ Start to try it, and tick off the list.</p></div>
+      <ul class="gcheck" id="chk" aria-label="Your game needs"></ul>
+      <div id="ed"></div>
+      <div class="acts"><button class="btn alt" id="undo">↶ Undo</button><button class="btn alt" id="wipe">🧹 Start over</button></div>
+      <p class="msg" id="msg" aria-live="polite"></p>
+      <div class="row"><button class="btn acc" id="ready" disabled>✅ My game is ready</button></div></div></div></div>`;
+  const q=s=>api.$('#game').querySelector(s);
+  const goal='Make your own game! Give your sprites scripts, press start to try it, and tick off the list.';q('#bSay').onclick=()=>A.say(goal);A.say(goal);
+  function say(t,cls=''){const m=q('#msg');m.textContent=t;m.className='msg '+cls}
+  const save=()=>{g.progs=G.clean(ed.progs);A.set('game-mine',g)};
+  const ed=editor(q('#ed'),{sprites:()=>g.sprites,blocks:lv.blocks,progs:g.progs,onChange:()=>{if(P&&P.running)P.stop('Your game changed, so it stopped.');save();checklist()},onSprite:id=>{sel=id;P&&P.select(id);setup()}});ed.setSay(say);
+  const P=player(q('#pl'),{game:()=>({sprites:g.sprites,score:0}),progs:()=>ed.progs,editing:true,onRan:r=>ed.mark(r),onSelect:id=>{ed.pick(id)},
+    onCell:(x,y)=>{const s=g.sprites.find(z=>z.id===sel);if(!s)return;if(g.sprites.some(z=>z!==s&&!z.hidden&&!s.hidden&&z.x===x&&z.y===y)){say('Another sprite is on that square. Choose an empty one.','oops');return}
+      s.x=x;s.y=y;save();P.redraw();say(`${G.nameOf(s)} starts on column ${x+1}, row ${y+1}.`)},
+    check:()=>{const pb=G.problems(ed.progs,g.sprites);if(pb.length){ed.markProblem(pb[0]);say(pb[0].msg,'oops');return false}return true},
+    onEnd:s=>say(s==='won'?'🏆 You won your own game!':'💥 Game over! Press ▶ Play again.',s==='won'?'good':'oops')});
+  P.select(sel);
+  function setup(){const s=g.sprites.find(z=>z.id===sel)||g.sprites[0];sel=s.id;const left=Object.keys(G.KINDS).filter(k=>k!=='bolt');
+    q('#setup').innerHTML=`<b>${pic(s)} ${esc(G.nameOf(s))}</b><p class="muted" style="margin:0">When the game isn’t running, tap a sprite to choose it, then tap an empty square to move it there.</p>
+      <div class="row"><label>Faces <select id="sDir">${G.ORDER.map(d=>`<option value="${d}"${s.dir===d?' selected':''}>${d} ${ARW[d]}</option>`).join('')}</select></label>
+        <label><input type="checkbox" id="sHid"${s.hidden?' checked':''}> Starts hidden</label>${s.id!=='bolt'?'<button class="btn alt" id="sDel">🗑 Remove</button>':''}</div>
+      <div class="row"><label>New sprite <select id="sKind">${left.map(k=>`<option value="${k}">${G.KINDS[k].icon} ${G.KINDS[k].name}</option>`).join('')}</select></label><button class="btn" id="sAdd"${g.sprites.length>=MAXS?' disabled':''}>➕ Add</button></div>
+      ${g.sprites.length>=MAXS?`<p class="muted" style="margin:0">${MAXS} sprites is the most.</p>`:''}`;
+    q('#sDir').onchange=e=>{s.dir=e.target.value;save();P.redraw()};
+    q('#sHid').onchange=e=>{s.hidden=e.target.checked;save();P.redraw()};
+    const del=q('#sDel');if(del)del.onclick=()=>{if(!confirm(`Remove ${G.nameOf(s)} and its scripts?`))return;g.sprites=g.sprites.filter(z=>z!==s);sel=g.sprites[0].id;ed.refresh();ed.pick(sel);save();P.redraw();setup();checklist()};
+    q('#sAdd').onclick=()=>{if(g.sprites.length>=MAXS)return;const k=q('#sKind').value;let id=k,n=2;while(g.sprites.some(z=>z.id===id))id=k+(n++);
+      let spot=null;for(let y=0;y<G.H&&!spot;y++)for(let x=G.W-1;x>=0&&!spot;x--)if(!g.sprites.some(z=>!z.hidden&&z.x===x&&z.y===y))spot=[x,y];
+      g.sprites.push({id,kind:k,x:spot[0],y:spot[1],dir:'right'});sel=id;ed.refresh();ed.pick(id);save();P.redraw();setup();say(`${G.KINDS[k].icon} ${G.nameOf({id,kind:k})} is on the stage. Tap a square to move it, and give it scripts.`)}}
+  function checklist(){const r=G.recipe(g,ed.progs);q('#chk').innerHTML=r.map(x=>`<li><span aria-hidden="true">${x.ok?'✅':'⬜'}</span><span>${esc(x.text)}<span class="sr">${x.ok?': done':': not yet'}</span></span></li>`).join('');q('#ready').disabled=!r.every(x=>x.ok)}
+  q('#undo').onclick=()=>{P.stop();ed.undo()};
+  q('#wipe').onclick=()=>{if(!confirm('Start your game again from nothing? Your sprites and scripts will be cleared.'))return;g=JSON.parse(JSON.stringify(GameMine));sel='bolt';A.set('game-mine',g);ed.refresh();ed.set(g.progs);ed.pick('bolt');P.stop();setup();checklist()};
+  q('#ready').onclick=()=>{save();P.stop();const pb=G.problems(ed.progs,g.sprites);if(pb.length){ed.markProblem(pb[0]);say(pb[0].msg,'oops');return}
+    /* The practice star comes once: after that, Ready goes straight to playing the game. */
+    if(A.get('game-done',{})[lv.n]){location.hash=`#${lv.n}-play`;return}api.finishPractice(null,0,[lv.skill])};
+  setup();checklist();
+  cur={stop:()=>{P.dispose();ed.dispose()}}}
+function playMine(lv,api){const g=mine(),r=G.recipe(g,g.progs);
+  if(!r.every(x=>x.ok)){api.$('#game').innerHTML=`<div class="card"><h2>Your game isn’t finished yet</h2><ul class="gcheck">${r.map(x=>`<li><span aria-hidden="true">${x.ok?'✅':'⬜'}</span>${esc(x.text)}</li>`).join('')}</ul><div class="row" style="margin-top:12px"><a class="btn acc" href="#${lv.n}-practice">✏️ Build my game</a></div></div>`;return}
+  api.$('#game').innerHTML=`<div class="card"><div class="prompt"><button class="spk" id="mSay" aria-label="Hear this">🔊</button><p class="goalline">Your game! Press ▶ Start and play it. Win it to earn your stars.</p></div><div id="pl" style="display:grid;justify-items:center;margin-top:10px"></div>
+    <p class="msg" id="msg" aria-live="polite"></p><div class="row" style="justify-content:center;margin-top:10px"><a class="btn alt" href="#${lv.n}-practice">✏️ Change my game</a></div></div>`;
+  const q=s=>api.$('#game').querySelector(s),t='Your game! Press start and play it. Win it to earn your stars.';q('#mSay').onclick=()=>A.say(t);A.say(t);
+  const progs=withIds(g.progs);
+  const P=player(q('#pl'),{game:()=>({sprites:g.sprites,score:0}),progs:()=>progs,
+    onEnd:s=>{if(s==='won'){const best=A.get('game-best',{}),add=3-(best.mine||0);if(add>0){best.mine=3;A.set('game-best',best)}
+        P.dispose();cur=null;api.finishPlay({s:3,add:Math.max(0,add),title:'You won your own game!',extra:`<p>${add>0?'You earned 3 stars for making and winning your own game!':'Your game stars are already saved. Change your game to make it trickier!'}</p>`,say:'You won your own game!'})}
+      else{const m=q('#msg');m.textContent='💥 Game over! Press ▶ Play again.';m.className='msg oops'}}});
+  cur={stop:()=>P.dispose()}}
+
+if(window.matchMedia)loadBlockly(); /* start downloading the blocks straight away */
+const R={id:'game',title:'Game Maker · Code Quest',levels:LV,play:'Game jam',doneTitle:'Game jam done!',
+  token:{icon:'🧰',name:'Toolbox',gives:'puts one script of a working game in place for you in the Game jam, and you can still get every star'}};
+C.room(R,{
+  learnTabs:lv=>lv.learn.map(t=>({id:t.id,label:t.title,aria:t.title})),
+  learn:(lv,id)=>learn(lv,id),
+  practice,play,
+  card:lv=>{const got=C.levelStars('game',lv),max=lv.play.length*3;return`<span class="sub">${lv.own?'🎨 Your own game':`${lv.practice.length} challenges, ${lv.play.length} games`}</span><span class="stars" aria-label="${got} of ${max} stars">${got?`★ ${got} / ${max}`:''}</span>`},
+  stop:stopLearn});
+}
+</script>
+</body>
+</html>
