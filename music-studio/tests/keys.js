@@ -4,7 +4,7 @@
 const store={};
 global.localStorage={getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]}};
 global.window=global;global.AudioContext=function(){};/* so 'hear' questions are made */global.matchMedia=()=>({matches:false});global.document={readyState:'complete',querySelectorAll:()=>[],documentElement:{classList:{toggle(){}},dataset:{}},addEventListener(){}};
-require('../shared/academy.js');require('../shared/music.js');
+require('../shared/academy.js');require('../shared/sing.js');require('../shared/music.js');
 const M=window.Music,R=M.ROOMS,fails=[];let n=0;
 const bad=(msg,q)=>{if(fails.length<30)fails.push(msg+' :: '+JSON.stringify({id:q&&q.id,text:q&&q.text,ans:q&&q.ans}))};
 const LINES={64:1,67:1,71:1,74:1,77:1},SPACES={65:1,69:1,72:1,76:1};
@@ -75,6 +75,24 @@ if(song('mary')!=='E D C D E E E D D D E G G E D C D E E E E D D E D C')bad('Mar
 if(song('ode')!=='E E F G G F E D C C D E E D D E E F G G F E D C C D E D C C')bad('Ode to Joy notes');
 for(const lv of P.levels){const used=[...new Set(M.SONGS[lv.song].lines.flat())].sort((a,b)=>a-b);if(used.join()!==lv.notes.slice().sort((a,b)=>a-b).join())bad('level notes vs song '+lv.n);
   if(used.some(m=>!M.FINGER[m]))bad('song outside the C position '+lv.n)}
+/* Sing Studio: every level, band and range gives a white note inside the child's comfy range, with the right game,
+   skill, zone and hold time; and Coach's pick knows both singing skills. */
+const SG=R.sing,Sg=window.Sing;
+const ranges=[null,{lo:60,hi:69},{lo:55,hi:72},{lo:48,hi:62},{lo:64,hi:67},{lo:62,hi:65},{lo:43,hi:79},{lo:70,hi:84}];
+for(const band of ['rookie','pro'])for(const range of ranges)for(const lv of SG.levels)for(const type of [...new Set(lv.order.concat(lv.playTypes))])
+ for(let i=0;i<1500;i++){const q=SG.question(lv,{type,band,last:null,range,tol:Sg.tolFor(null,band)});n++;
+  const r=range||Sg.DEFAULT;
+  if(!M.isWhite(q.target)||M.letter(q.target)!==q.letter)bad('sing note',q);
+  if(q.target<r.lo-2||q.target>r.hi+2)bad('sing note outside the range '+JSON.stringify(r),q);
+  if(r.hi-r.lo>=6&&(q.target<=r.lo||q.target>=r.hi))bad('sing note on the edge of a wide range',q);
+  if(q.kind!==type||q.skill!==SG.skillOf(type)||SG.levelOfSkill(q.skill)>lv.n)bad('sing skill',q);
+  if(q.answer!=='custom'||!q.replay||q.replay.notes[0][0]!==q.target)bad('sing question shape',q);
+  if(q.tol!==50||q.hold!==(band==='pro'?4:3)||q.band!==band)bad('sing zone or hold',q);
+  if(lv.n===1&&type!=='match')bad('level 1 is Match My Note',q)}
+for(const lv of SG.levels)for(const id of lv.tabs){const c=SG.learn(lv,id);if(!c.title||!c.text||!c.say||/undefined/.test(c.text+c.say))bad('sing learn '+id)}
+for(const s of ['match','steady']){localStorage.setItem('music-miss',JSON.stringify({['music.sing.'+s]:3}));localStorage.setItem('music-unlock','true');
+  const c=M.coach('sing');if(!c||c.room.id!=='sing'||!SG.levels[c.n-1].tabs.includes(c.id)||/undefined/.test(c.what))bad('coach for sing '+s)}
+localStorage.removeItem('music-miss');localStorage.removeItem('music-unlock');
 /* The music facts the rooms rely on. */
 const facts=[[M.U.q.beats===1&&M.claps('q')===1,'ta'],[M.U.ee.beats===1&&M.claps('ee')===2,'ti-ti'],[M.U.h.beats===2&&M.claps('h')===1,'ta-a'],[M.U.r.beats===1&&M.claps('r')===0,'shh'],
   [M.letter(60)==='C'&&M.letter(62)==='D'&&M.letter(77)==='F'&&!M.isWhite(61)&&M.isWhite(64)&&M.isWhite(65),'note names']];
