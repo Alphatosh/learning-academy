@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en" data-world="music" data-link="https://alphatosh.github.io/learning-academy/music-studio/sing/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sing Studio · Music Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/music.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="../shared/sing.js"></script>
+<script src="../shared/music.js"></script>
+<script src="../shared/listen.js"></script>
+<style>
+/* VOICE: a warm singing teacher: "listen first, then your turn", every wobble is fine.
+   IDEA: the studio listens to a child's singing and draws their voice as a line against the target note, so they
+   can see whether they're low, high or on it. The guide note plays first, then the studio listens. Any octave
+   counts, the green zone starts wide and narrows as they improve. Nothing heard is recorded, saved or sent.
+   LAYOUT: the listening bar (always on top); level list with the range check; then a level is Learn (warm-up,
+   find your voice, the voice line, the game) → Practice (5 notes) → Play (light 10 lanterns). */
+.vbox{display:grid;gap:10px;width:100%;max-width:600px;justify-items:center}
+.vline{width:100%;height:220px;display:block;border-radius:18px;background:var(--card);border:2px solid var(--line);touch-action:pan-y}
+.vsay{font:800 22px/1.2 'Baloo 2',sans-serif;margin:0;min-height:1.3em;text-align:center}
+.vsay.on{color:var(--good)}
+.vbar{width:100%;height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.vbar i{display:block;height:100%;width:0;background:var(--good);transition:width .1s linear}
+.vbar.time i{background:var(--soft)}
+.vbox .row{justify-content:center}
+.lmount{display:grid;justify-items:center;gap:10px;margin:8px 0}
+.range{display:grid;gap:10px;width:100%;max-width:600px;padding:14px 16px;border-radius:18px;background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.range p{margin:0}
+.range .big{font:800 26px 'Baloo 2',sans-serif;color:var(--accent2)}
+.lantern{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:clamp(16px,4vw,26px);background:radial-gradient(circle at 50% 40%,#4a3550,#241a2a);filter:grayscale(.6)}
+.lantern.on{background:radial-gradient(circle at 50% 40%,#fff3c2,#ffcf3d 55%,#e08a1f);box-shadow:0 0 14px 3px rgba(255,207,61,.6);filter:none}
+.lantern.grow{animation:pop .5s}
+.selfcheck{font-size:16px}
+@media(prefers-reduced-motion:reduce){.vbar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Studio</a><span class="ttl">🎙️ Sing Studio</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <div class="micbar" id="micbar" role="region" aria-label="Listening"></div>
+
+  <section id="vLevels">
+    <h1>Sing Studio</h1>
+    <p class="intro" id="intro"></p>
+    <div class="who row"><b>Choose your band:</b>
+      <div class="seg" id="band"><button data-b="rookie">Rookies (5–7): words read aloud, hold notes for 3 seconds</button><button data-b="pro">Pros (8–10): see the note on the staff, hold for 4 seconds</button></div></div>
+    <div class="range" id="rangeCard" style="margin-top:16px"></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <div class="muted" style="margin-top:22px">
+      <p><b>Grown-ups:</b> this room listens to your child's singing through the microphone and draws it as a line against the note to sing. It works on the live website in a phone, tablet or computer browser. A quiet room helps.</p>
+      <p><b>Your child's voice is never recorded, saved or sent.</b> The sound is turned into a single "how high" number inside the browser about 30 times a second and thrown away; only the comfy range (two note numbers) and the zone width are saved, on this device. Tap <b>Stop listening</b> or leave the page and the microphone turns off.</p>
+      <p>The studio plays its note first, then listens, and doesn't listen while it is talking or playing. Any octave counts. The green zone starts wide (half a semitone either side) and gets a little narrower as your child gets notes right, and wider again after a miss. Headphones aren't needed. With no microphone, practice offers an "I sang it" button so your child can still sing along; the lantern game needs the microphone.</p>
+      <p>Levels open in order. You can unlock them all at the bottom of the <a href="../index.html">studio page</a>.</p>
+    </div>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,M=Music,S=Sing,L=Listen,mic=L.mic,R=M.ROOMS.sing,$=s=>document.querySelector(s);
+document.getElementById('intro').textContent=R.intro;
+const speaking=()=>!!(window.speechSynthesis&&speechSynthesis.speaking);
+/* The app's own notes and voice are not the child singing: ignore the mic while they sound. */
+mic.busy=()=>M.Sound.busy()||speaking();
+/* A voice: glides on and a pitch every frame for the live line; matched against the app's own note (A = 440). */
+mic.opts={glide:true,every:true,minClarity:.8,useTune:false};
+const band=()=>A.get('band','rookie')==='pro'?'pro':'rookie';
+const range=()=>{const r=A.get('singRange',null);return r&&r.hi-r.lo>=3?r:null};
+const tol=()=>S.tolFor(A.get('singTol',null),band());
+let api=null,active=null; /* active: the widget that gets each mic frame (a question, the free line, or the range check) */
+
+/* ---------- The listening bar ---------- */
+const PROBLEM={
+  insecure:'Listening needs the live website. Open this page from the link below.',
+  denied:'The microphone is blocked. Tap the 🔒 or ⓘ next to the web address, allow the microphone, then reload. If this page is inside another app, open it in your browser.',
+  nomic:'No microphone was found on this device, so the studio can\'t listen here.',
+  noaudio:'This browser can\'t listen to sound.',
+  failed:'Listening couldn\'t start. Try again, or reload the page.',
+  inuse:'Another app is using the microphone. Close it (or end the call), then try again.',
+  ended:'The microphone was turned off. Tap Turn on listening to try again.'};
+function paintMic(){const b=$('#micbar'),link=document.documentElement.dataset.link;b.classList.toggle('on',mic.on);
+  if(mic.on)b.innerHTML=`<span class="live"><span class="dot" aria-hidden="true"></span>Listening</span><span class="muted">I hear:</span><span class="heard" id="heard">…</span><span class="lvl" aria-hidden="true"><i id="lvl"></i></span>
+    <button class="btn alt" id="micOff">Stop listening</button>
+    <p class="msg muted">I don't listen while I'm talking or playing my note. Your voice is never recorded or saved.</p>`;
+  else{const e=mic.error||mic.problem();
+    b.innerHTML=`<button class="btn acc" id="micOn"${e==='insecure'||e==='noaudio'?' disabled':''}>🎤 Turn on listening</button>
+      <p class="msg">${e?`<b>${PROBLEM[e]||PROBLEM.failed}</b> `:''}${e==='insecure'||e==='denied'?`<a href="${link}" target="_blank" rel="noopener">Open the live page</a>. `:''}<span class="muted">The studio listens to your singing. Your voice is never recorded or saved.</span></p>`}
+  const on=$('#micOn');if(on)on.onclick=async()=>{on.disabled=true;on.textContent='Starting…';await mic.start();paintMic()};
+  const off=$('#micOff');if(off)off.onclick=()=>{mic.stop();paintMic()}}
+document.addEventListener('listen-state',()=>{paintMic();if(typeof paintNote==='function')paintNote();if(active&&active.micChange)active.micChange()});
+document.addEventListener('academy-sound',()=>{if(active&&active.soundChange)active.soundChange()});
+
+/* Every frame: the level meter, the "I hear" letter, then the active widget. Busy frames (the app's own sound) are skipped. */
+let heardAt=0;
+mic.onFrame(f=>{const l=$('#lvl');if(l)l.style.width=Math.max(0,Math.min(100,(20*Math.log10(f.rms+1e-9)+60)/50*100))+'%';
+  const h=$('#heard');if(h&&!f.busy&&f.midi!=null&&f.t-heardAt>.25){heardAt=f.t;h.textContent=M.name(Math.round(f.midi))}
+  if(active&&active.frame)active.frame(f.busy?null:f)});
+
+/* ---------- The live voice line ----------
+   A canvas: the target note is the middle line inside a green zone; the child's voice is drawn as a line moving
+   from right to left over the last 4 seconds. Any octave is folded onto the target, as it is judged. */
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const colour=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
+function VoiceLine(cv,o){const V={target:o.target,tol:o.tol,letter:o.letter,pts:[],span:4,now:0};const SEMI=3.5;
+  V.push=(t,midi)=>{V.now=t;V.pts.push({t,d:midi==null?null:S.fold(midi,V.target)});while(V.pts.length&&t-V.pts[0].t>V.span)V.pts.shift();draw()};
+  V.set=o2=>{Object.assign(V,o2);V.pts=[];draw()};
+  function draw(){const dpr=window.devicePixelRatio||1,w=cv.clientWidth||300,h=cv.clientHeight||220;
+    if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+    const c=cv.getContext('2d');if(!c)return;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
+    const good=colour('--good'),ink=colour('--ink'),soft=colour('--soft'),acc=colour('--accent'),line=colour('--line');
+    const y=d=>h/2-Math.max(-SEMI,Math.min(SEMI,d))/SEMI*(h/2-16),zt=y(V.tol/100),zb=y(-V.tol/100),x0=8,x1=w-44;
+    for(let k=-3;k<=3;k++){if(!k)continue;c.strokeStyle=line;c.lineWidth=1;c.beginPath();c.moveTo(x0,y(k));c.lineTo(x1,y(k));c.stroke()}
+    c.fillStyle=good;c.globalAlpha=.22;c.fillRect(x0,zt,x1-x0,zb-zt);c.globalAlpha=1;
+    c.strokeStyle=good;c.lineWidth=2;c.setLineDash([6,6]);c.beginPath();c.moveTo(x0,h/2);c.lineTo(x1,h/2);c.stroke();c.setLineDash([]);
+    c.fillStyle=ink;c.font="800 22px 'Baloo 2',sans-serif";c.textBaseline='middle';c.fillText(V.letter||'',x1+8,h/2);
+    c.fillStyle=soft;c.font="700 14px Nunito,sans-serif";c.textBaseline='top';c.fillText('↑ higher',x0+4,4);c.textBaseline='bottom';c.fillText('↓ lower',x0+4,h-4);
+    /* the voice: thick, green inside the zone */
+    const X=t=>x1-(V.now-t)/V.span*(x1-x0);c.lineWidth=6;c.lineCap='round';c.lineJoin='round';let prev=null;
+    for(const p of V.pts){if(p.d==null){prev=null;continue}
+      if(prev&&p.t-prev.t<.15){c.strokeStyle=Math.abs(p.d*100)<=V.tol?good:acc;c.beginPath();c.moveTo(X(prev.t),y(prev.d));c.lineTo(X(p.t),y(p.d));c.stroke()}prev=p}
+    const last=V.pts[V.pts.length-1];
+    if(last&&last.d!=null){c.fillStyle=Math.abs(last.d*100)<=V.tol?good:acc;c.beginPath();c.arc(X(last.t),y(last.d),9,0,6.3);c.fill()}}
+  V.draw=draw;draw();addEventListener('resize',()=>{if(cv.isConnected)draw()});return V}
+/* Words for the line (read by screen readers), at most a few times a second. */
+function liveWords(d,t){if(d==null)return'';const z=S.zone(d,t);return z==='on'?'On it!':z==='low'?'A little low: slide up ⬆':'A little high: slide down ⬇'}
+const lineHTML=(aria)=>`<div class="vbox"><canvas class="vline" id="vline" role="img" aria-label="${aria}"></canvas><p class="vsay" id="vsay" aria-live="polite"></p><div class="vbar" id="vbar" aria-hidden="true"><i></i></div><div class="row" id="vctl"></div></div>`;
+
+/* Play my note, then wait until the app is quiet (its note, its voice, and the speaker's delay), then call go().
+   A speech flag that gets stuck (some phones) never holds things up for more than 8 seconds. */
+function guideThen(target,el,go,isLive){const msg=el.querySelector('#vsay'),t0=performance.now();
+  const talking=()=>speaking()&&performance.now()-t0<8000;
+  const wait=()=>{if(!isLive())return;if(M.Sound.busy()||talking())return setTimeout(wait,120);
+    /* Bluetooth speakers play late: let the tail of the note and the room's echo die away too */
+    const tail=Math.min(.6,(M.Sound.lag()||0)+.25);mic.quiet(tail);setTimeout(()=>{if(isLive())go()},tail*1000)};
+  const play=()=>{if(!isLive())return;if(talking())return setTimeout(play,150);
+    if(msg){msg.className='vsay';msg.textContent='👂 Listen to my note…'}M.Sound.tone(target,null,1.4,.55);setTimeout(wait,300)};
+  setTimeout(play,350)}
+
+/* ---------- A question: hear my note, then sing (Match My Note or Steady Note) ----------
+   States: guide (my note is playing), listen, nomic (mic off), nosound (sound off: no note to copy), silent, done. */
+function mount(q,el,eng){if(!api)api=eng; /* the engine shows the first question before M.room() returns */
+  const me={};let J=null,V=null,sayAt=0,state='',done=false,seq=0,silents=0;
+  const isLive=()=>active===me&&api&&api.q===q&&!done;
+  el.innerHTML=lineHTML(`Your voice line. My note is ${q.letter}, in the middle of the green zone.`);
+  V=VoiceLine(el.querySelector('#vline'),{target:q.target,tol:q.tol,letter:q.letter});
+  const say=el.querySelector('#vsay'),bar=el.querySelector('#vbar i'),ctl=el.querySelector('#vctl');
+  /* the bar: time in the green zone for Match My Note; for Steady Note, how much of the hold is done */
+  if(q.kind==='steady')el.querySelector('#vbar').classList.add('time');
+  const tell=(t,cls='')=>{say.className='vsay'+cls;say.innerHTML=t};
+  function controls(){const practice=api.mode==='practice';
+    /* In practice, a child without a microphone (or one the mic can't hear after 2 tries) can sing and tick it off. */
+    const self=practice&&(!mic.on||state==='nosound'||silents>=2);
+    ctl.innerHTML=(state==='nosound'?'<button class="btn acc" id="vSound">🔊 Turn the sound on</button>':`<button class="btn alt" id="vAgain">▶ ${state==='silent'?'Try again':'Hear my note again'}</button>`)
+      +(self?'<button class="btn alt selfcheck" id="vSelf">✋ I sang it</button>':'');
+    const ag=el.querySelector('#vAgain');if(ag)ag.onclick=start;
+    const sn=el.querySelector('#vSound');if(sn)sn.onclick=()=>A.setSound(true);
+    const sc=el.querySelector('#vSelf');if(sc)sc.onclick=()=>{done=true;active=null;ctl.innerHTML='';api.answerCustom(true)}}
+  function noMic(){seq++;J=null;state='nomic';
+    tell(api.mode==='play'?'🎤 This game needs the microphone. Turn on listening at the top.':'🎤 Turn on listening at the top so I can hear you.');controls()}
+  function start(){if(done)return;const my=++seq;J=null;bar.style.width='0';V.set({});
+    if(!A.soundOn()){state='nosound';tell('🔇 The sound is off, so you can\'t hear my note. Turn the sound on, then I\'ll play it.');controls();return}
+    if(!mic.on)return noMic();
+    state='guide';controls();guideThen(q.target,el,()=>listen(my),()=>isLive()&&my===seq)}
+  function listen(my){if(!isLive()||my!==seq)return;if(!mic.on)return noMic();
+    state='listen';J=S.Judge({kind:q.kind,target:q.target,tol:q.tol,band:q.band,hold:q.hold});
+    tell(q.kind==='steady'?`🎙️ Your turn! Sing ${q.letter} and hold it…`:`🎙️ Your turn! Sing ${q.letter}…`);controls()}
+  me.frame=f=>{if(!isLive())return;const t=f?f.t:performance.now()/1000,midi=f&&f.loud?f.midi:null;
+    if(!f||state!=='listen'){if(f&&state!=='guide')V.push(t,midi);return}
+    V.push(t,midi);J.frame(midi,t);bar.style.width=Math.round(J.progress*100)+'%';
+    if(t-sayAt>.6&&midi!=null){sayAt=t;const w=liveWords(S.fold(midi,q.target),q.tol);tell(w,w==='On it!'?' on':'')}
+    if(J.done)judged(J.result)};
+  /* The mic going off (Stop listening, or the tab hidden) stops the question quietly; coming back on plays my note again. */
+  me.micChange=()=>{if(!isLive())return;if(!mic.on){if(state==='guide'||state==='listen'||state==='silent')noMic();else controls()}else if(state==='nomic')start()};
+  me.soundChange=()=>{if(!isLive())return;if(A.soundOn()&&state==='nosound')start();else if(!A.soundOn()&&(state==='guide'||state==='listen'))start()};
+  function judged(r){
+    if(r.silent){state='silent';silents++;const a=S.advice(r,q.letter);
+      tell(a.text+(silents>=2?' Is the microphone close to you? Check nothing else is using it.':''));controls();return}
+    state='done';done=true;active=null;A.set('singTol',S.nextTol(A.get('singTol',null),r.ok,q.band));
+    if(r.ok){bar.style.width='100%';tell(r.octave?`Right note, ${r.octave>0?'higher':'lower'} than mine. That counts!`:(q.kind==='steady'?`Steady! In the zone ${Math.round(r.share*100)}% of the time.`:'You matched my note!'),' on');
+      ctl.innerHTML='';api.answerCustom(true);return}
+    const a=S.advice(r,q.letter);ctl.innerHTML='';
+    const extra=q.kind==='steady'?`<p class="muted" style="margin:0">In the green zone ${Math.round(r.share*100)}% of the time (aim for ${Math.round(S.STEADY.need[q.band]*100)}%).</p>`:'';
+    api.answerCustom(false,`${a.text} The green zone in the middle is my note, <b>${q.letter}</b>.`,a.say,extra)}
+  active=me;start();
+  /* keyboard users land on the first button, not on the page */
+  setTimeout(()=>{const b=ctl.querySelector('button');if(b&&isLive()&&(!document.activeElement||document.activeElement===document.body))b.focus({preventScroll:true})},50)}
+
+/* ---------- Learn: the range check, and the free voice line ---------- */
+function rangeWidget(el,after){const me={};let step='',C=null,low=null,quiet=0,gapT=null;
+  const nm=m=>band()==='pro'?L.noteName(m):M.name(m);
+  const show=(html)=>{el.innerHTML=`<div class="range">${html}</div>`;return el.querySelector('.range')};
+  function intro(){step='';C=null;const cur=range();
+    const box=show(`<p>${cur?`Your comfy voice goes from <span class="big">${nm(cur.lo)}</span> to <span class="big">${nm(cur.hi)}</span>. I pick notes in between.`:'I don\'t know your voice yet, so I use notes that suit most children (D to G).'}</p>
+      <div class="row"><button class="btn acc" id="rgGo">🎙️ ${cur?'Check my voice again':'Find my voice'}</button>${cur?'<button class="btn alt" id="rgReset">Use the usual notes</button>':''}</div>`);
+    box.querySelector('#rgGo').onclick=()=>begin('low');const z=box.querySelector('#rgReset');if(z)z.onclick=()=>{A.set('singRange',null);intro();after&&after()}}
+  function begin(which){step=which;C=S.Collect(1.5);
+    const box=show(`<p class="big">${which==='low'?'⬇ Your lowest comfy note':'⬆ Your highest comfy note'}</p>
+      <p>${which==='low'?'Sing <b>ooo</b> nice and low, as low as feels comfy, and hold it.':'Now sing <b>ooo</b> nice and high, as high as feels comfy (no squeaks!), and hold it.'}</p>
+      <p class="vsay" id="rgSay" aria-live="polite">${mic.on?'I\'m listening…':'🎤 Turn on listening at the top first.'}</p><div class="vbar" aria-hidden="true"><i id="rgBar"></i></div>
+      <div class="row"><button class="btn alt" id="rgStop">Cancel</button></div>`);
+    box.querySelector('#rgStop').onclick=intro;
+    if(mic.on)A.say(which==='low'?'Sing ooo nice and low, and hold it.':'Now sing ooo nice and high, and hold it.')}
+  me.micChange=()=>{if(step&&step!=='gap'){const s=el.querySelector('#rgSay');if(s)s.textContent=mic.on?'I\'m listening…':'🎤 Turn on listening at the top first.'}};
+  me.frame=f=>{if(!step||!f||!el.isConnected)return;const midi=f.loud?f.midi:null;
+    /* between the two notes: wait for half a second of quiet (a breath), so the low note isn't taken as the high one */
+    if(step==='gap'){if(gapT==null)gapT=f.t;quiet=midi==null?quiet+.03:0;if(quiet>=.5||f.t-gapT>6){gapT=null;begin('high')}return}
+    C.add(midi,f.t);
+    const b=el.querySelector('#rgBar');if(b)b.style.width=Math.round(C.progress*100)+'%';
+    const s=el.querySelector('#rgSay');if(s&&midi!=null)s.textContent=`I hear ${nm(midi)}…`;
+    if(!C.done)return;
+    if(step==='low'){low=C.value;step='gap';quiet=0;gapT=null;const s2=el.querySelector('#rgSay');if(s2)s2.textContent='Got it! Now stop and take a breath…';return}
+    const res=S.rangeFrom(low,C.value);step='';
+    if(res.error){const box=show(`<p><b>${res.error==='close'?'Those two notes were very close together.':'That didn\'t sound like singing to me.'}</b> ${res.error==='close'?'Try sliding lower for the low one and higher for the high one.':'Try again in a quiet room.'}</p><div class="row"><button class="btn acc" id="rgGo">Try again</button><button class="btn alt" id="rgBack">Cancel</button></div>`);
+      box.querySelector('#rgGo').onclick=()=>begin('low');box.querySelector('#rgBack').onclick=intro;return}
+    A.set('singRange',res);A.say('Got it! I will pick notes just right for your voice.');intro();A.confetti();after&&after()};
+  intro();return me}
+function freeLine(el){const me={};const t=S.middle(range()),Lt=M.letter(t);let sayAt=0;
+  el.innerHTML=lineHTML(`Your voice line. The green zone is the note ${Lt}.`);
+  const V=VoiceLine(el.querySelector('#vline'),{target:t,tol:tol(),letter:Lt}),say=el.querySelector('#vsay'),ctl=el.querySelector('#vctl');
+  el.querySelector('#vbar').hidden=true;
+  const hint=()=>{if(!mic.on)say.textContent='🎤 Turn on listening at the top, then sing!'};hint();
+  me.micChange=hint;
+  me.frame=f=>{if(!el.isConnected)return;if(!f)return;const midi=f.loud?f.midi:null;V.push(f.t,midi);
+    if(f.t-sayAt>.6&&midi!=null){sayAt=f.t;const w=liveWords(S.fold(midi,t),V.tol);say.textContent=w;say.className='vsay'+(w==='On it!'?' on':'')}};
+  return me}
+
+/* the range card on the level list */
+function rangeCard(){active=rangeWidget($('#rangeCard'))}
+
+/* the note above a question: only while the mic is off (so a token message from the game start stays) */
+const NOTE_MIC='🎤 Turn on listening at the top so I can hear you sing.';
+function paintNote(){const n=$('#note');if(!n)return;if(!mic.on)n.textContent=NOTE_MIC;else if(n.textContent===NOTE_MIC)n.textContent=''}
+api=M.room(R,{
+  mount,
+  stop:()=>{active=null},
+  questionOpts:()=>({range:range(),tol:tol()}),
+  onLearn:c=>{active=null;const el=$('#lMount');if(!el)return;active=c.mount==='range'?rangeWidget(el):freeLine(el)},
+  onQuestion:()=>{paintNote()},
+  meter:(got,n,grow)=>Array.from({length:n},(_,i)=>`<span class="lantern${i<got.length?' on':''}${grow&&i===got.length-1?' grow':''}">🏮</span>`).join(''),
+  meterLabel:(k,n)=>`${k} of ${n} lanterns lit`,
+  head:(lv,k)=>Array.from({length:k},()=>({})),
+  doneTitle:'Every lantern is glowing!',
+  afterPlay:()=>M.Sound.melody([72,76,79,84],.16)});
+/* The levels list is drawn by the engine; redraw the range card whenever it shows (and for a new player). */
+addEventListener('hashchange',()=>{if(!api.lv)rangeCard()});
+document.addEventListener('profile-change',()=>{if(!api.lv)rangeCard()});
+if(!api.lv)rangeCard();
+paintMic();
+}
+</script>
+</body>
+</html>

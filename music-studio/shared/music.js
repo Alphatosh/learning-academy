@@ -2,7 +2,8 @@
    - Sound: instrument tones made in the browser (Web Audio), no sound files. Muted when the sound switch is off.
    - Notes: names, the keyboard drawing, the treble staff drawing (our own clef drawing, no font needed).
    - Rhythm: ta, ti-ti, ta-a and shh, bar makers and drawings.
-   - ROOMS: the levels and questions for Keyboard Corner, Note Reader and Rhythm Drum.
+   - ROOMS: the levels and questions for Keyboard Corner, Note Reader, Rhythm Drum, Ear Games, Play Along and Sing Studio
+     (Sing Studio also needs shared/sing.js, loaded before this file).
    - room(): the shared Learn → Practice → Play → Stars engine every room page runs.
    Skill IDs: music.key.D (a key), music.note.64 (a note on the staff, by MIDI number), music.rhythm.ee (a rhythm). */
 window.Music=(()=>{
@@ -326,6 +327,50 @@ ROOMS.play={id:'play',name:'Play Along',icon:'🎤',page:'play/index.html',skill
   tabLabel:id=>({hand:'✋',song:'♫'}[id]||id),
   tabAria:id=>({hand:'Your hand on the keys',song:'The whole song'}[id]||'Note '+id)};
 
+/* ---------- Sing Studio: the studio listens to a child's singing (Stage 3) ----------
+   Judging lives in shared/sing.js (window.Sing); the page (sing/index.html) plays the guide note, then listens
+   and draws the live voice line. Notes come from the child's own range (the range check), any octave counts. */
+const SingRules=()=>window.Sing;
+ROOMS.sing={id:'sing',name:'Sing Studio',icon:'🎙️',page:'sing/index.html',skill:'Singing in tune while the studio shows your voice as a line',
+  intro:'Sing and watch your voice turn into a line! Hear my note, then sing it back into the green zone, and hold it steady.',
+  play:'Light the lanterns',token:{name:'Firefly',icon:'✨',head:2,gives:'lights 2 lanterns when your next lantern walk starts'},
+  cheers:['Yes!','Lovely singing!','Right on it!','Super!','What a voice!'],
+  levels:[
+   {n:1,name:'Match My Note',sub:'Hear a note, sing it back',tabs:['warm','range','line','match'],order:['match','match','match','match','match'],playTypes:['match']},
+   {n:2,name:'Steady Note',sub:'Hold a note in the green zone',tabs:['breath','steady','line'],order:['steady','steady','match','steady','steady'],playTypes:['steady','steady','match']}],
+  order:['match'],playTypes:['match'],
+  skillOf:k=>'music.sing.'+k,
+  levelOfSkill:s=>({match:1,steady:2}[s.split('.')[2]]||1),
+  /* range: the player's comfy range {lo, hi} from the range check (or null); tol: the player's zone, in cents */
+  question(lv,{type,band,last,range,tol}){const S=SingRules(),pro=band==='pro',kind=type==='steady'?'steady':'match';
+    const ts=S.targets(range),pool=ts.filter(m=>m!==last),m=A.pick(pool.length?pool:ts),L=letter(m);
+    const hold=S.STEADY.hold[pro?'pro':'rookie'];tol=tol||S.TOL.start;
+    const text=kind==='match'?'Listen to my note, then sing it back.':`Listen to my note, then hold it for ${hold} seconds.`;
+    return{id:m,skill:this.skillOf(kind),kind,target:m,letter:L,tol,hold,band:pro?'pro':'rookie',answer:'custom',listen:true,
+      icon:kind==='match'?'🎙️':'🎈',text,speak:kind==='match'?'Listen to my note, then sing it back.':`Listen to my note, then hold it steady for ${hold} seconds.`,
+      show:pro&&m>=57&&m<=81?staff(m,{aria:`My note on the staff: ${L}`}):'',replay:{notes:[[m]]}}},
+  learn(lv,id){const S=SingRules(),r=A.get('singRange',null),mid=S.middle(r);
+    if(id==='warm')return{title:'Warm up your voice',melody:[60,62,64,65,67,65,64,62,60],
+      text:'Stand tall with your feet flat and your shoulders loose. Breathe in slowly through your nose, like smelling a flower. Breathe out with a long <b>sss</b>, like a tyre letting out air. Then tap <b>Play it</b> and hum along: <b>mmm</b> up the hill and back down.',
+      say:'Stand tall with your feet flat and your shoulders loose. Breathe in slowly through your nose, like smelling a flower. Breathe out with a long sss, like a tyre letting out air. Then hum along, up the hill and back down.'};
+    if(id==='range')return{title:'Find your voice',mount:'range',
+      text:'Everybody\'s voice is different. Sing your <b>lowest comfy note</b>, then your <b>highest comfy note</b>, on <b>ooo</b>. Comfy means it doesn\'t hurt or squeak. I\'ll pick notes in between, just right for you.',
+      say:'Everybody\'s voice is different. Sing your lowest comfy note, then your highest comfy note, on ooo. Comfy means it doesn\'t hurt or squeak. I\'ll pick notes in between, just right for you.'};
+    if(id==='line')return{title:'Your voice line',mount:'line',melody:[mid],
+      text:'When you sing, your voice turns into a line. Sing <b>higher</b> and the line goes <b>up</b>. Sing <b>lower</b> and it goes <b>down</b>. Tap <b>Play it</b> to hear my note, then try to keep your line in the <b>green zone</b>.',
+      say:'When you sing, your voice turns into a line. Sing higher and the line goes up. Sing lower and it goes down. Hear my note, then try to keep your line in the green zone.'};
+    if(id==='match')return{title:'Match my note',melody:[mid],
+      text:'First <b>listen</b> to my note. Then <b>sing it back</b> on <b>ooo</b> or <b>la</b>. If your line is below the green zone, slide <b>up</b>. If it\'s above, slide <b>down</b>. Singing it higher or lower than me, like a grown-up and a child singing together, counts too!',
+      say:'First listen to my note. Then sing it back on ooo or la. If your line is below the green zone, slide up. If it\'s above, slide down.'};
+    if(id==='breath')return{title:'A breath for a long note',
+      text:'Put a hand on your tummy. Breathe in slowly and feel your tummy grow like a balloon. Now let the air out very slowly with <b>ooo</b>, like a long train whistle. The slower the air comes out, the longer your note lasts.',
+      say:'Put a hand on your tummy. Breathe in slowly and feel your tummy grow like a balloon. Now let the air out very slowly with ooo, like a long train whistle. The slower the air comes out, the longer your note lasts.'};
+    return{title:'Hold it steady',melody:[mid],
+      text:`Sing my note and <b>keep it still</b>, like a car on a straight road. Rookies hold it for <b>3</b> seconds and Pros for <b>4</b>. Your line doesn't have to be perfect: staying in the green zone <b>most of the time</b> is great singing.`,
+      say:'Sing my note and keep it still, like a car on a straight road. Staying in the green zone most of the time is great singing.'}},
+  tabLabel:id=>({warm:'🧘',range:'↕',line:'〰',match:'🎙️',breath:'🎈',steady:'━'}[id]||id),
+  tabAria:id=>({warm:'Warm up',range:'Find your voice',line:'Your voice line',match:'Match my note',breath:'Breathing',steady:'Hold it steady'}[id]||id)};
+
 /* A song written as one staff per line, all drawn at the same size. o.cls: a class for each note of the whole song. */
 function songLines(lines,o={}){
   /* long lines are split in two so the notes stay big on a phone */
@@ -384,11 +429,11 @@ function earQ(type,pro,on,skill){
     explain:`${why} First: <b>${t1.map(letter).join(' ')}</b>. Then: <b>${t2.map(letter).join(' ')}</b>.`,explainSay:why})}
 
 /* Coach's pick for the whole studio, or one room. Returns {room, level, id, html} or null. */
-const KIND={keys:'key',notes:'note',rhythm:'rhythm',ear:'ear',play:'play'};
+const KIND={keys:'key',notes:'note',rhythm:'rhythm',ear:'ear',play:'play',sing:'sing'};
 function coach(only){const w=A.weakest('music.'+(only&&KIND[only]?KIND[only]+'.':''));if(!w)return null;
-  const kind=w.split('.')[1],R=ROOMS[{key:'keys',note:'notes',rhythm:'rhythm',ear:'ear',play:'play'}[kind]];if(!R)return null;
+  const kind=w.split('.')[1],R=ROOMS[{key:'keys',note:'notes',rhythm:'rhythm',ear:'ear',play:'play',sing:'sing'}[kind]];if(!R)return null;
   const n=R.levelOfSkill(w),id=w.split('.')[2];if(!isOpen(R,n))return null;
-  const what=kind==='key'?`finding the <b>${id}</b> key`:kind==='note'?`reading <b>${letter(+id)}</b> on the staff`:kind==='play'?`playing <b>${id}</b> on your piano`:kind==='ear'?{up:'hearing <b>higher or lower</b>',same:'hearing <b>same or different</b>',step:'hearing <b>tiny steps</b>',tune:'spotting a <b>changed tune</b>'}[id]:`the <b>${U[id].name}</b> rhythm`;
+  const what=kind==='key'?`finding the <b>${id}</b> key`:kind==='note'?`reading <b>${letter(+id)}</b> on the staff`:kind==='play'?`playing <b>${id}</b> on your piano`:kind==='sing'?{match:'<b>matching a note</b> with your voice',steady:'<b>holding a steady note</b>'}[id]:kind==='ear'?{up:'hearing <b>higher or lower</b>',same:'hearing <b>same or different</b>',step:'hearing <b>tiny steps</b>',tune:'spotting a <b>changed tune</b>'}[id]:`the <b>${U[id].name}</b> rhythm`;
   if(!what)return null;
   return{room:R,n,id,what,href:`${R.id}/index.html#${n}-learn-${id}`,local:`#${n}-learn-${id}`}}
 const isOpen=(R,n)=>n===1||A.get('unlock',false)||(A.get(R.id+'-best',{})[n-1]||0)>0;
@@ -422,6 +467,7 @@ function room(R,hooks={}){
         <div class="prompt left"><button class="spk" id="lSay" aria-label="Hear this">🔊</button><h2 class="ltitle">${c.title}</h2></div>
         <div class="lshow">${c.big?`<span class="bigl" aria-hidden="true">${c.big}</span>`:''}${c.staff?staff(c.staff,{labels:c.labels,aria:c.labels?'Notes on the staff: '+c.staff.map(letter).join(' '):undefined}):''}${c.lines?songLines(c.lines,{labels:true}):''}${c.bar?barSVG(c.bar,{labels:true,cls:'big'}):''}${c.beat?'<div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>':''}${c.unit&&!c.bar?barSVG([c.unit],{labels:true}):''}</div>
         <p class="ltext">${c.text}</p>
+        ${c.mount?'<div class="lmount" id="lMount"></div>':''}
         ${c.melody||c.bar||c.beat?'<div class="row"><button class="btn acc" id="lPlay">▶ Play it</button></div>':''}
         ${kb?`<div class="kbwrap">${kb}<p class="muted kbhint" id="kbSaid" aria-live="polite">Tap the keys to play them${matchMedia('(hover:hover)').matches?' (or use the keys A S D F G H J K)':''}.</p></div>`:''}
       </div>
@@ -484,7 +530,8 @@ function room(R,hooks={}){
     $('#qShow').innerHTML=q.ear?(q.ear.notes?`<button class="ear" id="ear" aria-label="Play the ${q.ear.notes[0].length>1?'tunes':'notes'} again">👂<span>Play it again</span></button><div class="beats nums${q.ear.notes[0].length>1?' tunes':''}" id="beats" aria-hidden="true">${q.ear.notes.map((g,i)=>`<i>${i+1}</i>`).join('')}</div>`
       :'<button class="ear" id="ear" aria-label="Play the rhythm again">👂<span>Play it again</span></button><div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>'):(q.show||'');
     $('#qShow').hidden=!q.ear&&!q.show;
-    if(q.answer==='keys'){$('#qAns').innerHTML=keyboard(Object.assign({play:true},q.kb));const k=$('#qAns .kb');wireKeys(k,(m,b)=>answerKey(m,b))}
+    if(q.answer==='custom'){$('#qAns').innerHTML='';if(hooks.mount)hooks.mount(q,$('#qAns'),api)}
+    else if(q.answer==='keys'){$('#qAns').innerHTML=keyboard(Object.assign({play:true},q.kb));const k=$('#qAns .kb');wireKeys(k,(m,b)=>answerKey(m,b))}
     else{$('#qAns').innerHTML=`<div class="choices big${q.wide?' wide':''}${q.choices.length===7?' keypad':''}" id="qCh">${q.choices.map(c=>`<button class="choice ${c.cls||''}" data-v="${esc(c.v)}" aria-label="${esc(c.label)}">${c.html}</button>`).join('')}</div>`;
       $('#qCh').onclick=answer}
     $('#fb').innerHTML='';
@@ -495,7 +542,7 @@ function room(R,hooks={}){
       if(!(band()==='rookie'&&A.say(q.speak,{onend:()=>setTimeout(go,250)})))setTimeout(go,350)}
     else if(band()==='rookie')A.say(q.speak)}
 
-  function right(){const p=A.pick(['Yes!','Great job!','You got it!','Super!','Nice playing!']);$('#fb').innerHTML=`<p class="yes">${p}</p>`;
+  function right(){const p=A.pick(R.cheers||['Yes!','Great job!','You got it!','Super!','Nice playing!']);$('#fb').innerHTML=`<p class="yes">${p}</p>`;
     if(mode==='practice'){res[done]=1;done++;pr[q.skill]=pr[q.skill]||'ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1200)}
     else{got.push(q);paintMeter(true);later(got.length>=FULL?finishPlay:nextQ,1300)}}
   function wrong(explain,say,extra=''){A.miss(q.skill);
@@ -514,6 +561,8 @@ function room(R,hooks={}){
     if(q.ok(m)){if(b)lit[m]='good';light(k,lit);right()}
     else{if(b)lit[m]='bad';light(k,lit);A.shake(b||k);wrong(q.why(m),q.explainSay)}return true}
 
+  /* A room's own answer (Sing Studio: the page judges the voice and says right or not). */
+  function answerCustom(ok,explain,say,extra){if(busy||!q||q.answer!=='custom')return false;busy=true;if(ok)right();else wrong(explain,say,extra);return true}
   function finish(html,speak){['#qPrompt','#qShow','#qAns','#fb','#note'].forEach(s=>{const e=$(s);if(e)e.hidden=true});
     const d=$('#done');d.innerHTML=html;d.hidden=false;A.confetti();A.say(speak);const f=d.querySelector('.btn');if(f)f.focus()}
   /* Misses are cleared only for skills answered right, with no slips, in this practice. */
@@ -542,7 +591,7 @@ function room(R,hooks={}){
     else{lv=L;$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').textContent=`Level ${L.n}: ${L.name}`;
       if(step==='practice')startPractice();else if(step==='play')startPlay();else learn(arg)}
     if(lv&&(step==='practice'||step==='play'))$('#stage').scrollIntoView({block:'start'});else scrollTo({top:0})}
-  const api={get lv(){return lv},get q(){return q},get mode(){return mode},get busy(){return busy},band,steps,later,finishPlay,finish,tokenId,boosted:false,playBar,answerKey,$};
+  const api={get lv(){return lv},get q(){return q},get mode(){return mode},get busy(){return busy},band,steps,later,finishPlay,finish,tokenId,boosted:false,playBar,answerKey,answerCustom,$};
   addEventListener('hashchange',route);paintBand();route();
   return api}
 
