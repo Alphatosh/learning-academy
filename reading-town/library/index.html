@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en" data-world="read" data-link="https://alphatosh.github.io/learning-academy/reading-town/library/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story Library · Reading Town</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="../shared/reading.js"></script>
+<style>
+/* VOICE: a warm librarian: every story read aloud, no clock, "let's look back in the story" after a slip.
+   IDEA: hear a short story with each word lighting up, then answer who, what and where by tapping a picture.
+   PICTURE: a cosy library: a wooden shelf that fills with book spines as questions are answered.
+   COLOUR and TYPE: Reading Town purple accent, warm wood, paper cream; Baloo 2 + Nunito.
+   LAYOUT: book list; then a book is Learn (one card per story) → Practice (5) → Story Walk (3 stories, 9 questions). */
+.intro{max-width:66ch;font-size:19px;margin-top:10px}
+.who{margin:18px 0 6px}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:14px;margin-top:18px}
+.lvl{display:grid;gap:4px;align-content:start;padding:18px;border-radius:20px;background:var(--card);border:2px solid var(--line);color:var(--ink);text-decoration:none}
+a.lvl:hover{border-color:var(--accent)}
+.lvl b{font:800 24px/1.1 'Baloo 2',sans-serif}
+.lvl .lets{font:700 17px/1.35 'Baloo 2',sans-serif;color:var(--accent2)}
+.lvl.off{opacity:.6}.lvl.off .lets{color:var(--soft)}
+.lvl .stars{font-size:26px;color:light-dark(#a36f00,#ffcf3d);letter-spacing:2px}
+.tag{justify-self:start;font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--sun);color:#2e2300}
+.tag.tk{background:#b5401f;color:#fff}.tag.soon{background:var(--line);color:var(--ink)}
+.pick{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:16px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.steps a{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 18px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 19px 'Baloo 2',sans-serif;text-decoration:none}
+.steps a[aria-current]{background:var(--accent);border-color:var(--accent);color:#fff}
+.steps i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(127,127,127,.18)}
+@media(max-width:600px){#lvTitle{font-size:28px}.steps{gap:6px;margin:10px 0}.steps a{min-height:44px;padding:2px 12px;font-size:16px}}
+/* Learn */
+.ltabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.ltabs a{display:inline-grid;place-items:center;min-height:48px;padding:0 16px;border-radius:24px;border:2px solid var(--line);font:800 18px 'Baloo 2',sans-serif;color:var(--ink);text-decoration:none}
+.ltabs a[aria-current]{background:var(--accent);border-color:var(--accent);color:#fff}
+.cast{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 2px}
+.pic{display:inline-grid;place-items:center;width:80px;height:80px;line-height:1}
+.pic svg{width:100%;height:100%}
+.emo{font-size:62px;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
+.cast .pic{width:54px;height:54px}.cast .emo{font-size:44px}
+.lnext{margin-top:20px}
+/* The story page */
+.story{width:100%;max-width:620px;text-align:left;background:light-dark(#fffaf0,#2a2433);border:2px solid light-dark(#e8dcc0,#4a3f5c);border-radius:20px;padding:14px 20px}
+.story h3{margin:0 0 6px;font:800 clamp(22px,3vw,28px)/1.2 'Baloo 2',sans-serif;color:var(--accent2)}
+.ln{margin:4px 0;font:700 clamp(24px,4.4vw,32px)/1.45 'Baloo 2',sans-serif;border-radius:10px;padding:0 6px;transition:background .3s}
+.ln.proof{background:light-dark(#ffe36b,#5c4d00);box-shadow:0 0 0 3px light-dark(#e0b800,#c9a400)}
+.w{border-radius:8px;padding:0 1px;cursor:pointer;transition:background .15s,color .15s}
+.w.lit{background:var(--accent);color:#fff}
+.w:hover{text-decoration:underline}
+.w:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
+.readrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+/* Questions */
+.qcard{display:grid;gap:14px;justify-items:center;text-align:center}
+.prompt{display:flex;align-items:center;gap:12px;justify-content:center}
+.prompt p{font:800 clamp(22px,3vw,28px)/1.2 'Baloo 2',sans-serif;margin:0}
+.choices.big{display:grid;grid-template-columns:repeat(3,minmax(0,130px));justify-content:center;gap:14px;width:100%}
+.choices.big.four{grid-template-columns:repeat(4,minmax(0,130px))}
+.choice.pc{min-width:0;width:100%;height:auto;min-height:128px;padding:8px 4px;display:grid;place-items:center;gap:2px}
+.choice.pc .pic{width:80px;height:80px}.choice.pc .emo{font-size:62px}
+.choice.pc .nm{font:800 22px/1 'Baloo 2',sans-serif;text-transform:none}
+.choice.saying{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent);transform:scale(1.05)}
+.sprout .choices.big{grid-template-columns:repeat(3,minmax(0,150px))}.sprout .choice.pc{min-height:140px}
+@media(max-width:600px){.choices.big.four{grid-template-columns:repeat(2,minmax(0,140px))}}
+@media(max-width:460px){.ln{font-size:22px}.choices.big,.sprout .choices.big{gap:8px}.choice.pc{min-height:112px}.choice.pc .pic{width:68px;height:68px}.choice.pc .emo{font-size:52px}.story{padding:10px 12px}}
+.choice:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+.note{margin:0;font-weight:700;color:var(--good)}
+.fb{display:grid;gap:12px;justify-items:center;min-height:30px;max-width:560px}
+.fb .yes{font:800 26px 'Baloo 2',sans-serif;color:var(--good);margin:0}
+.dots{display:flex;gap:8px}
+.dots i{width:24px;height:24px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--good)}.dots i.try{background:var(--sun)}
+/* The shelf */
+.shelf{width:100%;max-width:560px;padding:10px 12px 0;border-radius:16px 16px 6px 6px;background:light-dark(#f3e6cf,#3a2e22);border:3px solid #8a5a2b;border-bottom:14px solid #8a5a2b}
+.books{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;align-items:end;height:78px}
+.books i{display:block;height:44%;border-radius:4px 4px 0 0;border:2px dashed light-dark(#cbb48c,#6b5640)}
+.books i.on{height:var(--h);border:0;background:var(--c);box-shadow:inset 0 -8px 0 rgba(0,0,0,.18),inset 0 8px 0 rgba(255,255,255,.25)}
+.books i.try{height:62%;border:0;background:light-dark(#c9bfae,#6d6458)}
+@media(prefers-reduced-motion:no-preference){.books i.on{animation:drop .5s ease-out}}
+@keyframes drop{from{transform:translateY(-30px);opacity:0}}
+.done{display:grid;gap:12px;justify-items:center;background:var(--sun);color:#2e2300;border-radius:20px;padding:22px;width:100%;max-width:560px}
+.done h2{color:#2e2300}
+.done .btn.alt{background:#fff;color:#2e2300;border-color:#fff}
+.bigstars{font-size:54px;letter-spacing:6px;color:#6b4800}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Town</a><span class="ttl">📚 Story Library</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Story Library</h1>
+    <p class="intro">Every book on the Rookie shelf has three little stories. Listen as each word lights up, then answer who, what and where by tapping a picture. If you're not sure, look back in the story!</p>
+    <div class="who row"><b>Play as:</b>
+      <div class="seg" id="band"><button data-b="sprout">Sprouts (3–5): 3 pictures</button><button data-b="rookie">Rookies (5–7): 4 pictures</button></div></div>
+    <div class="pick" id="pick"></div>
+    <h2 style="margin-top:22px">📗 Rookie shelf</h2>
+    <div class="levels" id="levels"></div>
+    <div class="levels"><div class="lvl off"><span class="tag soon">🚧 Being built</span><b>📘 Pro shelf</b><span class="lets">Longer stories to read yourself, with why and what-happens-next questions.</span></div></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: every word in these stories is one your child has met in Reading Town: the short words from Builder's Yard (cat, pig, box, bed…) and the sight words from the Speedway (the, said, is, with…). So a child who has been through the town can read each story alone, and the spoken story helps while they learn. Questions are answered from the story, and a slip shows the sentence that holds the answer. Point at each word as it lights up, and ask your own questions too: "Where is the fox? How do you know?" Books open in order; you can unlock them all at the bottom of the <a href="../index.html">town page</a>.</p>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All books</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,R=Reading,Lb=R.library,$=s=>document.querySelector(s),GOAL=5;
+const SPINES=['#e8412c','#1f6fc0','#55a447','#e07a1f','#7b4fd6','#ff8fb1','#14958f','#c48f12','#8a5ae0'];
+let lv=null,mode='',q=null,busy=false,done=0,res=[],plan=[],shelf=[],misses=0,timers=[],fueled=false,marks=0,pr={},talk=0,storyShown=null;
+/* Delayed steps are cancelled when the screen changes, and check they still belong to the screen that started them. */
+function later(fn,ms){const n=lv&&lv.n,m=mode;timers.push(setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
+function stopTimers(){timers.forEach(clearTimeout);timers=[]}
+/* Anything being read aloud (a story or a question) stops when talk changes. */
+function quiet(){talk++;A.hush();document.querySelectorAll('.w.lit,.choice.saying').forEach(x=>x.classList.remove('lit','saying'))}
+const band=()=>A.get('read-band','sprout');
+const tokenId=()=>'read.mark.'+lv.n;
+const stories=L=>L.stories.map(id=>Lb.STORIES[id]);
+
+function paintBand(){document.querySelectorAll('#band button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===band()));document.body.classList.toggle('sprout',band()==='sprout')}
+$('#band').onclick=e=>{const b=e.target.closest('button');if(!b)return;A.set('read-band',b.dataset.b);paintBand();if(q&&!busy&&(mode==='practice'||mode==='play'))ask(q.S,q.qi,true)};
+
+const isOpen=L=>L.n===1||A.get('read-unlock',false)||(A.get('read-story-best',{})[L.n-1]||0)>0;
+const bookOf=id=>Lb.BOOKS.find(B=>B.stories.includes(id));
+function levels(){const best=A.get('read-story-best',{}),tk=A.tokens();
+  $('#levels').innerHTML=Lb.BOOKS.map(L=>{const titles=stories(L).map(S=>S.title).join(' · ');
+    if(!isOpen(L))return`<div class="lvl off"><span class="tag soon">🔒 Finish Book ${L.n-1} first</span><b>Book ${L.n}: ${L.name}</b><span class="lets">${titles}</span></div>`;
+    const b=best[L.n]||0,t=tk['read.mark.'+L.n]||0;
+    return`<a class="lvl" href="#${L.n}">${t?`<span class="tag tk">🔖 Bookmark ready</span>`:''}<b>Book ${L.n}: ${L.name}</b><span class="lets">${titles}</span><span class="stars" aria-label="Best: ${b} of 3 stars">${'★'.repeat(b)}${'☆'.repeat(3-b)}</span></a>`}).join('');
+  const k=A.weakest('read.story.'),id=k&&k.split('.')[2],S=id&&Lb.STORIES[id],L=S&&bookOf(id);
+  $('#pick').innerHTML=L&&isOpen(L)?`<p style="margin:0"><b>Coach's pick:</b> <b>${S.title}</b> was tricky last time.</p><a class="btn" href="#${L.n}-learn-${id}">Read it again</a>`:''}
+
+function steps(cur){const n=lv.n,s=[['learn','Learn','#'+n],['practice','Practice','#'+n+'-practice'],['play','Story Walk','#'+n+'-play']];
+  $('#steps').innerHTML=s.map(([k,t,h],i)=>`<a href="${h}"${k===cur?' aria-current="step"':''}><i>${i+1}</i>${t}</a>`).join('')}
+
+/* ---------- The story, with every word in its own span so it can light up ---------- */
+function storyHTML(S){return`<div class="story" id="story"><h3>${S.title}</h3>${S.lines.map((l,i)=>{let out='',at=0;
+    for(const t of Lb.tokens(l)){out+=l.slice(at,t.at)+`<span class="w" tabindex="0" data-at="${t.at}">${t.w}</span>`;at=t.at+t.w.length}
+    return`<p class="ln" data-i="${i}">${out+l.slice(at)}</p>`}).join('')}</div>
+  <div class="readrow">${A.soundOn()?'<button class="btn" data-read>🔊 Read it to me</button>':'<button class="btn" data-read>👉 Read along</button>'}</div>`}
+/* Reads the story one sentence at a time. Words light up from the voice's word positions when it sends them;
+   otherwise (or with the sound off, for "Read along") they light up at a steady pace. */
+function readStory(then){quiet();const id=talk,box=$('#story');if(!box)return;const lines=[...box.querySelectorAll('.ln')],S=q?q.S:storyShown,voice=A.soundOn();let li=0;
+  const live=()=>id===talk&&document.body.contains(box);
+  const next=()=>{if(!live())return;box.querySelectorAll('.lit').forEach(x=>x.classList.remove('lit'));
+    if(li>=lines.length){if(then)then();return}
+    const ln=lines[li],text=S.lines[li++],ws=[...ln.querySelectorAll('.w')];let k=-1,fb=0,wd=0,got=false,ended=false;
+    const light=j=>{if(j<0||j>=ws.length)return;ws.forEach((w,x)=>w.classList.toggle('lit',x===j));k=j};
+    const per=w=>(voice?260+55*w.textContent.length:520+60*w.textContent.length)/(A.get('rate',0.85)/0.85);
+    const step=()=>{if(!live()||got)return;if(k<ws.length-1){light(k+1);fb=setTimeout(step,per(ws[k]))}else if(!voice)fb=setTimeout(end,500)};
+    /* If the voice never got going (blocked, or it failed at once), light the sentence at a steady pace anyway. */
+    const end=()=>{if(ended)return;if(voice&&k<0&&!got&&live()){got=false;quietStep();return}ended=true;clearTimeout(fb);clearTimeout(wd);if(live())setTimeout(next,voice?200:350)};
+    const quietStep=()=>{if(!live())return;if(k<ws.length-1){light(k+1);fb=setTimeout(quietStep,per(ws[k]))}else{ended=true;clearTimeout(wd);setTimeout(next,350)}};
+    if(!voice){step();return}
+    const est=ws.reduce((s,w)=>s+per(w),0);
+    /* Quotes aren't spoken, so map each spoken character back to where it is in the sentence. */
+    const map=[];for(let c=0;c<text.length;c++)if(text[c]!=='"')map.push(c);
+    let started=false;const nostart=setTimeout(()=>{if(!started&&!got&&k<0&&live()){clearTimeout(wd);quietStep()}},1000);
+    A.say(text.replace(/"/g,''),{onstart:()=>{started=true;clearTimeout(nostart);fb=setTimeout(step,100)},onboundary:e=>{if(!live()||(e.name&&e.name!=='word'))return;got=true;clearTimeout(fb);
+      const at=map[e.charIndex]??text.length;let j=0;ws.forEach((w,x)=>{if(+w.dataset.at<=at)j=x});light(j)},onend:end});
+    wd=setTimeout(end,est*2+4000)};
+  next()}
+function wireStory(then){const box=$('#story');
+  const hear=w=>{quiet();w.classList.add('lit');A.say(w.textContent)};
+  box.onclick=e=>{const w=e.target.closest('.w');if(w)hear(w)};
+  box.onkeydown=e=>{const w=e.target.closest('.w');if(w&&(e.key==='Enter'||e.key===' ')){e.preventDefault();hear(w)}};
+  document.querySelector('[data-read]').onclick=()=>readStory(then)}
+
+/* ---------- Learn: one card per story ---------- */
+function learn(arg){mode='learn';steps('learn');const ss=stories(lv),S=ss.find(x=>x.id===arg)||ss[0],i=ss.indexOf(S);storyShown=S;
+  /* The story's picture words, in the order they come. */
+  const cast=[...new Set(S.lines.flatMap(l=>Lb.tokens(l).map(t=>t.w.toLowerCase())))].filter(w=>Lb.PICW[w]&&!Lb.WEAK.includes(w)).map(w=>R.pic(Lb.PICW[w])).join('');
+  $('#stage').innerHTML=`<div class="card">
+    <div class="ltabs">${ss.map(x=>`<a href="#${lv.n}-learn-${x.id}"${x===S?' aria-current="true"':''}>${x.title}</a>`).join('')}</div>
+    <p class="muted" style="margin:0">Story ${i+1} of ${ss.length}. Listen, and follow each word as it lights up. Tap any word to hear it.</p>
+    <div class="cast">${cast}</div>
+    ${storyHTML(S)}
+    <div class="row lnext">${i>0?`<a class="btn alt" href="#${lv.n}-learn-${ss[i-1].id}">&larr; ${ss[i-1].title}</a>`:''}${i<ss.length-1?`<a class="btn acc" href="#${lv.n}-learn-${ss[i+1].id}">Next story &rarr;</a>`:''}<a class="btn" href="#${lv.n}-practice">Start practice &rarr;</a></div></div>`;
+  wireStory();if(A.soundOn())readStory()}
+
+/* ---------- Practice and the Story Walk share one card ---------- */
+function frame(){$('#stage').innerHTML=`<div class="card qcard">
+    ${mode==='practice'?'<div class="dots" id="dots" role="img"></div>':'<div class="shelf" role="img" id="shelfBox"><div class="books" id="books"></div></div>'}
+    <p class="note" id="note"></p>
+    <div id="storyBox" style="width:100%;display:grid;justify-items:center"></div>
+    <div class="prompt" id="qPrompt"><button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p id="qText"></p></div>
+    <div class="choices big" id="choices" role="group" aria-label="Pictures"></div>
+    <div class="row" id="helpRow" style="justify-content:center"></div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="done" id="done" hidden></div></div>`;
+  $('#qSay').onclick=()=>speakQ();
+  $('#choices').onclick=e=>{const b=e.target.closest('.choice');if(b)answer(b)}}
+function paintDots(){const d=$('#dots');if(!d)return;d.setAttribute('aria-label',`Question ${Math.min(done+1,GOAL)} of ${GOAL}`);
+  d.innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${res[i]===1?'on':res[i]===0?'try':''}"></i>`).join('')}
+function paintShelf(){const b=$('#books');if(!b)return;
+  b.innerHTML=plan.map((_,i)=>`<i class="${shelf[i]===1?'on':shelf[i]===0?'try':''}" style="--c:${SPINES[i]};--h:${70+(i*37)%30}%"></i>`).join('');
+  $('#shelfBox').setAttribute('aria-label',`${shelf.filter(x=>x!==undefined).length} of ${plan.length} books on the shelf`)}
+
+/* Practice: 5 of the book's 9 questions, kept in story order. The Story Walk: all 9, story by story. */
+function startPractice(){mode='practice';steps('practice');done=0;res=[];pr={};storyShown=null;
+  const all=stories(lv).flatMap(S=>S.qs.map((_,qi)=>({S,qi}))),drop=new Set(A.shuffle(all.map((_,i)=>i)).slice(0,all.length-GOAL));
+  plan=all.filter((_,i)=>!drop.has(i));frame();paintDots();ask(plan[0].S,plan[0].qi)}
+function startPlay(){mode='play';steps('play');shelf=[];misses=0;storyShown=null;plan=stories(lv).flatMap(S=>S.qs.map((_,qi)=>({S,qi})));frame();
+  /* The Bookmark is only used up when the walk is finished, so leaving or reloading never wastes it. */
+  fueled=(A.tokens()[tokenId()]||0)>0;marks=fueled?2:0;if(fueled)$('#note').textContent='🔖 Bookmark: you can look back twice. It lights up the sentence with the answer.';
+  paintShelf();ask(plan[0].S,plan[0].qi)}
+const at=()=>mode==='practice'?done:shelf.length;
+
+/* same = ask this question again (the band changed mid-question). */
+function ask(S,qi,same){busy=false;stopTimers();quiet();
+  q=Lb.question({S,qi,n:band()==='rookie'?4:3});
+  const fresh=storyShown!==S;if(fresh||!$('#story')){$('#storyBox').innerHTML=storyHTML(S);storyShown=S;wireStory(speakQ)}
+  $('#story').querySelectorAll('.proof').forEach(x=>x.classList.remove('proof'));
+  $('#qText').textContent=q.text;
+  $('#choices').classList.toggle('four',q.choices.length===4);
+  $('#choices').innerHTML=q.choices.map(o=>`<button class="choice pc" data-w="${o.w}" aria-label="${o.w}">${R.pic(o)}<span class="nm" aria-hidden="true">${o.w}</span></button>`).join('');
+  $('#fb').innerHTML='';paintHelp();
+  if(fresh&&!same){$('#storyBox').scrollIntoView({block:'nearest'});const first=$('[data-read]');if(first)first.focus({preventScroll:true});if(A.soundOn())readStory(speakQ)}
+  else{const c=$('#choices .choice');if(c)c.focus({preventScroll:true});speakQ()}}
+/* The question, then each picture's name while that picture lights up. */
+function speakQ(){quiet();const id=talk;const qp=$('#qPrompt');if(qp&&!busy)qp.scrollIntoView({block:'nearest'});if(!A.soundOn()||!q)return;const btns=[...$('#choices').querySelectorAll('button')];
+  const parts=[[q.text,null],...q.choices.map((o,i)=>[o.w,btns[i]])];let i=0;
+  const nx=()=>{btns.forEach(b=>b.classList.remove('saying'));if(id!==talk||i>=parts.length)return;const [t,b]=parts[i++];if(b)b.classList.add('saying');
+    A.say(t,{onend:()=>{if(id===talk)setTimeout(nx,150)}})};nx()}
+function paintHelp(){const h=$('#helpRow');if(!h)return;
+  h.innerHTML=mode==='play'&&marks>0&&!busy?`<button class="btn alt" id="mark">🔖 Look back (${marks} left)</button>`:'';
+  const m=$('#mark');if(m)m.onclick=()=>{marks--;const ln=$('#story').querySelector(`.ln[data-i="${q.line}"]`);ln.classList.add('proof');ln.scrollIntoView({block:'nearest'});
+    quiet();A.say(q.S.lines[q.line].replace(/"/g,''));paintHelp();const c=$('#choices .choice');if(c)c.focus({preventScroll:true})}}
+function showProof(){const ln=$('#story').querySelector(`.ln[data-i="${q.line}"]`);ln.classList.add('proof');return ln}
+
+function answer(b){if(busy||!q)return;busy=true;quiet();const ok=b.dataset.w===q.ans;
+  document.querySelectorAll('#choices .choice').forEach(x=>{x.disabled=true;if(x.dataset.w===q.ans)x.classList.add('good')});
+  paintHelp();if(ok)right();else wrong(b)}
+function next(){const i=at();if(mode==='practice'?i>=GOAL:i>=plan.length)return mode==='practice'?finishPractice():finishPlay();ask(plan[i].S,plan[i].qi)}
+function right(){const p=A.pick(['Yes!','Great reading!','You got it!','Well done!']);showProof();
+  $('#fb').innerHTML=`<p class="yes">${p} It's the ${q.ans}.</p>`;A.say(`${p} ${q.ans}.`);
+  if(mode==='practice'){res[done]=1;done++;pr[q.skill]=pr[q.skill]||'ok';paintDots()}else{shelf.push(1);paintShelf()}
+  later(next,A.reduce?1300:1700)}
+function wrong(b){A.shake(b);A.miss(q.skill);
+  if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else{shelf.push(0);misses++;paintShelf()}
+  const ln=showProof();
+  $('#fb').innerHTML=`<p class="explain">The answer is <b>${q.ans}</b>. Look back in the story: <b>${q.S.lines[q.line]}</b></p><button class="btn acc" id="go">Next &rarr;</button>`;
+  $('#fb').scrollIntoView({block:'nearest'});
+  A.say(`Not quite. The answer is ${q.ans}. ${q.explainSay}`);
+  $('#go').onclick=next;$('#go').focus({preventScroll:true})}
+
+function finish(html,speak){quiet();['#qPrompt','#choices','#fb','#note','#helpRow','#storyBox'].forEach(s=>$(s).hidden=true);
+  const d=$('#done');d.innerHTML=html;d.hidden=false;A.confetti();A.say(speak);d.querySelector('.btn').focus()}
+/* Misses are cleared only for stories answered right, with no slips, in this practice. */
+function finishPractice(){const got=A.trained(tokenId(),Object.keys(pr).filter(k=>pr[k]==='ok'),1);A.addStars(1);
+  const r=res.filter(x=>x===1).length;
+  finish(`<h2>Practice done!</h2><p>You got ${r} of ${GOAL}. You earned a ⭐ star${got?' and a 🔖 <b>Bookmark</b>.<br>On the Story Walk, a Bookmark lets you look back twice: it lights up the sentence with the answer.':'. You already have a 🔖 Bookmark waiting for this walk.'}</p>
+    <div class="row" style="justify-content:center"><a class="btn acc" href="#${lv.n}-play">Story Walk &rarr;</a><button class="btn alt" id="again">Practice again</button></div>`,
+    got?'Practice done! You earned a star and a bookmark.':'Practice done! You earned a star.');
+  $('#again').onclick=()=>{startPractice();$('#stage').scrollIntoView({block:'start'})}}
+function finishPlay(){if(fueled)A.useToken([tokenId()]);const s=misses<=1?3:misses<=3?2:1;A.addStars(s);
+  const best=A.get('read-story-best',{});best[lv.n]=Math.max(best[lv.n]||0,s);A.set('read-story-best',best);
+  const dn=A.get('read-done',{});dn.library=true;A.set('read-done',dn);
+  const nx=Lb.BOOKS[lv.n],r=plan.length-misses;
+  finish(`<h2>The shelf is full!</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>
+    <p>You answered ${r} of ${plan.length} questions about 3 stories, and earned ${s} star${s>1?'s':''}.${s<3?' Reading the stories again helps you remember who, what and where.':''}</p>
+    <div class="row" style="justify-content:center">${nx?`<a class="btn acc" href="#${nx.n}">Next: Book ${nx.n} &rarr;</a>`:''}<button class="btn ${nx?'alt':'acc'}" id="again">Walk again</button><a class="btn alt" href="#">All books</a><a class="btn alt" href="../index.html">Back to town</a></div>`,
+    `The shelf is full! You earned ${s} star${s>1?'s':''}.`);
+  $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}
+
+/* Sound turned off mid-story: stop reading. The read button changes to match. */
+document.addEventListener('academy-sound',()=>{quiet();const b=$('[data-read]');if(b)b.textContent=A.soundOn()?'🔊 Read it to me':'👉 Read along'});
+
+function route(){stopTimers();quiet();busy=false;q=null;storyShown=null;const [n,step,arg]=location.hash.slice(1).split('-');const L=Lb.BOOKS.find(x=>String(x.n)===n&&isOpen(x));
+  if(!L){lv=null;mode='';$('#vLevel').hidden=true;$('#vLevels').hidden=false;levels()}
+  else{lv=L;$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').textContent=`Book ${L.n}: ${L.name}`;
+    if(step==='practice')startPractice();else if(step==='play')startPlay();else learn(arg&&decodeURIComponent(arg))}
+  if(lv&&(step==='practice'||step==='play'))$('#stage').scrollIntoView({block:'start'});else scrollTo({top:0})}
+addEventListener('hashchange',route);paintBand();route();
+}
+</script>
+</body>
+</html>
