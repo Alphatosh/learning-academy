@@ -390,3 +390,177 @@ function pickSentence(list,used,last){let pool=list.filter(it=>!used.includes(it
 W.SENTENCE={LEVELS:S,tok,words,markOf,isCap,parts,ROLE,tiles,checkBuild,SWHY,makeFix,makeMissing,fill,pickSentence,
   levelOf:n=>S.find(L=>L.n===n)};
 })(typeof window!=='undefined'?window.Writing:module.exports);
+
+/* ===================== 🔧 Punctuation Fix-It (plan §5) =====================
+   A sentence has one thing wrong. The child taps the word where it's wrong, then picks the fix from the choices.
+   Each item is written out twice: b = the sentence with the mistake, s = the sentence put right. They differ in one
+   word (two words' worth for quotation marks, which go round the talking). tests/fixitkeys.js reads every item with
+   the shared grammar (tests/grammar.js) and fails any item with more than one right fix: it tries every change of
+   capitals, end marks, commas, apostrophes and quotation marks on every word, and only s may come out right.
+   Levels 1–4 are for Rookies, 5–8 for Pros. No sentence where "." and "!" could both be right; no names that are
+   also ordinary words. Skill IDs: write.punct.<id>. */
+(function(W){
+const F=[
+ {n:1,id:'period',kind:'end',name:'Period at the end',sub:'The cat naps.',
+  rule:'A telling sentence ends with a period.',
+  learn:[{b:'The cat naps',s:'The cat naps.'},{b:'I see a red bus',s:'I see a red bus.'}],
+  list:[
+   {b:'The cat naps',s:'The cat naps.'},
+   {b:'The dog can run',s:'The dog can run.'},
+   {b:'I see a red bus',s:'I see a red bus.'},
+   {b:'We play',s:'We play.'},
+   {b:'The pig sits in the mud',s:'The pig sits in the mud.'},
+   {b:'Sam can hop',s:'Sam can hop.'},
+   {b:'The duck swims',s:'The duck swims.'},
+   {b:'Pam is little',s:'Pam is little.'},
+   {b:'The bug is on the bed',s:'The bug is on the bed.'},
+   {b:'The hen pecks',s:'The hen pecks.'}]},
+ {n:2,id:'capital',kind:'cap',name:'Capital at the start, and for I',sub:'The dog digs. Sam and I play.',
+  rule:'A sentence starts with a capital letter. The word I is always a capital letter.',
+  learn:[{b:'the dog digs.',s:'The dog digs.'},{b:'Sam and i play.',s:'Sam and I play.'}],
+  list:[
+   {b:'the dog digs.',s:'The dog digs.'},
+   {b:'i can run.',s:'I can run.'},
+   {b:'Sam and i play.',s:'Sam and I play.'},
+   {b:'can the cat swim?',s:'Can the cat swim?'},
+   {b:'my cat naps.',s:'My cat naps.'},
+   {b:'we go up.',s:'We go up.'},
+   {b:'The bug and i sit.',s:'The bug and I sit.'},
+   {b:'i see a big pig.',s:'I see a big pig.'},
+   {b:'a fox runs.',s:'A fox runs.'},
+   {b:'Pam and i sing.',s:'Pam and I sing.'}]},
+ {n:3,id:'question',kind:'end',name:'Question mark',sub:'Can the dog swim?',
+  rule:'An asking sentence ends with a question mark. It often starts with Can or Is.',
+  learn:[{b:'Can the dog swim.',s:'Can the dog swim?'},{b:'Is the cat wet.',s:'Is the cat wet?'}],
+  list:[
+   {b:'Can the dog swim.',s:'Can the dog swim?'},
+   {b:'Is the cat wet.',s:'Is the cat wet?'},
+   {b:'Can you see the bus.',s:'Can you see the bus?'},
+   {b:'Is it red.',s:'Is it red?'},
+   {b:'Can Sam hop.',s:'Can Sam hop?'},
+   {b:'Is the bug in the cup.',s:'Is the bug in the cup?'},
+   {b:'Can we play.',s:'Can we play?'},
+   {b:'Is the hen on the bed.',s:'Is the hen on the bed?'},
+   {b:'Can I go.',s:'Can I go?'},
+   {b:'Is Pam here.',s:'Is Pam here?'}]},
+ {n:4,id:'exclaim',kind:'end',name:'Exclamation mark',sub:'Look out!',
+  rule:'A shout or a big surprise ends with an exclamation mark: Look out! Wow!',
+  learn:[{b:'Look out.',s:'Look out!'},{b:'Wow, a big fox.',s:'Wow, a big fox!'}],
+  list:[
+   {b:'Look out.',s:'Look out!'},
+   {b:'Look out, Sam.',s:'Look out, Sam!'},
+   {b:'Help.',s:'Help!'},
+   {b:'Ouch.',s:'Ouch!'},
+   {b:'Wow, a big fox.',s:'Wow, a big fox!'},
+   {b:'Oh no, the cup.',s:'Oh no, the cup!'},
+   {b:'Hooray.',s:'Hooray!'},
+   {b:'Help, Sam.',s:'Help, Sam!'},
+   {b:'Oh no, the bus.',s:'Oh no, the bus!'},
+   {b:'Ouch, my leg.',s:'Ouch, my leg!'}]},
+ {n:5,id:'names',kind:'cap',name:'Names of people and places',sub:'I see Sam. We go to Ohio.',pro:true,
+  rule:'Names of people and places start with a capital letter, even in the middle of a sentence.',
+  learn:[{b:'I see sam.',s:'I see Sam.'},{b:'We go to ohio.',s:'We go to Ohio.'}],
+  list:[
+   {b:'I see sam.',s:'I see Sam.'},
+   {b:'We go to ohio.',s:'We go to Ohio.'},
+   {b:'The cat and meg nap.',s:'The cat and Meg nap.'},
+   {b:'Pam is in utah.',s:'Pam is in Utah.'},
+   {b:'I like ben.',s:'I like Ben.'},
+   {b:'Can kim swim?',s:'Can Kim swim?'},
+   {b:'The bus can go to texas.',s:'The bus can go to Texas.'},
+   {b:'Sam and jen sing.',s:'Sam and Jen sing.'},
+   {b:'We see pam in Spain.',s:'We see Pam in Spain.'},
+   {b:'Is ben in Rome?',s:'Is Ben in Rome?'}]},
+ {n:6,id:'comma',kind:'comma',name:'Commas in a list',sub:'I see a cat, a dog and a pig.',pro:true,
+  rule:'In a list of three things, put a comma after the first one. The word "and" joins the last two. A comma before "and" is fine too, but here the missing comma is always the first one.',
+  learn:[{b:'I see a cat a dog and a pig.',s:'I see a cat, a dog and a pig.'},{b:'Sam Pam and I play.',s:'Sam, Pam and I play.'}],
+  list:[
+   {b:'I see a cat a dog and a pig.',s:'I see a cat, a dog and a pig.'},
+   {b:'We see a hat a cup and a box.',s:'We see a hat, a cup and a box.'},
+   {b:'Sam Pam and I play.',s:'Sam, Pam and I play.'},
+   {b:'The hen the duck and the pig nap.',s:'The hen, the duck and the pig nap.'},
+   {b:'I see a bus a van and a cup.',s:'I see a bus, a van and a cup.'},
+   {b:'The cat the dog and the fox run.',s:'The cat, the dog and the fox run.'},
+   {b:'Ben Meg and Kim swim.',s:'Ben, Meg and Kim swim.'},
+   {b:'We see a red hen a big pig and a little duck.',s:'We see a red hen, a big pig and a little duck.'},
+   {b:'I see a hen a frog and a bug.',s:'I see a hen, a frog and a bug.'},
+   {b:'Can Sam Pam and Ben go?',s:'Can Sam, Pam and Ben go?'}]},
+ {n:7,id:'apostrophe',kind:'apos',name:'Apostrophes in short forms',sub:"can't, it's, I'm",pro:true,
+  rule:"A short form joins two words, like cannot becomes can't. The apostrophe goes where letters were left out.",
+  learn:[{b:'I cant run.',s:"I can't run."},{b:'Im on the bed.',s:"I'm on the bed."}],
+  list:[
+   {b:'I cant run.',s:"I can't run."},
+   {b:'The cat cant swim.',s:"The cat can't swim."},
+   {b:'Its a big dog.',s:"It's a big dog."},
+   {b:'Im on the bed.',s:"I'm on the bed."},
+   {b:'I dont like jam.',s:"I don't like jam."},
+   {b:'The dog isnt wet.',s:"The dog isn't wet."},
+   {b:'We cant see the bus.',s:"We can't see the bus."},
+   {b:'Its red.',s:"It's red."},
+   {b:'Sam isnt here.',s:"Sam isn't here."},
+   {b:'Im in the mud.',s:"I'm in the mud."}]},
+ {n:8,id:'quotes',kind:'quote',name:'Quotation marks around talking',sub:'Sam said, "I can run."',pro:true,
+  rule:'Quotation marks go around the words someone says, from the first word they say to the end mark.',
+  learn:[{b:'Sam said, I can run.',s:'Sam said, "I can run."'},{b:'Meg asked, Can I play?',s:'Meg asked, "Can I play?"'}],
+  list:[
+   {b:'Sam said, I can run.',s:'Sam said, "I can run."'},
+   {b:'Pam said, The cat naps.',s:'Pam said, "The cat naps."'},
+   {b:'Ben said, Look out!',s:'Ben said, "Look out!"'},
+   {b:'Meg asked, Can I play?',s:'Meg asked, "Can I play?"'},
+   {b:'Kim said, I see a fox.',s:'Kim said, "I see a fox."'},
+   {b:'Jen asked, Is it red?',s:'Jen asked, "Is it red?"'},
+   {b:'He said, We can go.',s:'He said, "We can go."'},
+   {b:'She asked, Can the dog swim?',s:'She asked, "Can the dog swim?"'},
+   {b:'Sam said, The bus is here.',s:'Sam said, "The bus is here."'},
+   {b:'Ben said, Oh no!',s:'Ben said, "Oh no!"'}]}];
+
+const words=t=>t.trim().split(/\s+/);
+/* a written word's parts: "I → lead '"', core 'I'; run." → core 'run', mark '.', trail '"' */
+function parts(w){const m=/^("?)(.*?)([.,?!]*)("?)$/.exec(w);return{lead:m[1],core:m[2],mark:m[3],trail:m[4]}}
+const join=p=>p.lead+p.core+p.mark+p.trail;
+const capOf=c=>c[0].toUpperCase()+c.slice(1),lowOf=c=>c[0].toLowerCase()+c.slice(1);
+/* where the mistake is: the first and last word that differ */
+function spot(it){const b=words(it.b),s=words(it.s);let i=0,j=b.length-1;while(i<b.length&&b[i]===s[i])i++;while(j>i&&b[j]===s[j])j--;return{i,j}}
+/* The choices for the fix: the right one plus up to three wrong ones of the same kind. Each choice is the word(s)
+   that go in the spot. tests/fixitkeys.js checks that only the right one makes a right sentence. */
+function choices(it,shuffle){const L=F.find(x=>x.list.includes(it)||x.learn.includes(it)),{i,j}=spot(it),b=words(it.b),s=words(it.s);
+  const right=s.slice(i,j+1),bad=b.slice(i,j+1),key=right.join(' '),out=[right],seen=new Set([key,bad.join(' ')]);
+  const put=a=>{const k=a.join(' ');if(!seen.has(k)&&out.length<4){seen.add(k);out.push(a)}};
+  if(L.kind==='quote'){const n=bad.length,q=(a,z)=>bad.map((w,k)=>{const p=parts(w);if(k===a)p.lead='"';if(k===z)p.trail='"';return join(p)});
+    [[0,n-2],[1,n-1],[0,0],[n-1,n-1],[0,-1],[-1,n-1]].forEach(([a,z])=>{if(a>=0&&z>=0&&z<a)return;put(q(a,z))})}
+  else{const p=parts(bad[0]),r=parts(right[0]),core=L.kind==='cap'?p.core:r.core;
+    const marks=L.kind==='end'&&r.mark==='!'?['?','!',',','']:['.','?',',',''];
+    const mk=m=>[p.lead+core+m+p.trail];
+    if(L.kind==='apos'){const c=p.core.replace(/'/g,'');for(let k=1;k<=c.length;k++)put([p.lead+c.slice(0,k)+"'"+c.slice(k)+p.mark+p.trail]);put([p.lead+"'"+c+p.mark+p.trail])}
+    if(L.kind==='cap')marks.forEach(m=>put(mk(m)));
+    else{marks.forEach(m=>put(mk(m)));put([p.lead+(/^[A-Z]/.test(core)?lowOf(core):capOf(core))+r.mark+p.trail])}}
+  const texts=out.map(t=>t.join(' ')),list=out.map((t,k)=>({t,ok:k===0,text:texts[k],say:spell(texts[k],texts,L.kind)}));return shuffle?shuffle(list):list}
+/* the sentence with a choice put in the spot */
+function apply(it,t){const {i,j}=spot(it),b=words(it.b);return[...b.slice(0,i),...t,...b.slice(j+1)].join(' ')}
+const LONG={"can't":'cannot',"don't":'do not',"isn't":'is not',"it's":'it is',"i'm":'I am'};
+/* why the fix is right, in one short line */
+function why(it){const L=F.find(x=>x.list.includes(it)||x.learn.includes(it)),{i,j}=spot(it),r=words(it.s).slice(i,j+1),p=parts(r[0]);
+  if(L.kind==='end')return p.mark==='?'?'It asks something, so it ends with a question mark.':p.mark==='!'?'It is a shout or a surprise, so it ends with an exclamation mark.':'It tells something, so it ends with a period.';
+  if(L.kind==='cap')return L.id==='names'?`${p.core} is a name, so it starts with a capital letter.`:p.core==='I'?'The word I is always a capital letter.':'A sentence starts with a capital letter.';
+  if(L.kind==='comma')return`A comma goes after the word ${p.core}, the first thing in the list. The word “and” joins the last two.`;
+  if(L.kind==='apos'){const k=p.core.toLowerCase(),l=LONG[k]||'two words',w=k==="i'm"?"I'm":k;return`The word ${w} is short for ${l}. The apostrophe goes where letters were left out.`}
+  return'The quotation marks go around the words that were said, and the end mark goes inside them.'}
+/* the words to show on screen as buttons, and how they read aloud */
+const sayable=t=>t.replace(/"/g,'');
+/* a choice read aloud, naming what differs between the choices (the voice can't say "naps?" and "naps." differently):
+   "Naps." → "capital Naps, then a period"; "can't" → "c, a, n, apostrophe, t"; quotes → "quote mark, Look out!, quote mark" */
+const MNAME={'.':'a period','?':'a question mark','!':'an exclamation mark',',':'a comma'};
+function spell(t,all,kind){all=all||[t];const P=all.map(x=>words(x).map(parts)),ps=words(t).map(parts);
+  const caseDiffers=P.some(a=>a.some((p,k)=>/^[A-Z]/.test(p.core)!==/^[A-Z]/.test(P[0][k].core)));
+  const markDiffers=P.some(a=>a.some((p,k)=>p.mark!==P[0][k].mark));
+  const quotes=ps.some(p=>p.lead||p.trail)||all.some(x=>x.includes('"'));
+  return ps.map(p=>{const out=[];if(p.lead)out.push('quote mark');
+    if(quotes)out.push(p.core+p.mark);
+    else{out.push(p.core.includes("'")?[...p.core].map(c=>c==="'"?'apostrophe':c).join(', '):(caseDiffers&&/^[A-Z]/.test(p.core)?'capital ':caseDiffers?'small ':'')+p.core);
+      if(markDiffers&&(p.mark||kind==='end'))out.push(p.mark?'then '+MNAME[p.mark]:'with no mark')}
+    if(p.trail)out.push('quote mark');return out.join(', ')}).join(', ')}
+/* on screen, quotation marks are shown curly, as in books: "I → “I, run." → run.” */
+const pretty=t=>t.split(' ').map(w=>w.replace(/^"/,'\u201c').replace(/"$/,'\u201d')).join(' ');
+
+W.FIXIT={LEVELS:F,words,parts,spot,choices,apply,why,sayable,pretty,spell,levelOf:n=>F.find(L=>L.n===n),pick:W.SENTENCE.pickSentence};
+})(typeof window!=='undefined'?window.Writing:module.exports);
