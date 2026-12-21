@@ -142,7 +142,7 @@ const LEVELS=[
   {id:'J3-2',title:'Apples and coins',goal:'An 🍎 apple is worth 1 point and a 🪙 coin is worth 2. Each one jumps away when Bolt touches it.',sprites:[S('bolt',4,3),S('apple',2,1),S('coin',7,5)],
    start:{bolt:ARROWS()},sol:{bolt:ARROWS(),apple:[CATCH(1)],coin:[CATCH(2)]},hint:{sprite:'coin',text:'The Apple and the Coin each need their own “every ½ second, if touching Bolt” script. Only the number is different.'},
    tests:[{name:'Drive to the apple',run:[{seek:'apple',until:{score:1},max:20},{wait:1}],expect:{score:1,moved:['apple']},fail:'When Bolt reached the apple, the score should go up by 1 and the apple should jump away.'},
-    {name:'Drive to the coin',run:[{seek:'coin',until:{score:2},max:20},{wait:1}],expect:{score:2,moved:['coin']},fail:'When Bolt reached the coin, the score should go up by 2 and the coin should jump away.'}]}]},
+    {name:'Drive to the coin',run:[{seek:'coin',avoid:'apple',until:{score:1},max:20},{wait:1}],expect:{score:2,moved:['coin']},fail:'When Bolt reached the coin, the score should go up by 2 and the coin should jump away.'}]}]},
 
 {n:4,name:'Win the game',sub:'A way to win, a way to lose, and a ghost on patrol',skill:'code.game.4',icon:'🏆',blocks:B4,
  learn:[
@@ -158,8 +158,8 @@ const LEVELS=[
  practice:[
   {id:'G4-1',title:'Three to win',goal:'Clicking the 🪙 coin adds 1 and makes it jump. When the score is at least 3, you win.',sprites:[S('bolt',1,1),S('coin',4,3)],
    start:{coin:[CL(chg(1),jump)]},sol:{coin:[CL(chg(1),jump,IFS(3,win))]},hint:{sprite:'coin',text:'At the end of the Coin’s script, add “if score is at least 3” with “🏆 win the game” inside it.'},
-   tests:[{name:'Click twice',run:[{click:'coin',times:2}],expect:{score:2,won:false,moved:['coin']},fail:'After 2 clicks the score is 2: the game shouldn’t be won yet.'},
-    {name:'Click 3 times',run:[{click:'coin',times:3}],expect:{won:true},fail:'After 3 clicks the score is 3, so you should win.'}]},
+   tests:[{name:'Click twice',run:[{click:'coin',times:2},{wait:1}],expect:{score:2,won:false,moved:['coin']},fail:'After 2 clicks the score is 2: the game shouldn’t be won yet.'},
+    {name:'Click 3 times',run:[{click:'coin',times:3},{wait:1}],expect:{won:true},fail:'After 3 clicks the score is 3, so you should win.'}]},
   {id:'G4-2',title:'Ghost patrol',goal:'Every second, the 👻 ghost turns around if it’s at the edge, then moves 1 step. It should walk back and forth across the stage.',sprites:[S('bolt',4,0),S('ghost',0,3)],
    start:{},sol:{ghost:[PATROL()]},hint:{sprite:'ghost',text:'One “🕒 every 1 second” script: first “if at the edge” with “turn around” inside, then “move 1 step” (outside the if).'},
    tests:[{name:'Wait 4 seconds',run:[{wait:4}],expect:{at:{ghost:[4,3]}},fail:'After 4 seconds the ghost should have walked 4 steps right.'},
@@ -173,7 +173,7 @@ const LEVELS=[
    tests:[{name:'Catch 4 stars',run:[{seek:'star',until:{score:4},max:120},{wait:1}],expect:{score:4,won:false},fail:'After 4 catches the game shouldn’t be won yet.'},
     {name:'Catch 5 stars',run:[{seek:'star',until:{won:true},max:150}],expect:{won:true,score:5},fail:'Our tester caught 5 stars but didn’t win. Is there an “if score is at least 5” with “win” inside?'}]}],
  play:[
-  {id:'J4-1',title:'Star chase',goal:'The full game: score 0 at ▶ (it says 2 now), the ⭐ star adds 1 and jumps, 5 points wins, and touching the 👻 ghost is game over. Bolt and the ghost’s walk are ready.',sprites:[S('bolt',1,5),S('star',6,1),S('ghost',0,3)],score:2,
+  {id:'J4-1',title:'Star chase',goal:'The full game: score 0 at ▶ (it says 2 now), the ⭐ star adds 1 and jumps, 5 points wins, and every ½ second the 👻 ghost checks if it’s touching Bolt: game over. Bolt and the ghost’s walk are ready.',sprites:[S('bolt',1,5),S('star',6,1),S('ghost',0,3)],score:2,
    start:{bolt:ARROWS(),ghost:[PATROL()]},sol:{bolt:[...ARROWS(),ST(set(0))],star:[TK(0.5,IFT('bolt',chg(1),jump,IFS(5,win)))],ghost:[PATROL(),TK(0.5,IFT('bolt',lose))]},
    hint:{sprite:'ghost',text:'Three jobs: ▶ sets the score to 0; the Star catches and checks for 5; the Ghost gets a second script, every ½ second “if touching Bolt” → game over.'},
    tests:[{name:'Press ▶',run:[],expect:{score:0},fail:'When ▶ is pressed, the score should start at 0.'},
@@ -183,8 +183,8 @@ const LEVELS=[
   {id:'J4-2',title:'Bat bash',goal:'A clicking game: the 🦇 bat jumps to a random spot every second. Click it to add 1 and make it say “Ouch!”. 5 points wins.',sprites:[S('bolt',0,0),S('bat',4,3)],
    start:{},sol:{bat:[TK(1,jump),CL(chg(1),say('Ouch!'),IFS(5,win))]},hint:{sprite:'bat',text:'The Bat needs two scripts: “🕒 every 1 second” → jump, and “when this sprite is clicked” → change score by 1, say Ouch!, if score is at least 5 → win.'},
    tests:[{name:'Wait 1 second',run:[{wait:1}],expect:{moved:['bat']},fail:'After a second, the bat should have jumped somewhere new.'},
-    {name:'Click it 4 times',run:[{click:'bat',times:4}],expect:{score:4,said:{bat:'Ouch!'},won:false},fail:'Four clicks: the score should be 4, the bat says Ouch!, and you haven’t won yet.'},
-    {name:'Click it 5 times',run:[{click:'bat',times:5}],expect:{won:true},fail:'Five clicks should win the game.'}]}]},
+    {name:'Click it 4 times',run:[{click:'bat',times:4},{wait:1}],expect:{score:4,said:{bat:'Ouch!'},won:false},fail:'Four clicks: the score should be 4, the bat says Ouch!, and you haven’t won yet.'},
+    {name:'Click it 5 times',run:[{click:'bat',times:5},{wait:1}],expect:{won:true},fail:'Five clicks should win the game.'}]}]},
 
 {n:5,name:'Make your own game',sub:'Your sprites, your rules',skill:'code.game.5',icon:'🎨',blocks:B4,own:true,
  learn:[

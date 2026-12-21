@@ -95,7 +95,7 @@
 .pbi .empty{color:var(--soft);font:700 14px Nunito,sans-serif}
 .pb.now,.pb.box.now>.pbh{outline:5px solid var(--sun);outline-offset:2px}
 .pb.tgt,.pb.box.tgt>.pbh{outline:4px dashed var(--ink);outline-offset:2px}
-button.pb{cursor:pointer}
+button.pb{cursor:pointer;min-height:44px}
 .pb.bad{outline:5px solid #e8412c;outline-offset:2px}
 .watchbox{display:grid;gap:10px;padding:12px;border-radius:16px;border:2px dashed var(--accent)}
 .gtests{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -107,6 +107,7 @@ button.pb{cursor:pointer}
 .gsetup{display:grid;gap:8px;width:100%;padding:12px;border-radius:16px;border:2px solid var(--line);background:var(--card)}
 .gsetup .row{gap:8px}
 .gsetup select{min-height:46px;font:700 16px Nunito,sans-serif;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 6px}
+.gsetup b svg{width:32px;height:32px;vertical-align:middle}
 .gsetup label{display:inline-flex;gap:6px;align-items:center;font-weight:700}
 .gsetup input[type=checkbox]{width:24px;height:24px}
 .ideas{margin:10px 0 0;padding-left:22px;font-size:19px;max-width:62ch}
@@ -222,7 +223,7 @@ function editor(box,o){let progs=withIds(o.progs),cur=o.sprites()[0].id,ws=null,
   function tabs(){q('.gtabs').innerHTML=sprites().map(s=>`<button type="button" data-tab="${s.id}" aria-pressed="${s.id===cur}"><span class="ti">${pic(s)}</span>${esc(G.nameOf(s))} <span class="n">(${G.size(progs[s.id]||[])})</span></button>`).join('')}
   q('.gtabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)pick(b.dataset.tab)};
   function pick(id){if(!sprites().some(s=>s.id===id))return;cur=id;CURID=cur;SPR=sprites();if(!progs[cur])progs[cur]=[];target=null;tabs();
-    if(mode==='blockly')loadWs();else if(mode==='html')drawHTML();panelWhere();o.onSprite&&o.onSprite(cur)}
+    if(mode==='blockly'){try{ws.updateToolbox(toolbox())}catch(e){}loadWs()}else if(mode==='html')drawHTML();panelWhere();o.onSprite&&o.onSprite(cur)}
   /* Blockly */
   function loadWs(){if(!ws)return;loadingWs=true;SPR=sprites();CURID=cur;try{ws.clear();Blockly.serialization.workspaces.load(G.toState(progs[cur]),ws)}catch(e){console.error(e)}loadingWs=false;ws.clearUndo()}
   function toolbox(){return{kind:'flyoutToolbox',contents:TBORDER.filter(k=>o.blocks.includes(k)).map(k=>({kind:'block',type:BTYPE[k]}))}}
@@ -294,7 +295,7 @@ function editor(box,o){let progs=withIds(o.progs),cur=o.sprites()[0].id,ws=null,
   tabs();panel();start();hist.push(snap());
   return{get progs(){return progs},get cur(){return cur},pick,set:setAll,
     setSay(f){sayFn=f},
-    refresh(){sprites().forEach(s=>{if(!progs[s.id])progs[s.id]=[]});for(const id of Object.keys(progs))if(!sprites().some(s=>s.id===id))delete progs[id];if(!sprites().some(s=>s.id===cur))cur=sprites()[0].id;SPR=sprites();CURID=cur;tabs();if(mode==='blockly')loadWs();else if(mode==='html')drawHTML();panelWhere()},
+    refresh(){sprites().forEach(s=>{if(!progs[s.id])progs[s.id]=[]});for(const id of Object.keys(progs))if(!sprites().some(s=>s.id===id))delete progs[id];if(!sprites().some(s=>s.id===cur))cur=sprites()[0].id;SPR=sprites();CURID=cur;tabs();if(mode==='blockly'){try{ws.updateToolbox(toolbox())}catch(e){}loadWs()}else if(mode==='html')drawHTML();panelWhere()},
     undo(){if(hist.length<2){say('There’s nothing to undo.','oops');return}hist.pop();progs=withIds(JSON.parse(hist[hist.length-1]));sprites().forEach(s=>{if(!progs[s.id])progs[s.id]=[]});target=null;if(mode==='blockly')loadWs();tabs();if(mode==='html')drawHTML();panelWhere();o.onChange&&o.onChange()},
     mark(ran){const mine=(ran||[]).filter(r=>r.sprite===cur);box.querySelectorAll('.gtabs [data-tab]').forEach(b=>{if(ran.some(r=>r.sprite===b.dataset.tab)){b.classList.add('ran');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('ran'),450)}});
       if(mode==='blockly'&&ws){mine.forEach(r=>{const b=r.id&&ws.getBlockById(r.id);if(b){b.getSvgRoot().classList.add('cq-now');setTimeout(()=>{try{b.getSvgRoot().classList.remove('cq-now')}catch(e){}},450)}})}
@@ -371,7 +372,7 @@ function puzzle(el,ch,lv,opt={}){let h=0,help=0,fails=0,lastFail=null,solved=fal
     const res=G.check(ch,ed.progs);q('#res').innerHTML=res.map(r=>`<li class="${r.ok?'ok':'no'}"><span aria-hidden="true">${r.ok?'✅':'❌'}</span><span>${esc(r.name)}<span class="sr">${r.ok?': passed':': not yet'}</span></span></li>`).join('');
     const bad=res.find(r=>!r.ok);
     if(!bad){solved=true;q('#hints').innerHTML='';const n=G.sizeAll(G.clean(ed.progs));
-      const t=help>=2?'🎉 Every test passed! Bolt showed you how, so this one gets 1 star.':help?'🎉 Every test passed! You used a hint, so this one gets 2 stars.':`🎉 Every test passed! Your game works.${opt.best?' That’s 3 stars!':''}`;
+      const t=!opt.best?'🎉 Every test passed! Your game works.':help>=2?'🎉 Every test passed! Bolt showed you how, so this one gets 1 star.':help?'🎉 Every test passed! You used a hint, so this one gets 2 stars.':'🎉 Every test passed! Your game works. That’s 3 stars!';
       say(t+ed.looseNote(),'good');sayIt(t);C.Sfx.play('win');opt.onSolved&&opt.onSolved({help,first:fails===0,blocks:n});return}
     fails++;if(fails===1)opt.onFirstFail&&opt.onFirstFail();lastFail={t:ch.tests.find(x=>x.name===bad.name),seed:bad.seed||1};
     say(`Not yet: ${bad.fail}`,'oops');sayIt('Not yet. '+bad.fail);h=Math.max(h,0);hints()}
@@ -473,7 +474,9 @@ function build(lv,api){let g=mine(),sel=g.sprites[0].id;
   function checklist(){const r=G.recipe(g,ed.progs);q('#chk').innerHTML=r.map(x=>`<li><span aria-hidden="true">${x.ok?'✅':'⬜'}</span><span>${esc(x.text)}<span class="sr">${x.ok?': done':': not yet'}</span></span></li>`).join('');q('#ready').disabled=!r.every(x=>x.ok)}
   q('#undo').onclick=()=>{P.stop();ed.undo()};
   q('#wipe').onclick=()=>{if(!confirm('Start your game again from nothing? Your sprites and scripts will be cleared.'))return;g=JSON.parse(JSON.stringify(GameMine));sel='bolt';A.set('game-mine',g);ed.refresh();ed.set(g.progs);ed.pick('bolt');P.stop();setup();checklist()};
-  q('#ready').onclick=()=>{save();P.stop();const pb=G.problems(ed.progs,g.sprites);if(pb.length){ed.markProblem(pb[0]);say(pb[0].msg,'oops');return}api.finishPractice(null,0,[lv.skill])};
+  q('#ready').onclick=()=>{save();P.stop();const pb=G.problems(ed.progs,g.sprites);if(pb.length){ed.markProblem(pb[0]);say(pb[0].msg,'oops');return}
+    /* The practice star comes once: after that, Ready goes straight to playing the game. */
+    if(A.get('game-done',{})[lv.n]){location.hash=`#${lv.n}-play`;return}api.finishPractice(null,0,[lv.skill])};
   setup();checklist();
   cur={stop:()=>{P.dispose();ed.dispose()}}}
 function playMine(lv,api){const g=mine(),r=G.recipe(g,g.progs);

@@ -138,7 +138,10 @@ function recipe(game,progs){const player=game.sprites.find(s=>(progs[s.id]||[]).
     {id:'keys',text:'A key moves a sprite (when a key is pressed → move)',ok:!!player},
     {id:'score',text:'Something changes the score',ok:some(progs,c=>c.c==='change')},
     {id:'touch',text:'An “if touching” checks when two sprites meet',ok:some(progs,c=>c.c==='if'&&c.test==='touch')},
-    {id:'win',text:'There’s a way to win (🏆 win)',ok:some(progs,c=>c.c==='win')}]}
+    {id:'win',text:'There’s a way to win: 🏆 win inside an “if”, or after a key or a click',ok:winnable(progs)}]}
+/* A win that happens straight away at ▶ isn't a game: the win must sit inside an if, or under a key, click or clock hat. */
+function winnable(progs){const inIf=l=>l.some(c=>c.c==='if'&&((c.do||[]).some(d=>d.c==='win')||inIf(c.do||[])));
+  return Object.values(progs||{}).some(p=>p.some(sc=>inIf(sc.do||[])||(sc.when!=='start'&&(sc.do||[]).some(c=>c.c==='win'))))}
 
 /* ---------- Blockly's saved JSON ⇄ scripts ---------- */
 const HAT={gm_start:'start',gm_key:'key',gm_click:'click',gm_tick:'tick'};
