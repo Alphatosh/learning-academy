@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" data-world="phys" data-link="https://alphatosh.github.io/learning-academy/physics-lab/forces/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ramps &amp; Forces · Physics Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/physics.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="forces.js"></script>
+<script src="../shared/physics.js"></script>
+<script src="../shared/sim.js"></script>
+<script src="../shared/lab.js"></script>
+<script src="scenes.js"></script>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Physics Lab</a><span class="ttl">🛝 Ramps &amp; Forces</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Ramps &amp; Forces</h1>
+    <div id="hello"></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <div class="levels"><a class="lvl" href="#free"><b><span aria-hidden="true">🧪</span> Free lab</b><span class="sub">No questions: build ramps, push carts and run tug-of-wars just to see what happens.</span></a></div>
+    <section class="home">
+      <h3>Try it at home</h3>
+      <ul>
+        <li><b>You need:</b> a toy car, a stack of books, a flat board or a big book for a ramp, and a tape measure.</li>
+        <li>Roll the car from a ramp 1 book high and measure how far it goes. Then try 2, 3 and 4 books. Change only the height, so it's a fair test.</li>
+        <li>Now keep the height the same and try different floors: a smooth floor, a rug, a towel. Which has the most friction?</li>
+        <li>Tape a coin or a small stone to the car to make it heavier. Does it roll much farther? (It should be about the same.)</li>
+      </ul>
+      <p class="muted" style="margin-top:12px">Grown-ups: levels 1 and 2 are for about ages 8 and 9; levels 3 and 4 (mass, newtons and balanced forces) for about 10 and 11. Each level has a short lesson, five experiments (predict, test, then explain why) and a game. A wrong prediction never costs anything; the “why” question after each test is where skills are tracked. The simulations are simple but true: carts on a smooth ramp, friction from the floor, and the same push for the same time. In the tug-of-war game, how far the box slides is a game rule; what we teach is which way it goes and that a bigger difference goes farther.</p>
+    </section>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,P=Phys,F=Forces,S=Scenes,esc=P.esc,$=s=>document.querySelector(s);
+const INTRO='Roll carts down ramps, push them along the floor and run tug-of-wars. Predict what will happen, test it, then explain why, just like a real scientist.';
+$('#hello').innerHTML=P.Newt.says(`<p>${INTRO}</p><p><button class="spk" id="introSay" aria-label="Hear this" style="margin-top:6px">🔊</button></p>`);
+$('#introSay').onclick=()=>A.say(INTRO+' Pick a level to start.');
+
+/* ---------- Settings buttons ---------- */
+const CTRL={
+  books:{label:'Ramp height',opts:F.OPTIONS.books.map(v=>({v,t:`${v} 📚`,a:`${v} book${v>1?'s':''}`}))},
+  surf:{label:'Floor',opts:F.OPTIONS.surf.map(v=>({v,t:`${F.SURF[v].icon} ${F.SURF[v].name}`}))},
+  push:{label:'Push',opts:F.OPTIONS.push.map(v=>({v,t:`${F.PUSH[v].name.split(' ')[0]} (${F.PUSH[v].n} N)`,a:`${F.PUSH[v].name}, ${F.PUSH[v].n} newtons`}))},
+  bricks:{label:'Bricks in the cart',opts:F.OPTIONS.bricks.map(v=>({v,t:v?'🧱'.repeat(v):'Empty',a:v?`${v} brick${v>1?'s':''}`:'Empty'}))}};
+function ctrlHTML(c,val){if(c==='team')return'';const C=CTRL[c];
+  return`<div class="ctrl"><span id="lb-${c}">${C.label}</span><div class="seg" role="group" aria-labelledby="lb-${c}">${C.opts.map(o=>`<button data-c="${c}" data-v="${o.v}" aria-pressed="${String(o.v)===String(val)}"${o.a?` aria-label="${esc(o.a)}"`:''}>${o.t}</button>`).join('')}</div></div>`}
+function teamHTML(pool,right){return`<div class="ctrl"><span id="lb-team">Right team: tap helpers to add them (up to 3)</span><div class="helpers" role="group" aria-labelledby="lb-team">${pool.map((n,i)=>`<button class="helper" data-h="${i}" aria-pressed="${right.includes(i)}" aria-label="Helper who pulls ${n} newtons">${n} N</button>`).join('')}</div></div>`}
+
+/* A rig: settings, one picture, ▶, and what happened. Used by Learn, the Free lab and the games.
+   o: {kind, setup, controls, pool, zone, ghosts (true to mark each run), button, onResult(model, run#) → message html} */
+function rig(box,o){const st={...o.setup},team=[],ghosts=[];let sc=null,busy=false,runs=0;
+  if(o.kind==='tug'&&o.pool)st.right=[];
+  const setup=()=>o.kind==='tug'&&o.pool?{left:st.left,right:team.map(i=>o.pool[i])}:{...st};
+  function paint(){sc=S.make(o.kind,setup(),{zone:o.zone,ghosts,label:o.label||'',letter:o.letter||'',colour:'a'});
+    box.querySelector('.rpic').innerHTML=sc.html;sc.mount(box.querySelector('.rpic'))}
+  box.innerHTML=`<div class="ctrls">${(o.controls||[]).map(c=>c==='team'?teamHTML(o.pool,team):ctrlHTML(c,st[c])).join('')}</div>
+    <div class="rpic"></div><div class="row"><button class="btn acc go rgo">${o.button||'▶ Test'}</button></div><p class="msg rmsg" aria-live="polite"></p>`;
+  box.querySelector('.ctrls').onclick=e=>{const b=e.target.closest('button');if(!b||busy||b.disabled)return;
+    if(b.dataset.c){const c=b.dataset.c,v=typeof F.OPTIONS[c][0]==='number'?+b.dataset.v:b.dataset.v;st[c]=v;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}
+    if(b.dataset.h){const i=+b.dataset.h,k=team.indexOf(i);if(k>=0)team.splice(k,1);else if(team.length<3)team.push(i);else{A.shake(b);return}b.setAttribute('aria-pressed',team.includes(i))}
+    P.Sfx.play('tap');box.querySelector('.rmsg').innerHTML='';box.querySelector('.rmsg').className='msg rmsg';paint()};
+  box.querySelector('.rgo').onclick=async()=>{if(busy)return;busy=true;const go=box.querySelector('.rgo');go.disabled=true;box.querySelectorAll('.ctrls button').forEach(b=>b.disabled=true);
+    box.querySelector('.rmsg').innerHTML='';P.Sfx.play('go');const ok=await sc.run();if(!box.isConnected)return;runs++;
+    const m=sc.model;if(o.ghosts)ghosts.push({d:m.d,n:o.ghostLabel?o.ghostLabel(setup(),runs):runs});
+    const msg=o.onResult?o.onResult(m,runs,setup()):esc(sc.text('far'))+'.';const el=box.querySelector('.rmsg');
+    if(msg!==null){el.innerHTML=typeof msg==='string'?msg:msg.html;el.className='msg rmsg '+(msg.cls||'')}
+    busy=false;if(!o.lockAfter||!o.lockAfter()){go.disabled=false;box.querySelectorAll('.ctrls button').forEach(b=>b.disabled=false);go.textContent=o.again||'▶ Test again'}};
+  paint();
+  return{set(c,v){st[c]=v;const b=box.querySelector(`[data-c="${c}"][data-v="${v}"]`);if(b)b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));paint()},
+    addHelper(i){if(!team.includes(i)&&team.length<3)team.push(i);box.querySelectorAll('.helper').forEach(b=>b.setAttribute('aria-pressed',team.includes(+b.dataset.h)));paint()},
+    clearTeam(){team.length=0;box.querySelectorAll('.helper').forEach(b=>b.setAttribute('aria-pressed','false'));paint()},
+    get runs(){return runs},setup}}
+/* Two lanes side by side (A and B), with one ▶ for both. */
+function pair(box,kind,a,b,labels=['Cart A','Cart B'],what='far'){const sa=S.make(kind,a,{label:labels[0],letter:'A',colour:'a'}),sb=S.make(kind,b,{label:labels[1],letter:'B',colour:'b'});
+  box.innerHTML=`<div class="lanes"><div class="lane" id="pa">${sa.html}<p class="lres"></p></div><div class="lane" id="pb">${sb.html}<p class="lres"></p></div></div><div class="row"><button class="btn acc go" id="pgo">▶ Test both</button></div>`;
+  sa.mount($('#pa'));sb.mount($('#pb'));
+  $('#pgo').onclick=async()=>{$('#pgo').disabled=true;P.Sfx.play('go');await Promise.all([sa.run(),sb.run()]);if(!box.isConnected)return;
+    $('#pa .lres').textContent=sa.text(what);$('#pb .lres').textContent=sb.text(what);$('#pgo').disabled=false;$('#pgo').textContent='▶ Again'}}
+const facts=list=>`<div class="factrow">${list.map(([i,b,t])=>`<div class="fact"><span class="big" aria-hidden="true">${i}</span><b>${b}</b>${t}</div>`).join('')}</div>`;
+
+/* ---------- Learn ---------- */
+const LEARN={
+  forces:{label:'A force is a push or a pull',text:['A <b>force</b> is a push or a pull. Forces make things start moving, speed up, slow down, stop or change direction.','Press ▶ to give the cart a push. The red arrow shows the force: which way it pushes, and how big it is.'],
+    facts:[['⚽','Kicking a ball','is a push.'],['🚪','Opening a drawer','is a pull.'],['🌍','Gravity','pulls everything down toward the Earth.']],
+    rig:{kind:'push',setup:{push:'medium',bricks:0,surf:'wood'},button:'▶ Push'}},
+  gravity:{label:'Gravity and ramps',text:['<b>Gravity</b> is a pull. It pulls everything down toward the middle of the Earth. On a ramp, gravity pulls the cart down the slope, so it speeds up.','Stack more books to make the ramp higher (and steeper), then roll the cart. Each run leaves a marker where it stopped.'],
+    rig:{kind:'ramp',setup:{books:2,surf:'wood'},controls:['books'],ghosts:true,ghostLabel:s=>s.books+'📚',button:'▶ Roll'}},
+  fair:{label:'A fair test',text:['Scientists find things out with a <b>fair test</b>: change <b>one</b> thing and keep everything else the same.','Here only the height is different: same cart, same ramp, same floor. So if one cart goes farther, it must be because of the height.'],
+    pair:['ramp',{books:2,surf:'wood'},{books:5,surf:'wood'}]},
+  rub:{label:'What is friction?',text:['<b>Friction</b> is a force that pushes against things that are moving or sliding. It happens when two surfaces rub together.','Even surfaces that look smooth have tiny bumps. Rough surfaces have bigger bumps, so they rub more and slow things down faster.'],
+    facts:[['🧊','Ice','very smooth: very little friction'],['🪵','Wood','smooth: a little friction'],['🧶','Carpet','rough: lots of friction'],['🌱','Grass','very rough: even more friction']]},
+  floors:{label:'Try the floors',text:['Same ramp, 3 books high. Change the floor and see how far the cart rolls. Each marker shows the floor it was on.'],
+    rig:{kind:'ramp',setup:{books:3,surf:'wood'},controls:['surf'],ghosts:true,ghostLabel:s=>F.SURF[s.surf].icon,button:'▶ Roll'}},
+  useful:{label:'Friction is useful',text:['Friction can be a nuisance, but we also need it. Without friction, we couldn’t walk, hold things or stop a bike.'],
+    facts:[['👟','Shoes grip','Rough soles make friction so you don’t slip.'],['🚲','Bike brakes','Brake pads rub the wheel to slow it down.'],['🙌','Warm hands','Rub your hands together: friction makes heat.'],['⛸️','Skating','Ice has so little friction that skates glide.']]},
+  push:{label:'Bigger push, bigger change',text:['A bigger force makes a bigger change. Push harder and the cart speeds up more, so it goes farther.','Scientists measure forces in <b>newtons</b> (N). A small apple pulls down on your hand with about 1 newton.'],
+    rig:{kind:'push',setup:{push:'small',bricks:1,surf:'wood'},controls:['push'],ghosts:true,ghostLabel:s=>F.PUSH[s.push].n+'N',button:'▶ Push'}},
+  mass:{label:'Mass',text:['<b>Mass</b> is how much stuff is in something. The more mass, the harder it is to speed up (and to slow down).','Give the same medium push (12 N) to the cart with more and more bricks.'],
+    rig:{kind:'push',setup:{push:'medium',bricks:0,surf:'wood'},controls:['bricks'],ghosts:true,ghostLabel:s=>s.bricks+'🧱',button:'▶ Push'}},
+  heavyramp:{label:'Heavy and light on a ramp',text:['Gravity pulls <b>harder</b> on a heavy cart. But a heavy cart is also <b>harder to speed up</b>. The two balance out, so heavy and light carts roll down a ramp together.','Long ago, scientists showed that heavy and light things fall together too, when air doesn’t get in the way.'],
+    pair:['ramp',{books:4,surf:'wood',bricks:0},{books:4,surf:'wood',bricks:3},['Cart A: empty','Cart B: 3 bricks']]},
+  add:{label:'Forces add up',text:['When forces push or pull the same way, they <b>add up</b>. Two helpers pulling 2 N and 3 N pull with 2 + 3 = 5 N together.','The arrows show each team’s total. Here nobody pulls on the right, so the box moves left.'],
+    rig:{kind:'tug',setup:{left:[2,3],right:[]},button:'▶ Pull'}},
+  balanced:{label:'Balanced forces',text:['When two forces are the <b>same size</b> and pull <b>opposite ways</b>, they are <b>balanced</b>. Nothing changes: a box that is still stays still.','(And something already moving with balanced forces keeps going at the same speed.)'],
+    rig:{kind:'tug',setup:{left:[3],right:[3]},button:'▶ Pull'}},
+  unbalanced:{label:'Unbalanced forces',text:['When one side pulls harder, the forces are <b>unbalanced</b>. The box speeds up toward the bigger force.','The difference between the two sides is called the <b>net force</b>. Add helpers to the right team and see what happens.'],
+    rig:{kind:'tug',setup:{left:[4]},controls:['team'],pool:[1,2,3,4],ghosts:true,ghostLabel:s=>s.right.reduce((a,b)=>a+b,0)+'N',button:'▶ Pull'}}};
+function learn(lv,id){const L=LEARN[id],box=$('#lbody'),plain=L.text.join(' ').replace(/<[^>]+>/g,'');
+  box.innerHTML=`<div class="prompt"><button class="spk" id="lSay" aria-label="Hear this">🔊</button><h2>${L.label}</h2></div>${L.text.map(t=>`<p class="ltext">${t}</p>`).join('')}${L.facts?facts(L.facts):''}<div class="learnpic" id="lpic"></div>`;
+  $('#lSay').onclick=()=>A.say(L.label+'. '+plain);A.say(L.label+'. '+plain);
+  if(L.rig)rig($('#lpic'),L.rig);if(L.pair)pair($('#lpic'),...L.pair)}
+
+/* ---------- Experiments ---------- */
+function kit(lv){return{skill:lv.skill,choices:F.choices,outcome:F.outcome,
+  lanes:item=>item.kind==='tug'?[{label:'',kind:'tug',setup:item.a}]:[{label:'Cart A',letter:'A',colour:'a',kind:item.kind,setup:item.a},{label:'Cart B',letter:'B',colour:'b',kind:item.kind,setup:item.b}],
+  scene:(kind,setup,lane)=>S.make(kind,setup,lane)}}
+function practice(lv,api){const items=lv.practice,K=kit(lv);let i=0,right=0,slips=false;
+  $('#game').innerHTML=`<div class="card"><div class="chhead"><h2>Experiment <span id="xn">1</span> of ${items.length}</h2><div class="dots" aria-hidden="true">${items.map(()=>'<i></i>').join('')}</div></div><div id="xbox"></div></div>`;
+  function next(){if(i>=items.length){api.finishPractice(right,items.length,slips?[]:[lv.skill]);return}
+    $('#xn').textContent=i+1;document.querySelectorAll('.dots i').forEach((d,k)=>d.classList.toggle('now',k===i));
+    Lab.experiment($('#xbox'),items[i],K,ok=>{document.querySelectorAll('.dots i')[i].classList.add(ok?'on':'try');if(ok)right++;else slips=true;i++;Sim.stop();next();$('#game').scrollIntoView({block:'start'})})}
+  next()}
+
+/* ---------- Games: Ramp Rally, Cart Push, Tug Team ---------- */
+const DEFAULT={books:1,surf:'wood',push:'small',bricks:0};
+function advice(ch,kind,m){const [lo,hi]=ch.zone,far=m.d>hi;
+  if(kind==='ramp'){const s=ch.controls.includes('surf');return far?`Too far! Try a lower ramp${s?' or a rougher floor':''}.`:`Not far enough. Try a higher ramp${s?' or a smoother floor':''}.`}
+  if(kind==='push'){if(!m.moved)return'It didn’t move! The push was smaller than friction. Try a bigger push or fewer bricks.';
+    return far?'Too far! Try a smaller push or more bricks.':'Not far enough. Try a bigger push or fewer bricks.'}
+  return m.d>hi?'Too far to the right: the right team needs less pull.':'Not far enough to the right: the right team needs more pull.'}
+function play(lv,api){const G=F.GAMES[lv.game],chs=lv.play,got=[];let i=0;
+  function one(){const ch=chs[i],kind=F.gameKind(ch);let solved=false;
+    const goal=kind==='tug'?`Pick helpers for the right team so the box stops in the green zone (${ch.zone[0]===-ch.zone[1]?'right in the middle':`${Math.abs((ch.zone[0]+ch.zone[1])/2)} m to the ${ch.zone[0]>0?'right':'left'}`}). The left team pulls ${ch.fixed.left.join(' N and ')} N.`
+      :`Stop the cart in the green zone, between ${ch.zone[0]} m and ${ch.zone[1]} m.`;
+    $('#game').innerHTML=`<div class="card"><div class="chhead"><h2>${G.icon} ${G.name} ${i+1} of ${chs.length}</h2><span class="tries" id="tries">Runs: 0</span></div>
+      <div class="prompt"><button class="spk" id="gSay" aria-label="Hear the goal">🔊</button><p class="ltext" style="margin:0">${goal}</p></div>
+      <div class="row hintbox" id="hint" style="margin:10px 0"></div><div id="grig"></div></div>`;
+    $('#gSay').onclick=()=>A.say(goal);A.say(goal);
+    const setup=kind==='tug'?{left:ch.fixed.left}:{...DEFAULT,...ch.fixed};
+    const R=rig($('#grig'),{kind,setup,controls:ch.controls,pool:ch.pool,zone:ch.zone,ghosts:true,button:kind==='tug'?'▶ Pull':kind==='push'?'▶ Push':'▶ Roll',lockAfter:()=>solved,
+      onResult(m,runs){$('#tries').textContent=`Runs: ${runs}`;
+        if(F.inZone(ch,m.d)){solved=true;const s=F.starsFor(runs);got[i]=s;P.Sfx.play('good');A.confetti();
+          const last=i===chs.length-1;A.say(`In the zone! ${s} star${s>1?'s':''}.`);
+          setTimeout(()=>{const nb=document.getElementById('gNext');if(nb)nb.focus()},50);
+          return{cls:'good',html:`<b>In the zone!</b> ${'★'.repeat(s)}${'☆'.repeat(3-s)} (${runs} run${runs>1?'s':''}). <button class="btn acc" id="gNext" style="margin-left:8px">${last?'Finish':'Next'} &rarr;</button>`}}
+        P.Sfx.play('oops');const t=advice(ch,kind,m);A.say(t);return{cls:'oops',html:esc(t)}}});
+    $('#grig').addEventListener('click',e=>{if(e.target.id==='gNext'){i++;if(i<chs.length)one();else end()}});
+    /* A Spark Token: Professor Newt sets one of the settings to a right answer. */
+    const sol=F.solutions(ch)[0],tid=api.tokenId();
+    function hintBtn(){const have=(A.tokens()[tid]||0)>0;
+      $('#hint').innerHTML=have?`<button class="btn alt" id="useTok">⚡ Use a Spark Token: Newt sets one thing for you</button>`:'';
+      if(have)$('#useTok').onclick=()=>{if(!A.useToken([tid]))return;
+        if(kind==='tug'){const n=sol.right[0];R.clearTeam();R.addHelper(ch.pool.indexOf(n));$('#hint').innerHTML=P.Newt.says(`<p>I added the ${n} N helper. Now you choose the rest of the team.</p>`,'happy')}
+        else{const c=ch.controls[0];R.set(c,sol[c]);$('#hint').innerHTML=P.Newt.says(`<p>I set the ${CTRL[c].label.toLowerCase()} for you.${ch.controls.length>1?' Now you choose the rest.':' Press the button to test it.'}</p>`,'happy')}
+        A.say('Professor Newt set one thing for you.')}}
+    hintBtn()}
+  function end(){const now=A.get('forces-best',{});let add=0;chs.forEach((c,k)=>{const g=got[k]||1;if(g>(now[c.id]||0)){add+=g-(now[c.id]||0);now[c.id]=g}});A.set('forces-best',now);
+    const sum=got.reduce((a,b)=>a+(b||1),0),s=Math.max(1,Math.round(sum/chs.length));
+    api.finishPlay({s,add,title:`${G.name} done!`,extra:`<p>You got ${sum} of ${chs.length*3} stars in this round.${add?` ${add} new star${add>1?'s':''} added to your best.`:' Your best is still saved.'}</p>`,say:`${G.name} done! You got ${sum} stars.`})}
+  one()}
+
+/* ---------- Free lab ---------- */
+function free(api){const tabs=[['ramp','🛝 Ramp'],['push','🛒 Push'],['tug','🪢 Tug of war']];let cur='ramp';
+  $('#stage').innerHTML=`<div class="card"><div class="seg freetabs" role="group" aria-label="Pick an experiment">${tabs.map(([k,t])=>`<button data-k="${k}" aria-pressed="${k===cur}">${t}</button>`).join('')}</div><div id="fbox"></div></div>`;
+  function show(){Sim.stop();P.Sfx.roll(0);const box=$('#fbox');
+    if(cur==='ramp')rig(box,{kind:'ramp',setup:{books:3,surf:'wood',bricks:0},controls:['books','surf','bricks'],ghosts:true,button:'▶ Roll'});
+    if(cur==='push')rig(box,{kind:'push',setup:{push:'medium',bricks:0,surf:'wood'},controls:['push','bricks','surf'],ghosts:true,button:'▶ Push'});
+    if(cur==='tug')rig(box,{kind:'tug',setup:{left:[3]},controls:['team'],pool:[1,2,3,4],ghosts:true,button:'▶ Pull',onResult:m=>m.net===0?`Balanced: ${m.L} N each way, so the box stayed still.`:`Unbalanced: ${m.L} N left, ${m.R} N right. Net force: ${Math.abs(m.net)} N to the ${m.net>0?'right':'left'}.`})}
+  $('#stage .freetabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.k;$('#stage .freetabs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));show()};
+  show();A.say('The free lab. Change anything you like and press the button to see what happens.')}
+
+const R={id:'forces',title:'Ramps & Forces · Physics Lab',levels:F.LEVELS,play:L=>F.GAMES[L.game].name,doneTitle:'Game done!',
+  token:{icon:'⚡',name:'Spark Token',gives:'lets Professor Newt set one thing for you in a game'}};
+P.room(R,{learnTabs:lv=>lv.learn.map(id=>({id,label:LEARN[id].label})),learn,practice,play,free,
+  card:L=>{const got=P.levelStars('forces',L),G=F.GAMES[L.game];return`<span class="sub">${G.icon} Game: ${G.name}</span><span class="stars">${got?`★ ${got} of ${L.play.length*3}`:''}</span>`},
+  stop:()=>{Sim.stop();P.Sfx.roll(0)}});
+}
+</script>
+</body>
+</html>
