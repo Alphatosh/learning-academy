@@ -32,7 +32,7 @@ function bars(m,u){const n=Math.min(14,m.need),Y=247,R=279;let s=text(12,Y+14,'P
 /* Work as squares: as many rows as blocks of pull, as many columns as metres of rope. */
 function squares(m,u){let s=text(12,254,'Work',18);if(u==null)return s+text(BX,254,'?');const cols=m.rope*u;
   for(let c=0;c<cols-1e-6;c++)for(let r=0;r<Math.ceil(m.need-1e-6);r++)s+=`<rect x="${BX+c*36}" y="${244+r*18}" width="${Math.min(1,cols-c)*36}" height="${Math.min(1,m.need-r)*18}" fill="#1f6fc0" stroke="#fff" stroke-width="2"/>`;
-  if(u===1){const x=BX+m.rope*36+10;s+=text(x,262,`${M.blocks(m.need)} × ${M.num(m.rope)} m`,17)+text(x,284,`= ${M.num(m.work)} square${m.work===1?'':'s'}`,17)}return s}
+  if(u===1){const x=BX+m.rope*36+10;s+=text(x,262,`${M.blocks(m.need)} × ${M.num(m.rope)} m`,17)+text(x,284,`${m.rope<1?`${M.num(m.need)} half squares `:''}= ${M.num(m.work)} square${m.work===1?'':'s'}`,17)}return s}
 
 /* ---------- The machines ---------- each returns {under: the still parts, draw(u, m) → the moving parts} */
 function lever(s,m){const PX=26,L=64,PY=122,pv=L+s.p*PX,half=s.tie==='half',arm=(M.BOARD-s.p)*(half?.5:1),end=pv+arm*PX;
@@ -64,7 +64,7 @@ function wheel(s){const r=14,R=r*s.k,cx=200,cy=82,U=40;
       +line(cx-r,cy,cx-r,ly-36)+`<g transform="translate(${cx-r} ${ly})">${crate(s.load,40)}</g>`}}}
 const BUILD={lever,pulley,ramp,wheel};
 
-function machine(kind,s,o){const m=M.run(kind,s),B=BUILD[kind](s,m),big=o.squares,H=big?Math.max(300,252+Math.ceil(m.need)*18):308,feet=B.feet||G,at=B.heapAt||[B.hand[0]-4,G];
+function machine(kind,s,o){const m=M.run(kind,s),B=BUILD[kind](s,m),big=o.squares,H=big?Math.max(330,252+Math.ceil(m.need)*18):308,feet=B.feet||G,at=B.heapAt||[B.hand[0]-4,G];
   const html=svg(H,`${o.label?o.label+': ':''}${M.describe(kind,s)}. The load weighs ${M.blocks(s.load)}.${s.pull!=null?` The hardest Newt can pull is ${M.blocks(s.pull)}.`:''}`,
     `${B.still}<g class="mv"></g><g class="hp"></g>${newt(B.hand[0],feet)}<circle cx="${B.hand[0]}" cy="${feet-23}" r="5" fill="#3f9b4a" stroke="#21602a" stroke-width="2"/><g class="mt"></g>${o.label?text(12,28,esc(o.label),24):''}`);
   let el=null;const q=c=>el.querySelector(c);
@@ -90,7 +90,7 @@ const TH={
   jar:'<path d="M26 44H74Q80 52 80 60V86Q80 94 72 94H28Q20 94 20 86V60Q20 52 26 44Z" fill="#e8412c" stroke="#7a1f14" stroke-width="3"/><g class="hi"><path d="M29 24H71V46H29Z" fill="#dfe5ec" stroke="#3d4553" stroke-width="3"/><path d="M29 34L71 28M29 42L71 36" stroke="#3d4553" stroke-width="3"/></g><path d="M24 6H76V18H24Z" fill="#1f6fc0" stroke="#123f70" stroke-width="3" stroke-linejoin="round"/>'};
 const thing=id=>`<svg class="thing" viewBox="0 0 100 100" aria-hidden="true">${TH[id]}</svg>`;
 function spot(s,o){const m=M.spot(s),n=s.things.length,w=n===1?200:138,x0=(W-n*w-(n-1)*6)/2;
-  const html=svg(206,s.things.map(id=>`${M.THINGS[id].name} ${M.THINGS[id].where}`).join(', '),s.things.map((id,i)=>`<g class="tc" transform="translate(${x0+i*(w+6)} 6)"><rect class="tcard" width="${w}" height="194" rx="14"/><g transform="translate(${w/2-50} 8)">${TH[id]}</g>${text(w/2,130,M.THINGS[id].name,n===1?18:15.5,'middle')}<g class="tag2" visibility="hidden"><rect x="6" y="144" width="${w-12}" height="42" rx="10" fill="#1f6fc0"/><text x="${w/2}" y="171" text-anchor="middle" font-size="16" font-weight="800" font-family="Baloo 2,Nunito,sans-serif" fill="#fff">${M.KIND[M.THINGS[id].m].name}</text></g></g>`).join(''));
+  const html=svg(206,s.things.map(id=>`${M.THINGS[id].name} ${M.THINGS[id].where}`).join(', '),s.things.map((id,i)=>`<g class="tc" transform="translate(${x0+i*(w+6)} 6)"><rect class="tcard" width="${w}" height="194" rx="14"/><g transform="translate(${w/2-50} 8)">${TH[id]}</g>${text(w/2,130,M.THINGS[id].name,n===1?18:15.5,'middle','style="fill:#1d1f24"')}<g class="tag2" visibility="hidden"><rect x="6" y="144" width="${w-12}" height="42" rx="10" fill="#1f6fc0"/><text x="${w/2}" y="171" text-anchor="middle" font-size="16" font-weight="800" font-family="Baloo 2,Nunito,sans-serif" fill="#fff">${M.KIND[M.THINGS[id].m].name}</text></g></g>`).join(''));
   let el=null;const draw=u=>el.querySelectorAll('.tc').forEach((g,i)=>{const on=u>=(i+1)/n-1e-6;g.classList.toggle('found',on);g.querySelector('.tag2').setAttribute('visibility',on?'visible':'hidden')});
   return{html,model:m,mount(box){el=box.querySelector('svg.scene')||box;draw(0)},run(){return Sim.play(m.end,t=>draw(m.at(t).u),{speed:1})},
     text(){return n===1?M.whyThing(s.things[0]):s.things.map(id=>`${M.THINGS[id].name}: ${M.KIND[M.THINGS[id].m].name}`).join('. ')}}}
