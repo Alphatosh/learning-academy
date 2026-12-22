@@ -1,5 +1,5 @@
-/* Play-through check for 🛝 Ramps & Forces and 🧲 Magnets. Run from the repo root:
-     node physics-lab/tests/playthrough.js            # both modules; add forces or magnets to play just one
+/* Play-through check for 🛝 Ramps & Forces, 🧲 Magnets and 🔦 Light & Shadows. Run from the repo root:
+     node physics-lab/tests/playthrough.js            # every module; add forces, magnets or light to play just one
    Needs Playwright with Chromium (npm i -D playwright && npx playwright install chromium, or a global install).
    On a phone (390 px, light) and a computer (1100 px, dark, reduced motion), straight from the folder, it:
    - opens the Physics Lab hub, picks the first player, and goes into Ramps & Forces;
@@ -14,6 +14,9 @@
    - in Magnets, does the same for Learn, the experiments and the Free lab, then plays every Junk Sort heap (all wrong first on
      one, then right, with the Spark Token) and every Magnet Maze: with the arrow keys, the buttons and by dragging the magnet,
      losing the ball or being pushed off on purpose first, and checks slips, stars, advice and "Back to the start";
+   - in Light & Shadows, does the same for Learn, the experiments and the Free lab, then plays every Laser Mirrors board (tapping and
+     with the keyboard) and every Shadow Match round (slider, buttons and keys), firing once at the starting settings first, and
+     checks tries, advice, stars, the Spark Token, and that the safety note shows;
    - and, on every screen, that the page never scrolls sideways, every picture has a label, and there are no script errors.
    Exits with code 1 if anything fails. */
 const path=require('path');
@@ -21,7 +24,7 @@ function load(){for(const p of ['playwright','/opt/node22/lib/node_modules/playw
   try{return require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright')}catch(e){}
   console.log('Playwright is not installed. Run: npm i -D playwright && npx playwright install chromium');process.exit(2)}
 const {chromium}=load();
-const ROOT=path.join(__dirname,'..'),HUB='file://'+path.join(ROOT,'index.html'),PAGE='file://'+path.join(ROOT,'forces/index.html'),MPAGE='file://'+path.join(ROOT,'magnets/index.html');
+const ROOT=path.join(__dirname,'..'),HUB='file://'+path.join(ROOT,'index.html'),PAGE='file://'+path.join(ROOT,'forces/index.html'),MPAGE='file://'+path.join(ROOT,'magnets/index.html'),LPAGE='file://'+path.join(ROOT,'light/index.html');
 const ONLY=process.argv[2];
 const fails=[];const bad=(w,m)=>{fails.push(`${w}: ${m}`);console.log('  ✗ '+m)};
 const VIEWS=[{name:'phone 390px, light',width:390,height:844,scheme:'light',motion:'no-preference'},
@@ -181,5 +184,73 @@ async function magnets(browser,v){console.log(`\n${v.name}: Magnets`);
     await page.click('#fbox .rgo');await page.waitForFunction(()=>document.querySelector('#fbox .rmsg').textContent.trim(),null,{timeout:15000}).catch(()=>bad(v.name,`Magnets free lab ${k}: no result`));await check(page,v.name,`Magnets free lab ${k}`)}
   errors.forEach(e=>bad(v.name,'script error: '+e));await ctx.close()}
 
-(async()=>{const browser=await chromium.launch();try{for(const v of VIEWS){if(ONLY!=='magnets')await run(browser,v);if(ONLY!=='forces')await magnets(browser,v)}}catch(e){bad('run',e.message)}await browser.close();
+/* ---------- 🔦 Light & Shadows ---------- */
+async function light(browser,v){console.log(`\n${v.name}: Light & Shadows`);
+  const ctx=await browser.newContext({viewport:{width:v.width,height:v.height},colorScheme:v.scheme,reducedMotion:v.motion,hasTouch:v.width<500});
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.abort());
+  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error'&&!/net::ERR_FAILED|fonts/.test(m.text()))errors.push(m.text())});
+  await page.goto(HUB);const pick=page.locator('.pf-ov .pf-tile, .pf-ov .pf-card').first();if(await pick.count()){await pick.click();await page.waitForTimeout(200)}
+  if(await page.locator('#later').getByText('Light & Shadows',{exact:true}).count())bad(v.name,'Light & Shadows is still under "Coming later"');
+  await page.click('a.rm[href="light/index.html"]');await page.waitForSelector('#levels .lvl');await check(page,v.name,'Light level list');
+  if(!await page.locator('#safety').isVisible())bad(v.name,'the safety note isn’t showing');
+  const locked=await page.locator('#levels .lvl.off').count();if(locked!==3)bad(v.name,`Light: ${locked} levels locked at the start, not 3`);
+  const levels=await page.evaluate(()=>Light.LEVELS.map(L=>({n:L.n,game:L.game,learn:L.learn,skill:L.skill,practice:L.practice.length,
+    play:L.play.map(c=>L.game==='laser'?{id:c.id,start:c.start,sol:Light.solutions(c)[0]}:{id:c.id,from:Light.matchOpts(c).indexOf(Light.matchStart(c)),to:Light.matchOpts(c).indexOf(Light.matchWins(c)[0])})})));
+  const cur=(fn,k)=>page.evaluate(([fn,k])=>{const it=Light.LEVELS.find(l=>l.n===+location.hash.slice(1,2)).practice[k];return fn==='key'?Light.outcome(it):it.why.opts[it.why.a]},[fn,k]);
+  const small=async(w,where)=>{const n=await page.evaluate(()=>[...document.querySelectorAll('#stage button,#stage select,#stage input')].filter(b=>b.offsetParent&&(b.offsetHeight<44||b.offsetWidth<44)).map(b=>(b.textContent.trim()||b.className)+' '+b.offsetWidth+'×'+b.offsetHeight));if(n.length)bad(w,`${where}: tap targets under 44 px: ${n.join(', ')}`)};
+  let slow=v.motion!=='reduce';
+  for(const L of levels){const w=`${v.name}, Light level ${L.n}`;console.log(`  level ${L.n}`);if(!slow)await page.evaluate(()=>{window.__simFast=true});
+    for(const id of L.learn){await page.evaluate(h=>{location.hash=h},`#${L.n}-learn-${id}`);await page.waitForFunction(id=>document.querySelector('.ltabs [aria-current]')?.getAttribute('href').endsWith('-'+id),id);
+      if(L.n>2&&!await page.locator('#lbody .safe').count())bad(w,`learn ${id}: no safety note`);
+      const go=page.locator('#lpic .rgo'),runs=async()=>{await go.click();await page.waitForFunction(()=>document.querySelector('#lpic .rmsg').textContent&&!document.querySelector('#lpic .rgo').disabled,null,{timeout:15000}).catch(()=>bad(w,`learn ${id}: ▶ never finished`))};
+      if(await go.count()){await runs();const said=await page.locator('#lpic .rmsg').textContent(),seg=page.locator('#lpic .ctrls .seg button[aria-pressed="false"]'),sel=page.locator('#lpic select');
+        if(await sel.count())for(const o of ['frost','foil']){await sel.selectOption(o);await runs()}else if(await seg.count()){await seg.last().click();await runs()}
+        if(await page.locator('#lpic .rmsg').textContent()===said&&!/cat|rabbit/.test(said))bad(w,`learn ${id}: changing the setting changed nothing`)}
+      await check(page,w,`learn ${id}`);await small(w,`learn ${id}`)}
+    const s0=+(await page.locator('[data-stars]').first().textContent());
+    await page.evaluate(h=>{location.hash=h},`#${L.n}-practice`);
+    for(let k=0;k<L.practice;k++){await page.waitForSelector('.exp .guess .gpick:not([disabled])');const key=await cur('key',k);await check(page,w,`experiment ${k+1}, before`);
+      await page.locator(`.guess .gpick:not([data-id="${key}"])`).first().click();await page.click('#xTest');await page.waitForSelector('#xWhy:not([hidden]) .why',{timeout:20000});
+      if(!await page.locator(`.guess .gpick.good[data-id="${key}"]`).count())bad(w,`experiment ${k+1}: the right prediction isn't marked`);
+      if(await page.locator('.lane .lres:empty').count())bad(w,`experiment ${k+1}: a lane shows no result`);
+      const right=await cur('why',k),whys=page.locator('.why'),all=(await whys.allTextContents()).map(t=>t.trim());
+      await whys.nth(all.findIndex(t=>k===0?t!==right:t===right)).click();if(!await page.locator('.why.good').count())bad(w,`experiment ${k+1}: the right reason isn't marked`);
+      await check(page,w,`experiment ${k+1}`);if(process.env.SHOTS)await page.locator('.lanes').screenshot({path:`${process.env.SHOTS}/${v.width}-x${L.n}${k+1}.png`});await page.click('#wNext')}
+    await page.waitForSelector('#done:not([hidden])');
+    const s1=+(await page.locator('[data-stars]').first().textContent());if(s1!==s0+1)bad(w,`finishing the experiments gave ${s1-s0} stars, not 1`);
+    if(!((await get(page,'tokens'))||{})[`phys.light.${L.n}`])bad(w,'no Spark Token after the experiments');
+    if(!((await get(page,'light-done'))||{})[L.n])bad(w,'the level isn’t saved as practised');
+    if(!((await get(page,'miss'))||{})[L.skill])bad(w,'the missed "why" isn’t recorded');
+    /* The game */
+    await page.click('#done a[href$="-play"]');const want={};
+    for(let c=0;c<L.play.length;c++){const ch=L.play[c],goB=L.game==='laser'?'#lzGo':'#smGo';await page.waitForSelector(goB);await small(w,ch.id);
+      const tries=async()=>+(await page.locator('#tries').textContent()).replace(/\D/g,'');
+      /* the starting settings never win (lightkeys.js checks that); on the last round miss 3 times, for 2 stars */
+      const misses=c===3?3:1;want[ch.id]=c===3?2:3;
+      for(let m=0;m<misses;m++){await page.click(goB);await page.waitForSelector('#grig .rmsg.oops',{timeout:20000}).catch(()=>bad(w,`${ch.id}: missing showed no advice`));await page.waitForSelector(goB+':not([disabled])')}
+      if(await page.evaluate(()=>document.activeElement===document.body))bad(w,`${ch.id}: keyboard focus is lost after a miss`);
+      if(process.env.SHOTS)await page.locator('#game').screenshot({path:`${process.env.SHOTS}/${v.width}-${ch.id}-miss.png`});
+      let left=ch.sol&&[...ch.start];
+      if(c===0){await page.click('#useTok');if(!await page.locator('#hint .newtsays').count())bad(w,'the Spark Token gave no help');if(await page.evaluate(()=>document.activeElement===document.body))bad(w,'keyboard focus is lost after the Spark Token')}
+      if(L.game==='laser'){for(let k=0;k<ch.sol.length;k++){const b=page.locator(`.mbtn[data-k="${k}"]`);if(await b.isDisabled())continue;const taps=((ch.start[k]-ch.sol[k]+180)%180)/45;
+          for(let t=0;t<taps;t++){if(c%2){await b.focus();await page.keyboard.press('Enter')}else await b.click()}}}
+      else if(c===0)for(let k=0;k<Math.abs(ch.to-ch.from);k++)await page.click(`.smslide [data-d="${ch.to>ch.from?1:-1}"]`);
+      else if(c===1){await page.focus('#smR');for(let k=0;k<Math.abs(ch.to-ch.from);k++)await page.keyboard.press(ch.to>ch.from?'ArrowRight':'ArrowLeft')}
+      else await page.locator('#smR').fill(String(ch.to));
+      await page.click(goB);await page.waitForSelector('#gNext',{timeout:20000}).catch(()=>bad(w,`${ch.id}: the solution didn't win`));
+      if(await tries()!==misses+1)bad(w,`${ch.id}: counted ${await tries()} tries, not ${misses+1}`);
+      await check(page,w,`game ${ch.id}`);if(process.env.SHOTS)await page.locator('#game').screenshot({path:`${process.env.SHOTS}/${v.width}-${ch.id}-win.png`});await page.click('#gNext')}
+    await page.waitForSelector('#done:not([hidden])');
+    const best=(await get(page,'light-best'))||{};for(const id in want)if(best[id]!==want[id])bad(w,`${id}: best is ${best[id]}, expected ${want[id]}`);
+    await page.evaluate(()=>{location.hash='#'});await page.waitForSelector('#levels .lvl');
+    const card=await page.locator(`#levels a.lvl[href="#${L.n}"] .stars`).textContent();if(!card.includes('11 of 12'))bad(w,`level card shows "${card}", expected 11 of 12`);
+    slow=false}
+  await page.goto(HUB);await page.waitForSelector('#rooms .rm');if(!(await page.locator('#coach .btn').getAttribute('href').catch(()=>'')||'').startsWith('light/'))bad(v.name,'Coach\'s pick doesn’t point to Light & Shadows after a missed "why"');
+  if(!/44 of 48/.test(await page.locator('a.rm[href="light/index.html"] .stars').textContent()))bad(v.name,'the hub card doesn’t show 44 of 48 Light stars');
+  await page.goto(LPAGE+'#free');await page.evaluate(()=>{window.__simFast=true});await page.waitForSelector('.freetabs');
+  for(const k of ['through','shadow','sun','mirror']){await page.click(`.freetabs [data-k="${k}"]`);const seg=page.locator('#fbox .seg button[aria-pressed="false"]');if(await seg.count())await seg.first().click();
+    await page.click('#fbox .rgo');await page.waitForFunction(()=>document.querySelector('#fbox .rmsg').textContent.trim(),null,{timeout:15000}).catch(()=>bad(v.name,`Light free lab ${k}: no result`));await check(page,v.name,`Light free lab ${k}`);await small(v.name,`Light free lab ${k}`)}
+  errors.forEach(e=>bad(v.name,'script error: '+e));await ctx.close()}
+
+(async()=>{const browser=await chromium.launch();try{for(const v of VIEWS){if(!ONLY||ONLY==='forces')await run(browser,v);if(!ONLY||ONLY==='magnets')await magnets(browser,v);if(!ONLY||ONLY==='light')await light(browser,v)}}catch(e){bad('run',e.message)}await browser.close();
   console.log(fails.length?`\n${fails.length} problem(s).`:'\nEverything played through.');process.exit(fails.length?1:0)})();
