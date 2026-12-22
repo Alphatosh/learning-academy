@@ -1,0 +1,18 @@
+/* ⚙️ Simple Machines styles: the household machines, the pictures and the Lift It! game. Load after shared/physics.css. */
+.rpic{max-width:520px}
+.pickone{min-height:48px;max-width:100%;padding:6px 14px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 18px Nunito,sans-serif}
+.safe{display:flex;gap:10px;align-items:flex-start;margin:14px 0;max-width:78ch;min-height:0}
+.safe .ic{font-size:26px;line-height:1.1;flex:none}
+.tcard{fill:light-dark(#fff,#223040);stroke:var(--line);stroke-width:2}
+.found .tcard{stroke:#1f6fc0;stroke-width:4}
+.found .hi{filter:drop-shadow(0 0 2px #ffcf3d) drop-shadow(0 0 4px #ffcf3d)}
+.thing{width:84px;height:84px;display:block;background:light-dark(#fff,#223040);border-radius:12px;padding:4px}
+.fact .big:has(.thing){display:flex;gap:8px;margin-bottom:6px}
+
+/* Lift It! */
+.lfwrap{display:grid;gap:12px;margin-top:12px}
+.lfpic{max-width:520px}
+.lfside{display:grid;gap:12px;align-content:start}
+.goalnums{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 0;font-size:19px;font-weight:800}
+.starlist{list-style:none;padding:0;margin:8px 0 0}
+@media(min-width:820px){.lfwrap{grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:12px 24px;align-items:start}}

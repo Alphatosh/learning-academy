@@ -13,6 +13,7 @@
 <script src="magnets/magnets.js"></script>
 <script src="light/light.js"></script>
 <script src="circuits/circuits.js"></script>
+<script src="machines/machines.js"></script>
 <script src="shared/physics.js"></script>
 <style>
 /* VOICE: a bright science lab; Professor Newt is the guide. Predict, test, explain. Surprises are good.
@@ -51,7 +52,7 @@ a.rm:hover{border-color:var(--accent)}
   <div>
     <a class="up" href="../index.html">&larr; Learning Academy</a>
     <h1>Physics Lab</h1>
-    <p>Meet Professor Newt. Roll carts down ramps, run tug-of-wars, guide a steel ball with a magnet, bounce a laser off mirrors and wire up a town. Predict what will happen, test it, and find out why.</p>
+    <p>Meet Professor Newt. Roll carts down ramps, run tug-of-wars, guide a steel ball with a magnet, bounce a laser off mirrors, wire up a town and lift heavy loads with a weak pull. Predict what will happen, test it, and find out why.</p>
     <div class="row"><button data-player></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars collected</span><button class="sound" data-sound></button></div>
   </div>
   <svg class="hscene" viewBox="0 0 520 260" role="img" aria-label="Professor Newt, a green newt in a lab coat and safety goggles, next to a ramp on a stack of books, with a cart rolling down toward a green flag">
@@ -70,17 +71,17 @@ a.rm:hover{border-color:var(--accent)}
   <h2 style="margin-bottom:16px">The lab</h2>
   <div class="rooms" id="rooms"></div>
   <div class="coach" id="coach"></div>
-  <h2 class="later" style="margin-bottom:16px">Coming later</h2>
+  <h2 class="later" id="laterHead" style="margin-bottom:16px">Coming later</h2>
   <div class="rooms" id="later"></div>
 </div></main>
 
 <section class="band grown"><div class="wrap">
   <h3>For grown-ups</h3>
   <ul>
-    <li><b>Ages 8 to 11.</b> Each module has levels that go from about age 8 to about age 11. In 🛝 Ramps &amp; Forces, levels 1 and 2 (gravity on ramps, friction) suit 8 and 9 year olds; levels 3 and 4 (mass, newtons, balanced and unbalanced forces) suit 10 and 11. In 🧲 Magnets, levels 1 and 2 (poles, what is magnetic) suit 8 and 9; levels 3 and 4 (distance, the compass) suit 10 and 11. In 🔦 Light &amp; Shadows, levels 1 and 2 (straight lines, shadow sizes) suit 8 and 9; level 3 (shadows through the day) suits 9 and 10; level 4 (mirrors and angles) suits 10 and 11. In 💡 Circuits, levels 1 and 2 (closed loops, switches) suit 8 and 9; level 3 (conductors and insulators) suits 9 and 10; level 4 (series and parallel) suits 10 and 11.</li>
+    <li><b>Ages 8 to 11.</b> Each module has levels that go from about age 8 to about age 11. In 🛝 Ramps &amp; Forces, levels 1 and 2 (gravity on ramps, friction) suit 8 and 9 year olds; levels 3 and 4 (mass, newtons, balanced and unbalanced forces) suit 10 and 11. In 🧲 Magnets, levels 1 and 2 (poles, what is magnetic) suit 8 and 9; levels 3 and 4 (distance, the compass) suit 10 and 11. In 🔦 Light &amp; Shadows, levels 1 and 2 (straight lines, shadow sizes) suit 8 and 9; level 3 (shadows through the day) suits 9 and 10; level 4 (mirrors and angles) suits 10 and 11. In 💡 Circuits, levels 1 and 2 (closed loops, switches) suit 8 and 9; level 3 (conductors and insulators) suits 9 and 10; level 4 (series and parallel) suits 10 and 11. In ⚙️ Simple Machines, level 1 (the six machines) suits 8 and 9; level 2 (levers) suits 8 to 10; level 3 (pulleys) suits 9 and 10; level 4 (trading force for distance) suits 10 and 11.</li>
     <li><b>Predict, test, explain.</b> Every practice question is a small experiment. Children guess what will happen, run the simulation, then pick the reason. A wrong guess never costs anything (“scientists get surprised all the time”); the “why” question is where Coach's pick learns what was tricky.</li>
-    <li><b>The science stays true.</b> The simulations are simple, but they follow the real physics we teach: a higher ramp gives more speed, rough floors have more friction, a heavy and a light cart roll the same, a bigger mass needs a bigger push, only some metals are magnetic, a magnet pulls harder up close, light travels in straight lines, a mirror reflects it at the same angle it came in, a circuit needs a closed loop, and bulbs in series share the battery's push while parallel bulbs each stay bright.</li>
-    <li><b>Try it at home:</b> each module ends with a real experiment you can do together, like toy cars and a stack of books, a magnet hunt, shadow puppets or lighting a small bulb. Use big fridge magnets only: small, strong magnets are very dangerous if swallowed. Never look at the Sun, and use a flashlight, never a laser pointer. For circuits use only small 1.5 V batteries, with a grown-up, and never a wall socket.</li>
+    <li><b>The science stays true.</b> The simulations are simple, but they follow the real physics we teach: a higher ramp gives more speed, rough floors have more friction, a heavy and a light cart roll the same, a bigger mass needs a bigger push, only some metals are magnetic, a magnet pulls harder up close, light travels in straight lines, a mirror reflects it at the same angle it came in, a circuit needs a closed loop, bulbs in series share the battery's push while parallel bulbs each stay bright, and a machine that needs less force always needs more distance.</li>
+    <li><b>Try it at home:</b> each module ends with a real experiment you can do together, like toy cars and a stack of books, a magnet hunt, shadow puppets, lighting a small bulb or a ruler lever. Use big fridge magnets only: small, strong magnets are very dangerous if swallowed. Never look at the Sun, and use a flashlight, never a laser pointer. For circuits use only small 1.5 V batteries, with a grown-up, and never a wall socket.</li>
     <li><b>Players:</b> each child taps their own animal on the “Who's playing?” screen and keeps their own stars and progress. The players are shared with the rest of the Academy.</li>
     <li>Questions are read aloud with the device's built-in voice, with little sounds as things move. The 🔊 button turns both off; everything still works with pictures and words. Stars and progress are saved only on this device. Nothing is sent anywhere.</li>
   </ul>
@@ -96,7 +97,7 @@ document.getElementById('heroNewt').innerHTML=P.Newt.inner();
 function rooms(){$('#rooms').innerHTML=Object.values(P.ROOMS).map(R=>{const lvs=R.levels(),got=lvs.reduce((s,L)=>s+P.levelStars(R.id,L),0),max=lvs.reduce((s,L)=>s+R.playStars(L),0);
     return`<a class="rm" href="${R.page}"><div class="art" aria-hidden="true">${R.icon}</div><div class="txt"><span class="chip open">Open · ages ${R.ages}</span><h3>${R.name}</h3><p class="muted" style="margin:0">${R.skill}. ${lvs.length} levels.</p>
       <span class="stars">${got?`★ ${got} of ${max} game stars`:''}</span><span class="go">Go in &rarr;</span></div></a>`}).join('');
-  $('#later').innerHTML=P.LATER.map(([i,n,s,a])=>`<div class="rm shut"><div class="art" aria-hidden="true">${i}</div><div class="txt"><span class="chip">🔜 Later · ages ${a}</span><h3>${n}</h3><p class="muted" style="margin:0">${s}.</p></div></div>`).join('')}
+  $('#laterHead').hidden=!P.LATER.length;$('#later').innerHTML=P.LATER.map(([i,n,s,a])=>`<div class="rm shut"><div class="art" aria-hidden="true">${i}</div><div class="txt"><span class="chip">🔜 Later · ages ${a}</span><h3>${n}</h3><p class="muted" style="margin:0">${s}.</p></div></div>`).join('')}
 function coach(){const c=P.coach();
   $('#coach').innerHTML=c?`<p style="margin:0"><b>Coach's pick:</b> ${P.esc(c.what)} was tricky last time. A quick look in ${c.room.icon} ${c.room.name} helps.</p><a class="btn" href="${c.href}">Learn it again</a>`
     :'<p class="muted" style="margin:0">New here? Start in 🛝 Ramps &amp; Forces.</p>'}
