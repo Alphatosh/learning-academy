@@ -1,0 +1,89 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#333}</style><canvas id=c width=1280 height=720></canvas>
+<script src=timeline.js></script><script src=../shared/stage.js></script><script>
+/* The Cookie Trade. scene(t) paints any moment. */
+function set(){g.fillStyle='#9fd3cb';g.fillRect(0,0,W,H);
+ for(let i=0;i<9;i++)cut(rect(i*160-30,-10,78,430,90+i,1.5),'#aadbd3',{sh:0,edge:0});
+ /* window */
+ cut(rect(505,40,270,230,95,2),'#fffdf6',{sh:12});g.fillStyle='#bfe3f7';g.fillRect(523,58,234,194);cut(blob(705,105,27,27,96),'#ffd76a',{sh:4});cut(poly([[523,252],[523,212],[590,186],[660,214],[757,190],[757,252]],97,1),'#8fb36a',{sh:4});g.fillStyle='#fffdf6';g.fillRect(635,58,10,194);g.fillRect(523,150,234,10);
+ /* shelf */
+ for(const[x,c]of[[70,'#e2574c'],[132,'#ffcf3d'],[190,'#8a5ae0']])cut(rect(x,78,44,62,x,1.5),c,{sh:6});cut(rect(40,140,220,16,98,1.5),'#b9763f',{sh:9});
+ cut(rect(1060,88,56,52,99,1.5),'#3fa34d',{sh:6});cut(blob(1170,112,30,28,100),'#e99a62',{sh:6});cut(rect(1030,140,210,16,101,1.5),'#b9763f',{sh:9});
+ const T=poly([[-20,412],[640,406],[1300,412],[1300,740],[-20,740]],7,2);cut(T,'#fdf6ea',{sh:16});g.save();g.clip(T);g.fillStyle='rgba(47,116,170,.30)';for(let i=0;i<14;i++)g.fillRect(i*100-30,400,34,340);g.fillStyle='rgba(47,116,170,.12)';for(let i=0;i<14;i++)g.fillRect(i*100+16,400,8,340);g.restore()}
+/* a cookie; flat=1 seen from above, flat near 0.3 seen from the side */
+function cookie(x,y,k,flat=1,s=1){at(x,y,k,0,()=>{g.scale(1,flat);if(flat<.6)cut(blob(0,7,28,24,s+50,.02),'#a9652c',{sh:6,edge:1});cut(blob(0,0,28,27,s+20,.03),'#d79a52',{sh:7,edge:2.5});
+ for(let i=0;i<6;i++){const a=i*1.13+s,r=6+hash(s*7+i)*13;cut(blob(r*Math.cos(a),r*Math.sin(a),4.2,3.8,s+i,.08,9),'#5a2f1b',{sh:1,edge:0})}})}
+/* a see-through pack of ten, 620 long; x is its left end */
+function pack(x,y,k){if(k<=0)return;g.save();g.translate(x,y);g.scale(k,k);
+ cut(poly([[-26,-30],[4,-22],[4,22],[-26,30],[-16,0]],71,1),'#e2574c',{sh:7});cut(poly([[646,-30],[616,-22],[616,22],[646,30],[636,0]],72,1),'#e2574c',{sh:7});
+ const p=poly([[0,-24],[14,-38],[606,-38],[620,-24],[620,24],[606,38],[14,38],[0,24]],73,1);cut(p,'#f7efe0',{sh:10});
+ for(let i=0;i<10;i++)cookie(31+i*62,0,.98,1,i+30);
+ g.save();g.globalAlpha=.30;cut(p,'#dff1ff',{sh:0,edge:6});g.restore();g.save();g.globalAlpha=.55;g.fillStyle='#fff';g.fillRect(18,-31,584,5);g.restore();g.restore()}
+const arc=(p,q,k,h)=>[mix(p[0],q[0],k),mix(p[1],q[1],k)-Math.sin(Math.PI*k)*h,mix(p[2],q[2],k)];
+const scatter=i=>[640+(i<7?i:i-7+.5)*62+(hash(i)-.5)*12,(i<7?498:562)+(hash(i+.3)-.5)*10,.85];
+const inRow=i=>i<10?[361+i*62,444,1]:[361+(i-10)*62,537,.95];
+const traded=i=>i<10?[46+(i%5)*55,498+(i>4)*56,.88]:[904+(i-10)*58,512,.92];
+
+function scene(t){set();
+ const side=step(t,E.board-.1,.7),end=step(t,E.end,.6),px=mix(270,112,side),hx=mix(990,1168,side),ps=mix(3.5,2.5,side),hs=mix(4.4,3,side),cy=mix(425,418,side);
+ const pm=talk('pip',t),hm=talk('hop',t),counting=during(t,C.n1.a,C.oh.a);
+ let P={mouth:pm,lx:.9,ly:.3,blink:blink(t,0),r:Math.sin(t*2.1)*.015+(pm>.1?Math.sin(t*9)*.02:0)};
+ if(t<E.fall){P.brow=1;P.ly=-.6}if(during(t,E.fall,C.offer.a)){P.brow=1;P.ly=.6;P.blink=false}
+ if(during(t,C.offer.a,C.noway.a))P.wing=.5;
+ if(during(t,C.think.a,E.askEnd)){P.lx=0;P.ly=.5;P.r+=.07;P.wing=.5}
+ if(counting){P.ly=.4;P.wing=Math.abs(Math.sin(t*3.4))*.4}
+ if(during(t,E.munch-.2,E.munch+.45)){P.lx=-.2;P.ly=.9}
+ if(during(t,E.munch+.45,C.mmm.a)){P.mouth=(Math.floor(t*12)%4<2)?.9:.1;P.lx=0;P.ly=.4;P.blink=false}
+ if(during(t,C.mmm.a,C.nope.a)){P.blink=t<C.mmm.a+.7;P.r+=.05}
+ if(t>=C.turn.a-.3){P.lx=0;P.ly=0;P.wing=.7}
+ let F={mouth:hm,lx:-.7,ly:.4,blink:blink(t,1.6),r:Math.sin(t*2.6+1)*.02,arm:.1},jump=0;
+ if(t<E.fall){F.arm=1;F.lx=0;F.ly=-1;F.blink=false;F.r=Math.sin(t*3.2)*.05}
+ if(during(t,E.fall,C.offer.a)){F.arm=.7;F.brow=-1;F.smile=-.7;F.ly=.9;F.blink=false}
+ if(during(t,C.offer.a,C.noway.a)){F.smile=.1;F.lx=-1}
+ if(during(t,C.noway.a,C.think.a)){F.brow=1.2;F.arm=.8;F.lx=-1;F.ly=0;F.r+=Math.sin(t*14)*.05*(hm>.05)}
+ if(counting){F.lx=-1;F.ly=.3;F.arm=.35;jump=hm>.05?8:0}
+ if(during(t,C.oh.a,C.deal.a)){F.brow=-1;F.arm=1;F.blink=false;F.lx=-1;jump=Math.abs(Math.sin((t-C.oh.a)*6))*18}
+ if(during(t,C.deal.a,C.many.a))F.arm=.8;
+ if(during(t,C.still.a,C.write.a)){F.arm=1;jump=Math.abs(Math.sin((t-C.still.a)*6))*22}
+ if(during(t,C.mine.a,E.munch)){F.arm=.8;F.lx=-1;F.ly=-.1}
+ if(during(t,E.munch,C.nope.a)){F.lx=-1;F.ly=.3;F.brow=-1;F.smile=-.3;F.blink=false}
+ if(during(t,C.nope.a,C.moral.a)){F.brow=.6;F.arm=.9;F.lx=-1}
+ if(during(t,C.moral.a,E.end)){F.lx=0;F.ly=0;F.arm=.6}
+ if(t>=E.end){F.lx=-.7;F.ly=.4;F.arm=.6}
+ pip(px,cy,ps,P);hop(hx,cy-jump,hs,F);
+
+ /* boards: one for matching, then the tens and ones mat */
+ const matOn=step(t,E.mat-.5,.4);
+ if(matOn<1)board(286,272,708,312,popk(t,E.board,.5)*(1-matOn));
+ if(matOn>0){board(420,286,646,304,matOn);if(t>=E.mat+.6){g.save();g.strokeStyle='#fffdf6';g.lineWidth=5;g.setLineDash([14,10]);g.beginPath();g.moveTo(864,302);g.lineTo(864,574);g.stroke();g.restore()}}
+
+ /* the pack */
+ const kr=step(t,E.row-.3,.6),ks=step(t,E.swap,.9);
+ const kq=step(t,E.ask-.1,.6);let pk=[mix(mix(78,58,kq),330,kr),mix(536,332,kr),mix(mix(.55,.8,kq),1,kr)];pk=arc(pk,[450,512,.62],ks,50);
+ if(end<1)pack(pk[0],pk[1]+end*330,pk[2]);
+ /* the thirteen cookies: tower, spill, row, trade */
+ if(end<1)for(let i=0;i<13;i++){
+  const sway=Math.sin(t*3.2)*Math.pow(i,1.35)*(.35+t*.28),tower=[hx+sway,425-40*4.4-4-i*15,1.05];
+  const f=ez((t-E.fall-(12-i)*.03)/.55);
+  if(f<1){const p=arc(tower,scatter(i),f,60*(1-i/20));cookie(p[0],p[1],p[2],mix(.32,1,f),i);continue}
+  const r=step(t,E.row+i*.05,.5),s=i<10?step(t,E.swap+.1+i*.04,.8):step(t,E.swap+.3,.7);
+  let p=arc(scatter(i),inRow(i),r,24);p=arc(p,traded(i),s,i<10?70:20);
+  if(i===9&&t>E.munch){const l=ez((t-E.munch)/.4),b=Math.floor(cl((t-E.munch-.45)/.85)*3+1e-6);if(b>=3)continue;p=[mix(p[0],px+4,l),mix(p[1],cy-72,l),p[2]*(1-b*.25)]}
+  cookie(p[0],p[1]+end*330,p[2],1,i)}
+ /* count them: a number between each pair */
+ if(t<E.swap)for(let i=0;i<10;i++){const c=C['n'+(i+1)];if(t<c.a)break;const x=361+i*62,k=popk(t,c.a,.3)*(1-step(t,E.swap-.4,.3));at(x,388,k,(hash(i)-.5)*.16,()=>{cut(rect(-21,-19,42,38,i+110,1.5),i===9?'#ffcf3d':'#fffdf6',{sh:6});text(String(i+1),0,1,i===9?30:28)})}
+ /* how it is written */
+ if(t>=E.d1&&end<1){const w=(n,x,a,l,c)=>{at(x,372+end*330,popk(t,a),0,()=>{cut(rect(-46,-62,92,120,x|0,2.5),c,{sh:10});text(n,0,2,104)});at(x,454+end*330,popk(t,a+.25),0,()=>{cut(rect(-52,-20,104,40,(x|0)+3,1.5),'#fffdf6',{sh:6});text(l,0,1,28)})};
+  w('1',642,E.d1,'ten','#ffcf3d');w('3',962,E.d3,'ones','#d8f3c4');
+  if(during(t,C.mine.a+.3,E.munch)){const k=step(t,C.mine.a+.3,.5);g.save();g.strokeStyle='#d8362a';g.lineWidth=7;g.lineCap='round';g.beginPath();g.ellipse(642,371,70,60,-.1,-1.4,-1.4+k*6.4);g.stroke();g.restore()}}
+ /* your turn */
+ if(end>0){const o=(1-end)*330;pack(450,430+o,.62);pack(450,512+o,.62);for(let i=0;i<14;i++)cookie(893+(i%5)*36,424+Math.floor(i/5)*46+o,.6,1,i);
+  for(const[x,l]of[[642,'tens'],[964,'ones']]){at(x,344,popk(t,E.q),0,()=>{cut(rect(-70,-26,140,52,x,2),'#ffcf3d',{sh:8});text('? '+l,0,1,34)})}}}
+function over(t){
+ sign([['The Cookie Trade',52,'#fff']],560,120,popk(t,.1)*(1-step(t,C.tower.a-.3,.3)),-.015,'#d8362a');
+ if(t>=E.ask&&t<E.askEnd+.3){const o=1-step(t,E.askEnd,.3);sign([['If Hoppy trades 10 cookies for 1 pack,',36],['he will have…',36]],640,98,popk(t,E.ask)*o);
+  sign([['Fewer cookies',34]],540,236,popk(t,E.ask+.5)*o,-.05,'#ffcf3d');sign([['The same',34]],796,236,popk(t,E.ask+.8)*o,.04,'#ffcf3d')}
+ const m=1-step(t,E.end-.05,.25);if(t>=C.moral.a-.1&&m>0){sign([['Ten ones',54]],560,84,popk(t,C.moral.a)*m,-.02);sign([['make one ten.',54]],690,182,popk(t,C.moral.a+.7)*m,.012,'#ffcf3d')}
+ if(t>=E.end)sign([['Your turn!',42,'#d8362a'],['2 packs and 14 loose cookies. What if he trades again?',34]],640,mix(-120,120,step(t,E.end,.6)),1)}
+window.SCENE={scene,over,cam:[[C.noway.a-.3,960,400,1.45],[E.look,255,470,1.9],[E.ask-.15,640,360,1],[C.n1.a-.4,640,400,1.18],[E.swap-.3,640,360,1],[E.d1-.5,760,430,1.3],[E.munch-.4,230,420,1.55],[C.nope.a-.35,640,360,1]]};
+start();
+</script>

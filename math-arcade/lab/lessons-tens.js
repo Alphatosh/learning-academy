@@ -68,7 +68,7 @@ lesson({id:'build-numbers',group:'tens',title:'Build a number',icon:'🧱',conce
       {say:`Sometimes there are no ones at all.`},whatNum(n4,null,`Here’s a number with <b>no ones</b>. What number is it?`),
       buildNum(n3,[1,2]),whatNum(n5,[2,2])]}});
 
-lesson({id:'trade-tens',group:'tens',title:'Trade 10 ones for a ten',icon:'🔁',concept:'place-value',ages:'6–8',
+lesson({id:'trade-tens',group:'tens',title:'Trade 10 ones for a ten',icon:'🔁',concept:'place-value',ages:'6–8',video:'cookies',
   blurb:'10 one cubes make a ten rod. Trade them, and break a ten back into ones.',
   make(){const [[t1,o1],[t2,o2]]=many(2,()=>[rnd(1,4),rnd(11,17)]),t3=rnd(2,5),o3=rnd(1,8),t4=rnd(2,5),o4=rnd(10,16);
     const ok=`${tW(t4+1)} and ${oW(o4-10)}`,mk=(a,b)=>`${tW(a)} and ${oW(b)}`;

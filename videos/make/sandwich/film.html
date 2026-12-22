@@ -1,26 +1,6 @@
-<!doctype html><meta charset=utf-8><style>body{margin:0;background:#333}</style><canvas id=c width=1280 height=720></canvas><script src=timeline.js></script><script>
-/* "More pieces": a paper cut-out film, drawn 12 pictures a second like stop motion. draw(t) paints any moment. */
-const cv=document.getElementById('c'),g=cv.getContext('2d'),W=1280,H=720,E=TL.ev,C={};TL.cues.forEach(c=>C[c.id]=c);
-const FONT='"Comic Relief","Comic Neue",sans-serif',INK='#2b2140';
-const hash=n=>{const s=Math.sin(n*127.1+11.7)*43758.5453;return s-Math.floor(s)};
-const cl=x=>Math.max(0,Math.min(1,x)),ez=x=>{x=cl(x);return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k;
-/* back: a little overshoot, like a hand putting paper down */
-const bk=x=>{x=cl(x);const c=1.9;return 1+(c+1)*(x-1)**3+c*(x-1)**2};
-const step=(t,a,d=.5)=>ez((t-a)/d),popk=(t,a,d=.35)=>t<a?0:bk((t-a)/d);
-let boil=0;
-/* paper grain, made once */
-const grain=document.createElement('canvas');grain.width=W;grain.height=H;{const x=grain.getContext('2d'),d=x.createImageData(W,H);
- for(let i=0;i<W*H;i++){const r=hash(i*.731+3)*.5+hash((i%W>>1)+(i/W>>1)*977)*.5,v=255-r*15;d.data[i*4]=v;d.data[i*4+1]=v;d.data[i*4+2]=v;d.data[i*4+3]=255}x.putImageData(d,0,0);
- x.globalAlpha=.10;x.lineWidth=1;for(let i=0;i<900;i++){x.strokeStyle=i%2?'#7a5a30':'#fff';const a=hash(i)*W,b=hash(i+.5)*H,q=hash(i+.25)*6.3;x.beginPath();x.moveTo(a,b);x.quadraticCurveTo(a+9*Math.cos(q),b+9*Math.sin(q),a+16*Math.cos(q+.6),b+16*Math.sin(q+.6));x.stroke()}}
-/* one cut-out: soft shadow, flat colour, pale cut edge */
-function cut(path,fill,o={}){g.save();if(o.sh!==0){g.shadowColor='rgba(50,25,20,.38)';g.shadowBlur=o.sh||9;g.shadowOffsetX=2;g.shadowOffsetY=(o.sh||9)*.55}g.fillStyle=fill;g.fill(path);g.restore();
- if(o.edge!==0){g.save();g.clip(path);g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=o.edge||3;g.stroke(path);g.restore()}}
-function blob(cx,cy,rx,ry,seed=1,rough=.022,n=22){const p=new Path2D();for(let i=0;i<n;i++){const a=i/n*Math.PI*2,k=1+(hash(seed*31+i+boil*97)-.5)*2*rough;p[i?'lineTo':'moveTo'](cx+rx*k*Math.cos(a),cy+ry*k*Math.sin(a))}p.closePath();return p}
-function poly(pts,seed=1,j=1.6){const p=new Path2D();pts.forEach(([x,y],i)=>p[i?'lineTo':'moveTo'](x+(hash(seed*17+i+boil*53)-.5)*2*j,y+(hash(seed*19+i+.3+boil*53)-.5)*2*j));p.closePath();return p}
-const rect=(x,y,w,h,s=1,j=2)=>poly([[x,y],[x+w*.5,y],[x+w,y],[x+w,y+h],[x+w*.5,y+h],[x,y+h]],s,j);
-function text(s,x,y,size,fill=INK,o={}){g.save();g.translate(x,y);g.rotate(o.r||0);g.font=`bold ${size}px ${FONT}`;g.textAlign=o.al||'center';g.textBaseline='middle';g.fillStyle=fill;g.fillText(s,0,0);g.restore()}
-function at(x,y,k,r,f){if(k<=0.01)return;g.save();g.translate(x,y);g.rotate(r||0);g.scale(k,k);f();g.restore()}
-
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#333}</style><canvas id=c width=1280 height=720></canvas>
+<script src=timeline.js></script><script src=../shared/stage.js></script><script>
+/* The Sandwich Problem. scene(t) paints any moment. */
 /* ---------- the set ---------- */
 function set(){g.fillStyle='#f3c977';g.fillRect(0,0,W,H);
  cut(blob(1050,120,62,62,3),'#fff0b8');
@@ -28,26 +8,6 @@ function set(){g.fillStyle='#f3c977';g.fillRect(0,0,W,H);
  cut(poly([[-20,390],[240,320],[470,372],[700,318],[930,380],[1300,322],[1300,560],[-20,560]],6,2),'#8fb36a');
  const T=poly([[-20,412],[640,406],[1300,412],[1300,740],[-20,740]],7,2);cut(T,'#fdf3e3',{sh:16});
  g.save();g.clip(T);for(let i=0;i<17;i++){g.fillStyle='rgba(222,72,60,.42)';g.fillRect(i*80-20,400,40,340)}for(let j=0;j<5;j++){g.fillStyle='rgba(222,72,60,.42)';g.fillRect(0,424+j*66,W,33)}g.restore()}
-
-/* ---------- characters (the Academy's own Pip and Hoppy) ---------- */
-function lids(x,y,r,blink,brow,col,flip){if(blink){cut(blob(x,y,r+1,r+1,8,.01),col,{sh:3})}
- if(brow){g.strokeStyle=INK;g.lineWidth=1.9;g.lineCap='round';g.beginPath();const s=flip?-1:1;g.moveTo(x-r*.8,y-r-2.5+brow*s*2.2);g.lineTo(x+r*.8,y-r-2.5-brow*s*2.2);g.stroke()}}
-function pip(x,y,s,o){at(x,y,s,o.r,()=>{g.translate(-40,-76);const c='#8a5ae0',d='#6c3fc4';
- cut(poly([[33,72],[30,80],[37,80]],2,.4),'#f2a30a',{sh:3,edge:1});cut(poly([[47,72],[44,80],[51,80]],3,.4),'#f2a30a',{sh:3,edge:1});
- cut(poly([[15,27],[21,8],[31,24]],4,.6),d,{sh:3,edge:1});cut(poly([[65,27],[59,8],[49,24]],5,.6),d,{sh:3,edge:1});
- cut(blob(40,48,27,28,6),c,{sh:5,edge:1.4});
- const w=o.wing||0;for(const q of[-1,1]){g.save();g.translate(40+q*24,42);g.rotate(q*(-.15-w));cut(blob(q*3,12,7,15,7+q),d,{sh:4,edge:1.2});g.restore()}
- cut(blob(40,57,16,16,9),'#e7dcff',{sh:2,edge:1});g.strokeStyle='#b9a2ee';g.lineWidth=1.5;for(const[a,b]of[[34,54],[46,54],[40,60],[34,66],[46,66]]){g.beginPath();g.arc(a,b,3,.3,2.8);g.stroke()}
- for(const e of[29,51]){cut(blob(e,34,11,11,e,.012),'#fffdf6',{sh:3,edge:0});g.fillStyle='#1d1f24';g.beginPath();g.arc(e+(o.lx||0)*4,35+(o.ly||0)*4,5,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(e+(o.lx||0)*4+1.6,33+(o.ly||0)*4,1.7,0,7);g.fill();lids(e,34,11,o.blink,o.brow,c,e>40)}
- const m=o.mouth||0;if(m>.05)cut(poly([[36.5,44],[43.5,44],[40,48+m*7]],12,.2),'#c9700a',{sh:2,edge:0});cut(poly([[35.5,41.5],[44.5,41.5],[40,48]],11,.3),'#ffb52e',{sh:2,edge:.8})})}
-function hop(x,y,s,o){at(x,y,s,o.r,()=>{const c='#3fa34d',d='#2f8a3d';
- cut(blob(-17,-1,10,5,21),d,{sh:3,edge:1});cut(blob(17,-1,10,5,22),d,{sh:3,edge:1});
- cut(blob(-10,-31,9,9,24),c,{sh:3,edge:1});cut(blob(10,-31,9,9,25),c,{sh:3,edge:1});cut(blob(0,-15,22.5,16.5,23),c,{sh:4,edge:1.3});cut(blob(0,-9,13,7.5,26),'#b4e796',{sh:1.5,edge:.8});
- const a=o.arm||0;for(const q of[-1,1]){g.save();g.translate(q*18,-15);g.rotate(q*(.5-a*2.1));cut(blob(q*1,8,3.6,9.5,28+q),d,{sh:3,edge:.9});g.restore()}
- for(const e of[-10,10]){cut(blob(e,-31.5,6,6,e+40,.012),'#fffdf6',{sh:1.5,edge:0});g.fillStyle='#14261a';g.beginPath();g.arc(e+(o.lx||0)*2.6,-31+(o.ly||0)*2.6,2.9,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(e+(o.lx||0)*2.6+.9,-32+(o.ly||0)*2.6,.95,0,7);g.fill();lids(e,-31.5,6,o.blink,o.brow,c,e>0)}
- g.fillStyle='rgba(255,140,120,.75)';g.beginPath();g.arc(-15,-18,3.2,0,7);g.arc(15,-18,3.2,0,7);g.fill();
- const m=o.mouth||0;if(m>.05){cut(blob(0,-18.5,6.5,1.5+m*4.5,33),'#7d2436',{sh:0,edge:0});g.fillStyle='#f08a94';g.beginPath();g.ellipse(0,-17+m*2.4,3.6,1+m*1.4,0,0,7);g.fill()}
- else{g.strokeStyle='#174d22';g.lineWidth=2.2;g.lineCap='round';g.beginPath();const u=o.smile??1;g.moveTo(-8,-19-u);g.quadraticCurveTo(0,-19+u*6,8,-19-u);g.stroke()}})}
 
 /* ---------- the sandwich: 800 long. piece(x,y,w,from) shows the part that starts at `from` along it ---------- */
 const SH=104;
@@ -62,108 +22,72 @@ function piece(x,y,w,from,o={}){g.save();g.translate(x,y);const s=from*.013+1;
  g.fillStyle='#f0c987';g.fillRect(3,36,w-6,6);
  g.fillStyle='#fff3d6';for(let i=Math.ceil(from/27);i*27<from+w-9;i++){const X=i*27-from+hash(i)*8;if(X>9&&X<w-9){g.beginPath();g.ellipse(X,11+hash(i+.4)*15,4.4,2.4,hash(i+.7)*3,0,7);g.fill()}}
  g.restore()}
-function knife(x,y,r=0){at(x,y,1,r,()=>{cut(poly([[-9,-150],[9,-150],[11,-62],[-11,-62]],41,1),'#7b4a2a',{sh:8});cut(poly([[-12,-64],[12,-64],[14,40],[0,62],[-12,44]],42,1),'#dfe6ea',{sh:8})})}
-/* a knife chop that lands at time a */
-function chop(t,a,x,y){const d=t-a;if(d<-.45||d>.4)return;const k=d<0?ez((d+.12)/.12):1-ez(d/.4);knife(x,y-150+k*170,d<0?.12*(1-k):0);if(d>=0&&d<.17){g.strokeStyle='#fff';g.lineWidth=5;g.lineCap='round';for(let i=0;i<6;i++){const q=-2.7+i*.45;g.beginPath();g.moveTo(x+40*Math.cos(q),y-4+40*Math.sin(q));g.lineTo(x+64*Math.cos(q),y-4+64*Math.sin(q));g.stroke()}}}
-
-function frac(n,d,x,y,s,col=INK){g.save();g.translate(x,y);text(n,0,-s*.5,s,col);text(d,0,s*.58,s,col);g.fillStyle=col;g.fillRect(-s*.42,-s*.035,s*.84,s*.085);g.restore()}
-function tag(n,d,x,y,k,col='#fffdf6',s=30){at(x,y,k,(hash(x)-.5)*.1,()=>{cut(rect(-s*.72,-s*1.18,s*1.44,s*2.4,x|0,1.5),col,{sh:7});frac(n,d,0,0,s)})}
-
-/* ---------- acting ---------- */
-const talk=(who,t)=>{const c=TL.cues.find(c=>c.who===who&&t>=c.a&&t<c.b);return c?cl((TL.amp[Math.floor(t*12+.01)]||0)*7):0};
-const blink=(t,s)=>((t+s)%3.7)<.12;
-const during=(t,a,b)=>t>=a&&t<b;
-function captions(t){const c=TL.cues.find(c=>t>=c.a-.05&&t<c.b+.45);if(!c||c.id==='moral')return;g.font=`bold 32px ${FONT}`;const w=g.measureText(c.text).width+110,x=(W-w)/2;
- cut(rect(x,640,w,58,c.a|0,1.5),'#fffdf6',{sh:9});cut(blob(x+30,669,17,17,2),c.who==='pip'?'#8a5ae0':'#3fa34d',{sh:3});
- text(c.text,x+w/2+20,671,32)}
-
-function draw(t){boil=Math.floor(t*12/4)%3;set();
- const side=step(t,E.line-.25,.7),end=step(t,E.end,.6);          /* lining up: friends step to the sides */
- const px=mix(290,112,side),hx=mix(990,1168,side),ps=mix(3.5,2.5,side),hs=mix(4.4,3.0,side),py=mix(425,418,side),hy=mix(425,418,side);
- /* Pip */
+/* one knife, held at a slant so it stays off faces; the tip is at (x,y) */
+function knife(x,y,r){at(x,y,.9,r,()=>{g.translate(0,-62);cut(poly([[-9,-150],[9,-150],[11,-62],[-11,-62]],41,1),'#7b4a2a',{sh:8});cut(poly([[-12,-64],[12,-64],[14,40],[0,62],[-12,44]],42,1),'#dfe6ea',{sh:8})})}
+function chop(t,a,x,top,r=.8){const d=t-a;if(d<-.5||d>.35)return;const k=d<0?ez((d+.14)/.14):1-ez(d/.35),up=Math.cos(r)>0?-1:1,y=(up<0?top+SH*.8:top+SH*.2)+up*(1-k)*70;knife(x+(1-k)*30,y,r);
+ if(d>=0&&d<.17){g.strokeStyle='#fff';g.lineWidth=5;g.lineCap='round';for(let i=0;i<5;i++){const q=-2.9+i*.35;g.beginPath();g.moveTo(x+30*Math.cos(q),top+30*Math.sin(q));g.lineTo(x+54*Math.cos(q),top+54*Math.sin(q));g.stroke()}}}
+const YT=272,YB=428,X=240;                                        /* the two rows on the board */
+function scene(t){set();
+ const side=step(t,E.line-.25,.7),end=step(t,E.end,.6);
+ const px=mix(290,112,side),hx=mix(990,1168,side),ps=mix(3.5,2.5,side),hs=mix(4.4,3.0,side),cy=mix(425,418,side);
  const pm=talk('pip',t),hm=talk('hop',t);
  let P={mouth:pm,lx:.9,ly:.5,blink:blink(t,0),r:Math.sin(t*2.1)*.015+(pm>.1?Math.sin(t*9)*.02:0)};
- if(during(t,C.two.a,C.hang.a))P.brow=1;if(during(t,C.hang.a,C.think.a))P.brow=.8;
- if(during(t,C.think.a,E.askEnd)){P.lx=0;P.ly=0;P.r+=.09;P.wing=.5}
+ if(during(t,C.two.a,C.hang.a))P.brow=1;
+ if(during(t,C.hang.a,E.askEnd)){P.lx=0;P.ly=0;P.r+=.09;P.wing=.5}
  if(during(t,E.line,C.again.a)){P.ly=.1;P.wing=pm>.05?.9:.1}
  if(during(t,E.munch-.1,C.yum.a)){P.mouth=(Math.floor(t*12)%4<2)?.9:.1;P.lx=.2;P.ly=.8}
  if(during(t,C.yum.a,C.moral.a)){P.blink=true;P.r+=.06}
  if(t>=C.turn.a-.3){P.lx=0;P.ly=0;P.wing=.7}
- pip(px,py,ps,P);
- /* Hoppy */
- let F={mouth:hm,lx:-.8,ly:.6,blink:blink(t,1.6),r:Math.sin(t*2.6+1)*.02,arm:.1};let jump=0;
- if(during(t,C.watch.a,E.cut2+.5)){F.brow=-.8;F.ly=1;F.lx=0;F.arm=.6}
+ let F={mouth:hm,lx:-.8,ly:.6,blink:blink(t,1.6),r:Math.sin(t*2.6+1)*.02,arm:.1},jump=0;
+ if(during(t,C.watch.a,E.cut2+.5)){F.brow=-.8;F.ly=1;F.lx=0;F.arm=.6;F.blink=false}
  if(during(t,C.two.a,C.hang.a)){F.arm=1;F.lx=-.7;F.ly=0;jump=Math.abs(Math.sin((t-C.two.a)*6))*26}
- if(during(t,C.hang.a,C.think.a)){F.lx=-1;F.ly=0;F.arm=.3}
- if(during(t,C.think.a,E.askEnd)){F.lx=Math.floor(t*1.2)%2?-.9:.5;F.ly=1;F.arm=.4}
- if(during(t,C.same.b,C.small.a)){F.brow=-1.1;F.smile=-.6;F.lx=-.9;F.ly=.4;F.arm=.6}
+ if(during(t,C.hang.a,E.askEnd)){F.lx=Math.floor(t*1.2)%2?-.9:.5;F.ly=.8;F.arm=.4}
+ if(during(t,C.same.b,C.small.a)){F.brow=-1.1;F.smile=-.6;F.lx=-.9;F.ly=.4;F.arm=.6;F.blink=false}
  if(during(t,C.small.a,C.again.a)){F.lx=-1;F.ly=.4;F.smile=.1}
  if(during(t,C.again.a,C.four.a)){F.brow=1.2;F.arm=.8;F.lx=-1;F.smile=.2}
  if(during(t,C.four.a,C.eight.a)){F.arm=1;jump=Math.abs(Math.sin((t-C.four.a)*7))*20;F.lx=-1;F.ly=.2}
- if(during(t,C.eight.a,C.yum.a)){F.smile=-.7;F.brow=-1;F.lx=-1;F.ly=t>C.crumb.a?.9:.3;F.arm=.1}
- if(during(t,E.munch+.3,C.moral.a)){F.lx=-1;F.ly=-.1;F.smile=-.4;F.blink=false;F.brow=0}
- if(during(t,C.moral.a,E.end)){F.smile=-.8;F.brow=-1;F.lx=0;F.ly=.3;F.r+=.05}
+ if(during(t,C.eight.a,C.yum.a)){F.smile=-.7;F.brow=-1;F.lx=-1;F.ly=t>C.crumb.a?.9:.3}
+ if(during(t,E.munch+.3,C.moral.a)){F.lx=-1;F.ly=-.1;F.smile=-.4;F.brow=0;F.blink=false}
+ if(during(t,C.moral.a,E.end)){F.smile=-.2;F.lx=0;F.ly=.1;F.r+=.05;F.blink=false}
  if(t>=E.end){F.lx=-.6;F.ly=.5;F.arm=.7;F.smile=1}
- hop(hx,hy-jump,hs,F);
+ pip(px,cy,ps,P);hop(hx,cy-jump,hs,F);
 
- /* sandwich positions */
- const part=step(t,E.part,.65),Y0=492,X=240,yP=mix(Y0,262,side),yH=mix(Y0,436,side);
- let xP=mix(mix(X,92,part),X,side),xH=mix(mix(X+400,790,part),X,side);
- const c1=t>=E.cut1,c2=t>=E.cut2;
- /* gaps: opened by a chop, closed when the pieces are lined up */
- const g1=step(t,E.cut2,.3)*(1-side)*34+step(t,E.cut4+.25,.35)*(1-step(t,E.close,.45))*22;
- const g2=step(t,E.cut4+.25,.35)*(1-step(t,E.close,.45))*22;
+ board(200,250,880,312,popk(t,E.line+.1,.5));
+ const part=step(t,E.part,.65),Y0=492,yP=mix(Y0,YT,side),yH=mix(Y0,YB,side);
+ const xP=mix(mix(X,92,part),X,side),xH=mix(mix(X+400,790,part),X,side);
+ const c2=t>=E.cut2,c3=t>=E.cut3,c4=t>=E.cut4;
+ const open2=step(t,E.cut4+.25,.35)*(1-step(t,E.close,.45))*22,g1=step(t,E.cut2,.3)*(1-side)*34+open2,g2=open2;
  if(t<E.end){
-  if(!c1)piece(X,Y0,800,0);
-  else{ /* Pip's half, until he eats it */
-   const eat=cl((t-E.munch)/1.15),bites=Math.floor(eat*4+(t>=E.munch?1e-6:0));
-   const lift=step(t,E.munch-.35,.4);
-   if(bites<4){const w=400-bites*100;g.save();const bx=mix(xP,150,lift),by=mix(yP,300,lift);g.translate(bx,by);
-     piece(0,0,w,400-w);if(bites){g.restore();g.save()}g.restore()}
-   /* Hoppy's half */
-   const c3=t>=E.cut3,c4=t>=E.cut4;
-   const x0=xH-(g1/2+g2*(1))*(1-side)*1;
-   const seg=[];if(!c2)seg.push([0,400]);else{c3?seg.push([0,100],[100,100]):seg.push([0,200]);c4?seg.push([200,100],[300,100]):seg.push([200,200])}
-   for(const[f,w]of seg){const dx=(f>=100&&c3?g2:0)+(f>=200?g1:0)+(f>=300?g2:0);piece(x0+f+dx,yH,w,400+f)}
-  }
- }
- chop(t,E.cut1,X+400,Y0+20);chop(t,E.cut2,xH+200,Y0+20);chop(t,E.cut3,X+100,yH+20);chop(t,E.cut4,X+300,yH+20);
+  if(t<E.cut1)piece(X,Y0,800,0);
+  else{const bites=t<E.munch?0:Math.floor(cl((t-E.munch)/1.15)*4+1e-6),lift=step(t,E.munch-.35,.4);
+   if(bites<4){const w=400-bites*100;piece(mix(xP,150,lift),mix(yP,318,lift),w,400-w)}
+   const seg=c2?[...(c3?[[0,100],[100,100]]:[[0,200]]),...(c4?[[200,100],[300,100]]:[[200,200]])]:[[0,400]];
+   for(const[f,w]of seg)piece(xH-g1/2*(1-side)+f+(f>=100&&c3?g2:0)+(f>=200?g1:0)+(f>=300?g2:0),yH,w,400+f)}}
+ chop(t,E.cut1,X+400,Y0);chop(t,E.cut2,xH+200,Y0);chop(t,E.cut3,X+100,YB,2.3);chop(t,E.cut4,X+300,YB,2.3);
 
- /* the whole sandwich, dotted: four quarters */
- if(t>=E.ghost&&t<E.cut3-.5)for(let i=2;i<4;i++){const k=cl((t-E.ghost-(i-2)*.35)/.25);if(k<=0)continue;g.save();g.globalAlpha=k;g.fillStyle='rgba(255,253,246,.62)';g.fillRect(X+i*200+4,yH+4,192,SH-6);g.setLineDash([13,9]);g.lineWidth=4;g.strokeStyle=INK;g.strokeRect(X+i*200+4,yH+4,192,SH-6);g.restore()}
- if(t<E.cut3-.5)for(let i=0;i<4;i++)tag('1','4',X+100+i*200,yH+54,popk(t,E.ghost+(i<2?0:.35*(i-1))),'#d8f3c4',24);
- if(t<E.munch-.35)tag('1','2',X+200,yP+54,popk(t,E.h1),'#e7dcff',28);
- if(t>=E.close+.4&&t<E.crumb+.6)for(let i=0;i<4;i++)tag('1','8',X+50+i*100,yH+54,popk(t,E.e8+.15+i*.1),'#d8f3c4',22);
-
+ /* the whole sandwich, dotted: four quarters, counted one at a time */
+ const gone=E.cut3-.7;
+ if(t<gone)for(let i=0;i<4;i++){const a=E.ghost+i*.45,k=cl((t-a)/.25);if(i>1&&k>0){g.save();g.globalAlpha=k;g.fillStyle='rgba(255,253,246,.7)';g.fillRect(X+i*200+4,YB+4,192,SH-8);g.setLineDash([13,9]);g.lineWidth=4;g.strokeStyle=INK;g.strokeRect(X+i*200+4,YB+4,192,SH-8);g.restore()}
+  tag('1','4',X+100+i*200,YB+52,popk(t,a),'#d8f3c4',36)}
+ if(t<E.munch-.35)tag('1','2',X+200,yP+52,popk(t,E.h1),'#e7dcff',38);
+ if(t>=E.close+.4&&t<E.crumb+.6)for(let i=0;i<4;i++)tag('1','8',X+50+i*100,YB+52,popk(t,E.e8+.15+i*.12),'#d8f3c4',32);
  /* the string that shows both ends stop at the same place */
- if(t>=E.mark&&t<E.munch-.3)for(const x of[X,X+400]){const k=step(t,E.mark,.45),y0=236,y1=236+k*322;g.save();g.lineCap='round';g.strokeStyle='rgba(60,20,20,.3)';g.lineWidth=6;g.beginPath();g.moveTo(x+3,y0+3);g.lineTo(x+3,y1+3);g.stroke();g.strokeStyle='#d8362a';g.lineWidth=5;g.beginPath();g.moveTo(x,y0);g.lineTo(x,y1);g.stroke();g.restore();cut(blob(x,y0,9,9,x),'#d8362a',{sh:4})}
-
- /* the sum, along the top */
+ if(t>=E.mark&&t<E.munch-.3)for(const x of[X,X+400]){const k=step(t,E.mark,.45),y0=246,y1=246+k*306;g.save();g.lineCap='round';g.strokeStyle='rgba(60,20,20,.3)';g.lineWidth=6;g.beginPath();g.moveTo(x+3,y0+3);g.lineTo(x+3,y1+3);g.stroke();g.strokeStyle='#d8362a';g.lineWidth=5;g.beginPath();g.moveTo(x,y0);g.lineTo(x,y1);g.stroke();g.restore();cut(blob(x,y0,9,9,x),'#d8362a',{sh:4})}
+ if(t>=E.crumb&&t<E.end)for(let i=0;i<38;i++){const d=t-E.crumb-hash(i)*.5;if(d<0)continue;const x=X+hash(i+.2)*410,gy=YB+SH+4+hash(i+.6)*40,y=Math.min(gy,YB+SH-18+260*d*d);cut(blob(x,y,3+hash(i+.8)*4,2.5+hash(i+.9)*3,i,.12,8),i%3?'#f0c987':'#fbe3b4',{sh:3,edge:0})}
+ /* your turn: his half, with the rest of the whole sandwich dotted beside it */
+ if(t>=E.end){const y=mix(780,356,end);piece(X,y,400,400);g.save();g.fillStyle='rgba(255,253,246,.55)';g.fillRect(X+404,y+4,392,SH-8);g.setLineDash([13,9]);g.lineWidth=4;g.strokeStyle=INK;g.strokeRect(X+404,y+4,392,SH-8);g.restore();
+  const k=step(t,E.third,.4);if(k>0)for(const i of[1,2]){const x=X+400*i/3;g.save();g.setLineDash([12,9]);g.lineWidth=6;g.strokeStyle='#d8362a';g.lineCap='round';g.beginPath();g.moveTo(x,y-14);g.lineTo(x,y-14+k*132);g.stroke();g.restore()}}}
+/* signs stay put while the camera moves */
+function over(t){
+ sign([['The Sandwich Problem',52,'#fff']],640,120,popk(t,.1)*(1-step(t,C.open.a-.3,.3)),-.015,'#d8362a');
+ if(t>=E.ask&&t<E.askEnd+.3){const o=1-step(t,E.askEnd,.3);sign([['Does Hoppy have more sandwich?',40]],640,112,popk(t,E.ask)*o);
+  sign([['More',36]],530,262,popk(t,E.ask+.5)*o,-.05,'#ffcf3d');sign([['The same',36]],758,262,popk(t,E.ask+.8)*o,.04,'#ffcf3d')}
  if(t>=E.q2&&t<C.moral.a-.3){const more=step(t,E.e8,.4),cx=mix(640,560,more);
-  tag('2','4',cx+92,122,popk(t,E.q2),'#d8f3c4',46);tag('1','2',cx-92,122,popk(t,E.h1),'#e7dcff',46);
-  at(cx,122,popk(t,E.eq),0,()=>text('=',0,0,74));
-  if(t>=E.e8){at(cx+184,122,popk(t,E.e8),0,()=>text('=',0,0,74));tag('4','8',cx+276,122,popk(t,E.e8+.1),'#d8f3c4',46)}}
+  tag('2','4',cx+92,122,popk(t,E.q2),'#d8f3c4',50);tag('1','2',cx-92,122,popk(t,E.h1),'#e7dcff',50);at(cx,122,popk(t,E.eq),0,()=>text('=',0,0,74));
+  if(t>=E.e8){at(cx+184,122,popk(t,E.e8),0,()=>text('=',0,0,74));tag('4','8',cx+276,122,popk(t,E.e8+.1),'#d8f3c4',50)}}
+ const m=1-step(t,E.end-.05,.25);if(t>=C.moral.a-.1&&m>0){sign([['More pieces',54]],640,92,popk(t,C.moral.a)*m,-.02);sign([['isn’t more sandwich.',54]],640,190,popk(t,C.moral.a+.9)*m,.012,'#ffcf3d')}
+ if(t>=E.end)sign([['Your turn!',42,'#d8362a'],['What if Hoppy cuts his half into 3?',36]],640,mix(-120,124,step(t,E.end,.6)),1)}
+window.SCENE={scene,over,cam:[[C.watch.a-.2,930,430,1.45],[C.hang.a-.3,640,360,1],[C.same.a+.9,470,400,1.4],[C.but.a-.4,1000,330,1.5],[C.small.a-.3,640,360,1],[E.munch-.5,330,340,1.5],[C.moral.a-.5,640,360,1]]};
 
- /* the question */
- if(t>=E.ask&&t<E.askEnd+.3){const out=1-step(t,E.askEnd,.3);
-  at(640,120,popk(t,E.ask)*out,-.012,()=>{cut(rect(-330,-62,660,124,51,3),'#fffdf6',{sh:14});text('Does Hoppy have more sandwich?',0,2,38)});
-  at(520,268,popk(t,E.ask+.5)*out,-.05,()=>{cut(rect(-100,-38,200,76,52,2),'#ffcf3d',{sh:10});text('More',0,2,36)});
-  at(765,268,popk(t,E.ask+.8)*out,.04,()=>{cut(rect(-118,-38,236,76,53,2),'#ffcf3d',{sh:10});text('The same',0,2,36)})}
-
- /* crumbs */
- if(t>=E.crumb&&t<E.end)for(let i=0;i<38;i++){const d=t-E.crumb-hash(i)*.5;if(d<0)continue;const x=X+hash(i+.2)*410,gy=yH+SH+4+hash(i+.6)*46,y=Math.min(gy,yH+SH-18+260*d*d);cut(blob(x,y,3+hash(i+.8)*4,2.5+hash(i+.9)*3,i,.12,8),i%3?'#d9933f':'#f0c987',{sh:3,edge:0})}
-
- /* the line to remember */
- if(t>=C.moral.a-.1&&t<E.end+.2){const out=1-step(t,E.end-.05,.25);['More pieces','isn’t more sandwich.'].forEach((s,i)=>at(640,100+i*86,popk(t,C.moral.a+i*.55)*out,i?.015:-.02,()=>{g.font=`bold 52px ${FONT}`;const w=g.measureText(s).width+56;cut(rect(-w/2,-39,w,78,60+i,2.5),i?'#ffcf3d':'#fffdf6',{sh:12});text(s,0,3,52)}))}
-
- /* your turn */
- if(t>=E.end){at(640,mix(-120,112,end),1,-.01,()=>{cut(rect(-350,-66,700,132,71,3),'#fffdf6',{sh:14});text('Your turn!',0,-26,40,'#d8362a');text('What if Hoppy cuts his half into 3?',0,24,34)});
-  piece(440,mix(760,440,end),400,400);
-  const k=step(t,E.third,.4);if(k>0)for(const i of[1,2]){const x=440+400*i/3;g.save();g.setLineDash([12,9]);g.lineWidth=6;g.strokeStyle='#d8362a';g.lineCap='round';g.beginPath();g.moveTo(x,424);g.lineTo(x,424+k*136);g.stroke();g.restore()}
-  at(640,322,popk(t,E.third+.3),0,()=>frac('?','?',0,0,46))}
- /* opening title */
- if(t<C.watch.a){const out=1-step(t,E.cut1-.7,.3);at(640,130,popk(t,.1)*out,-.015,()=>{cut(rect(-300,-52,600,104,81,3),'#d8362a',{sh:14});text('The Sandwich Problem',0,3,50,'#fff')})}
- captions(t);
- g.save();g.globalCompositeOperation='multiply';g.drawImage(grain,0,0);g.restore()}
-document.fonts.load(`bold 40px ${FONT}`).then(()=>{draw(+(location.hash.slice(1)||0));window.ready=1});
+start();
 </script>
