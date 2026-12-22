@@ -28,7 +28,8 @@
 .part text.nm{font:800 25px 'Baloo 2',Nunito,sans-serif;fill:var(--ink);text-anchor:middle}
 .part text.ct{font:800 34px 'Baloo 2',Nunito,sans-serif;fill:#fff;text-anchor:middle}
 .part[data-part=screen] text.ct{font-size:92px}
-.part:hover .bg{stroke:var(--accent)}.pc.still .part:hover .bg{stroke:var(--line)}
+.pc:not(.still) .part:not(.good,.miss,.hint,.fine,.sel,.dim):hover .bg{stroke:var(--accent)}
+.part.dim{cursor:default}
 .part:focus-visible .bg{stroke:var(--ink);stroke-width:8}
 .part.dim{opacity:.35}
 .part.seen .bg{fill:light-dark(#e3f3f9,#17343f)}
@@ -47,7 +48,7 @@
 .trip li.got{border-color:var(--good)}.trip li.now{border-color:var(--accent);border-style:dashed}
 .ask{font:800 clamp(21px,2.6vw,27px)/1.2 'Baloo 2',sans-serif;margin:0}
 .keys{display:flex;flex-wrap:wrap;gap:10px}.keys button{min-width:60px;height:60px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 28px 'Baloo 2',sans-serif;box-shadow:0 4px 0 var(--line);cursor:pointer}
-.keys button:disabled{opacity:.45;cursor:default}
+.btn[aria-disabled=true],.keys button[aria-disabled=true]{opacity:.45;cursor:default}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .fcard{display:grid;gap:4px;justify-items:center;text-align:center;padding:16px 12px;border-radius:18px;border:2px solid var(--line);align-content:start}
 .fcard .em{font-size:52px;line-height:1.1}.fcard b{font:800 24px/1.1 'Baloo 2',sans-serif}.fcard p{margin:0;font-size:18px}
@@ -57,12 +58,15 @@
 .tests{display:grid;gap:8px}
 .test{display:grid;gap:4px;width:100%;min-height:56px;padding:8px 14px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 18px Nunito,sans-serif;text-align:left;cursor:pointer}
 .test small{font-size:16px;color:var(--soft)}
-button.test:hover{border-color:var(--accent)}
+button.test:not(:disabled):hover{border-color:var(--accent)}
 .test.yes{border-color:var(--good);cursor:default}.test.no{border-color:#e8412c;border-style:dashed;cursor:default}
 .test:disabled{opacity:1}
-/* On a phone the detective's picture stays in view while the tests scroll under it. */
+#pstars{color:light-dark(#6b4800,#ffcf3d)}
+.ask:focus{outline:none}.ask:focus-visible{outline:3px solid var(--line);outline-offset:4px;box-shadow:none;border-radius:8px}
+.talk{display:grid;gap:12px;scroll-margin:380px 0 12px}
+/* On a phone the picture stays in view in Signal Run, while the clues or tests scroll under it. */
 @media(max-width:760px) and (min-height:640px){.iw.stick #pcx{position:sticky;top:0;z-index:2;background:var(--card);padding:6px 0;margin:0 -8px}}
-@media(max-width:760px){.iw{grid-template-columns:minmax(0,1fr)}.iw.stick .pc{max-width:330px;margin:0 auto}.info{min-height:0}.fcard p,.info p{font-size:17px}.card{padding:14px}}
+@media(max-width:760px){.iw{grid-template-columns:minmax(0,1fr)}.iw.stick .pc{max-width:310px;margin:0 auto}.info{min-height:0}.fcard p,.info p{font-size:17px}.card{padding:14px}}
 </style>
 </head>
 <body>
@@ -122,7 +126,7 @@ function pic(el,o){const ids=o.parts,extra=ids.length>6,H=extra?620:460,E=k=>el.
     <circle class="spark" r="11" cx="-40" cy="-40"/></svg>`;
   function line(a,b){return`<polyline class="wire" data-w="${[a,b].sort().join('-')}" points="${I.wire(a,b).map(p=>p.join()).join(' ')}"/>`}
   const svg=el.querySelector('svg'),spark=el.querySelector('.spark');let locked=false;
-  const labels=()=>ids.forEach(k=>{const e=E(k),t=e.querySelector('.ct'),c=t&&t.textContent;e.setAttribute('aria-label',P[k].name+(e.classList.contains('good')?', right answer':e.classList.contains('miss')?', not this one':e.classList.contains('fine')?', working fine':e.classList.contains('hint')?', lit by the flashlight':'')+(c?`, showing ${WORDS[c]||c}`:''))});
+  const labels=()=>ids.forEach(k=>{const e=E(k),t=e.querySelector('.ct'),c=t&&t.textContent;e.setAttribute('aria-label',P[k].name+(e.classList.contains('good')?(o.quiz?', right answer':', lit up'):e.classList.contains('miss')?', not this one':e.classList.contains('fine')?', working fine':e.classList.contains('hint')?', lit up':'')+(c?`, showing ${WORDS[c]||c}`:''))});
   const tap=e=>{const g=e.target.closest('[data-part]');if(!g||locked||!o.tap)return;const k=g.dataset.part;if(o.only&&!o.only.includes(k))return;o.tap(k)};
   svg.addEventListener('click',tap);svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)tap(e)}});
   const api={svg,part:E,
@@ -148,10 +152,10 @@ const tripHTML=(hops,at)=>`<ol class="trip" aria-label="The trip so far">${hops.
 /* ---------- Trips: tap the part each clue asks for ---------- */
 /* o: {tokens(), useToken(), onMiss(), onDone(slips)} */
 function trip(el,t,o){const hops=t.hops,seq=hops.map(h=>h.a);let i=0,slips=0,busy=false;
-  el.innerHTML=`<div class="iw"><div id="pcx"></div><div class="side"><b>${t.icon} ${esc(t.title)}</b><div id="tr"></div>
-    <div class="prompt"><button class="spk" id="tSay" aria-label="Hear the clue">🔊</button><p class="ask" id="ask" tabindex="-1"></p></div>
-    <p class="msg" id="msg" aria-live="polite"></p><div class="acts" id="tk"></div></div></div>`;
-  const q=s=>el.querySelector(s),pc=pic(q('#pcx'),{parts:o.parts,tap});
+  el.innerHTML=`<div class="iw stick"><div id="pcx"></div><div class="side"><b>${t.icon} ${esc(t.title)}</b><div id="tr"></div>
+    <div class="talk" id="talk"><p class="msg" id="msg" aria-live="polite"></p><div class="prompt"><button class="spk" id="tSay" aria-label="Hear the clue">🔊</button><p class="ask" id="ask" tabindex="-1"></p></div>
+    <div class="acts" id="tk"></div></div></div></div>`;
+  const q=s=>el.querySelector(s),pc=pic(q('#pcx'),{parts:o.parts,quiz:true,tap});
   Object.entries(t.start||{}).forEach(([k,v])=>pc.show(k,v));
   const say=(s,c='')=>{q('#msg').textContent=s;q('#msg').className='msg '+c};
   q('#tSay').onclick=()=>A.say(i<hops.length?hops[i].ask:'You did it!');
@@ -160,10 +164,10 @@ function trip(el,t,o){const hops=t.hops,seq=hops.map(h=>h.a);let i=0,slips=0,bus
     const b=q('#tok');if(b)b.onclick=()=>{if(busy)return;o.useToken();pc.mark(hops[i].a,'hint');const s='The flashlight shows the next stop. Tap it!';say(s,'good');A.say(s);b.remove();pc.part(hops[i].a).focus()}}
   function tap(k){if(busy)return;busy=true;const h=hops[i],ok=k===h.a;pc.clear('good','miss','hint');
     if(!ok){slips++;if(slips===1)o.onMiss();pc.mark(k,'miss');A.shake(q('#pcx'));C.Sfx.play('stop')}
-    pc.lock(true);const lead=ok?'':`Not the ${P[k].name}. The next stop is the ${P[h.a].name}. `;
-    pc.send(i?seq[i-1]:null,h.a,()=>{pc.mark(h.a,'good');i++;const last=i===hops.length;
+    pc.lock(true);const lead=ok?'':`Not ${I.the(k)}. The next stop is ${I.the(h.a)}. `;
+    pc.send(i?seq[i-1]:null,h.a,()=>{pc.mark(h.a,'good');i++;const last=i===hops.length;if(h.show)pc.show(h.a,h.show);
       if(last)Object.entries(t.end).forEach(([a,v])=>pc.show(a,v));else if(t.end[h.a]&&!seq.slice(i).includes(h.a))pc.show(h.a,t.end[h.a]);
-      say(lead+h.done,ok?'good':'oops');paint();
+      say(lead+h.done,ok?'good':'oops');paint();if(innerWidth<761)q('#talk').scrollIntoView({block:'nearest',behavior:A.reduce?'auto':'smooth'});
       if(last){q('#ask').textContent='🎉 The signal made it all the way!';q('#tk').innerHTML='';C.Sfx.play('win');A.say(plain(lead+h.done));o.onDone(slips);return}
       A.say(plain(lead+h.done)+' '+hops[i].ask);busy=false;pc.lock(false)})}
   paint();A.say(t.title+'. '+hops[0].ask)}
@@ -171,23 +175,25 @@ function trip(el,t,o){const hops=t.hops,seq=hops.map(h=>h.a);let i=0,slips=0,bus
 /* ---------- Cases: run tests, then tap the part that isn't working ---------- */
 function detective(el,c,o){const res=[];let slips=0,over=false,lit=[];
   el.innerHTML=`<div class="iw stick"><div id="pcx"></div><div class="side"><b>🕵️ ${esc(c.title)}</b>
-    <div class="prompt"><button class="spk" id="tSay" aria-label="Hear what to do">🔊</button><p class="ask">One part isn’t working. Run tests, then tap that part in the picture.</p></div>
-    <div class="tests" id="tests" role="group" aria-label="Tests to run"></div><p class="msg" id="msg" aria-live="polite"></p><div class="acts" id="tk"></div></div></div>`;
-  const q=s=>el.querySelector(s),pc=pic(q('#pcx'),{parts:I.SEVEN,tap});
+    <div class="prompt"><button class="spk" id="tSay" aria-label="Hear what to do">🔊</button><p class="ask" tabindex="-1">One part isn’t working. Run tests, then tap that part in the picture.</p></div>
+    <p class="muted" style="margin:0">Memory is gray because it’s fine.</p><div class="tests" id="tests" role="group" aria-label="Tests to run"></div><p class="msg" id="msg" aria-live="polite"></p><div class="acts" id="tk"></div></div></div>`;
+  const q=s=>el.querySelector(s),pc=pic(q('#pcx'),{parts:I.SEVEN,only:I.SUSPECTS,quiz:true,tap});
   const say=(s,c='',spoken=s)=>{q('#msg').textContent=s;q('#msg').className='msg '+c;if(innerWidth<761)q('#msg').scrollIntoView({block:'nearest',behavior:A.reduce?'auto':'smooth'});A.say(plain(spoken))};
   const left=()=>I.suspects(res,lit);
   q('#tSay').onclick=()=>A.say('One part isn’t working. Run tests to find out what still works. Then tap that part in the picture.');
   function paint(){q('#tests').innerHTML=I.TESTS.map(t=>{const r=res.find(x=>x.id===t.id);return testHTML(t,r)}).join('');
     const n=over?0:o.tokens(),fine=I.cleared(res).concat(lit),inn=left().filter(p=>p!==c.fault);
     q('#tk').innerHTML=`${!over&&fine.length?'<button class="btn alt" id="know">🔎 What works?</button>':''}${n&&inn.length?`<button class="btn" id="tok">🔦 Use a Flashlight (${n})</button>`:''}`;
-    const k=q('#know');if(k)k.onclick=()=>{fine.forEach(p=>pc.mark(p,'fine'));say(`These parts are fine: ${I.listOf(I.SEVEN.filter(p=>fine.includes(p)).map(p=>P[p].name))}.`)};
-    const b=q('#tok');if(b)b.onclick=()=>{const p=inn[0];o.useToken();lit.push(p);pc.mark(p,'fine');say(`🔦 The flashlight shows that the ${P[p].name} is fine.`,'good');paint();q('#tests button:not(:disabled)')?.focus()}}
+    const k=q('#know');if(k)k.onclick=()=>{pc.clear('miss');fine.forEach(p=>pc.mark(p,'fine'));say(`These parts are fine: ${I.listOf(I.SUSPECTS.filter(p=>fine.includes(p)).map(p=>P[p].name))}.`)};
+    const b=q('#tok');if(b)b.onclick=()=>{const p=inn[0];o.useToken();lit.push(p);pc.mark(p,'fine');say(`🔦 The flashlight shows that ${I.the(p)} is fine.`,'good');paint();q('#tests button:not(:disabled)')?.focus()}}
   q('#tests').onclick=e=>{const b=e.target.closest('[data-t]');if(!b||b.disabled||over)return;const t=I.testOf(b.dataset.t),ok=I.works(c.fault,t);res.push({id:t.id,ok});pc.clear('miss');
     C.Sfx.play(ok?'gem':'stop');paint();say(ok?`✅ ${t.yes} Every part on that trip is fine.`:`❌ ${t.no} One part isn’t doing its job.`,ok?'good':'oops');
     const f=q('#tests button:not(:disabled)')||pc.part('screen');f.focus({preventScroll:true})};
-  function end(reveal){over=true;pc.clear('miss','fine');pc.mark(c.fault,'good');pc.lock(true);paint();q('#tests').querySelectorAll('button').forEach(b=>b.disabled=true);
-    const ev=res.length&&left().length===1&&!lit.length&&res.some(r=>!r.ok)?res:I.evidence(c.fault);
-    say(`${reveal?`It’s ${I.the(c.fault)}.`:`🎉 Case solved! It’s ${I.the(c.fault)}.`} ${I.explain(c.fault,ev)}`,reveal?'oops':'good');C.Sfx.play(reveal?'stop':'win');o.onDone(slips)}
+  function end(reveal){over=true;pc.clear('miss','fine');pc.mark(c.fault,'good');pc.lock(true);
+    /* Told the answer: finish the two tests that prove it, so every test the words name is on the list. */
+    let ran=res,by=lit;if(reveal&&left().length!==1){ran=I.evidence(c.fault);by=[];ran.forEach(r=>{if(!res.some(x=>x.id===r.id))res.push(r)})}
+    paint();q('#tests').querySelectorAll('button').forEach(b=>b.disabled=true);
+    say(`${reveal?`It’s ${I.the(c.fault)}.`:`🎉 Case solved! It’s ${I.the(c.fault)}.`} ${I.explain(c.fault,ran,by)}`,reveal?'oops':'good');C.Sfx.play(reveal?'stop':'win');o.onDone(slips)}
   function tap(k){if(over)return;pc.clear('miss');
     if(!res.length){say('Run a test first. Good detectives look for clues!');return}
     const s=left();
@@ -196,7 +202,7 @@ function detective(el,c,o){const res=[];let slips=0,over=false,lit=[];
     slips++;if(slips===1)o.onMiss();pc.mark(k,'miss');A.shake(q('#pcx'));C.Sfx.play('stop');
     if(slips>=3){end(true);return}
     const w=res.find(r=>r.ok&&I.needs(I.testOf(r.id)).has(k)),f=res.find(r=>!r.ok&&I.works(k,I.testOf(r.id)));
-    say(w?`Not the ${P[k].name}. “${I.testOf(w.id).name}” worked, and that needs the ${P[k].name}. So it’s fine.`:f?`Not the ${P[k].name}. “${I.testOf(f.id).name}” failed, and that doesn’t use the ${P[k].name}.`:`Not the ${P[k].name}. The flashlight showed that it’s fine.`,'oops')}
+    say(w?`Not ${I.the(k)}. “${I.testOf(w.id).name}” worked, and that needs ${I.the(k)}. So it’s fine.`:f?`Not ${I.the(k)}. “${I.testOf(f.id).name}” failed, and that doesn’t use ${I.the(k)}.`:`Not ${I.the(k)}. The flashlight showed that it’s fine.`,'oops')}
   paint();A.say(c.title+'. One part isn’t working. Run tests, then tap that part in the picture.')}
 const testHTML=(t,r,tag='button')=>`<${tag} class="test${r?r.ok?' yes':' no':''}" data-t="${t.id}"${r&&tag==='button'?' disabled':''}><span><span aria-hidden="true">${r?r.ok?'✅':'❌':t.icon}</span> ${t.name}${r?`: <b>${r.ok?'works':'doesn’t work'}</b>`:''}</span><small>Trip: ${t.trip.map(p=>P[p].name).join(' → ')}</small></${tag}>`;
 
@@ -212,23 +218,24 @@ function learn(lv,id){stopAll();const t=lv.learn.find(x=>x.id===id),body=$('#lbo
       const all=seen.size===want.length;$('#cnt').textContent=all?`🎉 You found all ${want.length}!`:`Found ${seen.size} of ${want.length}`;if(all&&n<seen.size)C.Sfx.play('win');
       if(innerWidth<761)$('#info').scrollIntoView({block:'nearest',behavior:A.reduce?'auto':'smooth'})}})}
   else if(t.kind==='keys'){const pc=pic(two(`<div class="keys" id="keys" role="group" aria-label="Letter keys">${[...'ABCDE'].map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div><p class="muted" style="margin:0">Got a real keyboard? Press a letter on that!</p><p class="msg" id="msg" aria-live="polite"></p>`),{parts:lv.parts});let busy=false;
-    const go=L=>{if(busy)return;busy=true;$('#keys').querySelectorAll('button').forEach(b=>b.disabled=true);pc.clear('good');pc.show('screen','');pc.mark('keyboard','good');msg(`Keyboard: “${L} was pressed!”`);
+    const off=v=>$('#keys').querySelectorAll('button').forEach(b=>b.setAttribute('aria-disabled',v));
+    const go=L=>{if(busy)return;busy=true;off(true);pc.clear('good');pc.show('screen','');pc.mark('keyboard','good');msg(`Keyboard: “${L} was pressed!”`);
       later(()=>pc.send('keyboard','processor',()=>{pc.mark('processor','good');msg(`Processor: “The program says show ${L}.”`);
-        later(()=>pc.send('processor','screen',()=>{pc.mark('screen','good');pc.show('screen',L);C.Sfx.play('win');msg(`Screen: here’s your ${L}!`,'good');busy=false;$('#keys').querySelectorAll('button').forEach(b=>b.disabled=false);const f=$(`[data-k="${L}"]`);if(f&&document.activeElement===document.body)f.focus()}),1900)}),1500)};
-    $('#keys').onclick=e=>{const b=e.target.closest('[data-k]');if(b&&!b.disabled)go(b.dataset.k)};
+        later(()=>pc.send('processor','screen',()=>{pc.mark('screen','good');pc.show('screen',L);C.Sfx.play('win');msg(`Screen: here’s your ${L}!`,'good');busy=false;off(false)}),1900)}),1500)};
+    $('#keys').onclick=e=>{const b=e.target.closest('[data-k]');if(b)go(b.dataset.k)};
     const kd=e=>{if(/^[a-z]$/i.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&!document.querySelector('[role=dialog]'))go(e.key.toUpperCase())};document.addEventListener('keydown',kd);offKeys=()=>document.removeEventListener('keydown',kd)}
   else if(t.kind==='cards')box.innerHTML=`<div class="two">${t.cards.map(([e,b,x])=>`<div class="fcard"><span class="em" aria-hidden="true">${e}</span><b>${esc(b)}</b><p>${esc(x)}</p></div>`).join('')}</div><p class="explain" style="margin-top:14px">${esc(t.end)}</p>`;
   else if(t.kind==='inout'){const pc=pic(two(`<div class="picks"><button class="choice" data-io="in"><span class="em" aria-hidden="true">📥</span>IN</button><button class="choice" data-io="out"><span class="em" aria-hidden="true">📤</span>OUT</button></div><p class="msg" id="msg" aria-live="polite"></p>`),{parts:lv.parts});
     box.querySelector('.picks').onclick=e=>{const b=e.target.closest('[data-io]');if(!b)return;const d=b.dataset.io,on=lv.parts.filter(k=>P[k].kind===d);pc.clear('hint');on.forEach(k=>pc.mark(k,'hint'));C.Sfx.play('on');
       msg(d==='in'?`These bring things IN: the ${I.listOf(on.map(k=>P[k].name))}.`:`These send things OUT to you: the ${I.listOf(on.map(k=>P[k].name))}.`,'good')}}
   else if(t.kind==='watch'){const d=lv.demo,seq=d.hops.map(h=>h.a),pc=pic(two(`<div id="tr">${tripHTML(seq,0)}</div><div class="acts"><button class="btn acc go" id="lw">▶ Watch</button></div><p class="msg" id="msg" aria-live="polite"></p>`),{parts:lv.parts});
-    $('#lw').onclick=()=>{$('#lw').disabled=true;pc.clear('good');pc.show('screen','');pc.show('memory','');const go=i=>{if(i>=d.hops.length){$('#lw').disabled=false;C.Sfx.play('win');return}
+    let busy=false;$('#lw').onclick=()=>{if(busy)return;busy=true;$('#lw').setAttribute('aria-disabled',true);pc.clear('good');pc.show('screen','');pc.show('memory','');const go=i=>{if(i>=d.hops.length){busy=false;$('#lw').setAttribute('aria-disabled',false);C.Sfx.play('win');return}
         pc.send(i?seq[i-1]:null,seq[i],()=>{pc.clear('good');pc.mark(seq[i],'good');if(seq[i]==='memory')pc.show('memory','A');if(seq[i]==='screen')pc.show('screen','A');$('#tr').innerHTML=tripHTML(seq,i+1);msg(d.hops[i].done);later(()=>go(i+1),2700)})};go(0)}}
   else if(t.kind==='lab'){let s=I.labStart();const pc=pic(two(`<div class="acts" id="lb"></div><p class="msg" id="msg" aria-live="polite"></p>`),{parts:lv.parts});
     const paint=f=>{pc.show('screen',s.shown?'⭐':'');pc.show('memory',s.mem?'⭐':'');pc.show('storage',s.sto?'⭐':'');pc.power(s.on);
       $('#lb').innerHTML=[['draw','✏️ Draw a star'],['save','💾 Save'],['open','📂 Open'],['power',s.on?'🔌 Power off':'🔌 Power on']].map(([k,l])=>`<button class="btn ${k==='power'?'acc':'alt'}" data-a="${k}"${!s.on&&k!=='power'?' disabled':''}>${l}</button>`).join('');if(f)$(`[data-a="${f}"]`).focus()};
     $('#lb').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const r=I.lab(s,b.dataset.a);s=r.s;C.Sfx.play(b.dataset.a==='power'?(s.on?'on':'off'):'step');paint(b.dataset.a);msg(r.say)};paint()}
-  else if(t.kind==='clues'){const ev=I.evidence(t.fault),pc=pic(two(`<div class="tests" id="tests">${ev.map(r=>testHTML(I.testOf(r.id))).join('')}</div><p class="muted" style="margin:0">Press each test.</p><p class="msg" id="msg" aria-live="polite"></p>`),{parts:I.SEVEN}),got=[];
+  else if(t.kind==='clues'){const ev=I.evidence(t.fault),pc=pic(two(`<div class="tests" id="tests">${ev.map(r=>testHTML(I.testOf(r.id))).join('')}</div><p class="muted" style="margin:0">Press each test.</p><p class="msg" id="msg" aria-live="polite"></p>`),{parts:I.SEVEN,only:I.SUSPECTS}),got=[];
     $('#tests').onclick=e=>{const b=e.target.closest('[data-t]');if(!b||b.disabled)return;const r=ev.find(x=>x.id===b.dataset.t),x=I.testOf(r.id);got.push(r);b.outerHTML=testHTML(x,r);C.Sfx.play(r.ok?'gem':'stop');I.cleared(got).forEach(p=>pc.mark(p,'fine'));
       if(got.length===ev.length){pc.mark(t.fault,'hint');msg(`${r.ok?x.yes:x.no} ${I.explain(t.fault,got)}`,'good')}else{msg(r.ok?`${x.yes} So every part on that trip is fine.`:`${x.no} One part isn’t doing its job. Try the other test.`,r.ok?'good':'oops');$('#tests button:not(:disabled)').focus()}}}
   else if(own)detective(box,t.case,{tokens:()=>0,useToken(){},onMiss(){},onDone(){}});
@@ -241,8 +248,8 @@ function practice(lv,api){const list=I.pickPractice(lv),N=list.length,res=[];let
     const el=api.$('#qz');let done=false;
     const text=x.ask==='case'?'Look at the tests. Which part isn’t working? Tap it.':x.q,ev=x.ask==='case'?I.evidence(x.fault):null,ans=x.a||x.fault,why=ev?I.explain(x.fault,ev):x.why;
     const spoken=ev?`${ev.map(r=>{const t=I.testOf(r.id);return`${t.name}. ${r.ok?t.yes:t.no}`}).join(' ')} Which part isn’t working?`:x.q;
-    el.innerHTML=`<div class="iw">${x.ask==='pick'?'':'<div id="pcx"></div>'}<div class="side"${x.ask==='pick'?' style="grid-column:1/-1;max-width:640px;width:100%;margin:0 auto"':''}>${ev?`<div class="tests">${ev.map(r=>testHTML(I.testOf(r.id),r,'div')).join('')}</div>`:''}
-      <div class="prompt"><button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p class="ask">${esc(text)}</p></div>
+    el.innerHTML=`<div class="iw">${x.ask==='pick'?'':'<div id="pcx"></div>'}<div class="side"${x.ask==='pick'?' style="grid-column:1/-1;max-width:640px;width:100%;margin:0 auto"':''}>${ev?`<div class="tests">${ev.map(r=>testHTML(I.testOf(r.id),r,'div')).join('')}</div><p class="muted" style="margin:0">Memory is gray because it’s fine.</p>`:''}
+      <div class="prompt"><button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p class="ask" id="ask" tabindex="-1">${esc(text)}</p></div>
       ${x.ask==='pick'?`<div class="picks" id="qp">${x.of.map(k=>`<button class="choice" data-v="${k}"><span class="em" aria-hidden="true">${ICON[k]}</span>${LABEL[k]}</button>`).join('')}</div>`:''}
       <div class="fb" id="fb" aria-live="polite" style="justify-items:start"></div></div></div>`;
     api.$('#qSay').onclick=()=>A.say(plain(spoken));A.say(plain(spoken));
@@ -250,10 +257,10 @@ function practice(lv,api){const list=I.pickPractice(lv),N=list.length,res=[];let
       if(ok){C.Sfx.play('gem');const p=A.pick(['Yes!','You got it!','Super!','That’s the one!']);api.$('#fb').innerHTML=`<p class="yes">${p}</p><p class="explain">${esc(why)}</p>`;A.say(p+' '+plain(why))}
       else{bad();A.miss(lv.skill);C.Sfx.play('stop');api.$('#fb').innerHTML=`<p class="explain">Not quite. ${esc(why)}</p>`;A.say('Not quite. '+plain(why))}
       api.$('#fb').insertAdjacentHTML('beforeend',`<button class="btn acc" id="next">${i<N?'Next &rarr;':'Finish practice &rarr;'}</button>`);
-      const b=api.$('#next');b.onclick=()=>{if(i<N){show();api.$('#game').scrollIntoView({block:'start'})}else api.finishPractice(res.filter(r=>r===1).length,N,[lv.skill])};b.focus({preventScroll:true});if(innerWidth<761)b.scrollIntoView({block:'nearest'})};
+      const b=api.$('#next');b.onclick=()=>{if(i<N){show();api.$('#game').scrollIntoView({block:'start'});api.$('#game .ask').focus({preventScroll:true})}else api.finishPractice(res.filter(r=>r===1).length,N,[lv.skill])};b.focus({preventScroll:true});if(innerWidth<761)b.scrollIntoView({block:'nearest'})};
     if(x.ask==='pick')api.$('#qp').onclick=e=>{const b=e.target.closest('[data-v]');if(!b||done)return;const all=[...api.$('#qp').querySelectorAll('button')];
       answer(b.dataset.v,()=>all.find(z=>z.dataset.v===ans).classList.add('good'),()=>A.shake(b),()=>all.forEach(z=>z.disabled=true))};
-    else{const pc=pic(api.$('#pcx'),{parts:lv.parts,tap:k=>answer(k,()=>pc.mark(ans,'good'),()=>{pc.mark(k,'miss');A.shake(api.$('#pcx'))},()=>pc.lock(true))})}}
+    else{const pc=pic(api.$('#pcx'),{parts:lv.parts,only:lv.only,quiz:true,tap:k=>answer(k,()=>pc.mark(ans,'good'),()=>{pc.mark(k,'miss');A.shake(api.$('#pcx'))},()=>pc.lock(true))})}}
   show()}
 const ICON={in:'📥',out:'📤',memory:P.memory.icon,storage:P.storage.icon},LABEL={in:'Going in',out:'Coming out',memory:'Memory',storage:'Storage'};
 
@@ -264,7 +271,7 @@ function play(lv,api){const list=lv.play,got=[],tid=api.tokenId();let i=0;const 
     const o={parts:lv.parts,tokens:()=>A.tokens()[tid]||0,useToken:()=>A.useToken([tid]),onMiss:()=>A.miss(lv.skill),
       onDone:slips=>{const s=I.stars(slips);got[i]=s;const e=api.$('#pstars');e.textContent='★'.repeat(s)+'☆'.repeat(3-s);e.setAttribute('aria-label',`${s} of 3 stars`);api.$('#nextRow').hidden=false;api.$('#next').focus({preventScroll:true});if(innerWidth<761)api.$('#nextRow').scrollIntoView({block:'nearest'})}};
     (lv.n===4?detective:trip)(api.$('#pz'),t,o);
-    api.$('#next').onclick=()=>{i++;if(i<list.length){show();api.$('#game').scrollIntoView({block:'start'})}else end()}}
+    api.$('#next').onclick=()=>{if(got[i]==null)return;i++;if(i<list.length){show();api.$('#game').scrollIntoView({block:'start'});api.$('#game .ask').focus({preventScroll:true})}else if(i===list.length)end()}}
   function end(){const best=A.get('inside-best',{});let add=0;list.forEach((t,k)=>{const b=best[t.id]||0;if(got[k]>b){add+=got[k]-b;best[t.id]=got[k]}});A.set('inside-best',best);
     const s=Math.max(1,Math.round(got.reduce((x,y)=>x+y,0)/list.length)),title=lv.n===4?'Every case is solved!':'Every signal got through!';
     api.finishPlay({s,add,title,extra:`<p>${list.map((_,k)=>`${W} ${k+1}: ${'★'.repeat(got[k])}${'☆'.repeat(3-got[k])}`).join(' · ')}</p><p>${add?`You earned ${add} new star${add>1?'s':''}!`:'No new stars this time. Your best runs are saved.'}</p>`,say:`${title} ${add?`You earned ${add} new star${add>1?'s':''}.`:''}`})}

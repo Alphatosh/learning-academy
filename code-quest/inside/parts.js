@@ -23,6 +23,8 @@ const PARTS={
 const SIX=['screen','keyboard','mouse','processor','memory','storage'];
 const TEN=[...SIX,'camera','microphone','speaker','printer'];
 const SEVEN=[...SIX,'speaker'];
+/* Level 4: memory is in the picture but has been checked already (the words say so), so it is never a suspect. */
+const SUSPECTS=SEVEN.filter(p=>p!=='memory');
 
 /* The picture: boxes in a 600-wide drawing. Extras sit in a row under the desk. */
 const BOX={screen:[10,10,340,245],keyboard:[10,300,240,150],mouse:[262,300,92,150],
@@ -36,7 +38,7 @@ const WIRE={screen:[[350,130],[372,130],...HUB],keyboard:[[130,300],[130,277],[3
 function wire(a,b){if(a===b)return null;if(b==='processor')return WIRE[a]||null;if(a==='processor')return WIRE[b]?[...WIRE[b]].reverse():null;
   if(a==='memory'&&b==='storage')return[[485,294],[485,308]];if(a==='storage'&&b==='memory')return[[485,308],[485,294]];return null}
 
-const h=(a,ask,done)=>({a,ask,done});
+const h=(a,ask,done,show)=>({a,ask,done,show});
 const q=(id,a,text,why)=>({id,ask:'part',q:text,a,why});
 const IO=['in','out'],MS=['memory','storage'];
 const io=(id,a,text,why)=>({id,ask:'pick',of:IO,q:text,a,why});
@@ -70,9 +72,9 @@ const LEVELS=[
    h('processor','Which part gets the signal and works out the pointer’s new place?','The processor works out where the pointer goes now.'),
    h('screen','Which part shows you the pointer in its new place?','The screen shows the pointer in its new place.')]},
   {id:'I1-p3',title:'Type a name, then click Done',icon:'✅',end:{screen:'✓'},hops:[
-   h('keyboard','First you type your name. Which part do you use?','The keyboard sends a signal for each letter.'),
+   h('keyboard','First you type a name. Which part do you use?','The keyboard sends a signal for each letter.'),
    h('processor','Where do the signals go, to be worked on?','The processor follows the program for each letter.'),
-   h('screen','Which part shows you the letters?','The screen shows your name.'),
+   h('screen','Which part shows you the letters?','The screen shows the name: BOLT.','BOLT'),
    h('mouse','Now slide the pointer to Done, and click. Which part do you use?','Click! The mouse sends a new signal.'),
    h('processor','Which part gets the click and follows the program?','The processor follows the program for Done.'),
    h('screen','Which part shows you a big green tick?','Done! In, work it out, out again. Computers do this all day long.')]}]},
@@ -137,7 +139,7 @@ const LEVELS=[
   {id:'I3-p1',title:'Save your story',icon:'💾',end:{memory:'📖',storage:'📖'},start:{screen:'📖',memory:'📖'},hops:[
    h('mouse','Your story is open. Slide the pointer to Save, and click. Which part do you use?','Click! The mouse sends a signal.'),
    h('processor','Which part gets the click and follows the Save program?','The processor follows the program for Save.'),
-   h('memory','You are using the story right now. Which part is holding it?','Memory is holding your story. But memory goes blank with no power!'),
+   h('memory','You are using the story right now. Which part inside the box is holding it?','Memory is holding your story. But memory goes blank with no power!'),
    h('storage','Which part will keep a copy, even with the power off?','Storage keeps a copy. Your story is safe!')]},
   {id:'I3-p2',title:'Type the last word',icon:'✍️',end:{screen:'END',memory:'END'},hops:[
    h('keyboard','You type the word END. Which part do you use?','The keyboard sends the letters in.'),
@@ -153,8 +155,8 @@ const LEVELS=[
    h('processor','Which part follows the program to get the picture ready to show?','The processor gets the picture ready.'),
    h('screen','Which part shows you the drawing?','There’s your butterfly! What a trip.')]}]},
 
-{n:4,name:'Computer detective',sub:'Use clues to find the part that isn’t working',icon:'🕵️',skill:'code.inside.4',parts:SEVEN,mix:{case:5},
- learn:[{id:'clue',title:'What still works?',kind:'clues',fault:'keyboard',text:'Bolt’s computer has a problem. If a test works, every part on its trip is fine. If a test fails, one part on its trip isn’t working.'},
+{n:4,name:'Computer detective',sub:'Use clues to find the part that isn’t working',icon:'🕵️',skill:'code.inside.4',parts:SEVEN,only:SUSPECTS,mix:{case:5},
+ learn:[{id:'clue',title:'What still works?',kind:'clues',fault:'keyboard',text:'Bolt’s computer has a problem. If a test works, every part on its trip is fine. If a test fails, one part on its trip isn’t working. (Memory has been checked already. It’s fine.)'},
   {id:'two',title:'Two tests are better than one',kind:'cards',text:'You press a key and no letter shows up. Is it the keyboard, or the screen? One test can’t tell you!',cards:[['🖱️','Try a click','The picture on the screen changes. So the screen is fine!'],['⌨️','So it must be…','The keyboard! It’s the only part left that could be stopping the letter.']],end:'Programmers find bugs the same way: change one thing at a time, and look at what still works.'},
   {id:'try',title:'Solve a case',kind:'case',case:{id:'I4-d1',title:'A case to try',fault:'screen'},text:'Run some tests. When only one part is left that could be the trouble, tap it in the picture.'}],
  practice:['keyboard','mouse','screen','speaker','storage'].map((f,i)=>({id:'I4-'+(i+1),ask:'case',fault:f})),
@@ -166,25 +168,31 @@ const TESTS=[
   {id:'click',icon:'🖱️',name:'Click a picture',yes:'The picture on the screen changes.',no:'Nothing changes on the screen.',trip:['mouse','processor','screen']},
   {id:'beep',icon:'🎹',name:'Press a key to make a beep',yes:'You hear a beep.',no:'You hear nothing.',trip:['keyboard','processor','speaker']},
   {id:'song',icon:'🎵',name:'Click to play a song',yes:'You hear the song.',no:'You hear nothing.',trip:['mouse','processor','speaker']},
-  {id:'open',icon:'🖼️',name:'Click to open a saved drawing',yes:'The drawing opens on the screen.',no:'No drawing opens.',trip:['mouse','processor','storage','memory','processor','screen']}];
+  {id:'open',icon:'🖼️',name:'Click to open a saved drawing',yes:'The drawing opens on the screen.',no:'No drawing opens.',trip:['mouse','processor','storage','processor','screen']}];
 const testOf=id=>TESTS.find(t=>t.id===id);
-/* Programs always need the processor and memory, so a test that works shows those two are fine as well. */
-const needs=t=>new Set([...t.trip,'processor','memory']);
+/* A test needs just the parts on its trip, the same trip the child reads on its button. */
+const needs=t=>new Set(t.trip);
 const works=(fault,t)=>!needs(t).has(fault);
 /* results: [{id, ok}]. The parts that could still be the trouble (exactly one part isn't working). */
-const suspects=(results,cleared=[])=>SEVEN.filter(p=>!cleared.includes(p)&&results.every(r=>works(p,testOf(r.id))===r.ok));
-const cleared=results=>{const s=new Set();results.forEach(r=>{if(r.ok)needs(testOf(r.id)).forEach(p=>s.add(p))});return SEVEN.filter(p=>s.has(p))};
+const suspects=(results,cleared=[])=>SUSPECTS.filter(p=>!cleared.includes(p)&&results.every(r=>works(p,testOf(r.id))===r.ok));
+const cleared=results=>{const s=new Set();results.forEach(r=>{if(r.ok)needs(testOf(r.id)).forEach(p=>s.add(p))});return SUSPECTS.filter(p=>s.has(p))};
 /* The shortest list of tests, with at least one that fails, that leaves only this part. The failed test comes first. */
 function evidence(fault){const all=TESTS.map(t=>({id:t.id,ok:works(fault,t)}));
   const sets=[[]];all.forEach(r=>{sets.slice().forEach(s=>sets.push([...s,r]))});
   return sets.filter(s=>{const x=suspects(s);return s.some(r=>!r.ok)&&x.length===1&&x[0]===fault}).sort((a,b)=>a.length-b.length||cost(a)-cost(b))[0].sort((a,b)=>a.ok-b.ok)}
 const cost=s=>s.reduce((n,r)=>n+TESTS.findIndex(t=>t.id===r.id),0);
-const the=p=>'the '+PARTS[p].name;
+const the=p=>(p==='memory'||p==='storage'?'':'the ')+PARTS[p].name;
 const listOf=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
-/* “Click a picture” worked, so the mouse, processor and screen are fine. “Press a letter key” failed. That leaves the keyboard. */
-function explain(fault,results){const ok=results.filter(r=>r.ok),fail=results.find(r=>!r.ok);
-  const fine=SEVEN.filter(p=>ok.some(r=>testOf(r.id).trip.includes(p)));
-  return`${fine.length?`${ok.length===1?`“${testOf(ok[0].id).name}” worked`:'Some tests worked'}, so the ${listOf(fine.map(p=>PARTS[p].name))} are fine. `:''}“${testOf(fail.id).name}” failed. That leaves ${the(fault)}.`}
+/* Why it must be this part, from the tests that were run (lit: parts the Flashlight showed are fine). For example:
+   “Click a picture” worked, so the mouse, processor and screen are fine. “Press a letter key” failed. That leaves the keyboard.
+   Only call it when suspects(results, lit) is just this part. */
+function explain(fault,results,lit=[]){const nm=r=>`“${testOf(r.id).name}”`,ok=results.filter(r=>r.ok),bad=results.filter(r=>!r.ok),fine=cleared(ok).filter(p=>!lit.includes(p));
+  const say=[ok.length?`${ok.length===1?nm(ok[0])+' worked':'Some tests worked'}, so ${fine.length?`the ${listOf(fine.map(p=>PARTS[p].name))} are fine. `:'those parts are fine. '}`:'',lit.length?`The flashlight showed that ${listOf(lit.map(the))} ${lit.length>1?'are':'is'} fine. `:''].join('');
+  const alone=set=>{const x=SUSPECTS.filter(p=>!cleared(ok).includes(p)&&!lit.includes(p)&&set.every(r=>testOf(r.id).trip.includes(p)));return x.length===1&&x[0]===fault};
+  if(!bad.length)return say+`That leaves only ${the(fault)}.`;
+  const one=bad.find(r=>alone([r]));if(one)return say+`${nm(one)} failed. That leaves ${the(fault)}.`;
+  for(let i=0;i<bad.length;i++)for(let j=i+1;j<bad.length;j++)if(alone([bad[i],bad[j]]))return say+`${nm(bad[i])} and ${nm(bad[j])} both failed. The only part left on both trips is ${the(fault)}.`;
+  return say+`The only part left on every failed trip is ${the(fault)}.`}
 
 /* ---------- The memory and storage lab ---------- */
 const labStart=()=>({on:true,mem:false,sto:false,shown:false});
@@ -208,6 +216,6 @@ function pickPractice(lv){const out=[];
 /* Stars for a trip or a case: none wrong 3, one wrong 2, more 1. */
 const stars=slips=>slips===0?3:slips===1?2:1;
 
-const I={PARTS,SIX,TEN,SEVEN,BOX,wire,LEVELS,TESTS,testOf,needs,works,suspects,cleared,evidence,explain,labStart,lab,pickPractice,stars,the,listOf};
+const I={PARTS,SIX,TEN,SEVEN,SUSPECTS,BOX,wire,LEVELS,TESTS,testOf,needs,works,suspects,cleared,evidence,explain,labStart,lab,pickPractice,stars,the,listOf};
 root.Inside=I;if(typeof module!=='undefined'&&module.exports)module.exports=I;
 })(typeof window!=='undefined'?window:globalThis);

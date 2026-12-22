@@ -3,7 +3,7 @@
    - Practice: every question matches the facts for one answer only, and that answer is its key; its "why" names the answer.
    - Trips: every clue matches the facts for its stop only and doesn't name it; every hop follows a real wire; a trip starts at a part
      that brings things in, and ends at one that sends things out (or in storage, for Save).
-   - Cases: one broken part at a time, tried against a separate table of what each test needs. The five tests always leave one part,
+   - Cases: one broken part at a time, worked out only from the trip printed on each test's button. The five tests always leave one part,
      each practice case's clues leave one part (and one clue fewer doesn't), and the explanation names the right parts.
    - The memory and storage lab: every sequence of 7 presses. Memory is always blank after power off; storage never is.
    - The picks: 5 questions, never the same one twice. Sizes, wording lengths, wires that touch their parts, and star rules. */
@@ -13,7 +13,7 @@ const words=s=>s.split(/\s+/).filter(Boolean).length;
 /* What makes each answer right, in the words questions use. */
 const FACT={
   screen:/shows? you|look at to watch|lights up/i,
-  keyboard:/\btype\b[^.?]*(your name|on\?|word|words)|key for every letter|\btype it on|First you type|type the word/i,
+  keyboard:/\btype\b[^.?]*(your name|a name|on\?|word|words)|key for every letter|\btype it on|First you type|type the word/i,
   mouse:/\bslide\b|hold in one hand and click/i,
   processor:/follows? the|follows the instructions|does what the program says|to be worked on|works out/i,
   memory:/using (it |the story )?right now|use it now|for now|forgets them/i,
@@ -68,11 +68,14 @@ for(const L of I.LEVELS.slice(0,3))for(const t of [...L.play,...(L.demo?[L.demo]
   for(const k of Object.keys({...t.end,...t.start}))if(!L.parts.includes(k))bad(t.id,'shows something in a part that is not there: '+k)}
 
 /* Cases: what each test needs, written out again */
-const NEED={type:'keyboard screen',click:'mouse screen',beep:'keyboard speaker',song:'mouse speaker',open:'mouse screen storage'};
-const ALL=['keyboard','mouse','screen','speaker','storage','processor','memory'];
-const truth=(fault,test)=>!(fault==='processor'||fault==='memory'||NEED[test].split(' ').includes(fault));
+const NEED={type:'keyboard screen',click:'mouse screen',beep:'keyboard speaker',song:'mouse speaker',open:'mouse storage screen'};
+const ALL=['keyboard','mouse','screen','speaker','storage','processor'];
+const truth=(fault,test)=>!(fault==='processor'||NEED[test].split(' ').includes(fault));
 if(I.TESTS.map(t=>t.id).join()!==Object.keys(NEED).join())bad('tests','ids');
-if([...I.SEVEN].sort().join()!==[...ALL].sort().join())bad('SEVEN','parts');
+if([...I.SUSPECTS].sort().join()!==[...ALL].sort().join())bad('SUSPECTS','parts');
+if(!/Memory has been checked/.test(I.LEVELS[3].learn[0].text)||I.LEVELS[3].only!==I.SUSPECTS)bad('level 4','memory is not a suspect, so the words must say so and it must not be tappable');
+/* The child can only use the trip printed on the button, so it must be exactly what the test needs. */
+for(const t of I.TESTS)if([...new Set(t.trip)].sort().join()!==(NEED[t.id]+' processor').split(' ').sort().join())bad('test '+t.id,'the printed trip is not what it needs');
 const left=rs=>ALL.filter(p=>rs.every(r=>truth(p,r.id)===r.ok)).sort();
 for(const t of I.TESTS){t.trip.forEach((a,i)=>{if(i&&!I.wire(t.trip[i-1],a))bad('test '+t.id,`no wire ${t.trip[i-1]} to ${a}`)});
   for(const f of ALL){n++;if(I.works(f,t)!==truth(f,t.id))bad('test '+t.id,`with a broken ${f}`)}}
@@ -84,9 +87,17 @@ for(const c of cases){const f=c.fault;if(!/^I4-\d|learn/.test(c.id))uniq(c.id);
   if(left(all).join()!==f)bad(c.id,`five tests leave ${left(all)}`);
   const ev=I.evidence(f);if(left(ev).join()!==f)bad(c.id,`clues leave ${left(ev)}`);ev.forEach((_,i)=>{if(left(ev.filter((_,j)=>j!==i)).length===1)bad(c.id,'a clue is not needed')});
   if(ev.some(r=>r.ok!==truth(f,r.id)))bad(c.id,'a clue is false');if(ev[0].ok)bad(c.id,'the failed test comes first');
-  const x=I.explain(f,ev);if(!x.endsWith(`That leaves the ${f}.`))bad(c.id,'explanation: '+x);
-  const fine=(x.match(/so the (.*?) are fine/)||[])[1]||'';if(new RegExp('\\b'+f+'\\b').test(fine))bad(c.id,'explanation clears the broken part');
-  ALL.filter(p=>new RegExp('\\b'+p+'\\b').test(fine)).forEach(p=>{if(!ev.some(r=>r.ok&&(NEED[r.id].includes(p)||p==='processor'||p==='memory')))bad(c.id,`explanation says ${p} is fine without a clue`)});
+  /* The explanation, read as a child would, for every order the tests can be run in and every Flashlight: the parts it
+     calls fine must be on a trip that worked, and the failed tests it names must leave only this part. */
+  const NAME=Object.fromEntries(I.TESTS.map(t=>[t.name,t.id]));
+  const read=(rs,lit,w)=>{n++;const x=I.explain(f,rs,lit),the=f==='storage'?f:'the '+f;if(!x.endsWith(the+'.'))bad(w,'does not end with the answer: '+x);
+    const fine=ALL.filter(p=>new RegExp('\\b'+p+'\\b').test((x.match(/[^.]*(is|are) fine/g)||[]).join())),okp=ALL.filter(p=>lit.includes(p)||rs.some(r=>r.ok&&(NEED[r.id]+' processor').split(' ').includes(p)));
+    fine.filter(p=>!okp.includes(p)).forEach(p=>bad(w,`says ${p} is fine without a clue: ${x}`));okp.filter(p=>!fine.includes(p)).forEach(p=>bad(w,`does not say ${p} is fine: ${x}`));
+    const named=(x.match(/“[^”]+”/g)||[]).map(z=>NAME[z.slice(1,-1)]),fails=named.filter(id=>!truth(f,id));named.forEach(id=>{if(!rs.some(r=>r.id===id))bad(w,'names a test that was not run: '+x)});
+    const use=/every failed trip/.test(x)?rs.filter(r=>!r.ok).map(r=>r.id):fails,rest=ALL.filter(p=>!fine.includes(p)&&use.every(id=>(NEED[id]+' processor').split(' ').includes(p)));
+    if(rest.join()!==f)bad(w,`its words leave ${rest.join(', ')}: ${x}`)};
+  const walk=(rs,lit)=>{const s=left(rs).filter(p=>!lit.includes(p));if(s.length===1){read(rs,lit,`${c.id} after ${rs.map(r=>r.id)} ${lit}`);return}all.filter(r=>!rs.some(z=>z.id===r.id)).forEach(r=>walk([...rs,r],lit))};
+  walk([],[]);ALL.filter(p=>p!==f).forEach(p=>walk([],[p]));read(ev,[],c.id+' clues');
   table.push(`${c.id.padEnd(9)} ${f.padEnd(9)} ${ev.map(r=>r.id+(r.ok?'✓':'✗')).join(' ')}`)}
 if(I.LEVELS[3].play.some(c=>ALL.some(p=>c.title.toLowerCase().includes(p))))bad('case titles','give the answer away');
 
