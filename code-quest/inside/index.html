@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en" data-world="code" data-link="https://alphatosh.github.io/learning-academy/code-quest/inside/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside a Computer · Code Quest</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/code.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="parts.js"></script>
+<script src="../shared/code.js"></script>
+<style>
+/* VOICE: a friendly workshop table with one computer on it, its side panel off. Signals are little sparks that go on trips.
+   IDEA: a computer is a team: things go in, the processor follows the program, things come out. Memory is for now, storage is for keeping.
+   LAYOUT: level list; then Learn → Practice (5) → Signal Run (3 trips, or 3 detective cases). The picture is the main control everywhere. */
+.iw{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px 24px;align-items:start}
+.pc{width:100%;height:auto;display:block;touch-action:manipulation}
+.side{display:grid;gap:12px;align-content:start}
+.case{fill:light-dark(#e9edf3,#262932);stroke:light-dark(#a9b1c0,#4a5060);stroke-width:3}
+.wire{fill:none;stroke:light-dark(#b9c1cf,#4a5060);stroke-width:5;stroke-linejoin:round;stroke-linecap:round}
+.wire.live{stroke:#e0a100;stroke-width:8}
+.spark{fill:#ffcf3d;stroke:#8a6400;stroke-width:3}
+.part .bg{fill:var(--card);stroke:var(--line);stroke-width:4}
+.part{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
+.pc.still .part{cursor:default}
+.part text.nm{font:800 25px 'Baloo 2',Nunito,sans-serif;fill:var(--ink);text-anchor:middle}
+.part text.ct{font:800 34px 'Baloo 2',Nunito,sans-serif;fill:#fff;text-anchor:middle}
+.part[data-part=screen] text.ct{font-size:92px}
+.pc:not(.still) .part:not(.good,.miss,.hint,.fine,.sel,.dim):hover .bg{stroke:var(--accent)}
+.part.dim{cursor:default}
+.part:focus-visible .bg{stroke:var(--ink);stroke-width:8}
+.part.dim{opacity:.35}
+.part.seen .bg{fill:light-dark(#e3f3f9,#17343f)}
+.pc .part.sel .bg{stroke:var(--accent);stroke-width:9}
+.pc .part.good .bg{stroke:var(--good);stroke-width:9;fill:light-dark(#dff3e2,#183c20)}
+.pc .part.miss .bg{stroke:#e8412c;stroke-width:7;stroke-dasharray:12 9}
+.pc .part.hint .bg{stroke:#e0a100;stroke-width:10;fill:light-dark(#fff4cc,#3d3210)}
+.pc .part.fine .bg{stroke:var(--good);stroke-width:5}
+.tick{display:none}.part.fine .tick,.part.good .tick{display:inline}
+.d1{fill:light-dark(#5b6170,#8e95a5)}.d2{fill:light-dark(#c6ccd8,#3d4350)}.scr{fill:#123447}.scr.off{fill:#05080b}
+.d3{fill:none;stroke:light-dark(#5b6170,#8e95a5);stroke-width:4;stroke-linecap:round}.chip{fill:#1f7a4a}.gold{fill:#e0b23a}.disk{fill:#3b5b86}.led{fill:#62d070}
+.info{display:grid;gap:6px;padding:14px 16px;border-radius:18px;background:var(--bg);min-height:120px;align-content:start}
+.info h3{margin:0;font-size:26px;text-transform:capitalize}.info p{margin:0;font-size:19px}
+.trip{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0;padding:0;list-style:none}
+.trip li{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:2px 12px;border-radius:999px;border:2px solid var(--line);background:var(--card);font-weight:700}
+.trip li.got{border-color:var(--good)}.trip li.now{border-color:var(--accent);border-style:dashed}
+.ask{font:800 clamp(21px,2.6vw,27px)/1.2 'Baloo 2',sans-serif;margin:0}
+.keys{display:flex;flex-wrap:wrap;gap:10px}.keys button{min-width:60px;height:60px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 28px 'Baloo 2',sans-serif;box-shadow:0 4px 0 var(--line);cursor:pointer}
+.btn[aria-disabled=true],.keys button[aria-disabled=true]{opacity:.45;cursor:default}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fcard{display:grid;gap:4px;justify-items:center;text-align:center;padding:16px 12px;border-radius:18px;border:2px solid var(--line);align-content:start}
+.fcard .em{font-size:52px;line-height:1.1}.fcard b{font:800 24px/1.1 'Baloo 2',sans-serif}.fcard p{margin:0;font-size:18px}
+.picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.picks .choice{width:100%;height:auto;min-height:84px;font-size:24px;display:grid;justify-items:center;align-content:center;gap:2px;padding:8px}
+.picks .choice .em{font-size:32px;line-height:1.1}
+.tests{display:grid;gap:8px}
+.test{display:grid;gap:4px;width:100%;min-height:56px;padding:8px 14px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 18px Nunito,sans-serif;text-align:left;cursor:pointer}
+.test small{font-size:16px;color:var(--soft)}
+button.test:not(:disabled):hover{border-color:var(--accent)}
+.test.yes{border-color:var(--good);cursor:default}.test.no{border-color:#e8412c;border-style:dashed;cursor:default}
+.test:disabled{opacity:1}
+#pstars{color:light-dark(#6b4800,#ffcf3d)}
+.ask:focus{outline:none}.ask:focus-visible{outline:3px solid var(--line);outline-offset:4px;box-shadow:none;border-radius:8px}
+.talk{display:grid;gap:12px;scroll-margin:380px 0 12px}
+/* On a phone the picture stays in view in Signal Run, while the clues or tests scroll under it. */
+@media(max-width:760px) and (min-height:640px){.iw.stick #pcx{position:sticky;top:0;z-index:2;background:var(--card);padding:6px 0;margin:0 -8px}}
+@media(max-width:760px){.iw{grid-template-columns:minmax(0,1fr)}.iw.stick .pc{max-width:310px;margin:0 auto}.info{min-height:0}.fcard p,.info p{font-size:17px}.card{padding:14px}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Code Quest</a><span class="ttl">🖥️ Inside a Computer</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Inside a Computer</h1>
+    <div class="prompt" style="margin-top:10px"><button class="spk" id="introSay" aria-label="Hear this">🔊</button><p class="intro" style="margin:0">A computer is a team of parts. Tap each one to see what it does, then send signals on trips from part to part!</p></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: Inside a Computer is for about ages 6 to 10 and needs no coding. Level 1 names six parts (screen, keyboard, mouse, processor, memory, storage) and follows a key press. Level 2 sorts what goes in from what comes out. Level 3 is about memory (what’s in use now, blank without power) and storage (what’s kept). Level 4 is debugging: run tests, see what still works, and work out which part isn’t working. The picture is simplified: real computers have more parts and more wires, many now show pictures with a separate graphics chip, and saved things may be kept online as well as in storage. In real life, a fault can also be a loose cable, a flat battery or a program. Please don’t let children open a real computer: a grown-up can, when it’s switched off and unplugged.</p>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,C=Code,I=Inside,P=I.PARTS,$=s=>document.querySelector(s),esc=C.esc;
+$('#introSay').onclick=()=>A.say('A computer is a team of parts. Tap each one to see what it does, then send signals on trips from part to part! Pick a level.');
+const plain=s=>s.replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{27BF}\uFE0F]/gu,'').replace(/\s+/g,' ').trim();
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+/* Everything timed goes through later(), so leaving a page or tab stops it. */
+let timers=[],raf=0,offKeys=null;
+const later=(f,ms)=>{const t=setTimeout(f,ms);timers.push(t);return t};
+function stopAll(){timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(raf);if(offKeys){offKeys();offKeys=null}}
+
+/* ---------- The picture ---------- */
+const R=(x,y,w,h,r,c)=>`<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`;
+const ART={
+  screen:(x,y,w)=>R(x+22,y+14,w-44,160,10,'d1')+R(x+30,y+22,w-60,144,6,'scr')+R(x+w/2-14,y+174,28,16,0,'d1')+R(x+w/2-52,y+188,104,9,4,'d1'),
+  keyboard:(x,y,w)=>R(x+16,y+18,w-32,84,10,'d1')+[0,1,2].map(r=>[...Array(8)].map((_,k)=>r===2&&k>1&&k<6?'':R(x+25+k*24.4,y+26+r*24,19,18,4,'d2')).join('')).join('')+R(x+25+2*24.4,y+26+48,19+3*24.4,18,4,'d2'),
+  mouse:(x,y,w)=>R(x+w/2-22,y+18,44,80,22,'d1')+R(x+w/2-3,y+26,6,18,3,'d2')+`<path class="d2" style="fill:none;stroke:currentColor;opacity:.25" d="M${x+w/2-22} ${y+54}h44"/>`,
+  processor:(x,y,w)=>[0,1,2,3].map(k=>R(x+58+k*18,y+12,8,72,2,'gold')).join('')+[0,1,2].map(k=>R(x+46,y+24+k*18,86,8,2,'gold')).join('')+R(x+55,y+20,68,56,6,'d1')+`<path d="M${x+80} ${y+34}l22 14l-22 14z" fill="#ffcf3d"/>`,
+  memory:(x,y,w)=>R(x+22,y+22,w-44,50,6,'chip')+[0,1].map(k=>R(x+34+k*82,y+32,28,26,3,'d1')).join('')+[...Array(9)].map((_,k)=>R(x+32+k*13,y+70,8,8,1,'gold')).join(''),
+  storage:(x,y,w)=>R(x+30,y+16,w-60,66,8,'disk')+R(x+w-54,y+66,12,8,2,'led'),
+  camera:(x,y,w)=>R(x+32,y+28,72,50,10,'d1')+R(x+54,y+18,28,14,4,'d1')+`<circle class="d2" cx="${x+68}" cy="${y+53}" r="17"/><circle class="scr" cx="${x+68}" cy="${y+53}" r="10"/>`,
+  microphone:(x,y,w)=>R(x+54,y+12,28,46,14,'d1')+`<path class="d3" d="M${x+44} ${y+42}a24 24 0 0 0 48 0M${x+68} ${y+66}v16M${x+52} ${y+83}h32"/>`,
+  speaker:(x,y,w)=>`<path class="d1" d="M${x+34} ${y+38}h16l24-20v62l-24-20h-16z"/><path class="d3" d="M${x+86} ${y+36}q10 13 0 26M${x+98} ${y+26}q18 23 0 46"/>`,
+  printer:(x,y,w)=>R(x+44,y+12,48,26,2,'d2')+R(x+26,y+34,84,34,8,'d1')+R(x+40,y+56,56,28,2,'d2')+R(x+94,y+42,8,6,2,'led')};
+/* Where a part shows what it holds: [x, y] in the picture. */
+const SLOT={screen:[180,135],memory:[485,226],storage:[485,369],speaker:[424,506],printer:[522,560]};
+/* o: {parts, still, only, tap(id)}. Gives back controls for the picture. */
+function pic(el,o){const ids=o.parts,extra=ids.length>6,H=extra?620:460,E=k=>el.querySelector(`[data-part="${k}"]`);
+  el.innerHTML=`<svg class="pc" viewBox="0 0 600 ${H}" role="group" aria-label="A computer with its side off, so you can see the parts inside">
+    <rect class="case" x="382" y="10" width="208" height="440" rx="16"/>
+    ${ids.filter(k=>k!=='processor').map(k=>line(k,'processor')).join('')}${line('memory','storage')}
+    ${ids.map(k=>{const [x,y,w,h]=I.BOX[k];return`<g class="part" data-part="${k}" role="button" tabindex="0" aria-label="${P[k].name}"><rect class="bg" x="${x}" y="${y}" width="${w}" height="${h}" rx="16"/>${ART[k](x,y,w)}
+      <text class="nm" x="${x+w/2}" y="${y+h-12}"${k==='microphone'?' textLength="126" lengthAdjust="spacingAndGlyphs"':''}>${P[k].name}</text>${SLOT[k]?`<text class="ct" aria-hidden="true" x="${SLOT[k][0]}" y="${SLOT[k][1]}"></text>`:''}
+      <g class="tick" aria-hidden="true"><circle cx="${x+w-14}" cy="${y+14}" r="13" fill="#2f8a3d"/><path d="M${x+w-20} ${y+14}l5 6l9-11" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g></g>`}).join('')}
+    <circle class="spark" r="11" cx="-40" cy="-40"/></svg>`;
+  function line(a,b){return`<polyline class="wire" data-w="${[a,b].sort().join('-')}" points="${I.wire(a,b).map(p=>p.join()).join(' ')}"/>`}
+  const svg=el.querySelector('svg'),spark=el.querySelector('.spark');let locked=false;
+  const labels=()=>ids.forEach(k=>{const e=E(k),t=e.querySelector('.ct'),c=t&&t.textContent;e.setAttribute('aria-label',P[k].name+(e.classList.contains('good')?(o.quiz?', right answer':', lit up'):e.classList.contains('miss')?', not this one':e.classList.contains('fine')?', working fine':e.classList.contains('hint')?', lit up':'')+(c?`, showing ${WORDS[c]||c}`:''))});
+  const tap=e=>{const g=e.target.closest('[data-part]');if(!g||locked||!o.tap)return;const k=g.dataset.part;if(o.only&&!o.only.includes(k))return;o.tap(k)};
+  svg.addEventListener('click',tap);svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)tap(e)}});
+  const api={svg,part:E,
+    lock(v){locked=v;svg.classList.toggle('still',v);ids.forEach(k=>{const off=v||(o.only&&!o.only.includes(k));E(k).setAttribute('aria-disabled',off?'true':'false');E(k).setAttribute('tabindex',off?'-1':'0')})},
+    mark(k,c,on=true){E(k).classList.toggle(c,on);labels()},
+    clear(...cs){ids.forEach(k=>E(k).classList.remove(...cs));el.querySelectorAll('.wire.live').forEach(w=>w.classList.remove('live'));labels()},
+    show(k,t){const e=E(k)&&E(k).querySelector('.ct');if(e){e.textContent=t||'';labels()}},
+    power(on){E('screen').querySelector('.scr').classList.toggle('off',!on)},
+    /* A spark goes along the wire from a to b (or appears at b). */
+    send(a,b,done){const pts=a&&I.wire(a,b);el.querySelectorAll('.wire.live').forEach(w=>w.classList.remove('live'));
+      if(!pts){done&&later(done,150);return}
+      const w=el.querySelector(`[data-w="${[a,b].sort().join('-')}"]`);if(w)w.classList.add('live');C.Sfx.play('step');
+      if(A.reduce){later(done,500);return}
+      const seg=pts.slice(1).map((p,i)=>Math.hypot(p[0]-pts[i][0],p[1]-pts[i][1])),tot=seg.reduce((x,y)=>x+y,0),ms=Math.max(450,Math.min(1000,tot*2)),t0=performance.now();
+      const step=t=>{let d=Math.min(1,Math.max(0,(t-t0)/ms))*tot,i=0;while(i<seg.length-1&&d>seg[i]){d-=seg[i];i++}const f=seg[i]?Math.min(1,d/seg[i]):1,[x1,y1]=pts[i],[x2,y2]=pts[i+1];
+        spark.setAttribute('cx',x1+(x2-x1)*f);spark.setAttribute('cy',y1+(y2-y1)*f);if(t-t0<ms)raf=requestAnimationFrame(step)};
+      cancelAnimationFrame(raf);raf=requestAnimationFrame(step);later(()=>{cancelAnimationFrame(raf);spark.setAttribute('cx',-40);done&&done()},ms+40)}};
+  api.lock(!o.tap);if(o.only)ids.forEach(k=>{if(!o.only.includes(k))E(k).classList.add('dim')});
+  return api}
+const WORDS={'➤':'the pointer','✓':'a green tick','🤖':'a photo of Bolt','📜':'a poster','📖':'your story','🦋':'a butterfly drawing','⭐':'a star','🎵':'music'};
+const tripHTML=(hops,at)=>`<ol class="trip" aria-label="The trip so far">${hops.map((k,i)=>i<at?`<li class="got"><span aria-hidden="true">${P[k].icon}</span>${P[k].name}</li>`:`<li class="${i===at?'now':''}" aria-label="Stop ${i+1}: not found yet"><span aria-hidden="true">?</span></li>`).join('')}</ol>`;
+
+/* ---------- Trips: tap the part each clue asks for ---------- */
+/* o: {tokens(), useToken(), onMiss(), onDone(slips)} */
+function trip(el,t,o){const hops=t.hops,seq=hops.map(h=>h.a);let i=0,slips=0,busy=false;
+  el.innerHTML=`<div class="iw stick"><div id="pcx"></div><div class="side"><b>${t.icon} ${esc(t.title)}</b><div id="tr"></div>
+    <div class="talk" id="talk"><p class="msg" id="msg" aria-live="polite"></p><div class="prompt"><button class="spk" id="tSay" aria-label="Hear the clue">🔊</button><p class="ask" id="ask" tabindex="-1"></p></div>
+    <div class="acts" id="tk"></div></div></div></div>`;
+  const q=s=>el.querySelector(s),pc=pic(q('#pcx'),{parts:o.parts,quiz:true,tap});
+  Object.entries(t.start||{}).forEach(([k,v])=>pc.show(k,v));
+  const say=(s,c='')=>{q('#msg').textContent=s;q('#msg').className='msg '+c};
+  q('#tSay').onclick=()=>A.say(i<hops.length?hops[i].ask:'You did it!');
+  function paint(){q('#tr').innerHTML=tripHTML(seq,i);if(i>=hops.length)return;q('#ask').textContent=hops[i].ask;
+    const n=o.tokens();q('#tk').innerHTML=n?`<button class="btn" id="tok">🔦 Use a Flashlight (${n})</button>`:'';
+    const b=q('#tok');if(b)b.onclick=()=>{if(busy)return;o.useToken();pc.mark(hops[i].a,'hint');const s='The flashlight shows the next stop. Tap it!';say(s,'good');A.say(s);b.remove();pc.part(hops[i].a).focus()}}
+  function tap(k){if(busy)return;busy=true;const h=hops[i],ok=k===h.a;pc.clear('good','miss','hint');
+    if(!ok){slips++;if(slips===1)o.onMiss();pc.mark(k,'miss');A.shake(q('#pcx'));C.Sfx.play('stop')}
+    pc.lock(true);const lead=ok?'':`Not ${I.the(k)}. The next stop is ${I.the(h.a)}. `;
+    pc.send(i?seq[i-1]:null,h.a,()=>{pc.mark(h.a,'good');i++;const last=i===hops.length;if(h.show)pc.show(h.a,h.show);
+      if(last)Object.entries(t.end).forEach(([a,v])=>pc.show(a,v));else if(t.end[h.a]&&!seq.slice(i).includes(h.a))pc.show(h.a,t.end[h.a]);
+      say(lead+h.done,ok?'good':'oops');paint();if(innerWidth<761)q('#talk').scrollIntoView({block:'nearest',behavior:A.reduce?'auto':'smooth'});
+      if(last){q('#ask').textContent='🎉 The signal made it all the way!';q('#tk').innerHTML='';C.Sfx.play('win');A.say(plain(lead+h.done));o.onDone(slips);return}
+      A.say(plain(lead+h.done)+' '+hops[i].ask);busy=false;pc.lock(false)})}
+  paint();A.say(t.title+'. '+hops[0].ask)}
+
+/* ---------- Cases: run tests, then tap the part that isn't working ---------- */
+function detective(el,c,o){const res=[];let slips=0,over=false,lit=[];
+  el.innerHTML=`<div class="iw stick"><div id="pcx"></div><div class="side"><b>🕵️ ${esc(c.title)}</b>
+    <div class="prompt"><button class="spk" id="tSay" aria-label="Hear what to do">🔊</button><p class="ask" tabindex="-1">One part isn’t working. Run tests, then tap that part in the picture.</p></div>
+    <p class="muted" style="margin:0">Memory is gray because it’s fine.</p><div class="tests" id="tests" role="group" aria-label="Tests to run"></div><p class="msg" id="msg" aria-live="polite"></p><div class="acts" id="tk"></div></div></div>`;
+  const q=s=>el.querySelector(s),pc=pic(q('#pcx'),{parts:I.SEVEN,only:I.SUSPECTS,quiz:true,tap});
+  const say=(s,c='',spoken=s)=>{q('#msg').textContent=s;q('#msg').className='msg '+c;if(innerWidth<761)q('#msg').scrollIntoView({block:'nearest',behavior:A.reduce?'auto':'smooth'});A.say(plain(spoken))};
+  const left=()=>I.suspects(res,lit);
+  q('#tSay').onclick=()=>A.say('One part isn’t working. Run tests to find out what still works. Then tap that part in the picture.');
+  function paint(){q('#tests').innerHTML=I.TESTS.map(t=>{const r=res.find(x=>x.id===t.id);return testHTML(t,r)}).join('');
+    const n=over?0:o.tokens(),fine=I.cleared(res).concat(lit),inn=left().filter(p=>p!==c.fault);
+    q('#tk').innerHTML=`${!over&&fine.length?'<button class="btn alt" id="know">🔎 What works?</button>':''}${n&&inn.length?`<button class="btn" id="tok">🔦 Use a Flashlight (${n})</button>`:''}`;
+    const k=q('#know');if(k)k.onclick=()=>{pc.clear('miss');fine.forEach(p=>pc.mark(p,'fine'));say(`These parts are fine: ${I.listOf(I.SUSPECTS.filter(p=>fine.includes(p)).map(p=>P[p].name))}.`)};
+    const b=q('#tok');if(b)b.onclick=()=>{const p=inn[0];o.useToken();lit.push(p);pc.mark(p,'fine');say(`🔦 The flashlight shows that ${I.the(p)} is fine.`,'good');paint();q('#tests button:not(:disabled)')?.focus()}}
+  q('#tests').onclick=e=>{const b=e.target.closest('[data-t]');if(!b||b.disabled||over)return;const t=I.testOf(b.dataset.t),ok=I.works(c.fault,t);res.push({id:t.id,ok});pc.clear('miss');
+    C.Sfx.play(ok?'gem':'stop');paint();say(ok?`✅ ${t.yes} Every part on that trip is fine.`:`❌ ${t.no} One part isn’t doing its job.`,ok?'good':'oops');
+    const f=q('#tests button:not(:disabled)')||pc.part('screen');f.focus({preventScroll:true})};
+  function end(reveal){over=true;pc.clear('miss','fine');pc.mark(c.fault,'good');pc.lock(true);
+    /* Told the answer: finish the two tests that prove it, so every test the words name is on the list. */
+    let ran=res,by=lit;if(reveal&&left().length!==1){ran=I.evidence(c.fault);by=[];ran.forEach(r=>{if(!res.some(x=>x.id===r.id))res.push(r)})}
+    paint();q('#tests').querySelectorAll('button').forEach(b=>b.disabled=true);
+    say(`${reveal?`It’s ${I.the(c.fault)}.`:`🎉 Case solved! It’s ${I.the(c.fault)}.`} ${I.explain(c.fault,ran,by)}`,reveal?'oops':'good');C.Sfx.play(reveal?'stop':'win');o.onDone(slips)}
+  function tap(k){if(over)return;pc.clear('miss');
+    if(!res.length){say('Run a test first. Good detectives look for clues!');return}
+    const s=left();
+    if(s.includes(k)&&s.length>1){const other=s.find(p=>p!==k);say(`It could be ${I.the(k)}, but it could be ${I.the(other)} too. Run another test to be sure.`);return}
+    if(k===c.fault){end(false);return}
+    slips++;if(slips===1)o.onMiss();pc.mark(k,'miss');A.shake(q('#pcx'));C.Sfx.play('stop');
+    if(slips>=3){end(true);return}
+    const w=res.find(r=>r.ok&&I.needs(I.testOf(r.id)).has(k)),f=res.find(r=>!r.ok&&I.works(k,I.testOf(r.id)));
+    say(w?`Not ${I.the(k)}. “${I.testOf(w.id).name}” worked, and that needs ${I.the(k)}. So it’s fine.`:f?`Not ${I.the(k)}. “${I.testOf(f.id).name}” failed, and that doesn’t use ${I.the(k)}.`:`Not ${I.the(k)}. The flashlight showed that it’s fine.`,'oops')}
+  paint();A.say(c.title+'. One part isn’t working. Run tests, then tap that part in the picture.')}
+const testHTML=(t,r,tag='button')=>`<${tag} class="test${r?r.ok?' yes':' no':''}" data-t="${t.id}"${r&&tag==='button'?' disabled':''}><span><span aria-hidden="true">${r?r.ok?'✅':'❌':t.icon}</span> ${t.name}${r?`: <b>${r.ok?'works':'doesn’t work'}</b>`:''}</span><small>Trip: ${t.trip.map(p=>P[p].name).join(' → ')}</small></${tag}>`;
+
+/* ---------- Learn ---------- */
+function learn(lv,id){stopAll();const t=lv.learn.find(x=>x.id===id),body=$('#lbody'),own=t.kind==='case';
+  body.innerHTML=`<div class="prompt"><button class="spk" id="lSay" aria-label="Hear this">🔊</button><h2 class="ltitle">${esc(t.title)}</h2></div><p class="ltext">${esc(t.text)}</p><div id="lg" style="margin-top:16px"></div>`;
+  const speak=()=>A.say(plain(`${t.title}. ${t.text}${t.cards?' '+t.cards.map(c=>c[1]+'. '+c[2]).join(' ')+' '+t.end:''}`));$('#lSay').onclick=speak;
+  const box=$('#lg'),two=side=>{box.innerHTML=`<div class="iw"><div id="pcx"></div><div class="side">${side}</div></div>`;return $('#pcx')};
+  const msg=(s,c='')=>{$('#msg').textContent=s;$('#msg').className='msg '+c;A.say(plain(s))};
+  if(t.kind==='explore'){const want=t.only||lv.parts,seen=new Set();
+    const pc=pic(two(`<div class="info" id="info" aria-live="polite"><p class="muted">Tap a part in the picture.</p></div><p class="count" id="cnt">Found 0 of ${want.length}</p>${t.note?`<p class="explain">🧰 ${esc(t.note)}</p>`:''}`),{parts:lv.parts,only:t.only,tap(k){pc.clear('sel');pc.mark(k,'sel');pc.mark(k,'seen');const p=P[k],n=seen.size;seen.add(k);C.Sfx.play('on');
+      $('#info').innerHTML=`<h3><span aria-hidden="true">${p.icon}</span> ${p.name}</h3><p><b>${esc(p.does)}</b></p><p>${esc(p.fact)}</p>`;A.say(`The ${p.name}. ${p.does} ${p.fact}`);
+      const all=seen.size===want.length;$('#cnt').textContent=all?`🎉 You found all ${want.length}!`:`Found ${seen.size} of ${want.length}`;if(all&&n<seen.size)C.Sfx.play('win');
+      if(innerWidth<761)$('#info').scrollIntoView({block:'nearest',behavior:A.reduce?'auto':'smooth'})}})}
+  else if(t.kind==='keys'){const pc=pic(two(`<div class="keys" id="keys" role="group" aria-label="Letter keys">${[...'ABCDE'].map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div><p class="muted" style="margin:0">Got a real keyboard? Press a letter on that!</p><p class="msg" id="msg" aria-live="polite"></p>`),{parts:lv.parts});let busy=false;
+    const off=v=>$('#keys').querySelectorAll('button').forEach(b=>b.setAttribute('aria-disabled',v));
+    const go=L=>{if(busy)return;busy=true;off(true);pc.clear('good');pc.show('screen','');pc.mark('keyboard','good');msg(`Keyboard: “${L} was pressed!”`);
+      later(()=>pc.send('keyboard','processor',()=>{pc.mark('processor','good');msg(`Processor: “The program says show ${L}.”`);
+        later(()=>pc.send('processor','screen',()=>{pc.mark('screen','good');pc.show('screen',L);C.Sfx.play('win');msg(`Screen: here’s your ${L}!`,'good');busy=false;off(false)}),1900)}),1500)};
+    $('#keys').onclick=e=>{const b=e.target.closest('[data-k]');if(b)go(b.dataset.k)};
+    const kd=e=>{if(/^[a-z]$/i.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&!document.querySelector('[role=dialog]'))go(e.key.toUpperCase())};document.addEventListener('keydown',kd);offKeys=()=>document.removeEventListener('keydown',kd)}
+  else if(t.kind==='cards')box.innerHTML=`<div class="two">${t.cards.map(([e,b,x])=>`<div class="fcard"><span class="em" aria-hidden="true">${e}</span><b>${esc(b)}</b><p>${esc(x)}</p></div>`).join('')}</div><p class="explain" style="margin-top:14px">${esc(t.end)}</p>`;
+  else if(t.kind==='inout'){const pc=pic(two(`<div class="picks"><button class="choice" data-io="in"><span class="em" aria-hidden="true">📥</span>IN</button><button class="choice" data-io="out"><span class="em" aria-hidden="true">📤</span>OUT</button></div><p class="msg" id="msg" aria-live="polite"></p>`),{parts:lv.parts});
+    box.querySelector('.picks').onclick=e=>{const b=e.target.closest('[data-io]');if(!b)return;const d=b.dataset.io,on=lv.parts.filter(k=>P[k].kind===d);pc.clear('hint');on.forEach(k=>pc.mark(k,'hint'));C.Sfx.play('on');
+      msg(d==='in'?`These bring things IN: the ${I.listOf(on.map(k=>P[k].name))}.`:`These send things OUT to you: the ${I.listOf(on.map(k=>P[k].name))}.`,'good')}}
+  else if(t.kind==='watch'){const d=lv.demo,seq=d.hops.map(h=>h.a),pc=pic(two(`<div id="tr">${tripHTML(seq,0)}</div><div class="acts"><button class="btn acc go" id="lw">▶ Watch</button></div><p class="msg" id="msg" aria-live="polite"></p>`),{parts:lv.parts});
+    let busy=false;$('#lw').onclick=()=>{if(busy)return;busy=true;$('#lw').setAttribute('aria-disabled',true);pc.clear('good');pc.show('screen','');pc.show('memory','');const go=i=>{if(i>=d.hops.length){busy=false;$('#lw').setAttribute('aria-disabled',false);C.Sfx.play('win');return}
+        pc.send(i?seq[i-1]:null,seq[i],()=>{pc.clear('good');pc.mark(seq[i],'good');if(seq[i]==='memory')pc.show('memory','A');if(seq[i]==='screen')pc.show('screen','A');$('#tr').innerHTML=tripHTML(seq,i+1);msg(d.hops[i].done);later(()=>go(i+1),2700)})};go(0)}}
+  else if(t.kind==='lab'){let s=I.labStart();const pc=pic(two(`<div class="acts" id="lb"></div><p class="msg" id="msg" aria-live="polite"></p>`),{parts:lv.parts});
+    const paint=f=>{pc.show('screen',s.shown?'⭐':'');pc.show('memory',s.mem?'⭐':'');pc.show('storage',s.sto?'⭐':'');pc.power(s.on);
+      $('#lb').innerHTML=[['draw','✏️ Draw a star'],['save','💾 Save'],['open','📂 Open'],['power',s.on?'🔌 Power off':'🔌 Power on']].map(([k,l])=>`<button class="btn ${k==='power'?'acc':'alt'}" data-a="${k}"${!s.on&&k!=='power'?' disabled':''}>${l}</button>`).join('');if(f)$(`[data-a="${f}"]`).focus()};
+    $('#lb').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const r=I.lab(s,b.dataset.a);s=r.s;C.Sfx.play(b.dataset.a==='power'?(s.on?'on':'off'):'step');paint(b.dataset.a);msg(r.say)};paint()}
+  else if(t.kind==='clues'){const ev=I.evidence(t.fault),pc=pic(two(`<div class="tests" id="tests">${ev.map(r=>testHTML(I.testOf(r.id))).join('')}</div><p class="muted" style="margin:0">Press each test.</p><p class="msg" id="msg" aria-live="polite"></p>`),{parts:I.SEVEN,only:I.SUSPECTS}),got=[];
+    $('#tests').onclick=e=>{const b=e.target.closest('[data-t]');if(!b||b.disabled)return;const r=ev.find(x=>x.id===b.dataset.t),x=I.testOf(r.id);got.push(r);b.outerHTML=testHTML(x,r);C.Sfx.play(r.ok?'gem':'stop');I.cleared(got).forEach(p=>pc.mark(p,'fine'));
+      if(got.length===ev.length){pc.mark(t.fault,'hint');msg(`${r.ok?x.yes:x.no} ${I.explain(t.fault,got)}`,'good')}else{msg(r.ok?`${x.yes} So every part on that trip is fine.`:`${x.no} One part isn’t doing its job. Try the other test.`,r.ok?'good':'oops');$('#tests button:not(:disabled)').focus()}}}
+  else if(own)detective(box,t.case,{tokens:()=>0,useToken(){},onMiss(){},onDone(){}});
+  if(!own)speak()}
+
+/* ---------- Practice: 5 questions ---------- */
+function practice(lv,api){const list=I.pickPractice(lv),N=list.length,res=[];let i=0;
+  function show(){const x=list[i];
+    api.$('#game').innerHTML=`<div class="card"><div class="puzzlehead"><div class="dots" role="img" aria-label="Question ${i+1} of ${N}">${list.map((_,k)=>`<i class="${res[k]===1?'on':res[k]===0?'try':k===i?'now':''}"></i>`).join('')}</div><span class="count">Question ${i+1} of ${N}</span></div><div id="qz"></div></div>`;
+    const el=api.$('#qz');let done=false;
+    const text=x.ask==='case'?'Look at the tests. Which part isn’t working? Tap it.':x.q,ev=x.ask==='case'?I.evidence(x.fault):null,ans=x.a||x.fault,why=ev?I.explain(x.fault,ev):x.why;
+    const spoken=ev?`${ev.map(r=>{const t=I.testOf(r.id);return`${t.name}. ${r.ok?t.yes:t.no}`}).join(' ')} Which part isn’t working?`:x.q;
+    el.innerHTML=`<div class="iw">${x.ask==='pick'?'':'<div id="pcx"></div>'}<div class="side"${x.ask==='pick'?' style="grid-column:1/-1;max-width:640px;width:100%;margin:0 auto"':''}>${ev?`<div class="tests">${ev.map(r=>testHTML(I.testOf(r.id),r,'div')).join('')}</div><p class="muted" style="margin:0">Memory is gray because it’s fine.</p>`:''}
+      <div class="prompt"><button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p class="ask" id="ask" tabindex="-1">${esc(text)}</p></div>
+      ${x.ask==='pick'?`<div class="picks" id="qp">${x.of.map(k=>`<button class="choice" data-v="${k}"><span class="em" aria-hidden="true">${ICON[k]}</span>${LABEL[k]}</button>`).join('')}</div>`:''}
+      <div class="fb" id="fb" aria-live="polite" style="justify-items:start"></div></div></div>`;
+    api.$('#qSay').onclick=()=>A.say(plain(spoken));A.say(plain(spoken));
+    const answer=(v,good,bad,lock)=>{if(done)return;done=true;const ok=v===ans;lock();good();res[i]=ok?1:0;i++;
+      if(ok){C.Sfx.play('gem');const p=A.pick(['Yes!','You got it!','Super!','That’s the one!']);api.$('#fb').innerHTML=`<p class="yes">${p}</p><p class="explain">${esc(why)}</p>`;A.say(p+' '+plain(why))}
+      else{bad();A.miss(lv.skill);C.Sfx.play('stop');api.$('#fb').innerHTML=`<p class="explain">Not quite. ${esc(why)}</p>`;A.say('Not quite. '+plain(why))}
+      api.$('#fb').insertAdjacentHTML('beforeend',`<button class="btn acc" id="next">${i<N?'Next &rarr;':'Finish practice &rarr;'}</button>`);
+      const b=api.$('#next');b.onclick=()=>{if(i<N){show();api.$('#game').scrollIntoView({block:'start'});api.$('#game .ask').focus({preventScroll:true})}else api.finishPractice(res.filter(r=>r===1).length,N,[lv.skill])};b.focus({preventScroll:true});if(innerWidth<761)b.scrollIntoView({block:'nearest'})};
+    if(x.ask==='pick')api.$('#qp').onclick=e=>{const b=e.target.closest('[data-v]');if(!b||done)return;const all=[...api.$('#qp').querySelectorAll('button')];
+      answer(b.dataset.v,()=>all.find(z=>z.dataset.v===ans).classList.add('good'),()=>A.shake(b),()=>all.forEach(z=>z.disabled=true))};
+    else{const pc=pic(api.$('#pcx'),{parts:lv.parts,only:lv.only,quiz:true,tap:k=>answer(k,()=>pc.mark(ans,'good'),()=>{pc.mark(k,'miss');A.shake(api.$('#pcx'))},()=>pc.lock(true))})}}
+  show()}
+const ICON={in:'📥',out:'📤',memory:P.memory.icon,storage:P.storage.icon},LABEL={in:'Going in',out:'Coming out',memory:'Memory',storage:'Storage'};
+
+/* ---------- Signal Run: 3 trips (levels 1–3) or 3 cases (level 4). Only improvements on each one's best are added. ---------- */
+function play(lv,api){const list=lv.play,got=[],tid=api.tokenId();let i=0;const W=lv.n===4?'Case':'Trip';
+  function show(){const t=list[i];
+    api.$('#game').innerHTML=`<div class="card"><div class="puzzlehead"><div class="dots" role="img" aria-label="${W} ${i+1} of ${list.length}">${list.map((_,k)=>`<i class="${got[k]!=null?'on':k===i?'now':''}"></i>`).join('')}</div><span class="count">${W} ${i+1} of ${list.length}</span></div><div id="pz"></div><div class="row" id="nextRow" style="margin-top:14px" hidden><span class="bigstars" id="pstars" role="img" style="font-size:40px"></span><button class="btn acc" id="next">${i<list.length-1?`Next ${W.toLowerCase()} &rarr;`:'See my stars &rarr;'}</button></div></div>`;
+    const o={parts:lv.parts,tokens:()=>A.tokens()[tid]||0,useToken:()=>A.useToken([tid]),onMiss:()=>A.miss(lv.skill),
+      onDone:slips=>{const s=I.stars(slips);got[i]=s;const e=api.$('#pstars');e.textContent='★'.repeat(s)+'☆'.repeat(3-s);e.setAttribute('aria-label',`${s} of 3 stars`);api.$('#nextRow').hidden=false;api.$('#next').focus({preventScroll:true});if(innerWidth<761)api.$('#nextRow').scrollIntoView({block:'nearest'})}};
+    (lv.n===4?detective:trip)(api.$('#pz'),t,o);
+    api.$('#next').onclick=()=>{if(got[i]==null)return;i++;if(i<list.length){show();api.$('#game').scrollIntoView({block:'start'});api.$('#game .ask').focus({preventScroll:true})}else if(i===list.length)end()}}
+  function end(){const best=A.get('inside-best',{});let add=0;list.forEach((t,k)=>{const b=best[t.id]||0;if(got[k]>b){add+=got[k]-b;best[t.id]=got[k]}});A.set('inside-best',best);
+    const s=Math.max(1,Math.round(got.reduce((x,y)=>x+y,0)/list.length)),title=lv.n===4?'Every case is solved!':'Every signal got through!';
+    api.finishPlay({s,add,title,extra:`<p>${list.map((_,k)=>`${W} ${k+1}: ${'★'.repeat(got[k])}${'☆'.repeat(3-got[k])}`).join(' · ')}</p><p>${add?`You earned ${add} new star${add>1?'s':''}!`:'No new stars this time. Your best runs are saved.'}</p>`,say:`${title} ${add?`You earned ${add} new star${add>1?'s':''}.`:''}`})}
+  show()}
+
+const ROOM={id:'inside',title:'Inside a Computer · Code Quest',levels:I.LEVELS,play:'Signal Run',doneTitle:'Every signal got through!',
+  token:{icon:'🔦',name:'Flashlight',gives:'shows you the next stop on a trip, or one part that’s fine in a case, and you can still get every star'}};
+C.room(ROOM,{learnTabs:lv=>lv.learn.map(t=>({id:t.id,label:t.title,aria:t.title})),learn,practice:(lv,api)=>practice(lv,api),play:(lv,api)=>play(lv,api),
+  card:lv=>{const got=C.levelStars('inside',lv),max=lv.play.length*3;return`<span class="stars" aria-label="Signal Run: ${got} of ${max} stars">${got?`★ ${got} / ${max}`:''}</span>`},stop:stopAll});
+}
+</script>
+</body>
+</html>
