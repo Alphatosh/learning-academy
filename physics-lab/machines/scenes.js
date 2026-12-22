@@ -21,10 +21,10 @@ const goal=(x1,x2,y)=>`<path d="M${x1} ${y}H${x2}" stroke="#2f8a3d" stroke-width
 const ground=(x=0)=>`<rect class="sc-ground" x="${x}" y="${G}" width="${W-x}" height="10"/>`;
 const wheelPic=(r,cls='')=>`<g class="spin ${cls}"><circle r="${r}" fill="#dfe5ec" stroke="${STEEL}" stroke-width="4"/><path d="M${-r+3} 0H${r-3}M0 ${-r+3}V${r-3}" stroke="${STEEL}" stroke-width="3"/><circle r="3" fill="#26282e"/></g>`;
 
-/* ---------- The bars ---------- pull: 14 px a block, up to 14 blocks; rope: 40 px a metre */
-const BX=70,BLK=14,MET=40;
-function bars(m,u){const n=Math.min(14,m.need),Y=247,R=279;let s=text(12,Y+14,'Pull')+text(12,R+14,'Rope');
-  const cells=(k,fill,dash)=>{let r='';for(let i=0;i<Math.ceil(k-1e-6);i++)r+=`<rect x="${BX+i*BLK+1}" y="${Y}" width="${Math.min(1,k-i)*BLK-2}" height="18" rx="2" fill="${fill}" ${dash?`stroke="var(--soft)" stroke-width="1.5" stroke-dasharray="3 2"`:'stroke="rgba(0,0,0,.4)"'}/>`;return r};
+/* ---------- The bars ---------- pull: 14 px a block, or thinner blocks if there are more than 14; rope: 40 px a metre */
+const BX=70,MET=40;
+function bars(m,u){const n=m.need,BLK=Math.min(14,196/Math.max(u==null?0:n,m.limit||1)),gap=BLK>8?2:1,Y=247,R=279;let s=text(12,Y+14,'Pull')+text(12,R+14,'Rope');
+  const cells=(k,fill,dash)=>{let r='';for(let i=0;i<Math.ceil(k-1e-6);i++)r+=`<rect x="${BX+i*BLK+gap/2}" y="${Y}" width="${Math.max(.5,Math.min(1,k-i)*BLK-gap)}" height="18" rx="2" fill="${fill}" ${dash?`stroke="var(--soft)" stroke-width="1.5" stroke-dasharray="3 2"`:'stroke="rgba(0,0,0,.4)"'}/>`;return r};
   if(u==null){s+=m.limit==null?text(BX,Y+15,'?'):cells(m.limit,'none',1)+text(BX+m.limit*BLK+8,Y+15,`Newt’s hardest: ${M.blocks(m.limit)}`,16);return s+text(BX,R+15,'?')}
   if(!m.ok)return s+cells(n,'none',1)+cells(m.limit,'#e8412c')+text(BX+n*BLK+8,Y+15,`${M.num(m.limit)}, but it needs ${M.num(m.need)}`,16)+text(BX,R+15,'0 metres');
   return s+(m.limit!=null?cells(m.limit,'none',1):'')+cells(n,'#1f6fc0')+text(BX+Math.max(n,m.limit||0)*BLK+8,Y+15,M.blocks(m.need))
@@ -48,7 +48,7 @@ function pulley(s){const n=s.n,D=n===1?44:26,R=D/2,U=50,x=i=>170-(n-1)*D/2+i*D,T
       r+=line(free,TY,free,202);
       r+=tops.map(i=>`<path d="M${x(i)+R} 18V${TY}" stroke="${STEEL}" stroke-width="5"/><g transform="translate(${x(i)+R} ${TY}) rotate(${turn})">${wheelPic(R)}</g>`).join('');
       const bar=n>1?`<path d="M${x(0)-4} ${yb+18}H${x(n-1)+4}" stroke="${STEEL}" stroke-width="7" stroke-linecap="round"/>`:'';
-      r+=(n%2&&n>1?line(x(0),yb-4,x(0),yb+18):'')+bots.map(i=>`<path d="M${x(i)+R} ${yb}v18" stroke="${STEEL}" stroke-width="5"/><g transform="translate(${x(i)+R} ${yb}) rotate(${turn})">${wheelPic(R)}</g>`).join('')+bar;
+      r+=(n%2&&n>1?line(x(0),yb-4,x(0),yb+18):'')+bots.map(i=>`<path d="M${x(i)+R} ${yb}v18" stroke="${STEEL}" stroke-width="5"/><g transform="translate(${x(i)+R} ${yb}) rotate(${-turn})">${wheelPic(R)}</g>`).join('')+bar;
       const top=n===1?yb:yb+30;r+=`<path d="M170 ${n===1?yb-1:yb+18}V${top+4}" stroke="${n===1?ROPE:STEEL}" stroke-width="5"/><g transform="translate(170 ${top+40})">${crate(s.load)}</g>`;
       r+=[...Array(n)].map((_,i)=>`<g transform="translate(${x(i)} 76)"><circle r="10" fill="#fff" stroke="#7a4d00" stroke-width="2"/><text y="5.5" text-anchor="middle" font-size="15" font-weight="800" font-family="Nunito,sans-serif" fill="#1d1f24">${i+1}</text></g>`).join('');
       return r}}}
@@ -88,6 +88,8 @@ const TH={
   axe:'<path d="M26 92V60Q30 56 34 60L42 74L44 92Z M56 92L58 74L66 60Q70 56 74 60V92Z" fill="#c58a4a" stroke="#6b4420" stroke-width="3" stroke-linejoin="round"/><path d="M54 26L92 12" stroke="#8a5a26" stroke-width="8" stroke-linecap="round"/><g class="hi"><path d="M36 18H64L51 80H49Z" fill="#a9b4c2" stroke="#3d4553" stroke-width="3" stroke-linejoin="round"/></g>',
   bolt:'<path d="M28 10H72V28H28Z" fill="#7c8798" stroke="#3d4553" stroke-width="3" stroke-linejoin="round"/><path d="M24 62H76V80H24Z" fill="#7c8798" stroke="#3d4553" stroke-width="3" stroke-linejoin="round"/><g class="hi"><path d="M40 28H60V62H40ZM40 80H60V94H40Z" fill="#dfe5ec" stroke="#3d4553" stroke-width="3"/><path d="M39 40L61 33M39 49L61 42M39 58L61 51M39 90L61 83" stroke="#3d4553" stroke-width="3"/></g>',
   jar:'<path d="M26 44H74Q80 52 80 60V86Q80 94 72 94H28Q20 94 20 86V60Q20 52 26 44Z" fill="#e8412c" stroke="#7a1f14" stroke-width="3"/><g class="hi"><path d="M29 24H71V46H29Z" fill="#dfe5ec" stroke="#3d4553" stroke-width="3"/><path d="M29 34L71 28M29 42L71 36" stroke="#3d4553" stroke-width="3"/></g><path d="M24 6H76V18H24Z" fill="#1f6fc0" stroke="#123f70" stroke-width="3" stroke-linejoin="round"/>'};
+/* Only on a card, not in the experiments */
+TH.barrow='<path d="M20 38H72L60 64H32Z" fill="#14958f" stroke="#0a4f4b" stroke-width="3" stroke-linejoin="round"/><path d="M18 78L42 62H94" fill="none" stroke="#8a5a26" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M66 64V88" stroke="#7c8798" stroke-width="5" stroke-linecap="round"/><circle cx="18" cy="78" r="12" fill="#dfe5ec" stroke="#26282e" stroke-width="5"/>';
 const thing=id=>`<svg class="thing" viewBox="0 0 100 100" aria-hidden="true">${TH[id]}</svg>`;
 function spot(s,o){const m=M.spot(s),n=s.things.length,w=n===1?200:138,x0=(W-n*w-(n-1)*6)/2;
   const html=svg(206,s.things.map(id=>`${M.THINGS[id].name} ${M.THINGS[id].where}`).join(', '),s.things.map((id,i)=>`<g class="tc" transform="translate(${x0+i*(w+6)} 6)"><rect class="tcard" width="${w}" height="194" rx="14"/><g transform="translate(${w/2-50} 8)">${TH[id]}</g>${text(w/2,130,M.THINGS[id].name,n===1?18:15.5,'middle','style="fill:#1d1f24"')}<g class="tag2" visibility="hidden"><rect x="6" y="144" width="${w-12}" height="42" rx="10" fill="#1f6fc0"/><text x="${w/2}" y="171" text-anchor="middle" font-size="16" font-weight="800" font-family="Baloo 2,Nunito,sans-serif" fill="#fff">${M.KIND[M.THINGS[id].m].name}</text></g></g>`).join(''));

@@ -26,11 +26,11 @@ function lift(kind,s){const k=ratio[kind](s),need=s.load/k,ok=s.pull==null||need
 
 /* ---------- The six machines around the house ---------- */
 const KIND={lever:{name:'lever',does:'a stiff bar that turns on a pivot'},pulley:{name:'pulley',does:'a wheel with a rope running over it'},
-  ramp:{name:'ramp',does:'a slope, so you can go up bit by bit'},wheel:{name:'wheel and axle',does:'a wheel joined to a thinner rod, so they turn together'},
+  ramp:{name:'ramp',does:'a slope, so you can go up or down bit by bit'},wheel:{name:'wheel and axle',does:'a wheel joined to a thinner rod, so they turn together'},
   wedge:{name:'wedge',does:'thin at one end and thick at the other, so it pushes things apart or holds them still'},
   screw:{name:'screw',does:'a ramp that winds round and round a post'}};
 const THINGS={claw:{name:'Claw hammer',m:'lever',where:'pulling out a nail'},seesaw:{name:'Seesaw',m:'lever',where:'at the playground'},
-  flag:{name:'Flagpole rope',m:'pulley',where:'with a little wheel at the top'},crane:{name:'Crane hook',m:'pulley',where:'on a building site'},
+  flag:{name:'Flagpole rope',m:'pulley',where:'with a little wheel at the top'},crane:{name:'Crane wheel',m:'pulley',where:'with a rope lifting the hook'},
   wramp:{name:'Wheelchair ramp',m:'ramp',where:'beside some steps'},slide:{name:'Slide',m:'ramp',where:'at the playground'},
   knob:{name:'Round doorknob',m:'wheel',where:'on a door'},steer:{name:'Steering wheel',m:'wheel',where:'in a car'},
   stop:{name:'Doorstop',m:'wedge',where:'under a door'},axe:{name:'Axe head',m:'wedge',where:'splitting a log'},
@@ -47,6 +47,9 @@ const run=(kind,s)=>MODEL[s.kind||kind](s);
 /* ---------- Words ---------- */
 const FR=[[.5,'½'],[1/3,'⅓'],[2/3,'⅔'],[.25,'¼'],[.75,'¾'],[.2,'⅕'],[.4,'⅖'],[.6,'⅗'],[.8,'⅘']];
 function num(x){const w=Math.floor(x+1e-6),f=x-w;if(f<1e-3)return String(w);const h=FR.find(([v])=>Math.abs(v-f)<1e-3);return h?(w||'')+h[1]:x.toFixed(1)}
+/* The same words for the voice, which can't be trusted with ½ and friends: "1⅕ blocks" → "1 and a fifth blocks". */
+const SAY={'½':'a half','⅓':'a third','⅔':'two thirds','¼':'a quarter','¾':'three quarters','⅕':'a fifth','⅖':'two fifths','⅗':'three fifths','⅘':'four fifths'};
+const spoken=t=>t.replace(/(\d*)([½⅓⅔¼¾⅕⅖⅗⅘])/g,(_,w,f)=>(w?w+' and ':'')+SAY[f]);
 const blocks=x=>`${num(x)} block${Math.abs(x-1)<1e-3?'':'s'}`,metres=x=>`${num(x)} metre${x>1+1e-3?'s':''}`;
 function describe(kind,s){kind=s.kind||kind;
   if(kind==='lever')return`a lever with its pivot ${metres(s.p)} from the load${s.tie==='half'?', and the rope tied halfway along':''}`;
@@ -85,13 +88,13 @@ const LEVELS=[
    result:'The axe head is a wedge. The doorknob is a wheel and axle, and the seesaw is a lever.',why:{q:'How does the axe head split a log?',opts:['Its thin edge goes in first, then its thicker part pushes the wood apart','It turns round and round into the wood','It lifts the log up on a pivot'],a:0}},
   {kind:'wheel',what:'force',a:{k:2,load:8},b:{k:4,load:8},key:'b',ask:'Two wheels lift the same load. Both axles are the same. Wheel A is 2 times as wide as its axle, and Wheel B is 4 times as wide. Which needs a weaker pull?',
    result:'The bigger wheel needed a weaker pull. Newt pulled 4 metres of rope to lift the load 1 metre.',why:{q:'Why did the big wheel need a weaker pull?',opts:['The rope goes a longer way round a big wheel, so each metre of rope needs less pull','Big wheels are heavier, so they pull by themselves','The load was lighter on Wheel B'],a:0}},
-  {kind:'spot',what:'screw',a:{things:['slide','crane','bolt']},key:'bolt',ask:'A slide, a crane hook, and a nut and bolt. Which one hides a ramp that winds round and round a post?',
-   result:'The bolt is a screw. The slide is a plain ramp, and the crane has pulleys.',why:{q:'You turn a bolt round many times and it goes in only a little way. What do you get for all that turning?',opts:['A strong squeeze: lots of turning is swapped for a big force','Nothing: it’s just slow','The bolt gets longer'],a:0}}],
+  {kind:'spot',what:'screw',a:{things:['slide','crane','bolt']},key:'bolt',ask:'A slide, a crane wheel with a rope round it, and a nut and bolt. Which one hides a ramp that winds round and round a post?',
+   result:'The bolt is a screw. The slide is a plain ramp, and the crane wheel is a pulley.',why:{q:'You turn a bolt round many times and it goes in only a little way. What do you get for all that turning?',opts:['A strong squeeze: lots of turning is swapped for a big force','Nothing: it’s just slow','The bolt gets longer'],a:0}}],
  play:[
-  {id:'m1a',thing:'a box of books',load:6,pull:3,sets:{ramp:[1,2,3,4]},start:{kind:'ramp',v:1}},
-  {id:'m1b',thing:'a big drum',load:8,pull:2,sets:{ramp:[2,3,4,6]},start:{kind:'ramp',v:2}},
-  {id:'m1c',thing:'a bucket of stones',load:9,pull:3,sets:{wheel:[2,3,4,5]},start:{kind:'wheel',v:2}},
-  {id:'m1d',thing:'a sack of sand',load:10,pull:2,sets:{ramp:[3,4,6],wheel:[2,4,5]},start:{kind:'ramp',v:3}}]},
+  {id:'m1a',thing:'a box of books',load:6,pull:3,sets:{ramp:[1,2,3]},start:{kind:'ramp',v:1}},
+  {id:'m1b',thing:'a big drum',load:12,pull:3,sets:{ramp:[2,3,4,6]},start:{kind:'ramp',v:2}},
+  {id:'m1c',thing:'a bucket of stones',load:12,pull:4,sets:{wheel:[2,3,4]},start:{kind:'wheel',v:2}},
+  {id:'m1d',thing:'a sack of sand',load:12,pull:3,sets:{ramp:[2,3,6],wheel:[2,3,4]},start:{kind:'ramp',v:3}}]},
 {n:2,icon:'⚖️',name:'Levers',sub:'Move the pivot, change the pull',skill:'phys.lever',ages:'8–10',game:'lift',
  learn:['pivot','tie','leverwork'],
  practice:[
@@ -114,7 +117,7 @@ const LEVELS=[
  learn:['one','more','pulleywork'],
  practice:[
   {kind:'pulley',what:'force',a:{kind:'ramp',len:1,load:4},b:{n:1,load:4},key:'same',ask:'Way A: Newt lifts 4 blocks straight up by hand. Way B: he uses one pulley, fixed at the top. Which needs a weaker pull?',
-   result:'They were the same! One pulley at the top only changes the direction: Newt pulls down, and the load goes up.',why:{q:'Why didn’t one pulley at the top make the pull weaker?',opts:['Only one rope holds up the load, so that rope carries all the weight','The pulley was too small','Pulleys only work with heavy loads'],a:0}},
+   result:'One pulley at the top only changes the direction: Newt pulls down, and the load goes up.',why:{q:'Why didn’t one pulley at the top make the pull weaker?',opts:['Only one rope holds up the load, so that rope carries all the weight','The pulley was too small','Pulleys only work with heavy loads'],a:0}},
   {kind:'pulley',what:'force',a:{n:1,load:6},b:{n:2,load:6},key:'b',ask:'Both loads weigh 6 blocks. In A, 1 rope holds up the load. In B, 2 ropes hold it up. Which needs a weaker pull?',
    result:'With 2 supporting ropes, Newt needed a pull of 3 blocks, half as much. But he pulled twice as much rope.',why:{q:'Why did 2 supporting ropes halve the pull?',opts:['The 2 ropes share the weight, so each holds only half of it','The load got lighter as it went up','Two ropes are thicker than one'],a:0}},
   {kind:'pulley',what:'dist',a:{n:2,load:8},b:{n:4,load:8},key:'b',ask:'Both loads weigh 8 blocks and go up 1 metre. A has 2 supporting ropes, and B has 4. For which one does Newt have to pull more rope?',
@@ -122,7 +125,7 @@ const LEVELS=[
   {kind:'pulley',what:'lifts',a:{n:2,load:8,pull:3},key:'stay',ask:'2 ropes hold up a load of 8 blocks. The hardest Newt can pull is 3 blocks. What will happen?',
    result:'It stayed down. 8 blocks shared by 2 ropes is 4 blocks each, and Newt can only pull 3.',why:{q:'What could Newt change to lift it?',opts:['Use 4 supporting ropes, so each one holds only 2 blocks','Use 1 supporting rope, so there’s less rope to pull','Pull more slowly'],a:0}},
   {kind:'pulley',what:'force',a:{n:3,load:6},b:{n:2,load:4},key:'same',ask:'A: 3 ropes hold up 6 blocks. B: 2 ropes hold up 4 blocks. Which needs a weaker pull?',
-   result:'The same! 6 shared by 3 is 2, and 4 shared by 2 is 2.',why:{q:'How can you work out the pull before you test?',opts:['Share the load equally between the supporting ropes','Count the pulleys and add the load','The heavier load always needs a harder pull'],a:0}}],
+   result:'6 shared by 3 is 2, and 4 shared by 2 is 2.',why:{q:'How can you work out the pull before you test?',opts:['Share the load equally between the supporting ropes','Count the pulleys and add the load','The heavier load always needs a harder pull'],a:0}}],
  play:[
   {id:'m3a',thing:'an old piano',load:6,pull:3,sets:{pulley:[1,2,3,4]},start:{kind:'pulley',v:1}},
   {id:'m3b',thing:'a ship’s anchor',load:8,pull:2,sets:{pulley:[1,2,3,4]},start:{kind:'pulley',v:2}},
@@ -134,11 +137,11 @@ const LEVELS=[
   {kind:'lever',what:'dist',a:{p:6,load:6},b:{p:3,load:6},key:'b',ask:'Two levers lift the same load up 1 metre. Lever A’s pivot is in the middle. Lever B’s pivot is closer to the load, so it needs a weaker pull. For which one does Newt pull more rope?',
    result:'Lever B: 3 metres of rope, not 1. The weaker pull had to go a longer way.',why:{q:'What did Lever B swap?',opts:['A third of the pull for 3 times the distance','A third of the pull for a third of the distance','A weaker pull for nothing at all'],a:0}},
   {kind:'pulley',what:'metres',nums:[1,2,4],a:{n:4,load:8},key:'4',ask:'This load weighs 8 blocks, but Newt needs a pull of only 2 blocks. How much rope must he pull to lift it 1 metre?',
-   result:'4 metres. He pulled with a quarter of the weight, so he had to pull 4 times as far.',why:{q:'How could you know that without counting the ropes?',opts:['2 blocks is a quarter of 8, so the distance has to be 4 times as long','You always pull 4 metres of rope','A weaker pull always means less rope'],a:0}},
+   result:'He pulled with a quarter of the weight, so he had to pull 4 times as far.',why:{q:'How could you know that without counting the ropes?',opts:['2 blocks is a quarter of 8, so the distance has to be 4 times as long','You always pull 4 metres of rope','A weaker pull always means less rope'],a:0}},
   {kind:'pulley',what:'work',a:{n:1,load:4},b:{n:4,load:4},key:'same',ask:'Work is the pull times the distance. Both loads weigh 4 blocks and go up 1 metre. A has 1 supporting rope, and B has 4. Which takes less work?',
-   result:'The same work! A was 4 blocks for 1 metre, and B was 1 block for 4 metres. Both make 4 squares.',why:{q:'If the work is the same, why use 4 ropes?',opts:['The pull is weaker, so you can lift things you couldn’t lift by hand','It’s quicker, because there’s less rope to pull','The load weighs less, so there’s less to do'],a:0}},
+   result:'A was 4 blocks for 1 metre, and B was 1 block for 4 metres. Both make 4 squares.',why:{q:'If the work is the same, why use 4 ropes?',opts:['The pull is weaker, so you can lift things you couldn’t lift by hand','It’s quicker, because there’s less rope to pull','The load weighs less, so there’s less to do'],a:0}},
   {kind:'lever',what:'force',a:{p:4,load:6},b:{kind:'pulley',n:2,load:6},key:'same',ask:'A is a lever, and Newt’s side is twice as long as the load’s side. B is a pulley with 2 supporting ropes. Both lift 6 blocks. Which needs a weaker pull?',
-   result:'The same: 3 blocks each, and 2 metres of rope each.',why:{q:'They look so different. What do they share?',opts:['Both swap half the pull for twice the distance','Both make the load lighter','Both have a wheel inside'],a:0}},
+   result:'Each one needed a pull of 3 blocks and 2 metres of rope.',why:{q:'They look so different. What do they share?',opts:['Both swap half the pull for twice the distance','Both make the load lighter','Both have a wheel inside'],a:0}},
   {kind:'pulley',what:'work',a:{n:3,load:6},b:{kind:'ramp',len:1,load:4},key:'b',ask:'A lifts 6 blocks with 3 supporting ropes. B lifts 4 blocks straight up by hand. Both go up 1 metre. Which takes less work?',
    result:'B, with no machine at all! A was 2 blocks for 3 metres, which is 6 squares. B was 4 blocks for 1 metre, which is 4 squares.',why:{q:'What decides how much work a lift takes?',opts:['How heavy the load is and how high it goes, whichever machine you use','How many ropes the machine has','How weak the pull is'],a:0}}],
  play:[
@@ -170,7 +173,7 @@ function softer(ch,c){const k=x=>tryIt(ch,x).k,now=k(c);
 function missText(ch,c){const m=tryIt(ch,c);return`That needs a pull of ${blocks(m.need)}, and Newt’s hardest pull is ${blocks(ch.pull)}. ${softer(ch,c).text}`}
 /* After a lift that used more rope than it had to. */
 function moreText(ch,c){const m=tryIt(ch,c),b=best(ch),tip=ch.tie?'Try the pivot or the rope in another place.':b.kind===c.kind?HARD[c.kind]:'A different machine can do it with less rope.';
-  return`Newt pulled ${metres(m.rope)} of rope with a pull of ${blocks(m.need)}. ${Math.abs(m.need-ch.pull)<1e-6?'':`He can pull as hard as ${blocks(ch.pull)}. `}A harder pull needs less rope. ${tip}`}
+  return`Newt pulled ${metres(m.rope)} of rope with a pull of ${blocks(m.need)}, and a harder pull needs less rope. ${tip}`}
 /* A Spark Token: two choices, one of them the best. The other is the nearest one that isn't. */
 function help(ch){const b=best(ch),k=x=>tryIt(ch,x).k,o=all(ch).filter(c=>!same(c,b)&&!least(ch,c)).sort((x,y)=>Math.abs(k(x)-k(b))-Math.abs(k(y)-k(b)))[0];
   return[b,o].sort((x,y)=>k(x)-k(y)||0)}
@@ -180,6 +183,6 @@ const OPTIONS={p:[3,4,6,8],tie:['end','half'],n:[1,2,3,4],len:[1,2,3,4,6],k:[2,3
 /* The four ways to lift 6 blocks in level 4's lessons. */
 const WAYS={hand:{name:'Straight up, by hand',kind:'ramp',len:1},ramp:{name:'A ramp 6 metres long',kind:'ramp',len:6},lever:{name:'A lever, pivot 3 metres from the load',kind:'lever',p:3},pulley:{name:'A pulley with 2 supporting ropes',kind:'pulley',n:2}};
 
-const Machines={LEVELS,GAMES,OPTIONS,WAYS,KIND,THINGS,KEY,BOARD,lift,spot,run,outcome,choices,num,blocks,metres,describe,an,whyThing,setup,tryIt,all,wins,best,least,stars,same,softer,missText,moreText,help};
+const Machines={LEVELS,GAMES,OPTIONS,WAYS,KIND,THINGS,KEY,BOARD,lift,spot,run,outcome,choices,num,spoken,blocks,metres,describe,an,whyThing,setup,tryIt,all,wins,best,least,stars,same,softer,missText,moreText,help};
 if(typeof module!=='undefined'&&module.exports)module.exports=Machines;else root.Machines=Machines;
 })(typeof window!=='undefined'?window:globalThis);

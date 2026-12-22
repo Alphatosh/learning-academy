@@ -393,7 +393,9 @@ async function machines(browser,v){console.log(`\n${v.name}: Simple Machines`);
       const misses=c===3?2:1;want[ch.id]=c===3?2:3; /* on the last round lift on the 3rd try, for 2 stars */
       for(let m=0;m<misses;m++){await lift();if(!await page.locator('#grig .rmsg.oops').count())bad(w,`${ch.id}: too weak a pull showed no advice`)}
       if(await focusLost())bad(w,`${ch.id}: keyboard focus is lost after a miss`);await shot('#game',`${ch.id}-miss`);
-      if(c===0){await page.click('#useTok');if(!await page.locator('#hint .newtsays').count())bad(w,'the Spark Token gave no help');if(await focusLost())bad(w,'keyboard focus is lost after the Spark Token');if(((await get(page,'tokens'))||{})[`phys.machines.${L.n}`])bad(w,'the Spark Token wasn’t spent')}
+      if(c===0){/* at the best setup the token isn't spent, and its button comes back when the setup changes */
+        await choose(ch,ch.best);await page.click('#useTok');if(!((await get(page,'tokens'))||{})[`phys.machines.${L.n}`])bad(w,'a Spark Token was spent at the best setup');await choose(ch,ch.start);if(await page.locator('#hint .newtsays').count()||!await page.locator('#useTok').count())bad(w,'old advice stays, or the Spark Token button is gone, after the setup changed');
+        await page.click('#useTok');if(!await page.locator('#hint .newtsays').count())bad(w,'the Spark Token gave no help');if(await focusLost())bad(w,'keyboard focus is lost after the Spark Token');if(((await get(page,'tokens'))||{})[`phys.machines.${L.n}`])bad(w,'the Spark Token wasn’t spent')}
       let extra=0;
       if(ch.over){await choose(ch,ch.over,c%2);await lift();extra=1;if(!await page.locator('#gMore').count())bad(w,`${ch.id}: more rope than it needs still got the extra star`);
         const st=await page.locator('#gEnd [role="img"]').getAttribute('aria-label');if(st!==`${c===3?1:2} of 3 stars`)bad(w,`${ch.id}: lifting with too much rope gave ${st}`);

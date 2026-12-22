@@ -1,8 +1,7 @@
 /* ⚙️ Simple Machines styles: the household machines, the pictures and the Lift It! game. Load after shared/physics.css. */
 .rpic{max-width:520px}
+.frig{display:grid;gap:12px}
 .pickone{min-height:48px;max-width:100%;padding:6px 14px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 18px Nunito,sans-serif}
-.safe{display:flex;gap:10px;align-items:flex-start;margin:14px 0;max-width:78ch;min-height:0}
-.safe .ic{font-size:26px;line-height:1.1;flex:none}
 .tcard{fill:#fff;stroke:var(--line);stroke-width:2}
 .found .tcard{stroke:#1f6fc0;stroke-width:4}
 .found .hi{filter:drop-shadow(0 0 2px #ffcf3d) drop-shadow(0 0 4px #ffcf3d)}
