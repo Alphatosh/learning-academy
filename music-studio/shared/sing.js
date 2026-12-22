@@ -10,12 +10,20 @@
    - Match My Note passes when the voice has been in the zone for half a second in total.
    - Steady Note gives the voice 0.4 s to slide in, then passes when it was in the zone for "most of the time"
      (55% for Rookies, 70% for Pros) of a 3 s (Rookies) or 4 s (Pros) hold.
+   - Slide Up/Down gives a target that moves: the line waits until the voice is on its first note, then sets off. It
+     passes when the voice was in the moving zone for 60% (Rookies) or 65% (Pros) of the way. The moving zone is 40
+     cents wider each side. Holding one note, or jumping from the first note to the last, isn't enough to pass.
+   - Echo Me and Sing the Scale are several notes in a row: each one has to be in the zone for a moment (0.25 s for
+     Rookies, 0.3 s for Pros) before the next one counts. Rhythm isn't scored, and a breath in between is fine.
    - The range check ("sing your lowest and highest comfy note") moves the notes into the child's own range.
    Works in the browser (window.Sing) and in Node (module.exports). */
 (function(){
 const TOL={start:50,max:50,min:{rookie:35,pro:25},step:5,streak:2};
 const MATCH={need:.5,afterStart:4,wait:8};       /* seconds: in the zone; time after the voice starts; waiting for a voice */
 const STEADY={grace:.4,hold:{rookie:3,pro:4},need:{rookie:.55,pro:.7},wait:8};
+const SLIDE={extra:40,need:{rookie:.6,pro:.65},speed:{rookie:1.5,pro:2},siren:{rookie:2,pro:2.3}, /* speed: semitones a second */
+  span:{rookie:[4,5],pro:[5,7]},lead:.3,top:.3,tail:.3,on:.2,late:2.5,wait:8};  /* on: time on the first note before the line sets off; late: it sets off anyway */
+const NOTES={need:{rookie:.25,pro:.3},each:{rookie:5,pro:4},wait:8,minTol:35};  /* each: the longest wait for one note */
 const DEFAULT={lo:60,hi:69};                       /* C4 to A4: comfy for most children */
 const WHITE=[0,2,4,5,7,9,11],isWhite=m=>WHITE.includes(((m%12)+12)%12);
 
@@ -59,10 +67,118 @@ function Collect(need=1.5){const C={ms:[],voiced:0,done:false,value:null,progres
     return C};
   return C}
 
-/* Judges one question. o: {kind:'match'|'steady', target (MIDI), tol (cents), band}.
+/* ---------- What to sing in Slide Up/Down, Echo Me and Sing the Scale ----------
+   All are picked from the child's comfy range, near its middle. The edges are used only when there's too little choice
+   without them, and notes just past them (2 semitones at most) only for a very small range. */
+const pickOne=(list,last,id)=>{const o=list.filter(x=>id(x)!==last),l=o.length?o:list;return l[Math.floor(Math.random()*l.length)]};
+const okRange=r=>r&&r.hi-r.lo>=3?r:DEFAULT;
+/* the lowest and highest notes to use: `e` semitones inside the comfy edges, at most `half` either side of the middle */
+const span=(r,e,half)=>{const mid=(r.lo+r.hi)/2;return[Math.max(r.lo+e,Math.round(mid-half)),Math.min(r.hi-e,Math.round(mid+half))]};
+const whites=([a,b])=>{const o=[];for(let m=a;m<=b;m++)if(isWhite(m))o.push(m);return o};
+/* the first window with enough choice; past the comfy edges only when nothing else fits */
+function choose(r,half,make,enough){let best=[];for(const e of[1,0,-1,-2]){if(e<0&&best.length)break;const l=make(span(r,e,half));if(l.length>best.length)best=l;if(best.length>=enough)break}return best}
+
+/* A path: points [seconds, MIDI], straight lines in between. at(t) is the target at that moment. */
+function path(points){const dur=points[points.length-1][0],ms=points.map(p=>p[1]);
+  return{points,dur,lo:Math.min(...ms),hi:Math.max(...ms),at(t){if(t<=points[0][0])return points[0][1];
+    for(let i=1;i<points.length;i++)if(t<=points[i][0]){const[a,x]=points[i-1],[b,y]=points[i];return b===a?y:x+(y-x)*(t-a)/(b-a)}return ms[ms.length-1]}}}
+/* shape: 'up', 'down' or 'siren' (up and back down). Returns {id, shape, lo, hi, path}. */
+function slideFor(r,shape,band,last){r=okRange(r);const b=band==='pro'?'pro':'rookie',min=SLIDE.span[b][0],max=shape==='siren'?Math.min(6,SLIDE.span[b][1]):SLIDE.span[b][1]; /* a siren is two slides in one breath */
+  const all=choose(r,5,w=>{const o=[],k=whites(w);for(const x of k)for(const y of k)if(y-x>=min&&y-x<=max)o.push([x,y]);return o},3);
+  const id=p=>`${shape}:${p.join('-')}`,p=pickOne(all,last,id),[lo,hi]=p,L=SLIDE.lead;
+  const D=(hi-lo)/(shape==='siren'?SLIDE.siren:SLIDE.speed)[b];let pts;
+  if(shape==='siren')pts=[[0,lo],[L,lo],[L+D,hi],[L+D+SLIDE.top,hi],[L+2*D+SLIDE.top,lo],[L+2*D+SLIDE.top+SLIDE.tail,lo]];
+  else{const[a,z]=shape==='down'?[hi,lo]:[lo,hi];pts=[[0,a],[L,a],[L+D,z],[L+D+SLIDE.tail,z]]}
+  return{id:id(p),shape,lo,hi,path:path(pts)}}
+/* A 3-note tune of white keys. Neighbours are always different notes. Rookies get moves of 2 to 5 semitones, Pros 1 to 7. */
+function tuneFor(r,band,last){r=okRange(r);const pro=band==='pro',min=pro?1:2,max=pro?7:5,ok=(a,b)=>Math.abs(a-b)>=min&&Math.abs(a-b)<=max;
+  const all=choose(r,5,w=>{const o=[],k=whites(w);for(const a of k)for(const b of k)if(ok(a,b))for(const c of k)if(ok(b,c)&&Math.abs(a-c)<=max)o.push([a,b,c]);return o},4);
+  const t=pickOne(all,last,x=>x.join('-'));return{id:t.join('-'),notes:t}}
+/* Do-re-mi from any "do" that fits the voice (white keys only when they fit). type 'scale3': do re mi (Pros: and back
+   down); 'scale5': do to sol, or for Pros with a range of an octave or more, sometimes the whole scale up to high do. */
+const MAJOR=[0,2,4,5,7,9,11,12],SOLFA=['do','re','mi','fa','sol','la','ti','do'],SOLSAY=['doh','ray','mee','fah','soh','lah','tee','doh'];
+function scaleFor(r,type,band,last){r=okRange(r);const pro=band==='pro';
+  const three=pro?[0,1,2,1,0]:[0,1,2],five=[0,1,2,3,4],eight=[0,1,2,3,4,5,6,7];
+  const dos=(shape,es)=>{const top=MAJOR[Math.max(...shape)];
+    for(const white of[true,false])for(const e of es){const[a,b]=span(r,e,7),o=[];for(let d=a;d+top<=b;d++)if(!white||shape.every(k=>isWhite(d+MAJOR[k])))o.push(d);if(o.length)return o}return[]};
+  const eights=pro&&type==='scale5'&&Math.random()<.5?dos(eight,[0]):[];
+  let shape=eights.length?eight:type==='scale5'?five:three,list=eights.length?eights:dos(shape,[1,0]);
+  if(!list.length){shape=three;list=dos(three,[1,0,-1,-2])}
+  const id=d=>`${d}:${shape.join('')}`,d=pickOne(list,last,id);
+  return{id:id(d),notes:shape.map(k=>d+MAJOR[k]),names:shape.map(k=>SOLFA[k]),says:shape.map(k=>SOLSAY[k])}}
+/* The zone each game uses, from the player's own zone: wider for a moving target, never tiny for a row of short notes. */
+const zoneFor=(kind,tol)=>kind==='slide'?tol+SLIDE.extra:kind==='tune'||kind==='scale'?Math.max(NOTES.minTol,tol):tol;
+
+/* Where a voice is compared with a target that changes. Any octave counts, but once the voice has been on the target
+   its octave is kept, so a voice left 7 semitones behind reads as 7 low, not 5 high. */
+function Placer(tol){let k=null;const P=(midi,target)=>{const f=fold(midi,target);if(Math.abs(f*100)<=tol){k=octaveOf(midi,target);return f}return k==null?f:midi-12*k-target};
+  P.octave=()=>k||0;return P}
+/* 'low' or 'high' when a voice was off the zone to the same side nearly all of the time, else null */
+function side(devs,tol){const off=devs.filter(d=>Math.abs(d*100)>tol),low=off.filter(d=>d<0).length;
+  return off.length<3?null:low>=off.length*.75?'low':low<=off.length*.25?'high':null}
+
+/* Slide Up/Down. o: {path, tol, band}. */
+function SlideJudge(o){const band=o.band==='pro'?'pro':'rookie',P=o.path,tol=o.tol||zoneFor('slide',TOL.start),need=o.need||SLIDE.need[band],place=Placer(tol);
+  const J={kind:'slide',tol,need,done:false,result:null,inZone:0,voiced:0,progress:0,share:0,start:null,at:null,last:null};
+  let t0=null,prev=null,off=null,on=0;const devs=[],raws=[],line=[];
+  J.want=()=>P.at(J.at||0);
+  function end(silent){J.done=true;const ok=!silent&&J.share>=need;let why=null;
+    if(!ok&&!silent){const s=raws.slice().sort((a,b)=>a-b),moved=s[Math.floor((s.length-1)*.9)]-s[Math.floor((s.length-1)*.1)];
+      /* the middle of each slope: a voice that jumps is in the zone at both ends but not there */
+      const mid=(P.lo+P.hi)/2,q=(P.hi-P.lo)/6,inner=line.filter(p=>Math.abs(p.w-mid)<=q),outer=line.filter(p=>Math.abs(p.w-mid)>2*q),share=l=>l.length?l.filter(p=>p.on).length/l.length:0;
+      why=J.voiced<need*P.dur?'stop':moved<(P.hi-P.lo)*.4?'flat':share(outer)>=.6&&share(inner)<.3?'jump':side(devs,tol)||'loose'}
+    const md=median(devs);
+    J.result={ok,silent:!!silent,kind:'slide',why,share:J.share,inZone:J.inZone,voiced:J.voiced,need,cents:md==null?null:Math.round(md*100),dir:why==='low'||why==='high'?why:null,octave:place.octave()};
+    return J}
+  J.frame=(midi,t)=>{if(J.done)return J;if(t0==null)t0=t;const dt=prev==null?0:Math.min(.1,Math.max(0,t-prev));prev=t;
+    if(off==null){ /* waiting for the voice to find the first note */
+      if(midi!=null&&J.start==null)J.start=t;
+      const d=midi==null?null:place(midi,P.at(0)),z=d!=null&&Math.abs(d*100)<=tol;if(z)on+=dt;
+      J.last={at:0,want:P.at(0),dev:d,on:z};
+      if(J.start==null)return t-t0>=SLIDE.wait?end(true):J;
+      if(on>=SLIDE.on||t-J.start>=SLIDE.late){off=t;J.at=0}
+      return J}
+    J.at=t-off;const at=Math.min(J.at,P.dur),want=P.at(at),d=midi==null?null:place(midi,want),z=d!=null&&Math.abs(d*100)<=tol;
+    if(d!=null){J.voiced+=dt;devs.push(d);raws.push(midi);if(z)J.inZone+=dt}
+    line.push({w:want,on:z});J.last={at,want,dev:d,on:z};
+    J.progress=Math.min(1,J.at/P.dur);J.share=Math.min(1,J.inZone/P.dur);
+    if(J.at>=P.dur)return end(J.voiced<.25);
+    return J};
+  return J}
+
+/* Echo Me and Sing the Scale: the notes one after another. o: {kind:'tune'|'scale', notes, tol, band}. J.step is the note being sung. */
+function NotesJudge(o){const band=o.band==='pro'?'pro':'rookie',notes=o.notes,tol=o.tol||zoneFor('tune',TOL.start),need=o.need||NOTES.need[band],each=o.each||NOTES.each[band],place=Placer(tol);
+  const J={kind:o.kind,notes,tol,need,done:false,result:null,step:0,inZone:0,voiced:0,progress:0,start:null,last:null};
+  let t0=null,prev=null,from=null,devs=[],raws=[],vNow=0;
+  J.want=()=>notes[Math.min(J.step,notes.length-1)];
+  function end(silent){J.done=true;const ok=J.step>=notes.length;let why=null;
+    if(!ok&&!silent){const mr=median(raws),before=notes[J.step-1];
+      why=vNow<.4?'stop':J.step&&mr!=null&&Math.abs(fold(mr,before))<.5&&side(devs,tol)?'stay':side(devs,tol)||'loose'}
+    const md=median(devs);
+    J.result={ok,silent:!!silent,kind:o.kind,why,step:J.step,total:notes.length,voiced:J.voiced,need,cents:md==null?null:Math.round(md*100),dir:why==='low'||why==='high'?why:null,octave:place.octave()};
+    return J}
+  J.frame=(midi,t)=>{if(J.done)return J;if(t0==null)t0=t;const dt=prev==null?0:Math.min(.1,Math.max(0,t-prev));prev=t;
+    if(midi!=null&&J.start==null)J.start=from=t;
+    const step=J.step,want=notes[step],d=midi==null?null:place(midi,want),z=d!=null&&Math.abs(d*100)<=tol;
+    J.last={step,since:from==null?0:t-from,want,dev:d,on:z,hit:false};
+    if(J.start==null)return t-t0>=NOTES.wait?end(true):J;
+    if(d!=null){J.voiced+=dt;
+      /* the first moment after a note is matched is the voice still leaving it */
+      if(!step||t-from>.25){vNow+=dt;devs.push(d);raws.push(midi)}
+      if(z)J.inZone+=dt}
+    J.progress=(step+Math.min(1,J.inZone/need))/notes.length;
+    if(J.inZone>=need-1e-6){J.last.hit=true;J.step++;J.inZone=0;from=t;devs=[];raws=[];vNow=0;if(J.step>=notes.length)return end(false);return J}
+    if(t-from>=each)return end(!step&&J.voiced<.25);
+    return J};
+  return J}
+
+/* Judges one question. o for a single note: {kind:'match'|'steady', target (MIDI), tol (cents), band}.
    Call frame(midi, t) every frame: midi is the sung pitch (null when there's no clear voice), t in seconds.
-   Leave out frames when the app itself is making sound. When done: result {ok, silent, dir, cents, octave, share}. */
-function Judge(o){const band=o.band==='pro'?'pro':'rookie',kind=o.kind==='steady'?'steady':'match',tol=o.tol||TOL.start;
+   Leave out frames when the app itself is making sound. When done: result {ok, silent, dir, cents, octave, share}.
+   Slides ({kind:'slide', path}) and rows of notes ({kind:'tune'|'scale', notes}) have their own judges above, used the
+   same way; their results add why: 'stop' | 'flat' | 'jump' | 'stay' | 'low' | 'high' | 'loose', and rows add step and total. */
+function Judge(o){if(o.kind==='slide')return SlideJudge(o);if(o.kind==='tune'||o.kind==='scale')return NotesJudge(o);
+  const band=o.band==='pro'?'pro':'rookie',kind=o.kind==='steady'?'steady':'match',tol=o.tol||TOL.start;
   const hold=o.hold||STEADY.hold[band],need=o.need||(kind==='steady'?STEADY.need[band]:MATCH.need);
   const J={kind,target:o.target,tol,hold,need,done:false,result:null,inZone:0,voiced:0,progress:0,share:0,start:null};
   let t0=null,last=null;const devs=[],raws=[];
@@ -91,16 +207,42 @@ function Judge(o){const band=o.band==='pro'?'pro':'rookie',kind=o.kind==='steady
     return J};
   return J}
 
-/* Words for a result: what happened and what to try next. */
-function advice(r,letter){if(r.silent)return{text:"I didn't hear any singing. Tap ▶ Try again and sing out!",say:"I didn't hear any singing. Try again and sing out!"};
+const plain=t=>t.replace(/<[^>]+>/g,''),both=(text,say)=>({text,say:say||plain(text)});
+const howFar=c=>c>=150?'quite a bit':c>=80?'a little':'just a tiny bit';
+const ORDER=['first','second','third','fourth','fifth','sixth','seventh','eighth'];
+/* Slides: shape is 'up', 'down' or 'siren'. */
+function slideAdvice(r,shape){const way=shape==='up'?'up':shape==='down'?'down':'up and back down';
+  if(r.why==='stop')return both('Good start! But your voice stopped before the end. Take a big breath and keep singing all the way along the line.');
+  if(r.why==='flat')return both(`Your voice stayed on nearly the same note. Let it slide <b>${way}</b>, like a siren.`);
+  if(r.why==='jump')return both('You found both ends, but you jumped. Slide <b>slowly</b> through all the sounds in between, like a playground slide.');
+  if(r.why==='low')return both(`Your voice was mostly <b>below</b> the line. ${shape==='up'?'Start sliding up a bit sooner.':shape==='down'?'Slide down more slowly.':'Slide a little higher.'}`);
+  if(r.why==='high')return both(`Your voice was mostly <b>above</b> the line. ${shape==='down'?'Start sliding down a bit sooner.':shape==='up'?'Slide up more slowly.':'Slide a little lower.'}`);
+  return both(`So close! Watch the ball and slide <b>${way}</b> with it, nice and smoothly.`)}
+/* Rows of notes: names are the letters, or do re mi; says is how the voice reads them. */
+function notesAdvice(r,notes,names,says){const i=r.step,n=r.total,nm=x=>`<b>${names[x]}</b>`,sy=x=>(says||names)[x],up=i&&notes[i]>notes[i-1];
+  const head=i?`You got ${i} of ${n}! `:'',ord=`the ${ORDER[i]} note`,move=i?` It goes ${up?'up':'down'} from`:'';
+  const mk=(a,b)=>({text:head+a,say:head+b});
+  const goes=f=>i?`${move} ${f(i-1)}.`:'';
+  if(r.why==='stop')return mk(`Then your voice stopped. Next is ${ord}, ${nm(i)}.${goes(nm)}`,`Then your voice stopped. Next is ${ord}, ${sy(i)}.${goes(sy)}`);
+  if(r.why==='stay')return mk(`Then your voice stayed on ${nm(i-1)}. The next note, ${nm(i)}, is <b>${up?'higher':'lower'}</b>.`,`Then your voice stayed on ${sy(i-1)}. The next note, ${sy(i)}, is ${up?'higher':'lower'}.`);
+  const N=ord[0].toUpperCase()+ord.slice(1);
+  if(r.dir){const h=howFar(Math.abs(r.cents||0)),low=r.dir==='low';
+    return mk(`${N}, ${nm(i)}, was ${h} <b>${r.dir}</b>. Slide your voice <b>${low?'up':'down'}</b> to reach it.`,`${N}, ${sy(i)}, was ${h} ${r.dir}. Slide your voice ${low?'up':'down'} to reach it.`)}
+  return mk(`${N}, ${nm(i)}, was the tricky one.${goes(nm)} Listen again and hold it a little longer.`,`${N}, ${sy(i)}, was the tricky one.${goes(sy)} Listen again and hold it a little longer.`)}
+
+/* Words for a result: what happened and what to try next. For a single note, `about` is its letter; for the other games
+   it is the question: {shape} for a slide, {notes, names, says} for a row of notes. */
+function advice(r,about){if(r.silent)return{text:"I didn't hear any singing. Tap ▶ Try again and sing out!",say:"I didn't hear any singing. Try again and sing out!"};
+  if(r.kind==='slide')return slideAdvice(r,about.shape);if(r.kind==='tune'||r.kind==='scale')return notesAdvice(r,about.notes,about.names,about.says);
+  const letter=about;
   if(r.kind==='steady'&&!r.ok&&r.voiced<r.need*r.hold&&r.dir==='on')return{text:'Lovely note! But you stopped early. Keep singing until the bar is full.',say:'Lovely note! But you stopped early. Keep singing until the bar is full.'};
   const c=Math.abs(r.cents||0);
-  const how=c>=150?'quite a bit':c>=80?'a little':'just a tiny bit';
+  const how=howFar(c);
   if(r.dir==='low')return{text:`You were ${how} <b>low</b>. Listen to my ${letter} again and slide your voice <b>up</b> into the green zone.`,say:`You were ${how} low. Listen again and slide your voice up.`};
   if(r.dir==='high')return{text:`You were ${how} <b>high</b>. Listen to my ${letter} again and slide your voice <b>down</b> into the green zone.`,say:`You were ${how} high. Listen again and slide your voice down.`};
   return{text:'Your note was close, but it wobbled out of the green zone. Take a big breath and hold it steady, like a straight road.',say:'So close! Take a big breath and hold it steady.'}}
 
-const api={TOL,MATCH,STEADY,DEFAULT,fold,octaveOf,zone,median,tolFor,nextTol,rangeFrom,targets,middle,Collect,Judge,advice,isWhite};
+const api={TOL,MATCH,STEADY,SLIDE,NOTES,DEFAULT,SOLFA,path,slideFor,tuneFor,scaleFor,zoneFor,fold,octaveOf,zone,median,tolFor,nextTol,rangeFrom,targets,middle,Collect,Judge,advice,isWhite};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 if(typeof window!=='undefined')window.Sing=api;
 })();
