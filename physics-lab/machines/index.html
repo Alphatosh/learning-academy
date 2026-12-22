@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en" data-world="phys" data-link="https://alphatosh.github.io/learning-academy/physics-lab/machines/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simple Machines · Physics Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/physics.css">
+<link rel="stylesheet" href="machines.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="machines.js"></script>
+<script src="../shared/physics.js"></script>
+<script src="../shared/sim.js"></script>
+<script src="../shared/lab.js"></script>
+<script src="scenes.js"></script>
+<script src="games.js"></script>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Physics Lab</a><span class="ttl">⚙️ Simple Machines</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Simple Machines</h1>
+    <div id="hello"></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <div class="levels"><a class="lvl" href="#free"><b><span aria-hidden="true">🧪</span> Free lab</b><span class="sub">No questions: move pivots, add ropes, stretch ramps and swap wheels just to see what happens.</span></a></div>
+    <section class="home">
+      <h3>Try it at home</h3>
+      <p class="msg oops" style="margin:10px 0;max-width:78ch"><b>With a grown-up:</b> lift only small, light things, and keep fingers, toes and faces out from under them. Never wrap rope or string round anyone, and stay away from window blind cords: don’t pull them, loop them or play with them. On the hunt, just look at sharp things like knives, axes and scissors. Don’t touch them.</p>
+      <ul>
+        <li><b>Ruler lever:</b> lay a pencil on a table and rest a ruler across it. Put a small book on one end and press the other end down with one finger. Guess first: is it easier with the pencil near the book, or near your finger? Watch how far your finger goes each time.</li>
+        <li><b>Stretchy ramp:</b> tie a rubber band to a toy car. Lift the car straight up by the band, then pull it up a sloping board. When does the band stretch more? Don’t stretch it far, and keep it away from faces.</li>
+        <li><b>Machine hunt:</b> find all six machines at home. Look for a lever, a pulley (you may have to go out for this one: try a flagpole or a crane), a ramp, a wheel and axle, a wedge and a screw.</li>
+      </ul>
+      <p class="muted" style="margin-top:12px">Grown-ups: level 1 (the six machines) is for about ages 8 and 9, level 2 (levers) for about 8 to 10, level 3 (pulleys) for about 9 and 10, and level 4 (the trade) for about 10 and 11. Each level has a short lesson, five experiments (predict, test, then explain why) and a round of Lift It!. A wrong prediction never costs anything; the “why” question after each test is where skills are tracked. We count force in blocks: a pull of 3 blocks is as hard as holding up 3 blocks. The simulations are simple but true: the pull times the distance always comes to the same amount of work, so a machine never gives you work for nothing. Our boards, ropes and pulleys weigh nothing and never rub. Real ones need a slightly harder pull, so an experiment at home won’t match exactly. Pictures aren’t always to scale. Scientists don’t all sort things the same way (a screw is a kind of ramp, and many tools are two machines in one), so be generous on the hunt.</p>
+    </section>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,P=Phys,M=Machines,S=Scenes,esc=P.esc,$=s=>document.querySelector(s);
+const INTRO='Lift heavy things with a weak pull. Predict what will happen, test it, then explain why. Watch the rope as well as the load: a weaker pull always has to go farther.';
+$('#hello').innerHTML=P.Newt.says(`<p>${INTRO}</p><p><button class="spk" id="introSay" aria-label="Hear this" style="margin-top:6px">🔊</button></p>`);
+$('#introSay').onclick=()=>A.say(INTRO+' Pick a level to start.');
+
+/* ---------- Settings ---------- */
+const seg=(label,l)=>({label,opts:l.map(([v,t])=>({v,t}))}),O=M.OPTIONS;
+const CTRL={
+  p:seg('How far the pivot is from the load',O.p.map(v=>[v,v===6?'6 m (middle)':v+' m'])),tie:seg('Where the rope is tied',[['end','Far end'],['half','Halfway']]),
+  n:seg('Supporting ropes',O.n.map(v=>[v,v])),len:seg('How long the ramp is',O.len.map(v=>[v,v===1?'No ramp':v+' m'])),k:seg('How many times as wide as the axle',O.k.map(v=>[v,v+'×'])),
+  by:seg('How Newt lifts',[['hand','By hand'],['one','One pulley']]),load:seg('The load, in blocks',O.load.map(v=>[v,v])),
+  thing:{label:'Which thing to look at',list:true,opts:O.thing.map(v=>({v,t:`${M.THINGS[v].name}, ${M.THINGS[v].where}`}))},
+  way:{label:'How to lift 6 blocks',list:true,opts:Object.entries(M.WAYS).map(([v,w])=>({v,t:w.name}))}};
+/* What each rig shows: settings → [kind, setup] */
+const SET={lever:s=>['lever',{load:s.load||6,p:s.p,tie:s.tie}],pulley:s=>['pulley',{load:s.load||6,n:s.n}],ramp:s=>['ramp',{load:s.load||6,len:s.len}],wheel:s=>['wheel',{load:s.load||6,k:s.k}],
+  one:s=>s.by==='hand'?['ramp',{load:6,len:1}]:['pulley',{load:6,n:1}],way:s=>[M.WAYS[s.way].kind,{load:6,...M.WAYS[s.way]}],spot:s=>['spot',{things:[s.thing]}]};
+function ctrlHTML(c,val){const C=CTRL[c];
+  if(C.list)return`<div class="ctrl"><label for="sel-${c}" style="font-weight:800">${C.label}</label><select class="pickone" id="sel-${c}" data-c="${c}">${C.opts.map(o=>`<option value="${o.v}"${o.v===val?' selected':''}>${esc(o.t)}</option>`).join('')}</select></div>`;
+  return`<div class="ctrl"><span id="lb-${c}">${C.label}</span><div class="seg" role="group" aria-labelledby="lb-${c}">${C.opts.map(o=>`<button data-c="${c}" data-v="${o.v}" aria-pressed="${String(o.v)===String(val)}">${o.t}</button>`).join('')}</div></div>`}
+
+/* A rig: settings, one picture, ▶, and what happened. Used by Learn and the Free lab. o: {set (which of SET), setup, controls, squares} */
+function rig(box,o){const st={...o.setup};let sc=null,busy=false;const word=o.set==='spot'?'🔍 Find the machine':'▶ Lift';
+  const clear=()=>{const m=box.querySelector('.rmsg');m.textContent='';m.className='msg rmsg'},lock=on=>box.querySelectorAll('.ctrls button,.ctrls select,.rgo').forEach(b=>b.disabled=on);
+  function paint(){sc=S.make(...SET[o.set](st),{squares:o.squares});box.querySelector('.rpic').innerHTML=sc.html;sc.mount(box.querySelector('.rpic'))}
+  function set(c,v){if(busy)return;st[c]=CTRL[c].opts.find(x=>String(x.v)===String(v)).v;P.Sfx.play('tap');clear();paint()}
+  box.innerHTML=`<div class="ctrls">${(o.controls||[]).map(c=>ctrlHTML(c,st[c])).join('')}</div>
+    <div class="rpic"></div><div class="row"><button class="btn acc go rgo">${word}</button></div><p class="msg rmsg" aria-live="polite"></p>`;
+  box.querySelector('.ctrls').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));set(b.dataset.c,b.dataset.v)};
+  box.querySelector('.ctrls').onchange=e=>{if(e.target.dataset.c)set(e.target.dataset.c,e.target.value)};
+  box.querySelector('.rgo').onclick=async()=>{if(busy)return;const go=box.querySelector('.rgo');busy=true;lock(true);clear();P.Sfx.play('go');
+    const ok=await sc.run();busy=false;if(!ok||!box.isConnected||!box.contains(go))return;
+    box.querySelector('.rmsg').textContent=sc.text(o.squares?'work':'')+'.';lock(false);if(o.set!=='spot')go.textContent='▶ Lift again';
+    if(document.activeElement===document.body||!document.activeElement)go.focus()};
+  paint()}
+const facts=list=>`<div class="factrow">${list.map(([i,b,t])=>`<div class="fact"><span class="big" aria-hidden="true">${i}</span><b>${b}</b>${t}</div>`).join('')}</div>`;
+const T=(...l)=>l.map(S.thing).join('');
+
+/* ---------- Learn ---------- */
+const LEARN={
+  six:{label:'Six machines, all around you',text:['A machine doesn’t need a motor. These six <b>simple machines</b> are hiding in nearly every home.','Each one changes a force: how strong it is, or which way it goes.'],
+    facts:[[T('seesaw','claw'),'Lever','A stiff bar that turns on a pivot.'],[T('flag','crane'),'Pulley','A wheel with a rope running over it.'],[T('wramp','slide'),'Ramp','A slope, so you can go up or down bit by bit.'],
+      [T('knob','steer'),'Wheel and axle','A wheel joined to a thinner rod, so they turn together.'],[T('stop','axe'),'Wedge','Thin at one end and thick at the other. It pushes things apart, or holds them still.'],[T('bolt','jar'),'Screw','A ramp that winds round and round a post.']]},
+  slopes:{label:'Ramp, wedge and screw',text:['These three are cousins, because they’re all slopes. You go up a <b>ramp</b>. A <b>wedge</b> is a slope that moves. A <b>screw</b> is a slope wrapped round a post.','Every ramp here is 1 metre high. Make it longer, and watch both bars: how hard Newt pulls, and how much rope he pulls. One block of pull is as hard as holding up one block.'],
+    rig:{set:'ramp',setup:{len:1},controls:['len']}},
+  turning:{label:'Wheel and axle, lever and pulley',text:['These three are cousins too, because they all turn. Here’s a <b>wheel and axle</b>. Newt’s rope goes round the big wheel, and the load’s rope goes round the thin axle.','Try each wheel. What happens to the pull, and what happens to the rope? Levers and pulleys get a level each, coming up next.'],
+    rig:{set:'wheel',setup:{k:2},controls:['k']}},
+  spot:{label:'Spot the machine',text:['Pick a thing, guess which simple machine it is, then check. The machine part will glow.'],
+    rig:{set:'spot',setup:{thing:'claw'},controls:['thing']}},
+  pivot:{label:'Move the pivot',text:['A <b>lever</b> is a stiff bar that turns on a <b>pivot</b>, the red stand here. The load sits on one side, and Newt pulls down on the other.','Newt’s lever is 12 metres long, as long as a bus! Try the pivot in each place. When is the pull weakest? What happens to the rope then?'],
+    rig:{set:'lever',setup:{p:6,tie:'end'},controls:['p']}},
+  tie:{label:'Where should you pull?',text:['This time the pivot stays still, and Newt moves his rope. Pulling <b>far from the pivot</b> needs a weaker pull, but the far end has farther to go.'],
+    rig:{set:'lever',setup:{p:4,tie:'end'},controls:['tie']}},
+  leverwork:{label:'Levers at work',text:['Look for the pivot, the load and the push. When your hand is farther from the pivot than the load is, a weaker push will do.'],
+    facts:[['🚪','Door','The hinge is the pivot. The handle is far from it, so a gentle push opens a heavy door.'],['🌰','Nutcracker','The nut sits close to the pivot, and your hands squeeze far from it.'],[T('barrow'),'Wheelbarrow','The wheel is the pivot. The load sits near it, and the handles are far away.'],['⚖️','Seesaw','A heavier friend can balance a lighter one by sitting closer to the pivot.']]},
+  one:{label:'One pulley changes direction',text:['A <b>pulley</b> is a wheel with a rope running over it. With one pulley at the top, Newt pulls <b>down</b> and the load goes <b>up</b>. That’s handy!','But does it make the pull weaker? Lift the load by hand, then with one pulley.'],
+    rig:{set:'one',setup:{by:'hand'},controls:['by']}},
+  more:{label:'More supporting ropes',text:['The <b>supporting ropes</b> are the ones that hold up the load. They’re numbered in the picture. They <b>share the weight</b> equally, so more ropes means a weaker pull.','But every one of those ropes has to get shorter, so there’s more rope to pull. Try 1, 2, 3 and 4.'],
+    rig:{set:'pulley',setup:{n:1},controls:['n']}},
+  pulleywork:{label:'Pulleys at work',text:['To find out how strong the pull has to be, count the ropes that hold up the load, not the wheels. The rope you pull down on doesn’t count.'],
+    facts:[['🚩','Flagpole','One pulley at the top, so you can raise the flag from the ground.'],['🏗️','Crane','Many supporting ropes, so the engine can lift a huge load slowly.'],['⛵','Sailing boat','Sets of pulleys help a small crew pull in a big sail.'],['🪣','Old well','A pulley over the well lets you pull down to bring the bucket up.']]},
+  swap:{label:'The big swap',text:['Here are four ways to lift 6 blocks up 1 metre. Try them all, and watch both bars.','When the pull gets <b>weaker</b>, the rope gets <b>longer</b>. Half the pull costs twice the distance. A third of the pull costs 3 times the distance. It’s always a swap.'],
+    rig:{set:'way',setup:{way:'hand'},controls:['way']}},
+  work:{label:'Counting the work',text:['Scientists measure <b>work</b> by multiplying the pull by the distance. We can draw it as squares: one row for each block of pull, and one column for each metre of rope.','Try the four ways again and count the squares. The shape changes. Does the number?'],
+    rig:{set:'way',setup:{way:'hand'},controls:['way'],squares:true}},
+  other:{label:'The swap works both ways',text:['You can swap the other way too: <b>more</b> force for <b>less</b> distance. Put the pivot 8 metres from the load. Newt has to pull twice as hard, but he moves only half as far as the load does.','A fishing rod does this. Your hand moves a little, and the tip whips a long way.'],
+    rig:{set:'lever',setup:{p:6,tie:'end'},controls:['p'],squares:true}},
+  tradework:{label:'The trade at work',text:['No machine gives you work for nothing. Real machines even cost a little extra, because their parts rub together. They’re still worth it: they turn a pull you can’t manage into one you can.'],
+    facts:[['🚲','Low gear','Pedalling uphill is gentler, but your feet go round more times.'],['⛰️','Zigzag road','A gentler climb up the mountain, but a much longer drive.'],['🚗','Car jack','Lots of turns of the handle lift a heavy car just a little.'],['🥫','Can opener','Your hand turns a long way, and the blade cuts a little at a time, but hard.']]}};
+function learn(lv,id){const L=LEARN[id],box=$('#lbody'),strip=h=>h.replace(/<[^>]+>/g,'');
+  box.innerHTML=`<div class="prompt"><button class="spk" id="lSay" aria-label="Hear this">🔊</button><h2>${L.label}</h2></div>${L.text.map(t=>`<p class="ltext">${t}</p>`).join('')}${L.facts?facts(L.facts):''}<div class="learnpic" id="lpic"></div>`;
+  const talk=L.label+(L.label.endsWith('?')?' ':'. ')+strip(L.text.join(' '));$('#lSay').onclick=()=>A.say(talk+(L.facts?' '+L.facts.map(f=>`${f[1]}. ${f[2]}`).join(' '):''));A.say(talk);
+  if(L.rig)rig($('#lpic'),L.rig)}
+
+/* ---------- Experiments ---------- */
+function kit(lv){return{skill:lv.skill,choices:M.choices,outcome:M.outcome,
+  lanes:it=>it.b?['a','b'].map(k=>({label:k.toUpperCase(),kind:it.kind,setup:it[k],squares:it.what==='work'})):[{label:'',kind:it.kind,setup:it.a}],
+  scene:(kind,setup,lane)=>S.make(kind,setup,lane)}}
+function practice(lv,api){const items=lv.practice,K=kit(lv);let i=0,right=0,slips=false;
+  $('#game').innerHTML=`<div class="card"><div class="chhead"><h2>Experiment <span id="xn">1</span> of ${items.length}</h2><div class="dots" aria-hidden="true">${items.map(()=>'<i></i>').join('')}</div></div><div id="xbox"></div></div>`;
+  function next(){if(i>=items.length){api.finishPractice(right,items.length,slips?[]:[lv.skill]);return}
+    $('#xn').textContent=i+1;document.querySelectorAll('.dots i').forEach((d,k)=>d.classList.toggle('now',k===i));
+    Lab.experiment($('#xbox'),items[i],K,ok=>{document.querySelectorAll('.dots i')[i].classList.add(ok?'on':'try');if(ok)right++;else slips=true;i++;Sim.stop();next();$('#game').scrollIntoView({block:'start'});const q=document.querySelector('#xbox .ask');if(q)q.focus({preventScroll:true})})}
+  next()}
+
+/* ---------- The game: Lift It! ---------- */
+let game=null;
+const HOW='Pick a setup, then press Lift. The green line shows where the load has to go.';
+const TIPS={1:'A longer ramp or a bigger wheel needs a weaker pull.',2:'Moving the pivot closer to the load makes the pull weaker.',3:'More supporting ropes share the weight, so the pull is weaker.',4:'Now you have a choice of machines. They all make the same swap.'};
+const SWAP={1:'A weaker pull always goes a longer way.',2:'A lever swaps a hard, short pull for a weak, long one.',3:'Each supporting rope holds a share of the load, and each one has to get shorter.',4:'Less force always costs more distance, whichever machine you use.'};
+function play(lv,api){const G=M.GAMES[lv.game],chs=lv.play,got=[];let i=0;
+  function one(){const ch=chs[i],tip=i===0?TIPS[lv.n]+' ':'',goal=`Lift ${ch.thing} to the green line, 1 metre up.`,nums=`It weighs ${M.blocks(ch.load)}. Newt’s hardest pull is only ${M.blocks(ch.pull)}.`,extra='There’s an extra star for pulling the least rope.';
+    $('#game').innerHTML=`<div class="card"><div class="chhead"><h2>${G.icon} ${G.name} ${i+1} of ${chs.length}</h2><span class="tries" id="tries">Tries: 0</span></div>
+      <div class="prompt" style="margin-top:8px"><button class="spk" id="gSay" aria-label="Hear the goal">🔊</button><p class="ask">${goal}</p></div>
+      <p class="goalnums"><span>⚖️ The load: ${M.blocks(ch.load)}</span><span>💪 Newt’s hardest pull: ${M.blocks(ch.pull)}</span></p>
+      <p class="ltext">${tip}${i===0?HOW+' ':''}⭐ ${extra}</p>
+      <div class="hintbox" id="hint" style="margin:10px 0" aria-live="polite"></div><div id="grig"></div><div id="gEnd"></div></div>`;
+    const talk=`${goal} ${nums} ${tip}${i===0?HOW+' ':''}${extra}`;$('#gSay').onclick=()=>A.say(talk);A.say(talk);
+    const tok=()=>$('#useTok');
+    game=Games[lv.game]($('#grig'),ch,{onTry:n=>{$('#tries').textContent=`Tries: ${n}`;if(tok())tok().disabled=true},onMiss(){if(tok())tok().disabled=false},
+      onChange(){if(freeHint)offer()},
+      onLift(first,isLeast,t){const s=Math.max(got[i]||0,M.stars(first,isLeast)),fresh=!got[i],last=i===chs.length-1,row=(on,w)=>`<li>${on?'⭐':'☆'} ${w}<span class="sr">${on?' (star won)':' (no star yet)'}</span></li>`;got[i]=s;
+        if(isLeast||fresh)A.confetti();if(isLeast&&tok())$('#hint').innerHTML='';A.say(M.spoken(`${isLeast?'You lifted it with the least rope!':'You lifted it!'} ${t} ${isLeast?SWAP[lv.n]:''}`));
+        $('#gEnd').innerHTML=`<div class="msg good" style="margin-top:12px" aria-live="polite"><b>${isLeast?'You lifted it with the least rope!':'You lifted it!'}</b> <span role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)+'☆'.repeat(3-s)}</span><ul class="starlist">${row(true,'It went up')}${row(first<=2,`Lifted in 1 or 2 tries (you took ${first})`)}${row(isLeast,'Extra star: the least rope')}</ul><p style="margin:8px 0 0">${t} ${isLeast?SWAP[lv.n]:''}</p>
+          <div class="row" style="margin-top:10px">${isLeast?'':'<button class="btn" id="gMore">⭐ Try for the extra star</button>'}<button class="btn ${isLeast?'acc':'alt'}" id="gNext">${last?'Finish':'Next'} &rarr;</button></div></div>`;
+        if(!isLeast)$('#gMore').onclick=()=>{$('#gEnd').innerHTML='';if(tok())tok().disabled=false;game.retry(t)};
+        $('#gNext').onclick=()=>{i++;if(i<chs.length){one();$('#game').scrollIntoView({block:'start'});game.focus()}else end()};(isLeast?$('#gNext'):$('#gMore')).focus()}});
+    /* A Spark Token: Newt narrows it down to two setups. */
+    const tid=api.tokenId();let freeHint=false; /* he said the setup is the best already: the button comes back when it's changed */
+    function offer(){freeHint=false;if(!((A.tokens()[tid]||0)>0))return;$('#hint').innerHTML='<button class="btn alt" id="useTok">⚡ Spark Token: give me two to choose from</button>';
+      tok().onclick=()=>{if(game.busy)return;const h=game.hint();freeHint=!!h.free;if(!h.free)A.useToken([tid]);$('#hint').innerHTML=P.Newt.says(`<p>${esc(h.text)}</p>`,'happy');A.say(h.text);game.focus()}}
+    offer()}
+  function end(){const now=A.get('machines-best',{});let add=0;chs.forEach((c,k)=>{const g=got[k]||1;if(g>(now[c.id]||0)){add+=g-(now[c.id]||0);now[c.id]=g}});A.set('machines-best',now);
+    const sum=got.reduce((a,b)=>a+(b||1),0),s=Math.max(1,Math.round(sum/chs.length));
+    api.finishPlay({s,add,title:'Well lifted!',extra:`<p>You got ${sum} of ${chs.length*3} stars in this round.${add?` ${add} new star${add>1?'s':''} added to your best.`:' Your best is still saved.'}</p>`,say:`Well lifted! You got ${sum} stars.`})}
+  one()}
+
+/* ---------- Free lab ---------- */
+function free(){const tabs=[['lever','⚖️ Lever'],['pulley','🏗️ Pulley'],['ramp','📐 Ramp'],['wheel','☸️ Wheel']];let cur='lever';
+  $('#stage').innerHTML=`<div class="card"><div class="seg freetabs" role="group" aria-label="Pick a machine">${tabs.map(([k,t])=>`<button data-k="${k}" aria-pressed="${k===cur}">${t}</button>`).join('')}</div><div id="fbox"></div></div>`;
+  const RIGS={lever:{setup:{load:6,p:4,tie:'end'},controls:['load','p','tie']},pulley:{setup:{load:6,n:2},controls:['load','n']},ramp:{setup:{load:6,len:3},controls:['load','len']},wheel:{setup:{load:6,k:3},controls:['load','k']}};
+  /* a new box each time, so a run still going when the tab changes can't write into the new one */
+  function show(){Sim.stop();$('#fbox').innerHTML='<div class="frig"></div>';rig($('#fbox .frig'),{set:cur,...RIGS[cur]})}
+  $('#stage .freetabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.k;$('#stage .freetabs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));show()};
+  show();A.say('The free lab. Change anything you like and press Lift to see what happens.')}
+
+const R={id:'machines',title:'Simple Machines · Physics Lab',levels:M.LEVELS,play:L=>M.GAMES[L.game].name,doneTitle:'Well lifted!',
+  token:{icon:'⚡',name:'Spark Token',gives:'lets Professor Newt narrow it down to two setups once in this level’s game'}};
+P.room(R,{learnTabs:lv=>lv.learn.map(id=>({id,label:LEARN[id].label})),learn,practice,play,free,
+  card:L=>{const got=P.levelStars('machines',L),G=M.GAMES[L.game];return`<span class="sub">${G.icon} Game: ${G.name}</span><span class="stars">${got?`★ ${got} of ${L.play.length*3}`:''}</span>`},
+  stop:()=>{Sim.stop();if(game){game.stop();game=null}P.Sfx.roll(0)}});
+}
+</script>
+</body>
+</html>

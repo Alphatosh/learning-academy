@@ -6,7 +6,8 @@
    Skill IDs start with phys. and each level has one (Ramps & Forces: phys.push-pull, phys.friction, phys.mass, phys.balanced;
    Magnets: phys.poles, phys.magnetic, phys.mag-distance, phys.compass;
    Light & Shadows: phys.light-path, phys.shadows, phys.sun-shadows, phys.reflect;
-   Circuits: phys.loop, phys.switch, phys.conductors, phys.series-parallel).
+   Circuits: phys.loop, phys.switch, phys.conductors, phys.series-parallel;
+   Simple Machines: phys.machines, phys.lever, phys.pulley, phys.trade).
    Tokens: ⚡ Spark Tokens, one per level, kept under phys.<room>.<level>. */
 window.Phys=(()=>{
 const A=Academy;
@@ -75,9 +76,11 @@ const ROOMS={
   light:{id:'light',icon:'🔦',name:'Light & Shadows',page:'light/index.html',ages:'8–11',skill:'Straight lines, see-through things, shadows and mirrors',
     levels:()=>window.Light?Light.LEVELS:[],playStars:lv=>lv.play.length*3},
   circuits:{id:'circuits',icon:'💡',name:'Circuits',page:'circuits/index.html',ages:'8–11',skill:'Closed loops, switches, conductors, series and parallel',
-    levels:()=>window.Circuits?Circuits.LEVELS:[],playStars:lv=>lv.play.length*3}};
-const LATER=[
-  ['⚙️','Simple Machines','Levers, pulleys and ramps that make work easier: Lift It!','8–11']];
+    levels:()=>window.Circuits?Circuits.LEVELS:[],playStars:lv=>lv.play.length*3},
+  machines:{id:'machines',icon:'⚙️',name:'Simple Machines',page:'machines/index.html',ages:'8–11',skill:'Levers, pulleys, ramps, and swapping force for distance',
+    levels:()=>window.Machines?Machines.LEVELS:[],playStars:lv=>lv.play.length*3}};
+/* Modules still to come: [icon, name, what it's about, ages]. The hub hides "Coming later" when there are none. */
+const LATER=[];
 /* Levels open in order: a level opens once the one before it has been practised (or a grown-up unlocked them all). */
 function isOpen(room,n){return n===1||A.get('unlock',false)||!!A.get(room+'-done',{})[n-1]}
 /* Stars a level's game has given so far: the best for each challenge. */
