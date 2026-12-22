@@ -295,15 +295,20 @@ const ROOMS={
   tabAria:id=>({up:'Going up',down:'Going down',same:'The same',diff:'Different',step:'Tiny steps',tune:'Same tune or different'}[id]||id)}};
 
 /* ---------- Play Along: songs played one note at a time on a real piano (Stage 2) ----------
-   All in the C position: right thumb on middle C, one finger per key up to G. Rhythm isn't scored (the song waits for
-   each note), so only the notes are written here, one list per line of the song. */
+   All in the C position: right thumb on middle C, one finger per key up to G. lines: the notes, one list per line.
+   For the steady-beat mode (shared/beat.js): beats = how many beats each note lasts, for the whole song in order, and
+   phrases = how many notes to play at a time. Each phrase is one or two whole 4-beat bars, so every count-in lands on
+   beat 1 (Mary's last two lines are cut in a different place from `lines` for that reason). */
 const SONGS={
-  hcb:{title:'Hot Cross Buns',lines:[[64,62,60],[64,62,60],[60,60,60,60,62,62,62,62],[64,62,60]]},
-  mary:{title:'Mary Had a Little Lamb',lines:[[64,62,60,62,64,64,64],[62,62,62],[64,67,67],[64,62,60,62,64,64,64],[64,62,62,64,62,60]]},
-  ode:{title:'Ode to Joy',lines:[[64,64,65,67],[67,65,64,62],[60,60,62,64],[64,62,62],[64,64,65,67],[67,65,64,62],[60,60,62,64],[62,60,60]]}};
+  hcb:{title:'Hot Cross Buns',lines:[[64,62,60],[64,62,60],[60,60,60,60,62,62,62,62],[64,62,60]],
+    beats:[1,1,2, 1,1,2, .5,.5,.5,.5,.5,.5,.5,.5, 1,1,2],phrases:[3,3,8,3]},
+  mary:{title:'Mary Had a Little Lamb',lines:[[64,62,60,62,64,64,64],[62,62,62],[64,67,67],[64,62,60,62,64,64,64],[64,62,62,64,62,60]],
+    beats:[1,1,1,1,1,1,2, 1,1,2, 1,1,2, 1,1,1,1,1,1,1,1, 1,1,1,1,4],phrases:[7,6,8,5]},
+  ode:{title:'Ode to Joy',lines:[[64,64,65,67],[67,65,64,62],[60,60,62,64],[64,62,62],[64,64,65,67],[67,65,64,62],[60,60,62,64],[62,60,60]],
+    beats:[1,1,1,1, 1,1,1,1, 1,1,1,1, 1.5,.5,2, 1,1,1,1, 1,1,1,1, 1,1,1,1, 1.5,.5,2],phrases:[8,7,8,7]}};
 const FINGER={60:1,62:2,64:3,65:4,67:5};
 ROOMS.play={id:'play',name:'Play Along',icon:'🎤',page:'play/index.html',skill:'Playing a real piano while the studio listens',
-  intro:'Play a real piano or keyboard and the studio listens! Find each note on your piano, then play whole songs one note at a time.',
+  intro:'Play a real piano or keyboard and the studio listens! Find each note on your piano, then play whole songs one note at a time. The song can wait for you, or you can keep up with a steady beat.',
   play:'Play the song',token:{name:'Balloon',icon:'🎈',gives:'means 2 wrong notes don\'t count in your next song'},
   levels:[
    {n:1,name:'Hot Cross Buns',sub:'E D C',song:'hcb',notes:[60,62,64],tabs:['hand','C','D','E','song']},
