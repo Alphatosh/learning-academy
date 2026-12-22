@@ -564,3 +564,105 @@ const pretty=t=>t.split(' ').map(w=>w.replace(/^"/,'\u201c').replace(/"$/,'\u201
 
 W.FIXIT={LEVELS:F,words,parts,spot,choices,apply,why,sayable,pretty,spell,levelOf:n=>F.find(L=>L.n===n),pick:W.SENTENCE.pickSentence};
 })(typeof window!=='undefined'?window.Writing:module.exports);
+
+/* ===================== 📖 Make Your Own Story (plan §6) =====================
+   A story is picked from four rows of picture cards (a hero, a place, a problem, an ending; all our own
+   characters) and written on 5 pages, then shown as a little book with "The end." last.
+   Each page is a frame: {Name} (the hero's name), {kind} (fox, frog...), {where} (in the woods...) and one blank _.
+   Rookies fill the blank by tapping one of the page's word cards. Pros get the same frame as an idea, a box to
+   type in that starts with the frame's opening words, and a word bank.
+   tests/storykeys.js fills every frame with every hero, place and word card and checks each sentence with
+   correct() in tests/grammar.js; it also checks that checklist() below follows correct()'s rules. */
+(function(W){
+const HEROES=[
+ {id:'rafi',name:'Rafi',kind:'fox',pic:'🦊'},{id:'lulu',name:'Lulu',kind:'frog',pic:'🐸'},
+ {id:'tobi',name:'Tobi',kind:'turtle',pic:'🐢'},{id:'nina',name:'Nina',kind:'bunny',pic:'🐰'},
+ {id:'bodo',name:'Bodo',kind:'bear',pic:'🐻'},{id:'mimi',name:'Mimi',kind:'hen',pic:'🐔'}];
+const PLACES=[
+ {id:'woods',pic:'🌳',label:'The woods',where:'in the woods'},{id:'sea',pic:'🌊',label:'The sea',where:'by the sea'},
+ {id:'farm',pic:'🚜',label:'A farm',where:'on a farm'},{id:'hill',pic:'⛰️',label:'A hill',where:'on a hill'},
+ {id:'town',pic:'🏘️',label:'A town',where:'in a town'},{id:'pond',pic:'🦆',label:'A pond',where:'by a pond'}];
+/* the first page comes from the hero and the place */
+const BEGIN={key:'begin',text:'Once there was a _ {kind} called {Name}. {Name} lived {where}.',choices:['little','happy','kind','brave'],pic:'{hero}{place}'};
+const PROBLEMS=[
+ {id:'kite',pic:'🪁',label:'A lost kite',title:'the Lost Kite',pages:[
+   {text:'One day, {Name} lost a _ kite.',choices:['red','blue','big','new'],pic:'{hero}🪁'},
+   {text:'{Name} looked for it _.',choices:['up a tree','in the grass','under a log','by the rocks'],pic:'🔎🌳'}]},
+ {id:'storm',pic:'⛈️',label:'A big storm',title:'the Big Storm',pages:[
+   {text:'One day, a _ storm came.',choices:['big','dark','loud','cold'],pic:'⛈️'},
+   {text:'{Name} felt _.',choices:['cold','wet','sad','scared'],pic:'{hero}💧'}]},
+ {id:'hungry',pic:'🍽️',label:'Nothing to eat',title:'the Hungry Day',pages:[
+   {text:'One day, {Name} was _.',choices:['hungry','so hungry','very hungry'],pic:'{hero}🍽️'},
+   {text:'The _ was empty.',choices:['basket','box','bag','jar'],pic:'🍽️❓'}]},
+ {id:'bird',pic:'🐦',label:'A bird is stuck',title:'the Stuck Bird',pages:[
+   {text:'One day, {Name} saw a _ bird.',choices:['little','sad','wet','small'],pic:'{hero}🐦'},
+   {text:'The bird was stuck _.',choices:['up a tree','in a bush','on a roof','in the mud'],pic:'🐦🌳'}]}];
+const ENDINGS=[
+ {id:'owl',pic:'🦉',label:'A friend helps',pages:[
+   {text:'Then a _ owl helped {Name}.',choices:['kind','wise','little','big'],pic:'🦉{hero}'},
+   {text:'Now {Name} was _.',choices:['happy','glad','so happy'],pic:'{hero}😊'}]},
+ {id:'party',pic:'🎉',label:'A party',pages:[
+   {text:'Then {Name} had a _ party.',choices:['big','fun','little'],pic:'🎉{hero}'},
+   {text:'Everyone _.',choices:['sang','danced','played','ate cake'],pic:'🎂🎈'}]},
+ {id:'home',pic:'🏠',label:'Home to bed',pages:[
+   {text:'At last, {Name} _ home.',choices:['ran','went','walked','came'],pic:'{hero}🏠'},
+   {text:'{Name} had a _ nap.',choices:['long','good','short'],pic:'{hero}💤'}]},
+ {id:'rainbow',pic:'🌈',label:'A rainbow',pages:[
+   {text:'At last, a _ rainbow came out.',choices:['big','bright','pretty'],pic:'🌈'},
+   {text:'{Name} _.',choices:['smiled','sang','danced','laughed'],pic:'{hero}🎶'}]}];
+PROBLEMS.forEach(p=>p.pages.forEach((g,i)=>g.key=p.id+'.'+i));ENDINGS.forEach(p=>p.pages.forEach((g,i)=>g.key=p.id+'.'+i));
+const ROWS=[{id:'hero',name:'Pick a hero',ask:'Who is your story about?',cards:HEROES},
+  {id:'place',name:'Pick a place',ask:'Where does your hero live?',cards:PLACES},
+  {id:'problem',name:'Pick a problem',ask:'What goes wrong?',cards:PROBLEMS},
+  {id:'ending',name:'Pick an ending',ask:'How does it end?',cards:ENDINGS}];
+const label=(row,c)=>row==='hero'?`${c.name} the ${c.kind}`:c.label;
+const find=(row,id)=>(ROWS.find(r=>r.id===row)||{cards:[]}).cards.find(c=>c.id===id)||null;
+/* picks: {hero,place,problem,ending} ids → the 5 pages in order */
+function pages(p){const pr=find('problem',p.problem),en=find('ending',p.ending);return[BEGIN,...(pr?pr.pages:[]),...(en?en.pages:[])]}
+function fillIn(s,p){const h=find('hero',p.hero)||HEROES[0],pl=find('place',p.place)||PLACES[0];
+  return s.replace(/\{Name\}/g,h.name).replace(/\{kind\}/g,h.kind).replace(/\{where\}/g,pl.where).replace(/\{hero\}/g,h.pic).replace(/\{place\}/g,pl.pic)}
+/* the page with the blank filled (word = null leaves "___") */
+const fill=(pg,p,word)=>fillIn(pg.text,p).replace('_',word==null?'___':word);
+/* Pros' box starts with the frame's words before the blank */
+const start=(pg,p)=>fillIn(pg.text.split('_')[0],p);
+const pic=(pg,p)=>fillIn(pg.pic,p);
+/* words for a page's picture (aria-label) */
+function alt(pg,p){const h=find('hero',p.hero)||HEROES[0],pl=find('place',p.place)||PLACES[0],who=`${h.name} the ${h.kind}`;
+  if(pg.key==='begin')return `${who} ${pl.where}`;const id=pg.key.split('.')[0],c=find('problem',id)||find('ending',id);return c?`${who}: ${c.label.toLowerCase()}`:who}
+/* when the hero or the place changes, typed pages follow: the old name, animal and place words are swapped for the new */
+function swap(text,row,from,to){const a=find(row,from),b=find(row,to);if(!a||!b||!text)return text;
+  const pairs=row==='hero'?[[a.name,b.name],[a.kind,b.kind]]:[[a.where,b.where]];
+  return pairs.reduce((t,[x,y])=>t.replace(new RegExp(`\\b${x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\b`,'g'),y),text)}
+const title=p=>{const h=find('hero',p.hero),pr=find('problem',p.problem);return h&&pr?`${h.name} and ${pr.title}`:'My story'};
+/* the page read aloud with a gap for the blank */
+const sayFrame=(pg,p)=>fillIn(pg.text,p).replace('_','blank');
+
+/* ---------- the Pros' checklist: the rules of correct() in tests/grammar.js ----------
+   A sentence runs to an end mark (. ? !, with a closing quotation mark after it if there is one).
+   correct() wants a capital first word (/^[A-Z]/) and one end mark at the end; describing words are the
+   grammar's adjectives plus more for typing (tests/storykeys.js checks every grammar adjective is here). */
+const DESCRIBE=new Set(('little big small tiny huge tall short long wide round red blue green yellow orange purple pink black '+
+ 'white brown gold grey gray happy sad glad mad cross kind nice mean brave shy silly funny fun good bad best great new old '+
+ 'young hot cold warm cool wet dry dark bright loud quiet soft hard fast slow sleepy tired hungry scared afraid angry '+
+ 'grumpy lucky pretty fluffy furry spotty shiny sunny rainy windy snowy cloudy empty full stuck safe wise clever smart '+
+ 'sticky muddy stinky yummy noisy busy lonely friendly gentle strong cosy cozy').split(' '));
+const norm=t=>String(t).replace(/[\u201c\u201d]/g,'"').replace(/[\u2018\u2019]/g,"'");
+/* split into sentences; the last bit with no end mark counts as a sentence without one */
+function sentences(text){const t=norm(text).replace(/\s+/g,' ').trim();if(!t)return[];
+  return(t.match(/[^.?!]*[.?!]+["']?|[^.?!]+$/g)||[]).map(s=>s.trim()).filter(s=>/[A-Za-z0-9]/.test(s))}
+const capOk=s=>/^["']?[A-Z]/.test(s);
+/* one end mark, like correct(): "sad!!!", "sad?!" and "sad..." don't count */
+const markOk=s=>/(^|[^.?!])[.?!]["']?$/.test(s);
+const describing=text=>norm(text).toLowerCase().split(/[^a-z']+/).filter(w=>DESCRIBE.has(w));
+/* texts: one per page. Returns each rule with the pages (1-based) that break it. */
+function checklist(texts){const caps=[],marks=[];let words=[];
+  texts.forEach((t,i)=>{const ss=sentences(t||'');if(ss.some(s=>!capOk(s)))caps.push(i+1);if(ss.some(s=>!markOk(s)))marks.push(i+1);words=words.concat(describing(t||''))});
+  return{caps:{ok:!caps.length,pages:caps},marks:{ok:!marks.length,pages:marks},describe:{ok:words.length>0,words:[...new Set(words)]}}}
+/* Pros' word bank: this page's word cards first, then the hero, the place and handy words */
+const BANK=['and','then','but','so','very','happy','sad','big','little','kind','brave','scared','wet','cold','fast','home','friend'];
+function bank(pg,p){const h=find('hero',p.hero),pl=find('place',p.place);
+  return[...new Set([...pg.choices,h?h.name:'',h?h.kind:'',pl?pl.where.split(' ').pop():'',...BANK].filter(Boolean))]}
+
+W.STORY={HEROES,PLACES,PROBLEMS,ENDINGS,BEGIN,ROWS,label,find,pages,fill,start,pic,alt,swap,title,sayFrame,fillIn,
+  DESCRIBE,sentences,capOk,markOk,describing,checklist,bank,norm,END:'The end.'};
+})(typeof window!=='undefined'?window.Writing:module.exports);
