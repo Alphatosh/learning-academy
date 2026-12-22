@@ -99,7 +99,7 @@ lesson({id:'bars-compare',group:'bars',title:'Which is bigger? Line them up',ico
 
 /* fractions that can be made with up to 8 parts, and a bigger number of parts that fits them */
 const EQ=[[1,2,4],[1,2,6],[1,2,8],[1,3,6],[2,3,6],[1,4,8],[3,4,8]];
-lesson({id:'bars-equal',group:'bars',title:'Equal fractions',icon:'🟰',concept:'fractions',ages:'8–11',
+lesson({id:'bars-equal',group:'bars',title:'Equal fractions',icon:'🟰',concept:'fractions',ages:'8–11',video:'sandwich',
   blurb:'½ = 2⁄4 = 4⁄8: different fractions can be the same amount of the bar.',
   make(){const [e1,e2,e3]=shuffle(EQ.filter(x=>x[2]!==4||x[0]!==1||x[1]!==2)).slice(0,3);
     const k1=e1[2]/e1[1],k2=e2[2]/e2[1],k3=e3[2]/e3[1];
