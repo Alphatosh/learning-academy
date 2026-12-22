@@ -22,8 +22,9 @@ srv.listen(0,async()=>{const U=`http://localhost:${srv.address().port}/`,b=await
    await p.locator('#guess .choice').first().click();ok(await p.evaluate(t=>{const e=document.querySelector('video');return !e.paused&&e.currentTime>=t-.1},v.resumeAt),'carries on after a guess');
    await p.evaluate(()=>document.querySelector('video').dispatchEvent(new Event('ended')));ok(await p.locator('#after').isVisible(),'asks the end question');
    ok(v.after.choices.filter(c=>c[0]===v.after.ans).length===1,'one right answer');
-   for(const[c]of v.after.choices.filter(c=>c[0]!==v.after.ans)){await p.locator('#after .choice',{hasText:c}).click();ok((await p.locator('#why').textContent()).length>20,'gives a reason for '+c)}
-   await p.locator('#after .choice',{hasText:v.after.ans}).click();ok(await p.locator('#after .good').count()===1,'right answer accepted');ok(await wide(),'no sideways scroll');
+   const at=c=>p.locator(`#after .choice[data-i="${v.after.choices.findIndex(x=>x[0]===c)}"]`);
+   for(const[c]of v.after.choices.filter(c=>c[0]!==v.after.ans)){await at(c).click();ok((await p.locator('#why').textContent()).length>20,'gives a reason for '+c)}
+   await at(v.after.ans).click();ok(await p.locator('#after .good').count()===1,'right answer accepted');ok(await wide(),'no sideways scroll');
    if(process.env.SHOTS)await p.screenshot({path:`${process.env.SHOTS}/after-${w}.png`,fullPage:true});
    await p.locator('a.btn').click();await p.waitForSelector('.pf-ov .pf-card',{timeout:4000}).then(()=>p.locator('.pf-ov .pf-card').first().click()).catch(()=>{});
    ok(await p.locator('.lp-title').count()===1,'opens its lesson');ok(await p.locator(`a[href$="videos/index.html#${v.id}"]`).count()===1,'the lesson links back to the film');ok(await wide(),'lesson: no sideways scroll');

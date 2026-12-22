@@ -25,6 +25,7 @@ video{width:100%;aspect-ratio:16/9;display:block;border-radius:18px;background:#
 .choices{display:flex;flex-wrap:wrap;gap:10px}
 .choice{min-width:92px;min-height:72px;padding:6px 20px;border-radius:20px;background:var(--bg);border:3px solid var(--line);color:var(--ink);font-size:26px;cursor:pointer}
 .choice:hover{border-color:var(--sun)}.choice.good{border-color:var(--good)}.choice:disabled{cursor:default}.choice:disabled:not(.good){opacity:.5}
+.fr{display:inline-grid;line-height:1.1;text-align:center}.fr span+span{border-top:3px solid currentColor}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:8px 22px;border-radius:99px;border:0;background:var(--sun);color:#2e2300;font-size:19px;cursor:pointer;text-decoration:none}
 .btn.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
 .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}.say{font-weight:700;margin:12px 0 0;min-height:1.6em}
@@ -38,6 +39,8 @@ video{width:100%;aspect-ratio:16/9;display:block;border-radius:18px;background:#
 <script>
 {
 const app=document.getElementById('app'),back=document.getElementById('back'),$=s=>app.querySelector(s);
+/* 3⁄6 is drawn as a stacked fraction */
+const frac=s=>s.replace(/^(\d+)⁄(\d+)$/,'<span class="fr"><span>$1</span><span>$2</span></span>');
 function list(){document.title='Video Library';back.href='../index.html';back.innerHTML='&larr; Academy';
   const worlds=[...new Set(VIDEOS.map(v=>v.world))];
   app.innerHTML=`<h1>Watch, guess, then try it</h1><p class="muted">Each film is about a minute long and leaves you with something to work out.</p>`+
@@ -47,7 +50,7 @@ function film(v){document.title=v.title;back.href='#';back.innerHTML='&larr; All
     <video controls playsinline preload="metadata" poster="${v.id}/poster.jpg" src="${v.id}/film.mp4" aria-label="${v.title}. The words are shown on screen."></video>
     <section class="panel" id="guess" hidden><h2>${v.guess.q}</h2><div class="choices">${v.guess.choices.map(c=>`<button class="choice">${c}</button>`).join('')}</div></section>
     <p class="say" id="said" aria-live="polite"></p>
-    <section class="panel" id="after" hidden><h2>${v.after.q}</h2><div class="choices">${v.after.choices.map((c,i)=>`<button class="choice" data-i="${i}">${c[0]}</button>`).join('')}</div><p class="say" id="why" aria-live="polite"></p></section>
+    <section class="panel" id="after" hidden><h2>${v.after.q}</h2><div class="choices">${v.after.choices.map((c,i)=>`<button class="choice" data-i="${i}" aria-label="${c[0].replace('⁄',' over ')}">${frac(c[0])}</button>`).join('')}</div><p class="say" id="why" aria-live="polite"></p></section>
     <div class="row"><a class="btn" href="${v.lesson.href}">${v.lesson.label} ▶</a><button class="btn alt" id="again">Watch again</button></div>
     <section class="panel" style="margin-top:26px"><h3>For grown-ups</h3><p style="margin-top:8px"><b>The idea:</b> ${v.idea}</p><p><b>The line to remember:</b> ${v.remember}</p><p style="margin:0"><b>Make it stick:</b> ${v.talk}</p></section>`;
   const el=$('video'),G=$('#guess'),A=$('#after'),said=$('#said');let asked=false;
