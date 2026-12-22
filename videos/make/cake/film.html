@@ -1,0 +1,138 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#333}</style><canvas id=c width=1280 height=720></canvas>
+<script src=timeline.js></script><script src=../shared/stage.js></script><script>
+/* The Cake Problem. scene(t) paints any moment. */
+/* ---------- the set: the same picnic as The Sandwich Problem ---------- */
+function set(){g.fillStyle='#f3c977';g.fillRect(0,0,W,H);
+ cut(blob(1050,120,62,62,3),'#fff0b8');
+ cut(poly([[-20,330],[160,235],[330,300],[520,215],[760,305],[960,225],[1130,290],[1300,240],[1300,560],[-20,560]],5,2),'#e99a62');
+ cut(poly([[-20,390],[240,320],[470,372],[700,318],[930,380],[1300,322],[1300,560],[-20,560]],6,2),'#8fb36a');
+ const T=poly([[-20,412],[640,406],[1300,412],[1300,740],[-20,740]],7,2);cut(T,'#fdf3e3',{sh:16});
+ g.save();g.clip(T);for(let i=0;i<17;i++){g.fillStyle='rgba(222,72,60,.42)';g.fillRect(i*80-20,400,40,340)}for(let j=0;j<5;j++){g.fillStyle='rgba(222,72,60,.42)';g.fillRect(0,424+j*66,W,33)}g.restore()}
+
+/* ---------- the cakes: 840 long. piece(x,y,w,from) shows the part that starts at `from` along one ---------- */
+const CH=80,L=840,X=225;
+function piece(x,y,w,from){if(w<=0)return;g.save();g.translate(x,y);const s=from*.013+1;
+ const wave=(y0,h,amp,per,sd)=>{const p=new Path2D();p.moveTo(-3,y0);p.lineTo(w+3,y0);const n=Math.max(3,Math.round(w/per));for(let i=n;i>=0;i--){const X=w*i/n;p.lineTo(X+(i===n?3:i?0:-3),y0+h+(hash(sd+Math.round((from+X)/per))-.2)*amp)}p.closePath();return p};
+ cut(poly([[1,9],[w-1,9],[w,44],[w-1,CH],[1,CH],[0,44]],s,1),'#f2c27b',{sh:10});
+ g.fillStyle='#e3a95c';for(let i=Math.ceil(from/19);i*19<from+w-6;i++){const X=i*19-from+hash(i+.1)*7;if(X>5&&X<w-5){g.beginPath();g.ellipse(X,54+hash(i+.5)*20,2.6,1.6,hash(i+.3)*3,0,7);g.fill()}}
+ cut(rect(1,43,w-2,8,s+2,1),'#e2574c',{sh:3,edge:1.5});
+ cut(rect(1,35,w-2,8,s+4,1),'#fff6e8',{sh:3,edge:1.5});
+ cut(wave(1,15,14,28,7),'#f59bb5',{sh:4,edge:2});
+ const SP=['#fffdf6','#8a5ae0','#3fa34d','#ffcf3d','#4aa3df'];
+ for(let i=Math.ceil(from/23);i*23<from+w-7;i++){const X=i*23-from+hash(i+.2)*9;if(X>6&&X<w-6){g.save();g.translate(X,6+hash(i+.6)*6);g.rotate(hash(i+.9)*3);g.fillStyle=SP[i%5];g.fillRect(-4,-1.4,8,2.8);g.restore()}}
+ g.restore()}
+/* a cake cut at `cuts` ([place along it, time]): its pieces, each moved right a little by the cuts before it */
+function pieces(len,cuts,t,gap){const done=cuts.filter(c=>t>=c[1]).map(c=>c[0]).sort((a,b)=>a-b),b=[0,...done,len];
+ return b.slice(0,-1).map((f,i)=>({f,w:b[i+1]-f,dx:cuts.reduce((s,[p,a])=>s+(p<=f?step(t,a,.3)*gap:0),0)}))}
+const cutAt=(cuts,p,t,gap)=>p+cuts.reduce((s,[q,a])=>s+(q<p?step(t,a,.3)*gap:0),0);
+/* one knife, straight down onto the cake; the tip is at (x,y) */
+function knife(x,y,r=0){at(x,y,1,r,()=>{cut(poly([[-9,-150],[9,-150],[11,-62],[-11,-62]],41,1),'#7b4a2a',{sh:8});cut(poly([[-12,-64],[12,-64],[14,40],[0,62],[-12,44]],42,1),'#dfe6ea',{sh:8})})}
+function burst(x,y,r0,r1,n,w){g.strokeStyle='#fff';g.lineWidth=w;g.lineCap='round';for(let i=0;i<n;i++){const q=-2.7+i*2.4/(n-1);g.beginPath();g.moveTo(x+r0*Math.cos(q),y-4+r0*Math.sin(q));g.lineTo(x+r1*Math.cos(q),y-4+r1*Math.sin(q));g.stroke()}}
+/* a knife chop that lands at time a */
+function chop(t,a,x,y){const d=t-a;if(d<-.45||d>.4)return;const k=d<0?ez((d+.12)/.12):1-ez(d/.4);knife(x,y-150+k*170,d<0?.12*(1-k):0);if(d>=0&&d<.17)burst(x,y,40,64,6,5)}
+/* many quick chops in a row, one knife: lands at a, a+dt, a+2dt … over xs */
+function chopRun(t,a,dt,xs,y){const p=(t-a)/dt,n=xs.length;if(p<-.5-.3/dt||p>n-1+.5+.3/dt)return;const i=Math.max(0,Math.min(n-1,Math.round(p))),d=t-(a+i*dt),h=dt/2;
+ const k=d<-h?ez((d+h+.3)/.3):d>h?1-ez((d-h)/.3):d<0?ez((d+h)/h):1-ez(d/h)*.6;
+ knife(xs[i],y-150+k*170,0);if(d>=0&&d<.08)burst(xs[i],y,34,54,5,4)}
+/* a dashed line where a piece ends */
+function edge(x,y0,y1,k,col){if(k<=0)return;g.save();g.setLineDash([12,9]);g.lineWidth=5;g.lineCap='round';g.strokeStyle=col;g.beginPath();g.moveTo(x,y0);g.lineTo(x,y0+(y1-y0)*k);g.stroke();g.restore()}
+/* the whole cake, dotted, behind a piece */
+function ghost(x,y,w,k){if(k<=0)return;g.save();g.globalAlpha=k;g.fillStyle='rgba(255,253,246,.62)';g.fillRect(x+4,y+4,w-8,CH-6);g.setLineDash([13,9]);g.lineWidth=4;g.strokeStyle=INK;g.strokeRect(x+4,y+4,w-8,CH-6);g.restore()}
+
+/* where things sit: two cakes on the table, then the pieces lined up in rows on the board */
+const yA0=440,yB0=535,yA=262,yB=372,yC=482,GAP=12;
+function scene(t){set();
+ const side=step(t,E.line-.25,.7),end=step(t,E.end,.6);          /* lining up: friends step to the sides */
+ const px=mix(290,112,side),hx=mix(990,1168,side),ps=mix(3.5,2.5,side),hs=mix(4.4,3,side),cy=mix(425,418,side);
+ const pm=talk('pip',t),hm=talk('hop',t);
+ let P={mouth:pm,lx:.9,ly:.5,blink:blink(t,0),r:Math.sin(t*2.1)*.015+(pm>.1?Math.sin(t*9)*.02:0)};
+ if(during(t,C.open.a,C.want.a)){P.ly=.9;P.wing=pm>.05?.6:.2}
+ if(during(t,C.four.a,C.mine.a))P.brow=1;if(during(t,C.mine.a,C.think.a)){P.brow=.6;P.ly=.9}
+ if(during(t,C.think.a,E.askEnd)){P.lx=0;P.ly=0;P.r+=.09;P.wing=.5}
+ if(during(t,E.line,C.again.a)){P.ly=.1;P.wing=pm>.05?.9:.1}
+ if(during(t,C.again.a,C.nibble.a)){P.ly=.7;P.lx=.9}
+ if(during(t,E.munch-.1,C.yum.a)){P.mouth=(Math.floor(t*12)%4<2)?.9:.1;P.lx=.2;P.ly=.8}
+ if(during(t,C.yum.a,C.moral.a)){P.blink=true;P.r+=.06}
+ if(t>=C.turn.a-.3){P.lx=0;P.ly=0;P.wing=.7}
+ let F={mouth:hm,lx:-.8,ly:.6,blink:blink(t,1.6),r:Math.sin(t*2.6+1)*.02,arm:.1},jump=0;
+ if(during(t,C.want.a,C.pick.a)){F.arm=.8;F.ly=.9;jump=Math.abs(Math.sin((t-C.want.a)*6))*18}
+ if(during(t,C.pick.a,C.four.a)){F.lx=-1;F.ly=.3;F.brow=-.8}
+ if(during(t,C.four.a,C.mine.a)){F.arm=1;F.lx=-.4;F.ly=1;jump=Math.abs(Math.sin((t-C.four.a)*6))*24}
+ if(during(t,C.mine.a,C.think.a)){F.lx=-1;F.ly=.4;F.arm=.3;F.smile=1.4}
+ if(during(t,C.think.a,E.askEnd)){F.lx=Math.floor(t*1.2)%2?-.9:.5;F.ly=1;F.arm=.4}
+ if(during(t,C.ends.b,C.whole.a)){F.brow=-1.1;F.smile=-.6;F.lx=-.9;F.ly=.4;F.arm=.6;F.blink=false}
+ if(during(t,C.whole.a,C.again.a)){F.lx=-1;F.ly=.4;F.smile=.1}
+ if(during(t,C.again.a,C.eighth.a)){F.brow=1.2;F.arm=.8;F.lx=-1;F.smile=.2;jump=t>E.chop8?Math.abs(Math.sin((t-E.chop8)*8))*14:0}
+ if(during(t,C.eighth.a,E.gulp)){F.smile=-.7;F.brow=-1;F.lx=-1;F.ly=.9;F.arm=.1}
+ if(during(t,E.gulp,E.gulp+.75)){F.mouth=t<E.gulp+.35?1:(Math.floor(t*12)%3<1?.6:.1);F.lx=-.6;F.ly=.8;F.arm=.5}
+ if(during(t,E.gulp+.75,C.moral.a)){F.lx=-1;F.ly=-.1;F.smile=-.4;F.blink=false;F.brow=0}
+ if(during(t,C.moral.a,E.end)){F.smile=-.8;F.brow=-1;F.lx=0;F.ly=.3;F.r+=.05}
+ if(t>=E.end){F.lx=-.6;F.ly=.5;F.arm=.7;F.smile=1}
+ pip(px,cy,ps,P);hop(hx,cy-jump,hs,F);
+
+ board(205,240,880,340,popk(t,E.line+.1,.5));
+ const lined=step(t,E.line,.7),away=step(t,E.line,.6),o=end*420;
+ const cutsA=[[280,E.cA1],[560,E.cA2]],cutsB=[[210,E.cB1],[420,E.cB2],[630,E.cB3]];
+ const cuts8=[1,2,3,4,5,6,7].map(i=>[105*i,E.chop8+(i-1)*.17]);
+ if(end<1){
+  /* the cake in three: Pip's piece is the first */
+  for(const s of pieces(L,cutsA,t,GAP)){
+   if(s.f===0&&t>=E.cA1){
+    const gx=mix(X,X-140,step(t,E.grabP,.5)),x=mix(gx,X,lined),y=mix(yA0,yA,lined);
+    const eat=cl((t-E.munch)/1.15),bites=Math.floor(eat*3+(t>=E.munch?1e-6:0)),lift=step(t,E.munch-.35,.4);
+    if(bites<3){const w=Math.round(280-bites*280/3);piece(mix(x,150,lift),mix(y,300,lift),w,280-w)}
+   }else if(t<E.line+.7)piece(X+s.f+s.dx,yA0+away*away*420,s.w,s.f)}
+  /* the cake in four: Hoppy's piece is the last */
+  for(const s of pieces(L,cutsB,t,GAP)){
+   if(s.f===630){const gx=X+s.f+s.dx+step(t,E.grabH,.5)*130;piece(mix(gx,X,lined),mix(yB0,yB,lined)+o,s.w,s.f+L)}
+   else if(t<E.line+.7)piece(X+s.f+s.dx,yB0+away*away*420,s.w,s.f+L)}
+  /* the cake in eight slides in, is chopped, and all but one piece slide away; Hoppy gulps that one */
+  if(t>=E.cake8){const x0=mix(1330,X,step(t,E.cake8,.6));
+   for(const s of pieces(L,cuts8,t,8)){
+    if(s.f===0&&t>=E.chop8){if(t<E.gulp+.35){const k=step(t,E.gulp,.35);at(mix(x0+52,hx,k),mix(yC+40,cy-56,k),1-k,0,()=>piece(-52,-40,105,2*L))}}
+    else if(t<E.e8+.7)piece(x0+s.f+s.dx+step(t,E.e8,.6)*1000,yC,s.w,s.f+2*L)}}}
+ chop(t,E.cA1,X+cutAt(cutsA,280,t,GAP),yA0);chop(t,E.cA2,X+cutAt(cutsA,560,t,GAP),yA0);
+ for(const[p,a]of cutsB)chop(t,a,X+cutAt(cutsB,p,t,GAP),yB0);
+ if(t>=E.cake8)chopRun(t,E.chop8,.17,cuts8.map(([p])=>X+cutAt(cuts8,p,E.chop8+((p/105)-1)*.17-.01,8)),yC);
+
+ /* the whole cake, dotted behind each piece, counted out: four quarters, then three thirds */
+ const fade=1-step(t,E.cake8-.4,.4);
+ if(t>=E.ghostH&&t<E.cake8){
+  for(let i=1;i<4;i++)ghost(X+i*210,yB,210,cl((t-E.ghostH-i*.3)/.25)*fade);
+  for(let i=1;i<3;i++)ghost(X+i*280,yA,280,cl((t-E.ghostP-i*.3)/.25)*fade);
+  const cnt=fade*(1-step(t,E.tP-.3,.3));
+  for(let i=0;i<4;i++)at(X+105+i*210,yB+CH+16,popk(t,E.ghostH+i*.3)*cnt,0,()=>text(String(i+1),0,0,30,'#2f8a3d'));
+  if(t>=E.ghostP)for(let i=0;i<3;i++)at(X+140+i*280,yA-4,popk(t,E.ghostP+i*.3)*cnt,0,()=>text(String(i+1),0,0,30,'#6c3fc4'))}
+
+ /* lined up: a red string where both start, and a dashed line where each one ends */
+ if(t>=E.mark&&t<E.munch-.3){const k=step(t,E.mark,.45),y0=236,y1=236+k*250+step(t,E.t8,.4)*106;g.save();g.lineCap='round';g.strokeStyle='rgba(60,20,20,.3)';g.lineWidth=6;g.beginPath();g.moveTo(X+3,y0+3);g.lineTo(X+3,y1+3);g.stroke();g.strokeStyle='#d8362a';g.lineWidth=5;g.beginPath();g.moveTo(X,y0);g.lineTo(X,y1);g.stroke();g.restore();cut(blob(X,y0,9,9,X),'#d8362a',{sh:4})}
+ if(t<E.munch-.3){edge(X+280,yA-12,yB+CH+12,step(t,E.endP,.4),'#6c3fc4');edge(X+210,yA-12,yB+CH+12,step(t,E.endH,.4),'#2f8a3d')}
+ if(t<E.gulp)edge(X+105,yB-12,yC+CH+12,step(t,E.t8,.4),'#2f8a3d');
+
+ /* names on the pieces */
+ if(t<E.munch-.35)tag('1','3',X+140,yA+40,popk(t,E.tP),'#e7dcff',30);
+ if(end<1)tag('1','4',X+105,yB+40+o,popk(t,E.tH),'#d8f3c4',30);
+ if(t<E.gulp)tag('1','8',X+52,yC+40,popk(t,E.t8+.1),'#d8f3c4',30);
+
+ /* your turn: two cakes the same size, cut in 3 and in 4; the two pieces asked about stay bright */
+ if(t>=E.end){const y3=mix(760,330,end),y4=mix(860,440,step(t,E.end+.15,.6));piece(340,y3,600,0);piece(340,y4,600,L);
+  const k=step(t,E.q,.4);
+  if(k>0)for(const[y,n]of[[y3,3],[y4,4]]){const x2=340+600*2/n;g.save();g.globalAlpha=k;g.fillStyle='rgba(253,243,227,.6)';g.fillRect(x2+3,y+3,940-x2-6,CH-3);g.restore();
+   g.save();g.setLineDash([12,9]);g.lineWidth=6;g.strokeStyle='#d8362a';g.lineCap='round';for(let i=1;i<n;i++){const x=340+600*i/n;g.beginPath();g.moveTo(x,y-10);g.lineTo(x,y-10+k*(CH+20));g.stroke()}g.restore()}
+  tag('2','3',280,y3+40,popk(t,E.q+.3),'#e7dcff',30);tag('2','4',280,y4+40,popk(t,E.q+.5),'#d8f3c4',30)}}
+
+/* signs stay put while the camera moves */
+function over(t){
+ sign([['The Cake Problem',52,'#fff']],640,120,popk(t,.1)*(1-step(t,C.open.a-.3,.3)),-.015,'#d8362a');
+ if(t>=E.ask&&t<E.askEnd+.3){const o=1-step(t,E.askEnd,.3);sign([['Whose piece is bigger?',40]],640,96,popk(t,E.ask)*o);
+  sign([['Pip’s',32]],472,200,popk(t,E.ask+.5)*o,-.05,'#ffcf3d');sign([['Hoppy’s',32]],650,286,popk(t,E.ask+.8)*o,.03,'#ffcf3d');sign([['The same',32]],848,200,popk(t,E.ask+1.1)*o,-.02,'#ffcf3d')}
+ /* the comparison, along the top */
+ if(t>=E.tP&&t<C.moral.a-.3){const cx=mix(640,490,step(t,E.t8,.4));
+  tag('1','3',cx-150,122,popk(t,E.tP),'#e7dcff',46);tag('1','4',cx+150,122,popk(t,E.tH),'#d8f3c4',46);
+  at(cx,122,popk(t,E.big),0,()=>text('bigger than',0,0,32));
+  if(t>=E.t8){at(cx+300,122,popk(t,E.t8),0,()=>text('bigger than',0,0,32));tag('1','8',cx+450,122,popk(t,E.t8+.1),'#d8f3c4',46)}}
+ const m=1-step(t,E.end-.05,.25);if(t>=C.moral.a-.1&&m>0){sign([['More pieces,',54]],640,92,popk(t,C.moral.a)*m,-.02);sign([['smaller pieces.',54]],640,190,popk(t,C.moral.a+.7)*m,.012,'#ffcf3d')}
+ if(t>=E.end)sign([['Your turn!',42,'#d8362a'],['Two cakes the same size. Which is more cake?',34]],640,mix(-120,124,step(t,E.end,.6)),1)}
+window.SCENE={scene,over,cam:[[C.four.a-.3,940,400,1.4],[C.mine.a-.3,640,360,1],[C.but.a-.4,1000,340,1.45],[C.whole.a-.3,640,360,1],[E.munch-.25,330,340,1.5],[C.moral.a-.5,640,360,1]]};
+start();
+</script>
