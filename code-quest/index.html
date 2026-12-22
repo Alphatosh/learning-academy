@@ -18,10 +18,11 @@
 <script src="binary/bulbs.js"></script>
 <script src="kitchen/kitchen.js"></script>
 <script src="inside/parts.js"></script>
+<script src="safe/stories.js"></script>
 <script src="shared/code.js"></script>
 <style>
 /* VOICE: a bright robot workshop; Bolt is the guide. No clock, bumps are funny.
-   IDEA: open rooms (Robot Path, Loop Land, Block Builder, Turtle Art, Game Maker, Python Path, Algorithm Kitchen, Binary Bulbs, Inside a Computer); the rest of the Code Quest path is shown as "coming later".
+   IDEA: open rooms (Robot Path, Loop Land, Block Builder, Turtle Art, Game Maker, Python Path, Algorithm Kitchen, Binary Bulbs, Inside a Computer, Safe Online). Every planned room is open, so there is no "coming later" list.
    LAYOUT: hero; the rooms; coach's pick; notes for grown-ups. */
 .hero{background:var(--accent);color:#fff;overflow:hidden}
 .hero .up{display:inline-flex;align-items:center;min-height:44px;margin-bottom:2px;color:#fff;font-weight:700;opacity:.9;text-decoration:none}
@@ -37,12 +38,9 @@ a.rm:hover{border-color:var(--accent)}
 .rm .txt{padding:12px 16px 16px;display:grid;gap:4px;align-content:start}
 .rm h3{font-size:24px;margin:0}
 .rm .go{font:800 17px 'Baloo 2',sans-serif;color:var(--accent2)}
-.rm.shut{opacity:.78;border-style:dashed;grid-template-rows:none;grid-template-columns:78px minmax(0,1fr)}.rm.shut .art{filter:grayscale(.5);font-size:40px;height:auto}
-.rm.shut .txt{padding:10px 14px}.rm.shut h3{font-size:20px}
 .rm .stars{color:light-dark(#a36f00,#ffcf3d);font-weight:800}
 .chip{justify-self:start;font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--line);color:var(--ink)}
 .chip.open{background:#2a7a36;color:#fff}
-.later{margin-top:30px}
 .coach{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:22px}
 .grown{border-top:2px solid var(--line)}
 .grown ul{max-width:78ch;padding-left:20px;margin:8px 0 0}
@@ -78,15 +76,13 @@ a.rm:hover{border-color:var(--accent)}
   <h2 style="margin-bottom:16px">The rooms</h2>
   <div class="rooms" id="rooms"></div>
   <div class="coach" id="coach"></div>
-  <h2 class="later" style="margin-bottom:16px">Coming later</h2>
-  <div class="rooms" id="later"></div>
 </div></main>
 
 <section class="band grown"><div class="wrap">
   <h3>For grown-ups</h3>
   <ul>
-    <li><b>A good order:</b> start with 🤖 Robot Path (about ages 5 to 7). Its four levels go from putting steps in order, to planning around rocks, to finding and fixing a bug, to collecting gems in the fewest steps. Then 🔁 Loop Land (about ages 6 to 8) adds a repeat tile: spotting a pattern and repeating it, so programs get shorter. 🧩 Block Builder (about ages 7 to 10) swaps tiles for drag-together blocks: Bolt faces a way and turns, repeat blocks hold other blocks, and an “if there’s a rock ahead” block lets Bolt look before it moves. It needs the internet, and a tablet or computer is easiest. 🐢 Turtle Art (about ages 8 to 11) comes after it: Bolt draws with a pen, turning by angles (90, 60, 45 and more), with repeats inside repeats, pen up and pen down, and a “make a block” that works like a function with an input, such as square(size). Its last two levels swap the blocks for typed code. 🎮 Game Maker (about ages 9 to 11) comes next: scripts start with events (when ▶ is pressed, when a key is pressed, when a sprite is clicked, every half second), a score variable counts points, “if touching” checks when two sprites meet, and children choose how to win or lose. Each challenge is checked by a robot tester that plays the game; the last level is the child’s own game. 🐍 Python Path (about ages 10 to 11) is the last step: real Python typed in the browser (Pyodide, about 14 MB the first time), first steering Bolt with <code>bolt.forward()</code>, <code>for</code> loops and <code>if bolt.rock_ahead():</code>, then drawing with Python’s <code>turtle</code>, then variables and functions. Python’s error messages are explained in kind, short words. 🍳 Algorithm Kitchen (about ages 6 to 9) is coding without code: recipe steps in order, then sorting with the fewest swaps. 💡 Binary Bulbs (about ages 6 to 10) can be played any time; it's place value with 1, 2, 4, 8 and 16. 🖥️ Inside a Computer (about ages 6 to 10) needs no coding either: what the screen, keyboard, mouse, processor, memory and storage each do, how a signal goes from part to part, and how to track down the part that isn’t working.</li>
-    <li><b>Wrong runs are part of coding.</b> When Bolt bumps or ends up in the wrong place, the step that went wrong lights up and help comes in three steps: watch again slowly, look at one step, then "Watch me". Wrong runs never cost stars. In the Gem quest, the fewest steps earns the third star (in Loop Land's Loop quest, the fewest tiles; in Block Builder's Block quest and Turtle Art's Art gallery, the fewest blocks), and using "Watch me" gives one star for that board. In Game Maker's Game jam, a game that passes every test without hints earns 3 stars; in Python Path's Code challenge, the fewest lines of code. In Inside a Computer's Signal Run, a trip with no wrong stops earns 3 stars.</li>
+    <li><b>A good order:</b> start with 🤖 Robot Path (about ages 5 to 7). Its four levels go from putting steps in order, to planning around rocks, to finding and fixing a bug, to collecting gems in the fewest steps. Then 🔁 Loop Land (about ages 6 to 8) adds a repeat tile: spotting a pattern and repeating it, so programs get shorter. 🧩 Block Builder (about ages 7 to 10) swaps tiles for drag-together blocks: Bolt faces a way and turns, repeat blocks hold other blocks, and an “if there’s a rock ahead” block lets Bolt look before it moves. It needs the internet, and a tablet or computer is easiest. 🐢 Turtle Art (about ages 8 to 11) comes after it: Bolt draws with a pen, turning by angles (90, 60, 45 and more), with repeats inside repeats, pen up and pen down, and a “make a block” that works like a function with an input, such as square(size). Its last two levels swap the blocks for typed code. 🎮 Game Maker (about ages 9 to 11) comes next: scripts start with events (when ▶ is pressed, when a key is pressed, when a sprite is clicked, every half second), a score variable counts points, “if touching” checks when two sprites meet, and children choose how to win or lose. Each challenge is checked by a robot tester that plays the game; the last level is the child’s own game. 🐍 Python Path (about ages 10 to 11) is the last step: real Python typed in the browser (Pyodide, about 14 MB the first time), first steering Bolt with <code>bolt.forward()</code>, <code>for</code> loops and <code>if bolt.rock_ahead():</code>, then drawing with Python’s <code>turtle</code>, then variables and functions. Python’s error messages are explained in kind, short words. 🍳 Algorithm Kitchen (about ages 6 to 9) is coding without code: recipe steps in order, then sorting with the fewest swaps. 💡 Binary Bulbs (about ages 6 to 10) can be played any time; it's place value with 1, 2, 4, 8 and 16. 🖥️ Inside a Computer (about ages 6 to 10) needs no coding either: what the screen, keyboard, mouse, processor, memory and storage each do, how a signal goes from part to part, and how to track down the part that isn’t working. 🛡️ Safe Online (about ages 6 to 11) is short stories about keeping passwords secret, keeping private things private, and stopping to ask a grown-up. It never asks a child for a real password or any real detail, and it’s a good one to play together; there are notes for you at the bottom of its page.</li>
+    <li><b>Wrong runs are part of coding.</b> When Bolt bumps or ends up in the wrong place, the step that went wrong lights up and help comes in three steps: watch again slowly, look at one step, then "Watch me". Wrong runs never cost stars. In the Gem quest, the fewest steps earns the third star (in Loop Land's Loop quest, the fewest tiles; in Block Builder's Block quest and Turtle Art's Art gallery, the fewest blocks), and using "Watch me" gives one star for that board. In Game Maker's Game jam, a game that passes every test without hints earns 3 stars; in Python Path's Code challenge, the fewest lines of code. In Inside a Computer's Signal Run, a trip with no wrong stops earns 3 stars; in Safe Online’s Story time, a story with every answer right the first time.</li>
     <li><b>Ten minutes a day</b> is plenty. Away from the screen, try being each other's robot: one person gives arrow steps, the other follows them exactly.</li>
     <li>Robot Path works well on a phone; a tablet or computer gives a bigger board. On a computer, the arrow keys add steps and Backspace takes one away.</li>
     <li><b>Players:</b> each child taps their own animal on the "Who's playing?" screen and keeps their own stars and progress. The players are shared with the rest of the Academy.</li>
@@ -102,12 +98,9 @@ if(window.Profiles&&Profiles.canSave&&!Profiles.picked())Profiles.picker({requir
 {
 const A=Academy,C=Code,$=s=>document.querySelector(s);
 document.getElementById('heroBolt').innerHTML=Bolt.inner();
-const LATER=[
- ['🛡️','Safe Online','Passwords, private things, and asking a grown-up','6–11']];
-function rooms(){$('#rooms').innerHTML=['path','loop','blocks','turtle','game','python','kitchen','bin','inside'].map(id=>{const R=C.ROOMS[id],lvs=R.levels(),got=lvs.reduce((s,L)=>s+C.levelStars(id,L),0),max=lvs.reduce((s,L)=>s+R.playStars(L),0);
+function rooms(){$('#rooms').innerHTML=['path','loop','blocks','turtle','game','python','kitchen','bin','inside','safe'].map(id=>{const R=C.ROOMS[id],lvs=R.levels(),got=lvs.reduce((s,L)=>s+C.levelStars(id,L),0),max=lvs.reduce((s,L)=>s+R.playStars(L),0);
     return`<a class="rm" href="${R.page}"><div class="art" aria-hidden="true">${R.icon}</div><div class="txt"><span class="chip open">Open · ages ${R.ages}</span><h3>${R.name}</h3><p class="muted" style="margin:0">${R.skill}. ${lvs.length} levels.</p>
-      <span class="stars">${got?`★ ${got} of ${max} game stars`:''}</span><span class="go">Go in &rarr;</span></div></a>`}).join('');
-  $('#later').innerHTML=LATER.map(([i,n,s,a])=>`<div class="rm shut"><div class="art" aria-hidden="true">${i}</div><div class="txt"><span class="chip">🔜 Later · ages ${a}</span><h3>${n}</h3><p class="muted" style="margin:0">${s}.</p></div></div>`).join('')}
+      <span class="stars">${got?`★ ${got} of ${max} game stars`:''}</span><span class="go">Go in &rarr;</span></div></a>`}).join('');}
 function coach(){const c=C.coach();
   $('#coach').innerHTML=c?`<p style="margin:0"><b>Coach's pick:</b> ${C.esc(c.what)} was tricky last time. A quick look in ${c.room.icon} ${c.room.name} helps.</p><a class="btn" href="${c.href}">Learn it again</a>`
     :'<p class="muted" style="margin:0">New here? Start in 🤖 Robot Path.</p>'}

@@ -3,7 +3,7 @@
    - arrow(): the arrow tile pictures. Each direction has its own colour and shape, so it never depends on colour alone.
    - ROOMS: the rooms on the world hub, and coach(): the Coach's pick for the whole world.
    - room(): the shared Learn → Practice → Play → Stars frame every room page runs (levels, steps, finishing).
-   Skill IDs: code.path.<level> (Robot Path), code.loop.<level> (Loop Land), code.blocks.<level> (Block Builder), code.turtle.<level> (Turtle Art), code.game.<level> (Game Maker), code.python.<level> (Python Path), code.kitchen.<level> (Algorithm Kitchen), code.inside.<level> (Inside a Computer), code.bin.make / code.bin.read / code.bin.code (Binary Bulbs). */
+   Skill IDs: code.path.<level> (Robot Path), code.loop.<level> (Loop Land), code.blocks.<level> (Block Builder), code.turtle.<level> (Turtle Art), code.game.<level> (Game Maker), code.python.<level> (Python Path), code.kitchen.<level> (Algorithm Kitchen), code.inside.<level> (Inside a Computer), code.safe.<level> (Safe Online), code.bin.make / code.bin.read / code.bin.code (Binary Bulbs). */
 window.Code=(()=>{
 const A=Academy;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -42,17 +42,18 @@ const ROOMS={
   python:{id:'python',icon:'🐍',name:'Python Path',page:'python/index.html',ages:'10–11',skill:'Type real Python: steer Bolt, draw with the turtle, then variables and functions',levels:()=>window.PythonLevels||[],playStars:lv=>lv.play.length*3},
   kitchen:{id:'kitchen',icon:'🍳',name:'Algorithm Kitchen',page:'kitchen/index.html',ages:'6–9',skill:'Put recipe steps in order, and sort with the fewest swaps',levels:()=>window.Kitchen?Kitchen.LEVELS:[],playStars:lv=>lv.play.length*3},
   bin:{id:'bin',icon:'💡',name:'Binary Bulbs',page:'binary/index.html',ages:'6–10',skill:'Turn bulbs on and off to make numbers, like a computer',levels:()=>window.Bulbs?Bulbs.LEVELS:[],playStars:()=>3},
-  inside:{id:'inside',icon:'🖥️',name:'Inside a Computer',page:'inside/index.html',ages:'6–10',skill:'Meet the parts, send signals between them, and find the one that isn’t working',levels:()=>window.Inside?Inside.LEVELS:[],playStars:lv=>lv.play.length*3}};
+  inside:{id:'inside',icon:'🖥️',name:'Inside a Computer',page:'inside/index.html',ages:'6–10',skill:'Meet the parts, send signals between them, and find the one that isn’t working',levels:()=>window.Inside?Inside.LEVELS:[],playStars:lv=>lv.play.length*3},
+  safe:{id:'safe',icon:'🛡️',name:'Safe Online',page:'safe/index.html',ages:'6–11',skill:'Help Bolt keep passwords secret, keep private things private, and stop and ask a grown-up',levels:()=>window.SafeOnline?SafeOnline.LEVELS:[],playStars:lv=>lv.play.length*3}};
 /* Levels open in order: a level opens once the one before it has been practised (or a grown-up unlocked them all). */
 function isOpen(room,n){return n===1||A.get('unlock',false)||!!A.get(room+'-done',{})[n-1]}
-/* Stars a level's game has given so far: Robot Path, Loop Land, Block Builder, Turtle Art, Game Maker, Python Path, Inside a Computer and Algorithm Kitchen keep the best for each puzzle, Binary Bulbs the best round. */
-function levelStars(room,lv){if(room==='path'||room==='loop'||room==='blocks'||room==='turtle'||room==='game'||room==='python'||room==='inside'){const b=A.get(room+'-best',{});return lv.play.reduce((s,p)=>s+(b[p.id]||0),0)}
+/* Stars a level's game has given so far: Robot Path, Loop Land, Block Builder, Turtle Art, Game Maker, Python Path, Inside a Computer, Safe Online and Algorithm Kitchen keep the best for each puzzle, Binary Bulbs the best round. */
+function levelStars(room,lv){if(room==='path'||room==='loop'||room==='blocks'||room==='turtle'||room==='game'||room==='python'||room==='inside'||room==='safe'){const b=A.get(room+'-best',{});return lv.play.reduce((s,p)=>s+(b[p.id]||0),0)}
   if(room==='kitchen'){const b=A.get('kitchen-best',{});return lv.play.reduce((s,it)=>s+(b[`${lv.n}:${typeof it==='string'?it:it.id}`]||0),0)}return A.get('bin-best',{})[lv.n]||0}
 const BINWHAT={'code.bin.make':['Making numbers with bulbs',1],'code.bin.read':['Adding up the lit bulbs',1],'code.bin.code':['Reading 1s and 0s',4]};
 /* Coach's pick: the skill missed most (only: one room). href is for the world hub; local is for the room's own page. */
 function coach(only){const w=A.weakest(only?`code.${only}.`:'code.');if(!w)return null;
   const [,room,id]=w.split('.');
-  if(room==='path'||room==='loop'||room==='blocks'||room==='turtle'||room==='game'||room==='python'||room==='inside'||room==='kitchen'){const R=ROOMS[room],lv=R.levels().find(l=>l.skill===w);if(!lv||!isOpen(room,lv.n))return null;
+  if(room==='path'||room==='loop'||room==='blocks'||room==='turtle'||room==='game'||room==='python'||room==='inside'||room==='safe'||room==='kitchen'){const R=ROOMS[room],lv=R.levels().find(l=>l.skill===w);if(!lv||!isOpen(room,lv.n))return null;
     return{room:R,n:lv.n,what:`${lv.name} (${lv.sub.toLowerCase()})`,href:`${R.page}#${lv.n}`,local:`#${lv.n}`}}
   if(room==='bin'){const [what,n0]=BINWHAT[w]||['Binary numbers',1],n=isOpen('bin',n0)?n0:1;
     return{room:ROOMS.bin,n,what,href:`${ROOMS.bin.page}#${n}`,local:`#${n}`}}
