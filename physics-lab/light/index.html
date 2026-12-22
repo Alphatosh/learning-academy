@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en" data-world="phys" data-link="https://alphatosh.github.io/learning-academy/physics-lab/light/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Light &amp; Shadows · Physics Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/physics.css">
+<link rel="stylesheet" href="light.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="light.js"></script>
+<script src="../shared/physics.js"></script>
+<script src="../shared/sim.js"></script>
+<script src="../shared/lab.js"></script>
+<script src="scenes.js"></script>
+<script src="games.js"></script>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Physics Lab</a><span class="ttl">🔦 Light &amp; Shadows</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Light &amp; Shadows</h1>
+    <div id="hello"></div>
+    <p class="msg oops safe" id="safety"><span class="ic" aria-hidden="true">⚠️</span><span><b>Keep your eyes safe:</b> never look at the Sun, not even for a moment or through sunglasses. Never shine a laser at anyone’s eyes, or at a mirror. The lasers in this lab are only pictures, so they’re safe to play with. <button class="spk" id="safeSay" aria-label="Hear the safety note" style="vertical-align:middle">🔊</button></span></p>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <div class="levels"><a class="lvl" href="#free"><b><span aria-hidden="true">🧪</span> Free lab</b><span class="sub">No questions: shine light through things, stretch shadows, move the Sun and bounce a laser just to see what happens.</span></a></div>
+    <section class="home">
+      <h3>Try it at home</h3>
+      <p class="msg oops" style="margin:10px 0;max-width:78ch"><b>Stay safe, with a grown-up:</b> never look at the Sun. Look at the shadow on the ground, and stand with your back to the Sun. Use a flashlight (torch), never a laser pointer: a laser can damage eyes, even when it bounces off a mirror.</p>
+      <ul>
+        <li><b>You need:</b> a flashlight, a dark room, some cardboard, a small mirror, and chalk for a sunny day.</li>
+        <li><b>Shadow puppets:</b> cut out an animal and hold it between the flashlight and a wall. Guess first: how do you make its shadow twice as big?</li>
+        <li><b>See-through hunt:</b> shine the flashlight at a glass of water, wax paper, a book and a leaf. Which are transparent, translucent and opaque?</li>
+        <li><b>Chalk shadows:</b> stand on the same spot in the morning, at midday and in the afternoon while someone draws around your shadow. Which one is shortest?</li>
+        <li><b>Around the corner:</b> use the mirror to send the flashlight’s light onto a target on the wall. Keep the light out of people’s eyes, and never use a mirror to reflect sunlight.</li>
+      </ul>
+      <p class="muted" style="margin-top:12px">Grown-ups: levels 1 and 2 (straight lines, shadow sizes) are for about ages 8 and 9, level 3 (the Sun’s shadows) for about 9 and 10, and level 4 (mirrors and angles) for about 10 and 11. Each level has a short lesson, five experiments (predict, test, then explain why) and a game. A wrong prediction never costs anything; the “why” question after each test is where skills are tracked. The simulations are simple but true. The lamp is a tiny point of light, so its shadows have sharp edges; a real flashlight makes them a bit fuzzy. The Sun’s shadows are worked out for a spring or autumn day about halfway between the equator and the North Pole, with midday meaning when the Sun is highest. On a clock that can be nearer 1 o’clock or later. How long shadows are changes with the season and the place, but they’re always shortest when the Sun is highest.</p>
+    </section>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,P=Phys,M=Light,S=Scenes,esc=P.esc,$=s=>document.querySelector(s);
+const INTRO='Find out where light can go, stretch and shrink shadows, and bounce a laser off mirrors. Predict what will happen, test it, then explain why.';
+$('#hello').innerHTML=P.Newt.says(`<p>${INTRO}</p><p><button class="spk" id="introSay" aria-label="Hear this" style="margin-top:6px">🔊</button></p>`);
+$('#introSay').onclick=()=>A.say(INTRO+' Pick a level to start.');
+$('#safeSay').onclick=()=>A.say('Keep your eyes safe. Never look at the Sun, not even for a moment or through sunglasses. Never shine a laser at anyone’s eyes, or at a mirror.');
+const SAFE={sun:'Never look at the Sun, even through sunglasses. Look at the shadow instead.',laser:'Never shine a real laser at anyone’s eyes, or at a mirror. The lasers here are only pictures.'};
+const safe=k=>k?`<p class="msg oops safe"><span class="ic" aria-hidden="true">⚠️</span><span><b>Stay safe:</b> ${SAFE[k]}</span></p>`:'';
+
+/* ---------- Settings ---------- */
+const CTRL={
+  mid:{label:'The middle card’s hole',opts:[[-.8,'Lower'],[0,'In line'],[.8,'Higher']].map(([v,t])=>({v,t}))},
+  mat:{label:'What to shine at',list:true,opts:M.OPTIONS.mat.map(v=>({v,t:M.MATS[v].name}))},
+  who:{label:'Cardboard shape',opts:Object.keys(M.WHO).map(v=>({v,t:v[0].toUpperCase()+v.slice(1),a:`${M.WHO[v].name}, ${M.WHO[v].h} cm tall`}))},
+  obj:{label:'How far from the lamp',opts:M.OPTIONS.obj.map(v=>({v,t:v+' cm'}))},
+  lamp:{label:'Slide the lamp toward the rabbit',opts:M.OPTIONS.lamp.map(v=>({v,t:v?v+' cm':'Start'}))},
+  hour:{label:'Time of day',opts:M.OPTIONS.hour.map(v=>({v,t:M.hourShort(v),a:M.hourName(v)}))},
+  in:{label:'The angle the light comes in',opts:M.OPTIONS.in.map(v=>({v,t:v+'°'}))},
+  turn:{label:'Turn the mirror',opts:M.OPTIONS.turn.map(v=>({v,t:'—/|\\'[v/45],a:S.LEANA[v]}))}};
+const setupOf=(kind,s)=>kind==='cards'?{holes:[0,s.mid,0]}:kind==='through'?{mats:[s.mat]}:kind==='mirror'?{in:s.in,stars:[]}:kind==='board'?{bd:{rows:['.....','.....','>.M..','.....','.....']},set:[s.turn]}:{...s};
+function ctrlHTML(c,val){const C=CTRL[c];
+  if(C.list)return`<div class="ctrl"><label for="sel-${c}" style="font-weight:800">${C.label}</label><select class="pickone" id="sel-${c}" data-c="${c}">${C.opts.map(o=>`<option value="${o.v}"${o.v===val?' selected':''}>${esc(o.t)}</option>`).join('')}</select></div>`;
+  return`<div class="ctrl"><span id="lb-${c}">${C.label}</span><div class="seg" role="group" aria-labelledby="lb-${c}">${C.opts.map(o=>`<button data-c="${c}" data-v="${o.v}" aria-pressed="${String(o.v)===String(val)}"${o.a?` aria-label="${esc(o.a)}"`:''}>${o.t}</button>`).join('')}</div></div>`}
+
+/* A rig: settings, one picture, ▶, and what happened. Used by Learn and the Free lab. o: {kind, setup, controls, button} */
+function rig(box,o){const st={...o.setup};let sc=null,busy=false;
+  const clear=()=>{const m=box.querySelector('.rmsg');m.textContent='';m.className='msg rmsg'},lock=on=>box.querySelectorAll('.ctrls button,.ctrls select,.rgo').forEach(b=>b.disabled=on);
+  function paint(){sc=S.make(o.kind,setupOf(o.kind,st),{});box.querySelector('.rpic').innerHTML=sc.html;sc.mount(box.querySelector('.rpic'))}
+  function set(c,v){if(busy)return;st[c]=typeof CTRL[c].opts[0].v==='number'?+v:v;P.Sfx.play('tap');clear();paint()}
+  box.innerHTML=`<div class="ctrls">${(o.controls||[]).map(c=>ctrlHTML(c,st[c])).join('')}</div>
+    <div class="rpic"></div><div class="row"><button class="btn acc go rgo">${o.button||'▶ Test'}</button></div><p class="msg rmsg" aria-live="polite"></p>`;
+  box.querySelector('.ctrls').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));set(b.dataset.c,b.dataset.v)};
+  box.querySelector('.ctrls').onchange=e=>{if(e.target.dataset.c)set(e.target.dataset.c,e.target.value)};
+  box.querySelector('.rgo').onclick=async()=>{if(busy)return;const go=box.querySelector('.rgo');busy=true;lock(true);clear();P.Sfx.play('go');
+    const ok=await sc.run();busy=false;if(!ok||!box.isConnected||!box.contains(go))return;box.querySelector('.rmsg').textContent=sc.text()+'.';lock(false);go.textContent='▶ Test again';
+    if(document.activeElement===document.body||!document.activeElement)go.focus()};
+  paint()}
+const facts=list=>`<div class="factrow">${list.map(([i,b,t])=>`<div class="fact"><span class="big" aria-hidden="true">${i}</span><b>${b}</b>${t}</div>`).join('')}</div>`;
+
+/* ---------- Learn ---------- */
+const LEARN={
+  straight:{label:'Light travels in straight lines',text:['Light spreads out from a lamp in <b>straight lines</b>. It can’t curve around a corner by itself.','Each card has a hole. Light gets to the screen only when the holes are in line. Slide the middle card and test it.'],
+    rig:{kind:'cards',setup:{mid:0},controls:['mid'],button:'▶ Lamp on'}},
+  see:{label:'See-through, frosted or solid?',text:['<b>Transparent</b> (see-through) things let light go straight through, like window glass. <b>Translucent</b> (frosted) things let some light through but scatter it, so you see a blurry glow.','<b>Opaque</b> (solid) things don’t let light through at all. Pick something and shine the lamp at it.'],
+    rig:{kind:'through',setup:{mat:'window'},controls:['mat'],button:'▶ Lamp on'}},
+  block:{label:'Where shadows come from',text:['An opaque thing <b>blocks</b> the light. Light travels straight, so it can’t bend around behind it. The place the light can’t reach is the <b>shadow</b>.','A shadow isn’t made of anything. It’s just a place with less light. Switch on the lamp, and look for the straight line over the top of the shape.'],
+    rig:{kind:'shadow',setup:{who:'cat',obj:60},controls:['who'],button:'▶ Lamp on'}},
+  made:{label:'Follow the straight line',text:['Here’s how to work out a shadow. Draw a straight line from the lamp, over the top of the shape, to the wall. That’s where the top of the shadow is.','Switch on the lamp and check the white dashed line.'],
+    rig:{kind:'shadow',setup:{who:'rabbit',obj:60},controls:['who'],button:'▶ Lamp on'}},
+  grow:{label:'Closer to the light, bigger shadow',text:['Light <b>spreads out</b> as it leaves the lamp. Close to the lamp, a shape blocks a lot of that light, so its shadow is <b>big</b>. Near the wall it blocks less, so its shadow is <b>small</b>.','Move the rabbit and test each place. Only its place changes, so it’s a fair test.'],
+    rig:{kind:'shadow',setup:{who:'rabbit',obj:100},controls:['obj'],button:'▶ Lamp on'}},
+  shrink:{label:'Or move the lamp',text:['You can also leave the shape where it is and move the <b>lamp</b>. Bringing the lamp closer to the shape makes the shadow bigger, just like moving the shape closer to the lamp.','The rabbit stays still, 80 cm along the floor. Slide the lamp toward it and see what its shadow does.'],
+    rig:{kind:'shadow',setup:{who:'rabbit',lamp:0,obj:80},controls:['lamp'],button:'▶ Lamp on'}},
+  sunhigh:{label:'Low Sun, long shadow',safe:'sun',text:['In the morning the Sun is <b>low</b> in the sky. Its light comes in at a slant, so shadows are <b>long</b>. At midday the Sun is at its <b>highest</b>, and shadows are at their <b>shortest</b>.','Then the Sun gets lower again, and shadows grow until evening. Try every hour.'],
+    rig:{kind:'sun',setup:{hour:8},controls:['hour'],button:'▶ Let the Sun shine'}},
+  sunside:{label:'Away from the Sun',safe:'sun',text:['The Sun comes up on the <b>east</b> side of the sky and goes down on the <b>west</b> side. A shadow always points <b>away</b> from the Sun.','So morning shadows point to the west side, and afternoon shadows point to the east side. Try a morning and an afternoon time. (It’s really the Earth turning that makes the Sun seem to move!)'],
+    rig:{kind:'sun',setup:{hour:15},controls:['hour'],button:'▶ Let the Sun shine'}},
+  clock:{label:'Shadows at work',safe:'sun',text:['Because shadows change in the same way every sunny day, people have used them for thousands of years.'],
+    facts:[['🕰️','Sundials','A shadow moves around a dial and points to the time.'],['🧭','Finding your way','A morning shadow points to the west side, so you can work out the other directions.'],['⛱️','Keeping cool','At midday an umbrella’s patch of shade is at its closest. Later, it slides away to one side.'],['🌳','How tall is a tree?','When your shadow is as long as you are tall, a tree’s shadow is as long as the tree is tall.']]},
+  angle:{label:'In and out at the same angle',safe:'laser',text:['Light bounces off things. We say it <b>reflects</b>. A mirror is very smooth, so it reflects light neatly: the light bounces off at the <b>same angle</b> it came in.','We measure from the dotted line that sticks straight out of the mirror. Try each angle.'],
+    rig:{kind:'mirror',setup:{in:45},controls:['in'],button:'▶ Fire the laser'}},
+  turn:{label:'Turn the mirror, turn the light',safe:'laser',text:['Now look from above. A mirror leaning like <b>/</b> or <b>\\</b> meets this light at 45°. The light leaves at 45° too, so the two beams make a square corner: 45° + 45° = <b>90°</b>.','Try all four ways. Facing the light, the mirror sends it straight back. Edge-on, the light just hits the thin edge.'],
+    rig:{kind:'board',setup:{turn:45},controls:['turn'],button:'▶ Fire the laser'}},
+  use:{label:'Mirrors at work',safe:'laser',text:['A wall reflects light too, but it’s bumpy, so the light bounces off in every direction and you can’t see yourself in it. A smooth mirror keeps the light in order, so you see a picture.'],
+    facts:[['🚗','Car mirrors','They send light from behind the car to the driver’s eyes.'],['🌊','Periscopes','Two mirrors let you see over a wall, or up out of a submarine.'],['🔭','Telescopes','Big curved mirrors gather faint light from far-away stars.'],['🚲','Bike reflectors','Tiny mirror corners send a car’s light straight back, so the driver sees the bike.']]}};
+function learn(lv,id){const L=LEARN[id],box=$('#lbody'),plain=(L.text.join(' ')+(L.safe?' Stay safe. '+SAFE[L.safe]:'')).replace(/<[^>]+>/g,'').replace('like / or \\ meets','at a slant meets');
+  box.innerHTML=`<div class="prompt"><button class="spk" id="lSay" aria-label="Hear this">🔊</button><h2>${L.label}</h2></div>${L.text.map(t=>`<p class="ltext">${t}</p>`).join('')}${safe(L.safe)}${L.facts?facts(L.facts):''}<div class="learnpic" id="lpic"></div>`;
+  const talk=L.label+(L.label.endsWith('?')?' ':'. ')+plain;$('#lSay').onclick=()=>A.say(talk);A.say(talk);
+  if(L.rig)rig($('#lpic'),L.rig)}
+
+/* ---------- Experiments ---------- */
+function kit(lv){return{skill:lv.skill,choices:M.choices,outcome:M.outcome,
+  lanes:it=>it.b?[['a','Shadow A'],['b','Shadow B']].map(([k,label])=>({label,colour:k,kind:it.kind,setup:it[k]})):[{label:'',kind:it.kind,setup:it.a}],
+  scene:(kind,setup,lane)=>S.make(kind,setup,lane)}}
+function practice(lv,api){const items=lv.practice,K=kit(lv);let i=0,right=0,slips=false;
+  $('#game').innerHTML=`<div class="card"><div class="chhead"><h2>Experiment <span id="xn">1</span> of ${items.length}</h2><div class="dots" aria-hidden="true">${items.map(()=>'<i></i>').join('')}</div></div><div id="xbox"></div></div>`;
+  function next(){if(i>=items.length){api.finishPractice(right,items.length,slips?[]:[lv.skill]);return}
+    $('#xn').textContent=i+1;document.querySelectorAll('.dots i').forEach((d,k)=>d.classList.toggle('now',k===i));
+    Lab.experiment($('#xbox'),items[i],K,ok=>{document.querySelectorAll('.dots i')[i].classList.add(ok?'on':'try');if(ok)right++;else slips=true;i++;Sim.stop();next();$('#game').scrollIntoView({block:'start'});const q=document.querySelector('#xbox .ask');if(q)q.focus({preventScroll:true})})}
+  next()}
+
+/* ---------- Games: Laser Mirrors and Shadow Match ---------- */
+let game=null;
+const LSAY={1:'Tap the mirrors to turn them, then fire. Light every crystal! A leaning mirror sends the light around a corner. Clear glass lets the beam through, but frosted glass and walls don’t.',
+  4:'Turn the mirrors to bounce the beam onto every crystal. Work out the way in your head first, then fire.'};
+const WHYWON={laser1:'Light goes in straight lines, and clear glass lets it straight through.',laser4:'Each mirror sent the light off at the same angle it came in.',
+  puppet:'The closer the shape and the lamp are, the bigger the shadow.',sun:'The lower the Sun, the longer the shadow, and it always points away from the Sun.'};
+function play(lv,api){const G=M.GAMES[lv.game],chs=lv.play,got=[],isLaser=lv.game==='laser';let i=0;
+  function one(){const ch=chs[i];let solved=false;const goal=isLaser?(ch.id==='l1c'?'There are two ways to go, but only one is clear. ':'')+LSAY[lv.n]:ch.say;
+    $('#game').innerHTML=`<div class="card"><div class="chhead"><h2>${G.icon} ${G.name} ${i+1} of ${chs.length}</h2><span class="tries" id="tries">Tries: 0</span></div>
+      <div class="prompt" style="margin-top:8px"><button class="spk" id="gSay" aria-label="Hear the goal">🔊</button><p class="ltext" style="margin:0">${goal}</p></div>
+      ${i===0?safe(isLaser?'laser':lv.n===3?'sun':''):''}<div class="hintbox" id="hint" style="margin:10px 0" aria-live="polite"></div><div id="grig"></div><div id="gEnd"></div></div>`;
+    $('#gSay').onclick=()=>A.say(goal);A.say(goal);
+    const starRow=s=>'★'.repeat(s)+'☆'.repeat(3-s);
+    game=Games[lv.game]($('#grig'),ch,{onTry:n=>{$('#tries').textContent=`Tries: ${n}`;if($('#useTok'))$('#useTok').disabled=true},onMiss(){if($('#useTok'))$('#useTok').disabled=false},onWin(n){const s=M.tryStars(n),why=WHYWON[isLaser?'laser'+lv.n:ch.who?'puppet':'sun'],last=i===chs.length-1;
+      solved=true;got[i]=s;if($('#useTok'))$('#hint').innerHTML='';A.confetti();A.say(`You did it! ${why}`);
+      $('#gEnd').innerHTML=`<div class="msg good" style="margin-top:12px" aria-live="polite"><b>You did it!</b> <span role="img" aria-label="${s} of 3 stars">${starRow(s)}</span> (${n} ${n===1?'try':'tries'}). ${why}<div class="row" style="margin-top:10px"><button class="btn acc" id="gNext">${last?'Finish':'Next'} &rarr;</button></div></div>`;
+      $('#gNext').onclick=()=>{i++;if(i<chs.length){one();$('#game').scrollIntoView({block:'start'});game.focus()}else end()};$('#gNext').focus()}});
+    /* A Spark Token: Newt sets one mirror, or narrows a shadow down to two places. */
+    const tid=api.tokenId();
+    if((A.tokens()[tid]||0)>0){$('#hint').innerHTML=`<button class="btn alt" id="useTok">⚡ Spark Token: ${isLaser?'turn one mirror for me':'give me a clue'}</button>`;
+      $('#useTok').onclick=()=>{if(solved||game.busy)return;const h=game.hint(),t=h.text;if(!h.free)A.useToken([tid]);$('#hint').innerHTML=P.Newt.says(`<p>${esc(t)}</p>`,'happy');A.say(t);game.focus()}}}
+  function end(){const now=A.get('light-best',{});let add=0;chs.forEach((c,k)=>{const g=got[k]||1;if(g>(now[c.id]||0)){add+=g-(now[c.id]||0);now[c.id]=g}});A.set('light-best',now);
+    const sum=got.reduce((a,b)=>a+(b||1),0),s=Math.max(1,Math.round(sum/chs.length));
+    api.finishPlay({s,add,title:`${G.name} done!`,extra:`<p>You got ${sum} of ${chs.length*3} stars in this round.${add?` ${add} new star${add>1?'s':''} added to your best.`:' Your best is still saved.'}</p>`,say:`${G.name} done! You got ${sum} stars.`})}
+  one()}
+
+/* ---------- Free lab ---------- */
+function free(){const tabs=[['through','🔦 Shine through'],['shadow','🐇 Shadows'],['sun','🌤️ The Sun'],['mirror','🪞 Mirror']];let cur='through';
+  $('#stage').innerHTML=`<div class="card"><div class="seg freetabs" role="group" aria-label="Pick an experiment">${tabs.map(([k,t])=>`<button data-k="${k}" aria-pressed="${k===cur}">${t}</button>`).join('')}</div><div id="fbox"></div></div>`;
+  const RIGS={through:{setup:{mat:'wax'},controls:['mat'],button:'▶ Lamp on'},shadow:{setup:{who:'cat',obj:60},controls:['who','obj'],button:'▶ Lamp on'},
+    sun:{setup:{hour:10},controls:['hour'],button:'▶ Let the Sun shine'},mirror:{setup:{in:20},controls:['in'],button:'▶ Fire the laser'}};
+  /* a new box each time, so a run still going when the tab changes can't write into the new one */
+  function show(){Sim.stop();$('#fbox').innerHTML=safe(cur==='sun'?'sun':cur==='mirror'?'laser':'')+'<div class="frig"></div>';rig($('#fbox .frig'),{kind:cur,...RIGS[cur]})}
+  $('#stage .freetabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.k;$('#stage .freetabs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));show()};
+  show();A.say('The free lab. Change anything you like and press the button to see what happens.')}
+
+const R={id:'light',title:'Light & Shadows · Physics Lab',levels:M.LEVELS,play:L=>M.GAMES[L.game].name,doneTitle:'Game done!',
+  token:{icon:'⚡',name:'Spark Token',gives:'lets Professor Newt help you once in this level’s game'}};
+P.room(R,{learnTabs:lv=>lv.learn.map(id=>({id,label:LEARN[id].label})),learn,practice,play,free,
+  card:L=>{const got=P.levelStars('light',L),G=M.GAMES[L.game];return`<span class="sub">${G.icon} Game: ${G.name}</span><span class="stars">${got?`★ ${got} of ${L.play.length*3}`:''}</span>`},
+  stop:()=>{Sim.stop();if(game){game.stop();game=null}P.Sfx.roll(0)}});
+}
+</script>
+</body>
+</html>

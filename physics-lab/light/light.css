@@ -1,0 +1,30 @@
+/* 🔦 Light & Shadows styles: words in the pictures (scenes.js), the Laser Mirrors board and the Shadow Match slider. Load after shared/physics.css. */
+.li-w{fill:#fff;font-family:Nunito,system-ui,sans-serif;font-weight:800}
+.li-k{fill:#1d1f24;font-family:Nunito,system-ui,sans-serif;font-weight:800}
+.rpic{max-width:520px}
+.pickone{min-height:48px;max-width:100%;padding:6px 14px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 18px Nunito,sans-serif}
+.safe{display:flex;gap:10px;align-items:flex-start;margin:14px 0;max-width:78ch;min-height:0}
+.safe .ic{font-size:26px;line-height:1.1;flex:none}
+
+/* Laser Mirrors */
+.lzwrap,.smwrap{display:grid;gap:12px;margin-top:12px}
+.lzboard{position:relative;width:100%;max-width:440px;border-radius:14px;overflow:hidden;border:3px solid #55617d}
+.lzboard svg{display:block;width:100%;height:auto}
+.mbtn{position:absolute;padding:0;border:0;background:rgba(159,220,255,.16);border-radius:12px;cursor:pointer;touch-action:manipulation;display:grid;place-items:center}
+.mbtn svg{width:100%;height:100%;overflow:visible}
+.mbtn:hover:not(:disabled){background:rgba(159,220,255,.34)}
+.mbtn:focus-visible{outline:3px solid #fff;outline-offset:-3px;box-shadow:inset 0 0 0 6px var(--sun)}
+.mbtn:disabled{cursor:default}.mbtn.newt{background:rgba(98,208,112,.4)}
+.mbtn .mrr{transition:transform .15s}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-weight:700;margin:0}
+.key span{display:inline-flex;align-items:center;gap:6px}.key svg{width:32px;height:32px;border-radius:6px;background:#141a28;flex:none}
+.lzwrap .rmsg,.smwrap .rmsg{min-height:82px}.lzwrap .rmsg:empty,.smwrap .rmsg:empty{display:block;visibility:hidden} /* the space is kept, so the buttons don't jump */
+
+/* Shadow Match */
+.smslide{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:10px;align-items:center;max-width:520px}
+.smslide button{min-height:56px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 26px 'Baloo 2',sans-serif;cursor:pointer;touch-action:manipulation}
+.smslide button:disabled{opacity:.45;cursor:default}
+.smslide input{width:100%;height:48px;margin:0;accent-color:var(--accent);touch-action:pan-y}
+.smval{font-weight:800;margin:0}
+.smpic{max-width:520px}
+@media(min-width:820px){.lzwrap,.smwrap{grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:12px 24px;align-items:start}.lzboard,.smpic{grid-row:1/span 4}.lzwrap>:not(.lzboard),.smwrap>:not(.smpic){grid-column:2}}

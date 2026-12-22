@@ -1,6 +1,6 @@
 /* Physics Lab experiment engine: Predict → Test → Explain. Every module's Practice runs through this.
    Lab.experiment(box, item, kit, onDone)
-     item: one experiment from the module's data (ask, key, result, why:{q,opts,a}, plus the setups the kit understands)
+     item: one experiment from the module's data (ask, say (how to read it aloud, if different), key, result, why:{q,opts,a}, plus the setups the kit understands)
      kit:  {choices(item) → [{id,label}], outcome(item) → id, lanes(item) → [{label,letter,colour,kind,setup}],
             scene(kind, setup, lane) → {html, mount(el), run() → Promise, text(what)}, skill}
      onDone(firstTry): called when the child presses Next; firstTry is true if the "why" was right the first time.
@@ -25,7 +25,7 @@ function experiment(box,item,kit,onDone){
   const $=s=>box.querySelector(s),ORDER='pte';
   const step=s=>box.querySelectorAll('.pte li').forEach(li=>{li.classList.toggle('now',li.dataset.s===s);li.classList.toggle('did',ORDER.indexOf(li.dataset.s)<ORDER.indexOf(s))});
   scenes.forEach((s,i)=>s.mount(box.querySelector(`.lane[data-i="${i}"]`)));
-  const sayAsk=()=>A.say(item.ask);$('#xSay').onclick=sayAsk;sayAsk();
+  const sayAsk=()=>A.say(item.say||item.ask);$('#xSay').onclick=sayAsk;sayAsk();
   box.querySelector('.guess').onclick=e=>{const b=e.target.closest('.gpick');if(!b||guess)return;guess=b.dataset.id;P.Sfx.play('tap');
     box.querySelectorAll('.guess .gpick').forEach(x=>{x.disabled=true;x.setAttribute('aria-pressed',x===b)});
     $('#xYour').textContent=`You predicted: ${choices.find(c=>c.id===guess).label}.`;$('#xTestRow').hidden=false;step('t');$('#xTest').focus();
