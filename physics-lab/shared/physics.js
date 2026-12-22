@@ -3,7 +3,9 @@
    - Newt: Professor Newt, the lab's guide. Our own character: a green newt in a lab coat and blue safety goggles.
    - ROOMS: the modules on the world hub (open ones, and the ones coming later), and coach(): the Coach's pick.
    - room(): the shared Learn → Practice → Play → Stars frame every module page runs (levels, steps, finishing, free lab).
-   Skill IDs start with phys. and each level has one (Ramps & Forces: phys.push-pull, phys.friction, phys.mass, phys.balanced).
+   Skill IDs start with phys. and each level has one (Ramps & Forces: phys.push-pull, phys.friction, phys.mass, phys.balanced;
+   Magnets: phys.poles, phys.magnetic, phys.mag-distance, phys.compass;
+   Light & Shadows: phys.light-path, phys.shadows, phys.sun-shadows, phys.reflect).
    Tokens: ⚡ Spark Tokens, one per level, kept under phys.<room>.<level>. */
 window.Phys=(()=>{
 const A=Academy;
@@ -66,10 +68,12 @@ return{inner,svg,says}})();
 /* ---------- The world's modules (for the hub and the coach) ---------- */
 const ROOMS={
   forces:{id:'forces',icon:'🛝',name:'Ramps & Forces',page:'forces/index.html',ages:'8–11',skill:'Gravity, friction, pushes and tug-of-war forces',
-    levels:()=>window.Forces?Forces.LEVELS:[],playStars:lv=>lv.play.length*3}};
+    levels:()=>window.Forces?Forces.LEVELS:[],playStars:lv=>lv.play.length*3},
+  magnets:{id:'magnets',icon:'🧲',name:'Magnets',page:'magnets/index.html',ages:'8–11',skill:'Poles, what sticks, pulling through things and the compass',
+    levels:()=>window.Magnets?Magnets.LEVELS:[],playStars:lv=>lv.play.length*3},
+  light:{id:'light',icon:'🔦',name:'Light & Shadows',page:'light/index.html',ages:'8–11',skill:'Straight lines, see-through things, shadows and mirrors',
+    levels:()=>window.Light?Light.LEVELS:[],playStars:lv=>lv.play.length*3}};
 const LATER=[
-  ['🧲','Magnets','Poles that push and pull, and what sticks: Junk Sort and Magnet Maze','8–11'],
-  ['🔦','Light & Shadows','Shadows, see-through things and mirrors: Laser Mirrors','8–11'],
   ['💡','Circuits','Batteries, bulbs, switches and loops: Light the Town','8–11'],
   ['⚙️','Simple Machines','Levers, pulleys and ramps that make work easier: Lift It!','8–11']];
 /* Levels open in order: a level opens once the one before it has been practised (or a grown-up unlocked them all). */
