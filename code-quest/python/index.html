@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en" data-world="code" data-link="https://alphatosh.github.io/learning-academy/code-quest/python/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python Path · Code Quest</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/code.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="../shared/bolt.js"></script>
+<script src="../shared/runner.js"></script>
+<script src="../turtle/turtle.js"></script>
+<script src="puzzles.js"></script>
+<script src="demos.js"></script>
+<script src="kidpy.js"></script>
+<script src="pyrun.js"></script>
+<script src="pyload.js"></script>
+<script src="../shared/code.js"></script>
+<style>
+/* VOICE: Bolt the programmer: "This is real Python! Type it, run it, and if Python is puzzled, I'll explain."
+   IDEA: real Python typed in the browser (Pyodide). Levels 1–3: Bolt on a board (bolt.forward(), bolt.left(),
+   bolt.right(), for loops, if bolt.rock_ahead():), run by shared/runner.js. Levels 4–6: drawing with turtle on Turtle
+   Art's paper, then variables and functions, checked by Turtle Art's line comparison. Python's error messages are turned
+   into kind, kid-sized explanations, with the line lit.
+   LAYOUT: level list; then a level is Learn → Practice (5 puzzles) → Code challenge (3 puzzles, fewest-lines star). */
+.hero-bolt{width:90px;height:90px;flex:none}
+.lvhead{display:flex;gap:14px;align-items:center}
+.pwrap{width:100%;max-width:min(480px,62vh)}
+.pwrap.small{max-width:min(380px,52vh)}
+.nowline{min-height:30px;margin:0;font:800 18px ui-monospace,Menlo,Consolas,monospace;color:var(--accent2);text-align:center;overflow-wrap:anywhere}
+.nowline:empty{visibility:hidden}
+/* The Python download */
+.pybar{display:grid;gap:8px;padding:12px 16px;border-radius:16px;margin:12px 0;background:light-dark(#eef7fb,#13262e);border:2px solid var(--accent)}
+.pybar[hidden]{display:none}
+.pybar p{margin:0;font-weight:700}
+.pybar progress{width:100%;height:18px;accent-color:var(--accent)}
+.pybar.failed{background:light-dark(#fff1c7,#3d3210);border-color:#e0a100}
+.pybar .row{display:flex;flex-wrap:wrap;gap:10px}
+/* Code: read-only (Learn, Show me) and the editor */
+.code{margin:0;padding:8px 10px;border-radius:14px;background:light-dark(#f3f4f6,#14151a);border:2px solid var(--line);font:700 16px/1.6 ui-monospace,'Cascadia Mono',Menlo,Consolas,monospace;overflow:auto;white-space:pre;color:var(--ink)}
+.code .cl{display:block;border-radius:6px;padding:0 6px 0 0}
+.code .cl i{display:inline-block;width:2.2em;text-align:right;margin-right:12px;font-style:normal;color:var(--soft);user-select:none}
+.code .cl.now{background:var(--sun);color:#2e2300}.code .cl.now i{color:#2e2300}
+.code .cl.err{background:color-mix(in srgb,#e8412c 22%,transparent)}
+.ted{position:relative;display:grid;grid-template-columns:auto 1fr;border-radius:16px;border:3px solid var(--line);background:light-dark(#fbfbfc,#14151a);overflow:hidden;
+  --lh:30px;--pad:10px;font:700 18px/var(--lh) ui-monospace,'Cascadia Mono',Menlo,Consolas,monospace}
+.ted:focus-within{border-color:var(--accent)}
+.ted .gut{contain:size;padding:var(--pad) 8px;min-width:36px;text-align:right;color:var(--soft);background:light-dark(#eceef2,#1f2128);overflow:hidden;user-select:none;font-size:15px}
+.ted .gut i{display:block;font-style:normal;height:var(--lh)}
+.ted .gut i.now{color:#2e2300;background:var(--sun);border-radius:6px}.ted .gut i.err{color:#fff;background:#e8412c;border-radius:6px}
+.ted .edw{position:relative;overflow:hidden}
+.ted .bar{position:absolute;left:0;right:0;height:var(--lh);pointer-events:none;display:none}
+.ted .bar.now{background:color-mix(in srgb,var(--sun) 55%,transparent)}.ted .bar.err{background:color-mix(in srgb,#e8412c 22%,transparent);border-bottom:3px wavy #e8412c}
+.ted textarea{position:relative;display:block;width:100%;height:300px;margin:0;border:0;outline:0;resize:vertical;padding:var(--pad) 12px;background:transparent;color:var(--ink);
+  font:inherit;line-height:var(--lh);white-space:pre;overflow:auto;tab-size:4;caret-color:var(--accent)}
+.tabnote{margin:4px 0 0;font-size:15px;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips .btn{min-height:44px;padding:4px 12px;font:700 15px ui-monospace,Menlo,Consolas,monospace}
+.chips .ind{font-family:'Baloo 2',sans-serif;font-size:17px}
+/* Python's words, made kind */
+.errbox{display:grid;gap:6px;padding:12px 16px;border-radius:16px;background:light-dark(#fff1c7,#3d3210);border:3px solid #e0a100}
+.errbox:empty{display:none}
+.errbox h3{margin:0;font:800 21px 'Baloo 2',sans-serif}
+.errbox p{margin:0;font-size:18px}
+.errbox details summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center}
+.errbox code{display:block;white-space:pre-wrap;font:700 15px ui-monospace,Menlo,Consolas,monospace;padding:6px 10px;border-radius:10px;background:light-dark(#fff,#1c1d22)}
+.outbox{display:grid;gap:4px}
+.outbox[hidden]{display:none}
+.outbox pre{margin:0;padding:8px 12px;border-radius:12px;background:#1c1d22;color:#e8f6ff;font:700 16px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;max-height:160px;overflow:auto}
+.watchbox{display:grid;gap:10px;padding:12px;border-radius:16px;border:2px dashed var(--accent)}
+.waitline{margin:0;font-weight:700;color:var(--soft)}
+.waitline:empty{display:none}
+@media(min-width:761px){.game .left{position:sticky;top:12px}}
+@media(max-width:760px){.ted textarea{height:240px}.ted{font-size:16px;--lh:27px}.nowline:empty{display:none}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Code Quest</a><span class="ttl">🐍 Python Path</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <div class="lvhead"><span id="heroBolt"></span><div><h1>Python Path</h1>
+    <div class="prompt" style="margin-top:10px"><button class="spk" id="introSay" aria-label="Hear this">🔊</button><p class="intro" style="margin:0">Type real Python, the language grown-up programmers use! Steer Bolt, then draw with the turtle, then make your own variables and functions.</p></div></div></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: Python Path is for about ages 10 to 11, after 🐢 Turtle Art and 🎮 Game Maker. Children type <b>real Python</b> (version 3.12). It runs in this browser with <b>Pyodide</b>, a free and open-source copy of Python for web pages: about 10 MB downloads the first time a level is opened, with a progress bar, and the browser keeps it for next time. Nothing is sent anywhere. Children’s code can only import Bolt, the turtle, math and random, and words that reach further (names starting with _, try, very big sums) are turned away with a kind message; this keeps pasted code from doing mischief, but it isn’t a locked sandbox. Levels 1 to 3 steer Bolt on the boards children know from 🧩 Block Builder (<code>bolt.forward()</code>, <code>for</code> loops, <code>if bolt.rock_ahead():</code>); levels 4 to 6 draw on Turtle Art’s paper with Python’s own <code>turtle</code> commands (here the numbers are dots, not screen pixels), then add <b>variables</b> and <b>functions</b>. When Python finds a mistake, its message is explained in kind, short words with the line lit, and Python’s own words are under “What Python said”, so children learn to read real error messages. A program that never stops is stopped after a while. Typing works best on a tablet with a keyboard or a computer; the buttons under the code box help on a phone. The ⭐ extra star in each Code challenge is for the fewest lines of code.</p>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div class="pybar" id="pyBar" role="status" hidden></div>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,C=Code,LV=PythonLevels,PL=PyLoad,PP=PyPath,TU=Turtle,RN=Runner,$=s=>document.querySelector(s),esc=C.esc;
+$('#introSay').onclick=()=>A.say('Type real Python, the language grown-up programmers use! Steer Bolt, then draw with the turtle, then make your own variables and functions. Then pick a level.');
+$('#heroBolt').innerHTML=Bolt.svg({cls:'hero-bolt',label:'Bolt the robot, ready to read your Python'});
+
+/* ---------- Small helpers ---------- */
+const isBolt=lv=>lv.kind==='bolt';
+const unit=n=>`${n} line${n===1?'':'s'} of code`;
+const pzOf=(lv,p)=>isBolt(lv)?{kind:'bolt',map:p.map,dir:p.dir}:{kind:'turtle'};
+const startOf=(lv,p)=>p.start||(isBolt(lv)?'import bolt\n':'import turtle\n');
+const needOf=(lv,p)=>p.need!==undefined?p.need:lv.need;
+const NEED={for:'a for loop',if:'an if',var:'a variable',def:'a function you make with def',nest:'a loop inside a loop'};
+const goalWords=(lv,p)=>isBolt(lv)?`Get Bolt to the charger${RN.grid(p).gems.length?', collecting every gem':''}. Bolt starts facing ${p.dir}.`:`Draw the faint picture. Bolt starts facing ${TU.facing(p.at[2]||0)}, with the pen down.`;
+const codeLine=(src,l)=>(src.split('\n')[l-1]||'').trim();
+const mb=n=>(n/1e6).toFixed(1);
+
+/* ---------- Python's download bar ---------- */
+const bar=$('#pyBar');let hideT=0;
+PL.on(s=>{clearTimeout(hideT);bar.className='pybar';
+  if(s.state==='idle'){bar.hidden=true;return}bar.hidden=false;
+  if(s.state==='loading'){const pc=Math.min(99,Math.round(100*s.got/s.total));
+    bar.innerHTML=`<p>🐍 Getting Python ready… ${pc}%${s.got?` (${mb(s.got)} of about ${mb(s.total)} MB)`:''}</p><progress max="100" value="${pc}" aria-label="Python download, ${pc} percent"></progress><p class="muted" style="font-weight:400">The first time, Python is about 10 MB, so it can take a minute. Next time it’s quick. You can read the Learn tabs while it loads.</p>`}
+  else if(s.state==='ready'){bar.innerHTML='<p>🐍 Python is ready!</p>';hideT=setTimeout(()=>{bar.hidden=true},1800)}
+  else{bar.classList.add('failed');
+    bar.innerHTML=`<p>🐍 Python couldn’t load.</p><p style="font-weight:400">${s.why==='old'?'This browser is too old to run Python in a page. Try an up-to-date Chrome, Edge, Firefox or Safari.':
+      s.why==='offline'?'This device seems to be offline. Python Path gets Python from the internet (a free tool called Pyodide, about 10 MB the first time). Connect, then press Try again.':
+      'Python Path gets Python from the internet (a free tool called Pyodide, about 10 MB the first time), and it didn’t arrive. Check that this device is online (some school networks block it), then press Try again.'} The Learn tabs still work.</p>
+      <div class="row">${s.why==='old'?'':'<button class="btn acc" id="pyRetry">Try again</button>'}<a class="btn alt" href="../turtle/index.html#5">⌨️ Turtle Art’s typed code</a><a class="btn alt" href="../index.html">Code Quest</a></div>`;
+    const b=$('#pyRetry');if(b)b.onclick=()=>PL.start()}});
+
+/* ---------- Read-only code (Learn and Show me) ---------- */
+function codeView(src,label){const ls=src.replace(/\n$/,'').split('\n');
+  return`<pre class="code" aria-label="${esc(label||'Python code')}">${ls.map((l,i)=>`<span class="cl" data-l="${i+1}"><i aria-hidden="true">${i+1}</i>${esc(l)||' '}</span>`).join('')}</pre>`}
+function lightView(wrap,line,cls='now'){if(!wrap)return;wrap.querySelectorAll('.cl.'+cls).forEach(e=>e.classList.remove(cls));if(!line)return;const e=wrap.querySelector(`.cl[data-l="${line}"]`);if(e)e.classList.add(cls)}
+function errHTML(err){if(!err)return'';return`<h3>🐍 ${esc(err.title)}</h3><p>${esc(err.text)}</p>${err.py?`<details><summary>What Python said</summary><code>${esc(err.py)}</code></details>`:''}`}
+
+/* ---------- The code box ---------- */
+function editor(box,lv,hooks){let last='',tabOut=false;const q=s=>box.querySelector(s);
+  box.innerHTML=`<div class="ted"><div class="gut" aria-hidden="true"></div><div class="edw"><div class="bar now" aria-hidden="true"></div><div class="bar err" aria-hidden="true"></div>
+    <textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Your Python code. Tab pushes a line in by 4 spaces; press Escape, then Tab, to leave the box. Control Enter runs it."></textarea></div></div>
+    <p class="tabnote" aria-hidden="true">Tab pushes the line in (Shift + Tab pulls it out). To leave the box with the keyboard, press Esc, then Tab. Ctrl + Enter runs your code.</p>`;
+  const ta=q('textarea');
+  function lines(){const n=Math.max(1,ta.value.split('\n').length);q('.gut').innerHTML=Array.from({length:n},(_,i)=>`<i data-l="${i+1}">${i+1}</i>`).join('');sync()}
+  function sync(){q('.gut').scrollTop=ta.scrollTop;q('.edw').querySelectorAll('.bar').forEach(b=>{const l=+b.dataset.l;if(l)b.style.top=`calc(var(--pad) + ${(l-1)}*var(--lh) - ${ta.scrollTop}px)`})}
+  function mark(cls,l){const b=q('.bar.'+cls);q('.gut').querySelectorAll('.'+cls).forEach(e=>e.classList.remove(cls));if(!l){b.style.display='none';b.dataset.l='';return}
+    b.dataset.l=l;b.style.display='block';const g=q(`.gut [data-l="${l}"]`);if(g)g.classList.add(cls);
+    const lh=parseFloat(getComputedStyle(q('.ted')).getPropertyValue('--lh'))||30,top=(l-1)*lh;if(top<ta.scrollTop||top>ta.scrollTop+ta.clientHeight-lh)ta.scrollTop=Math.max(0,top-lh*2);sync()}
+  /* Typing through insertText keeps the browser's own undo working. */
+  function put(text,a,b){ta.focus();ta.setSelectionRange(a,b);if(!(document.execCommand&&document.execCommand('insertText',false,text)))ta.setRangeText(text,a,b,'end')}
+  const lineStart=p=>ta.value.lastIndexOf('\n',p-1)+1;
+  function lineEnd(p){const e=ta.value.indexOf('\n',p);return e<0?ta.value.length:e}
+  /* Push the chosen lines in (or pull them out) by 4 spaces. */
+  function shift(out){const s=ta.selectionStart,e=ta.selectionEnd,a=lineStart(s),z=lineEnd(e>s&&ta.value[e-1]==='\n'?e-1:e),block=ta.value.slice(a,z).split('\n');
+    const nb=block.map(l=>out?l.replace(/^ {1,4}/,''):'    '+l),d0=nb[0].length-block[0].length;put(nb.join('\n'),a,z);
+    ta.setSelectionRange(Math.max(a,s+d0),a+nb.join('\n').length>e?Math.max(a,e+(nb.join('\n').length-block.join('\n').length)):a+nb.join('\n').length);changed()}
+  function insert(snip){const v=ta.value,p=ta.selectionStart,ls=lineStart(p),le=lineEnd(p),cur=v.slice(ls,le),ind=(/^\s*/.exec(cur)||[''])[0];
+    const raw=snip.split('\n').map((l,i)=>(i?ind:'')+l).join('\n'),hole=raw.indexOf('¦'),body=raw.replace('¦','');let at;
+    if(!cur.trim()){put(ind+body,ls,le);at=ls+ind.length}else{put('\n'+ind+body,le,le);at=le+1+ind.length}
+    if(hole>=0){const w=/^[a-z0-9_]+/i.exec(body.slice(hole)),a=at+hole;ta.setSelectionRange(a,a+(w?w[0].length:0))}else{const e=at+body.length;ta.setSelectionRange(e,e)}
+    changed()}
+  function changed(){if(ta.value.includes('\t')){const p=ta.selectionStart;ta.value=ta.value.replace(/\t/g,'    ');ta.setSelectionRange(p+3,p+3)}
+    if(ta.value===last)return;last=ta.value;lines();mark('err',0);mark('now',0);hooks.changed()}
+  ta.addEventListener('input',changed);ta.addEventListener('scroll',sync);ta.addEventListener('blur',()=>{tabOut=false});
+  ta.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){tabOut=true;return}
+    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();hooks.run();return}
+    if(e.key==='Tab'&&!tabOut&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();
+      shift(e.shiftKey);return}
+    if(e.key==='Enter'&&!e.shiftKey){const v=ta.value,p=ta.selectionStart,ls=lineStart(p),cur=v.slice(ls,p),ind=(/^\s*/.exec(cur)||[''])[0]+(/:\s*(#.*)?$/.test(cur)?'    ':'');
+      e.preventDefault();put('\n'+ind,p,ta.selectionEnd);changed();return}
+    if(e.key==='Backspace'&&ta.selectionStart===ta.selectionEnd){const p=ta.selectionStart,ls=lineStart(p),before=ta.value.slice(ls,p);
+      if(before.length&&/^ +$/.test(before)){e.preventDefault();const n=before.length%4||4;put('',p-n,p);changed()}}});
+  const chips=LV.CHIPS[lv.kind].slice(0,LV.SHOW[lv.n]);
+  hooks.panel.innerHTML=`<div class="chips" role="group" aria-label="Add code"><button class="btn alt ind" data-ind="in" aria-label="Push the line in by 4 spaces">⇥ Push in</button><button class="btn alt ind" data-ind="out" aria-label="Pull the line out by 4 spaces">⇤ Pull out</button>${chips.map(([t,s])=>`<button class="btn alt" data-snip="${esc(s)}">${esc(t)}</button>`).join('')}</div>`;
+  hooks.panel.onclick=e=>{const b=e.target.closest('[data-snip],[data-ind]');if(!b||hooks.busy())return;if(b.dataset.ind)shift(b.dataset.ind==='out');else insert(b.dataset.snip)};
+  lines();
+  return{get value(){return ta.value},
+    /* quiet: only put the text in (no focus, so a phone's keyboard doesn't pop up and the page doesn't jump). */
+    set(text,quiet){if(quiet){ta.value=text;last='';changed();return}put(text,0,ta.value.length);ta.setSelectionRange(text.length,text.length);ta.scrollTop=0;changed()},
+    mark:l=>{mark('err',0);mark('now',l)},markErr:l=>{mark('now',0);mark('err',l)},unmark:()=>mark('now',0),
+    undo(){ta.focus();if(document.execCommand)document.execCommand('undo');changed()},focus:()=>ta.focus(),ta}}
+
+/* ---------- One puzzle: board or paper, code box, ▶ Run, hints ---------- */
+let cur=null;
+function puzzle(el,p,lv,opt={}){const bolt=isBolt(lv),BEST=p.best,need=needOf(lv,p),pz=pzOf(lv,p);
+  let ed=null,h=0,watched=false,fails=0,lastRes=null,lastR=null,busy=false,alive=true,watchView=null,countT=0;
+  el.innerHTML=`<div class="game"><div class="left"><div class="${bolt?'bwrap':'pwrap'}${opt.small?' small':''}" id="board"></div><p class="nowline" id="now" aria-hidden="true"></p></div>
+    <div class="right">
+      <div class="prompt"><button class="spk" id="pSay" aria-label="Hear what to do">🔊</button><p class="goalline">${esc(goalWords(lv,p))}</p></div>
+      ${opt.best?`<p class="count" style="margin:0">⭐ Extra star: use only ${unit(BEST)}.</p>`:''}
+      <div><b>Your Python</b> <span class="count" id="len"></span></div>
+      <div id="ed"></div>
+      <div class="acts"><button class="btn acc go" id="run">▶ Run</button><button class="btn alt" id="undo">↶ Undo</button><button class="btn alt" id="reset">🗑 Start again</button></div>
+      <p class="waitline" id="wait" aria-live="polite"></p>
+      <p class="msg" id="msg" aria-live="polite"></p>
+      <div class="errbox" id="err" role="alert"></div>
+      <div class="outbox" id="out" hidden><b>🖨 What print() printed</b><pre></pre></div>
+      <div class="hints" id="hints"></div>
+      <div id="panel"></div>
+      <div id="watch"></div>
+    </div></div>`;
+  const q=s=>el.querySelector(s),B=bolt?RN.board(q('#board'),p,{sound:C.Sfx.play}):TU.paper(q('#board'),p,{sound:C.Sfx.play});
+  q('#pSay').onclick=()=>A.say(goalWords(lv,p)+(opt.best?` For the extra star, use only ${unit(BEST)}.`:''));
+  const say=(t,cls='')=>{const m=q('#msg');m.textContent=t;m.className='msg '+cls};
+  const showErr=err=>{q('#err').innerHTML=errHTML(err)};
+  const showOut=out=>{const o=q('#out');o.hidden=!out;o.querySelector('pre').textContent=out||''};
+  ed=editor(q('#ed'),lv,{changed,run:()=>q('#run').click(),busy:()=>busy,panel:q('#panel')});
+  ed.set(opt.code||startOf(lv,p),true);
+  /* After any change: no old marks or result lines; the line count once Python is ready. */
+  function changed(){if(!ed)return;if(busy)stopRun();if(lastR){B.reset();lastR=null}q('#now').textContent='';showErr(null);
+    clearTimeout(countT);countT=setTimeout(()=>{if(!alive||!PL.ready)return;try{const c=PL.check(ed.value);q('#len').textContent=c.stmts!=null?`(${unit(c.stmts)})`:''}catch(e){}},300)}
+  const onPy=s=>{if(!alive)return;const w=q('#wait');if(!w)return;w.textContent=s.state==='loading'?`🐍 Python is getting ready (${Math.min(99,Math.round(100*s.got/s.total))}%). You can type your code now.`:s.state==='failed'?'🐍 Python couldn’t load, so ▶ Run can’t work yet. See the message at the top.':'';
+    if(s.state==='ready')changed()};PL.on(onPy);
+  function stopRun(){B.stop();ed.unmark();if(watchView)lightView(watchView,0);busy=false;q('#run').textContent='▶ Run';q('#now').textContent=''}
+  const toBoard=()=>{if(innerWidth<761){const r=q('#board').getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)q('#board').scrollIntoView({block:'start',behavior:A.reduce?'auto':'smooth'})}};
+  function where(r,st,src){const l=PP.lineOf(r,st);return l?`line ${l} (${codeLine(src,l)})`:'one line'}
+  function whatHappened(res,r,src){if(res.err)return res.err.text;
+    if(r.reason==='empty')return(bolt?'Your code didn’t move Bolt. Add commands under import bolt, like bolt.forward().':'Your code didn’t draw anything. Add commands under import turtle, like turtle.forward(3).')+(res.warn.length?' '+res.warn[0].text:'');
+    if(bolt){const st=r.steps[r.stopAt!=null?r.stopAt:r.steps.length-1];
+      if(r.reason==='bump')return`At ${where(r,st,src)}, Bolt bumped into ${st.bump==='rock'?'a rock':'the edge of the board'}.`;
+      if(r.reason==='gems')return'Bolt reached the charger, but missed a gem. Bolt must collect every gem.';
+      if(r.reason==='short')return'Every step so far was good, but Bolt stopped before the charger. Add more, or make a loop go round more times.';
+      return'Bolt didn’t end on the charger.'+(r.firstOff!=null?' Press 🔎 Which line? to find where it went wrong.':'')}
+    if(r.reason==='edge'){const st=r.steps[r.stopAt];return`Oops! At ${where(r,st,src)}, Bolt was facing ${TU.facing(st.from.h)} and walked off the paper.`}
+    if(r.reason==='long')return`That program goes on and on! Bolt stopped after ${TU.MAXSTEPS} steps.`;
+    if(r.reason==='error')return r.msg;
+    if(r.reason==='extra'){const st=r.firstOff!=null?r.steps[r.firstOff]:null;return`Bolt drew a line that isn’t in the picture: it’s red.${st?` It came from ${where(r,st,src)}.`:''}${r.missing.length?' Some of the picture is still missing too (dashed orange).':''}`}
+    const k=r.missing.length;return`Every line Bolt drew is right! ${k===1?'One part':`${k} parts`} of the picture ${k===1?'is':'are'} still missing: dashed orange.${res.warn.length?' '+res.warn[0].text:''}`}
+  function lookAt(res,r,src){if(res.err)return{line:res.err.line,err:true,text:res.err.text};if(r.ok)return{text:'Your code already works! Press ▶ Run to see it.'};
+    if(r.reason==='empty')return{text:whatHappened(res,r,src)};
+    if(bolt){if(r.reason==='bump'){const st=r.steps[r.stopAt];return{line:PP.lineOf(r,st),st,text:`Look at ${where(r,st,src)}: Bolt was facing ${st.dir} and bumped into ${st.bump==='rock'?'a rock':'the edge'}. Should Bolt turn before this step?`}}
+      if(r.firstOff!=null){const st=r.steps[r.firstOff];return{line:PP.lineOf(r,st),st,text:`Look at ${where(r,st,src)}: after it, Bolt was no closer to the charger. Does it turn the wrong way, or come too early?`}}
+      return{text:'Every step so far is good. Bolt just needs to do more: add lines at the end, or make a loop go round more times.'}}
+    if(r.reason==='edge'){const st=r.steps[r.stopAt];return{line:PP.lineOf(r,st),st,text:whatHappened(res,r,src)}}
+    if(r.firstOff!=null){const st=r.steps[r.firstOff];return{line:PP.lineOf(r,st),st,text:`Look at ${where(r,st,src)}: Bolt was facing ${TU.facing(st.from.h)} and drew a line that isn’t in the picture. Is the turn before it the right way and the right size?`}}
+    return{text:'Every line so far is right. Bolt just needs to draw more: the dashed orange parts. Add lines at the end, or make a loop go round more times.'}}
+  function play(res,r,speed,src,onDone,view){busy=true;q('#run').textContent='⏹ Stop';toBoard();
+    B.play(r,{speed,onStep:st=>{const l=PP.lineOf(r,st);if(view)lightView(view,l);else ed.mark(l);q('#now').textContent=l?codeLine(src,l):''},
+      onDone:()=>{busy=false;q('#run').textContent='▶ Run';q('#now').textContent='';onDone(r)}})}
+  function runNow(speed='normal',onDone){const src=ed.value;let res;
+    try{res=PL.run(src,pz)}catch(e){say('Python had a problem running that. Press ▶ Run again.','oops');console.error(e);return}
+    const r=PP.run(p,lv.kind,res);lastRes=res;lastR=r;showErr(null);showOut('');q('#watch').innerHTML='';watchView=null;
+    if(res.err&&!res.trace.length){(onDone||report)(r);return}
+    play(res,r,speed,src,onDone||report)}
+  q('#run').onclick=()=>{if(busy){stopRun();B.reset();say('Stopped. Press ▶ Run to start again.');return}
+    if(!PL.ready){if(PL.state==='failed'){say('Python couldn’t load, so your code can’t run yet. Press Try again at the top of the page.','oops');return}
+      PL.start();say('Python is still getting ready. Press ▶ Run again in a moment.','oops');return}
+    runNow()};
+  q('#undo').onclick=()=>{if(!busy)ed.undo()};
+  q('#reset').onclick=()=>{if(busy)return;ed.set(startOf(lv,p));say(p.start?'Your code is back to how it started.':'All clear. Type your code under the import line.')};
+  /* On a phone the message sits below the code box: bring it into view, without jumping on a computer. */
+  function showMsg(){if(innerWidth<761){const m=q('#err').innerHTML?q('#err'):q('#msg'),b=m.getBoundingClientRect();if(b.bottom>innerHeight||b.top<0)m.scrollIntoView({block:'nearest',behavior:A.reduce?'auto':'smooth'})}}
+  function report(r){ed.unmark();const res=lastRes;showOut(res.out);
+    if(res.err){showErr(res.err);if(res.err.line)ed.markErr(res.err.line);showMsg();fails++;if(fails===1&&opt.onFirstFail)opt.onFirstFail();say('');A.say(res.err.title+'. '+res.err.text);hints();return}
+    if(r.ok){const used=res.stmts,fewest=used<=BEST,ok=!need||res.uses[need];
+      const t=watched&&opt.best?'🎉 You did it! Bolt showed you the way, so this one gets 1 star. Play again to earn all 3.'
+        :`🎉 You did it! Your code has ${unit(used)}.`+(used<BEST?' That’s even shorter than our answer!':fewest?' That’s the fewest!':!ok&&need?` Now try it with ${NEED[need]}: it can be done in ${unit(BEST)}.${opt.practice?' Next opens when you use it.':''}`:` It can be done in ${unit(BEST)}.`);
+      say(t,'good');A.say(t.replace('🎉 ',''));q('#hints').innerHTML='';
+      if(opt.onSolved)opt.onSolved({used,fewest,need:ok,watched,fails,first:fails===0});return}
+    fails++;if(fails===1&&opt.onFirstFail)opt.onFirstFail();
+    const t=whatHappened(res,r,ed.value);say(t,'oops');A.say(t);showMsg();
+    if(!bolt&&(r.reason==='extra'||r.reason==='missing'))B.showDiff(r);
+    const L=lookAt(res,r,ed.value);if(r.reason==='bump'||r.reason==='edge')ed.mark(L.line);hints()}
+  /* The help ladder: watch again slowly → which line? → Show me. */
+  function hints(){const hb=q('#hints');if(opt.hints===false)return;const T=opt.token&&opt.token();
+    const next=h===0?['slow','🐢 Watch again']:h===1?['look','🔎 Which line?']:['me',watched?'🤖 Show me again':'🤖 Show me'];
+    hb.innerHTML=`<button class="btn alt" id="hint">${next[1]}</button>${T?`<button class="btn" id="tok">${T}</button>`:''}`;
+    q('#hint').onclick=()=>{if(busy)return;const kind=next[0];if(h<2)h++;
+      if(kind==='slow'){if(!lastRes||!lastR||(lastRes.err&&!lastRes.trace.length)){h=1;hints();return q('#hint').click()}
+        const res=lastRes,r=lastR,src=ed.value;say('Watching again, slowly…');play(res,r,'slow',src,()=>{ed.unmark();say(whatHappened(res,r,src),r.ok&&!res.err?'good':'oops');if(res.err)ed.markErr(res.err.line);if(!bolt&&(r.reason==='extra'||r.reason==='missing'))B.showDiff(r);hints()})}
+      else if(kind==='look'){if(!PL.ready){say('Python is still getting ready.','oops');hints();return}
+        const res=PL.run(ed.value,pz),r=PP.run(p,lv.kind,res),L=lookAt(res,r,ed.value);say(L.text,'oops');A.say(L.text);
+        if(L.err)ed.markErr(L.line);else if(L.line)ed.mark(L.line);
+        if(L.st&&bolt){B.reset();B.flash(L.st.to.x,L.st.to.y,2000)}else if(L.st&&!bolt&&r.firstOff!=null){B.reset();B.still(r.steps.slice(0,r.firstOff+1));B.flashStep(L.st,2400)}lastR=r;lastRes=res;hints()}
+      else showMe()};
+    const tb=q('#tok');if(tb)tb.onclick=()=>{if(busy)return;if(snake())opt.useToken();else say('Your code already starts the best way. Keep going!','good');hints()}}
+  function showMe(){if(!PL.ready){say('Python is still getting ready.','oops');return}watched=true;ed.unmark();if(opt.onWatch)opt.onWatch();
+    q('#watch').innerHTML=`<div class="watchbox"><p style="margin:0"><b>Here’s a way with ${unit(BEST)}:</b></p>${codeView(p.sol,'Python code that works')}<div class="row"><button class="btn alt" id="copy">📥 Put this code in my box</button></div></div>`;
+    const view=q('#watch .code');watchView=view;
+    q('#copy').onclick=()=>{if(busy)return;ed.set(p.sol);say('The code is in your box. Press ▶ Run to run it.','good');q('#run').focus()};
+    const res=PL.run(p.sol,pz),r=PP.run(p,lv.kind,res);lastRes=res;lastR=r;say('Watch Bolt…');A.say('Watch me! Here is one way that works.');
+    play(res,r,'normal',p.sol,()=>{lightView(view,0);say('Now you try! Type the same code in your box, or put it in with 📥.','good');A.say('Now you try!');hints()},view)}
+  /* A Snake Hint puts in the start of a short answer (at most half of its lines), never the whole of it. */
+  function snake(){const head=PL.ready?PL.hint(p.sol,Math.max(2,Math.ceil(BEST/2))):'';if(!head)return false;
+    const norm=s=>s.split('\n').map(l=>l.replace(/\s+$/,'')).filter(l=>l.trim()).join('\n');if(norm(ed.value).startsWith(norm(head)))return false;
+    ed.set(head);say('🐍 Snake Hint! Your code now starts the way a short answer does. Finish it and press ▶ Run.','good');A.say('Snake hint! The first part is in place. Finish the code.');return true}
+  if(PL.state==='idle')PL.start();
+  return{stop:()=>{alive=false;clearTimeout(countT);B.stop();PL.off(onPy)}}}
+
+/* ---------- Learn ---------- */
+let learnB=null;
+function stopLearn(){if(learnB)learnB.stop();learnB=null;if(cur)cur.stop();cur=null}
+function learn(lv,id){stopLearn();PL.start();const t=lv.learn.find(x=>x.id===id),body=$('#lbody'),bolt=isBolt(lv);
+  body.innerHTML=`<div class="prompt"><button class="spk" id="lSay" aria-label="Hear this">🔊</button><h2 class="ltitle">${esc(t.title)}</h2></div><p class="ltext">${esc(t.text)}</p><div id="lgame" style="margin-top:16px"></div>`;
+  $('#lSay').onclick=()=>A.say(t.say);A.say(t.say);
+  const box=$('#lgame');
+  if(t.try){cur=puzzle(box,t,lv,{small:true});return}
+  box.innerHTML=`<div class="game"><div class="left"><div class="${bolt?'bwrap':'pwrap'} small" id="lb"></div><p class="nowline" id="lnow" aria-hidden="true"></p></div><div class="right" id="lr"></div></div>`;
+  const B=learnB=bolt?RN.board($('#lb'),t,{sound:C.Sfx.play}):TU.paper($('#lb'),t,{sound:C.Sfx.play}),lr=$('#lr'),runs=PyDemos[`${lv.n}:${t.id}`]||[];
+  const told=(res,r,who='')=>res.err?`${who}Python found a mistake, so it stopped. Read its explanation.`:r.ok?`${who}${bolt?'Bolt reached the charger!':'Bolt drew the picture!'} ${unit(res.stmts)}.`:
+    `${who}That didn’t work: ${bolt?(r.reason==='bump'?'Bolt bumped.':'Bolt didn’t reach the charger.'):(r.reason==='extra'?'Bolt drew a line in the wrong place (red).':r.reason==='edge'?'Bolt walked off the paper.':'some of the picture is missing (dashed orange).')}`;
+  function watch(k,src,wrap,done){const res=runs[k],r=PP.run(t,lv.kind,res);
+    if(res.err&&!res.trace.length){lightView(wrap,res.err.line,'err');done(res,r);return}
+    B.play(r,{onStep:st=>{const l=PP.lineOf(r,st);lightView(wrap,l);$('#lnow').textContent=l?codeLine(src,l):''},
+      onDone:()=>{lightView(wrap,0);$('#lnow').textContent='';if(res.err)lightView(wrap,res.err.line,'err');if(!bolt&&!r.ok&&(r.reason==='extra'||r.reason==='missing'))B.showDiff(r);done(res,r)}})}
+  if(t.demo||t.oops){const src=t.demo||t.oops;
+    lr.innerHTML=`<div><b>The code</b> <span class="count">(${unit(runs[0].stmts||0)})</span></div>${codeView(src)}
+      <div class="acts"><button class="btn acc go" id="lgo">▶ ${t.oops?'Run':'Watch'}</button></div><p class="msg" id="lmsg" aria-live="polite"></p><div class="errbox" id="lerr" role="alert"></div>
+      <div class="outbox" id="lout" hidden><b>🖨 What print() printed</b><pre></pre></div>`;
+    $('#lgo').onclick=()=>{if(B.busy)return;$('#lerr').innerHTML='';$('#lout').hidden=true;lightView(lr,0,'err');
+      watch(0,src,lr,(res,r)=>{const s=told(res,r);$('#lmsg').textContent=s;$('#lmsg').className='msg '+(r.ok&&!res.err?'good':'oops');$('#lerr').innerHTML=errHTML(res.err);
+        if(res.out){$('#lout').hidden=false;$('#lout pre').textContent=res.out}A.say(res.err?res.err.text:s)})}}
+  if(t.compare){const names=['A','B'];
+    lr.innerHTML=t.compare.map((src,j)=>`<div class="opt" id="o${j}"><b>Program ${names[j]}</b>${codeView(src,`Program ${names[j]}`)}<div class="acts"><button class="btn acc" data-j="${j}">▶ Watch ${names[j]}</button></div><p class="msg" aria-live="polite"></p><div class="errbox"></div></div>`).join('');
+    lr.classList.add('compare');
+    lr.onclick=e=>{const b=e.target.closest('[data-j]');if(!b||B.busy)return;const j=+b.dataset.j,o=$('#o'+j);o.querySelector('.errbox').innerHTML='';lightView(o,0,'err');
+      watch(j,t.compare[j],o,(res,r)=>{const ok=r.ok&&!res.err;o.classList.toggle('won',ok);o.classList.toggle('lost',!ok);const s=told(res,r,`Program ${names[j]}: `);
+        o.querySelector('.msg').textContent=s;o.querySelector('.errbox').innerHTML=errHTML(res.err);A.say(s)})}}}
+
+/* ---------- Practice: 5 puzzles. Any code that works counts, but Next needs the level's new idea. ---------- */
+function practice(lv,api){PL.start();const list=lv.practice;let i=0,first=0;const ok=[];
+  function show(){api.$('#game').innerHTML=`<div class="card"><div class="puzzlehead"><div class="dots" role="img" aria-label="Puzzle ${i+1} of ${list.length}">${list.map((_,k)=>`<i class="${ok[k]===1?'on':ok[k]===0?'try':k===i?'now':''}"></i>`).join('')}</div><span class="count">Puzzle ${i+1} of ${list.length}${list[i].start?' · fix or finish the code':''}</span></div><div id="pz"></div><div class="row" id="nextRow" style="margin-top:14px" hidden><button class="btn acc" id="next">${i<list.length-1?'Next puzzle &rarr;':'Finish practice &rarr;'}</button></div></div>`;
+    let slipped=false,without=false;
+    cur=puzzle(api.$('#pz'),list[i],lv,{small:true,practice:true,onFirstFail:()=>{if(!slipped){slipped=true;A.miss(lv.skill)}},
+      onSolved:info=>{if(ok[i]!=null)return;if(!info.need){without=true;return}ok[i]=info.first&&!without?1:0;if(ok[i])first++;api.$('#nextRow').hidden=false;api.$('#next').focus()}});
+    A.say(goalWords(lv,list[i]));
+    api.$('#next').onclick=()=>{if(cur)cur.stop();i++;if(i<list.length){show();api.$('#game').scrollIntoView({block:'start'})}else api.finishPractice(first,list.length,[lv.skill])}}
+  show()}
+
+/* ---------- Code challenge: 3 puzzles. 3 stars for the fewest lines, 2 for solving it, 1 after Show me. ---------- */
+function play(lv,api){PL.start();const list=lv.play;let i=0;const got=[];const tid=api.tokenId();
+  const tokens=()=>A.tokens()[tid]||0;
+  function show(){const p=list[i];
+    api.$('#game').innerHTML=`<div class="card"><div class="puzzlehead"><div class="dots" role="img" aria-label="Puzzle ${i+1} of ${list.length}">${list.map((_,k)=>`<i class="${got[k]!=null?'on':k===i?'now':''}"></i>`).join('')}</div><span class="count">${p.alt?esc(p.alt)+' · ':''}puzzle ${i+1} of ${list.length}</span></div><div id="pz"></div><div class="row" id="nextRow" style="margin-top:14px" hidden><span class="bigstars" id="pstars" style="font-size:40px"></span><button class="btn acc" id="next">${i<list.length-1?'Next puzzle &rarr;':'See my stars &rarr;'}</button></div></div>`;
+    let slipped=false;
+    cur=puzzle(api.$('#pz'),p,lv,{best:true,onFirstFail:()=>{if(!slipped){slipped=true;A.miss(lv.skill)}},
+      token:()=>tokens()?`🐍 Use a Snake Hint (${tokens()})`:'',useToken:()=>A.useToken([tid]),
+      onSolved:info=>{const s=Math.max(got[i]||0,info.watched?1:info.fewest?3:2);got[i]=s;api.$('#pstars').textContent='★'.repeat(s)+'☆'.repeat(3-s);api.$('#pstars').setAttribute('aria-label',`${s} of 3 stars`);
+        api.$('#nextRow').hidden=false;api.$('#next').focus()}});
+    A.say(`${p.alt?p.alt+'. ':''}${goalWords(lv,p)} For the extra star, use only ${unit(p.best)}.`);
+    api.$('#next').onclick=()=>{if(cur)cur.stop();i++;if(i<list.length){show();api.$('#game').scrollIntoView({block:'start'})}else end()}}
+  function end(){const best=A.get('python-best',{});let add=0;list.forEach((p,k)=>{const b=best[p.id]||0;if(got[k]>b){add+=got[k]-b;best[p.id]=got[k]}});A.set('python-best',best);
+    const total=got.reduce((s,x)=>s+x,0),s=Math.max(1,Math.round(total/list.length));
+    api.finishPlay({s,add,title:'Code challenge done!',
+      extra:`<p>${list.map((p,k)=>`Puzzle ${k+1}: ${'★'.repeat(got[k])}${'☆'.repeat(3-got[k])}`).join(' · ')}</p><p>${add?`You earned ${add} new star${add>1?'s':''}!`:'No new stars this time. Your best is saved.'}${got.some(x=>x<3)?' Try for the fewest lines of code to earn every star.':''}</p>`,
+      say:`Code challenge done! ${add?`You earned ${add} new star${add>1?'s':''}.`:''}`})}
+  show()}
+
+const R={id:'python',title:'Python Path · Code Quest',levels:LV,play:'Code challenge',doneTitle:'Code challenge done!',
+  token:{icon:'🐍',name:'Snake Hint',gives:'types the first part of a short answer for you in the Code challenge, and you can still get every star'}};
+const api=C.room(R,{
+  learnTabs:lv=>lv.learn.map(t=>({id:t.id,label:t.title,aria:t.title})),
+  learn:(lv,id)=>learn(lv,id),
+  practice,play,
+  card:lv=>{const got=C.levelStars('python',lv),max=lv.play.length*3;return`<span class="sub">${isBolt(lv)?'🤖 Bolt on a board':'🐢 Drawing'}</span><span class="stars" aria-label="Code challenge: ${got} of ${max} stars">${got?`★ ${got} / ${max}`:''}</span>`},
+  stop:stopLearn});
+}
+</script>
+</body>
+</html>
