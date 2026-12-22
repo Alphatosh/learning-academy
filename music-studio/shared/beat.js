@@ -39,15 +39,16 @@ function phrases(song){const ms=song.lines.flat(),bs=song.beats,cut=song.phrases
 
 /* How fast, and how close counts as "on time" (seconds either side). reach: how far from its beat a note can still
    be taken for that note (a part of a beat). */
-const PACE={rookie:{bpm:60,win:.17,reach:.45},pro:{bpm:80,win:.12,reach:.45}};
+const PACE={rookie:{bpm:60,win:.17,reach:.45},pro:{bpm:80,win:.14,reach:.45}};
 
 /* notes: [{m, at}] with `at` in seconds. hits: [{t, ...}] in seconds with the delay already taken off, in order.
    o.right(hit, midi): is it that note? o.now: leave notes as '' while they could still be played or heard.
    Every note gets a mark {s:'on'|'early'|'late'|'wrong'|'missed'|'', d (seconds from its beat), hit}. */
 function judge(notes,hits,o){const {win,reach,right,now=Infinity,settle=.55}=o,N=notes.length;if(!N)return{marks:[],extras:[]};
   const hs=hits.filter(h=>h.t>=notes[0].at-reach&&h.t<=notes[N-1].at+reach),K=hs.length;
-  /* the cheapest way to line up the two rows in order: a note not played costs 1, an extra note 0.5 */
-  const MISS=1,EXTRA=.5,cost=(n,h)=>{const d=Math.abs(h.t-n.at)/reach;return d>1?Infinity:right(h,n.m)?d:1.2+.5*d};
+  /* the cheapest way to line up the two rows in order: a note not played costs 1, an extra note 0.5. A different key at
+     about the right time always costs less than those two together, so it's shown as a different key. */
+  const MISS=1,EXTRA=.5,cost=(n,h)=>{const d=Math.abs(h.t-n.at)/reach;return d>1?Infinity:right(h,n.m)?d:1.1+.35*d};
   const C=Array.from({length:N+1},()=>new Array(K+1).fill(0)),W=C.map(r=>r.slice());
   for(let i=0;i<=N;i++)for(let j=0;j<=K;j++){if(!i&&!j)continue;let b=Infinity,w=0;
     if(i&&j){const c=C[i-1][j-1]+cost(notes[i-1],hs[j-1]);if(c<b){b=c;w=1}}

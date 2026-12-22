@@ -1,7 +1,7 @@
 /* Play-through check for 🎤 Play Along's two ways to play a song. Run from the repo root:
      node music-studio/tests/beatplay.js
    Needs Playwright with Chromium (npm i -D playwright && npx playwright install chromium, or a global install;
-   set CHROME=/path/to/chrome to use another Chrome). It takes about 6 minutes, because the songs are in real time.
+   set CHROME=/path/to/chrome to use another Chrome). It takes about 8 minutes, because the songs are in real time.
    The microphone is replaced by a pretend piano made in the page, which goes through the real listening engine. It
    plays each line on the beat, early, late, with a wrong key, or not at all, and it "arrives" 90 ms late on purpose.
    On a phone (light, Rookies) and a computer (dark, reduced motion, Pros) it checks that:
@@ -39,8 +39,8 @@ function fakes(){const fake={speaking:false,speak(u){setTimeout(()=>u.onend&&u.o
 const spy=()=>{const real=Beat.conduct;Beat.conduct=o=>{window.__runs++;window.__live++;const how=window.__how,ready=o.onReady,end=o.onEnd,run=real(Object.assign({},o,{onEnd(){window.__live--;end()},onReady(r){if(ready)ready(r);if(how==='none')return;
     const line=document.querySelector('#heard8')?null:+/Line (\d+)/.exec(document.querySelector('#next').textContent)[1]-1,lv=+location.hash[1];
     const notes=line==null?Array.from({length:8},(_,i)=>({m:60,at:i,beats:1})):Beat.phrases(Music.SONGS[Music.ROOMS.play.levels[lv-1].song])[line].notes;
-    const shift={early:-.24,late:.24}[how]||0;
-    setTimeout(()=>notes.forEach((n,i)=>{let m=n.m,t=r.T+n.at*o.beat+shift;if(how==='wrong'&&i===1)m=n.m===65?67:65;if(how==='miss'&&i===1)return;if(how==='uneven')t+=[0,.3,-.2,.25,.02,-.25,.33,-.1][i%8];
+    const shift=({early:-.24,late:.24,bitlate:o.beat>.9?.2:.165}[how]||0)+(o.tick?window.__tapLate||0:0);
+    setTimeout(()=>notes.forEach((n,i)=>{let m=n.m,t=r.T+n.at*o.beat+shift;if(how==='wrong'&&i===1)m=n.m===65?67:65;if(how==='miss'&&i===1)return;if(how==='far')t+=o.beat*.5;if(how==='high'&&i===2)m=72;if(how==='uneven')t+=[0,.3,-.2,.25,.02,-.25,.33,-.1][i%8];
       if(!r.on)return;
       if(o.tick)setTimeout(()=>{if(!r.on)return;const k=document.querySelector(`#kbBox [data-m="${m}"]`);k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))},t*1000-performance.now());
       else window.__strike(m,t,Math.max(.12,n.beats*o.beat-.12))}),2.6*o.beat*1000)}})),stop=run.stop;
@@ -80,11 +80,31 @@ async function view(browser,v){const bad=m=>{fails.push(`${v.name}: ${m}`);conso
   await go('#1-play');await page.click('#go');await page.waitForTimeout(500);await page.evaluate(()=>document.querySelector('#modes [data-m=wait]').click());ok(await page.evaluate(()=>window.__live)===0&&await page.locator('#restart').count()===1,'switching to wait mode stops the line');
   await page.click('#modes [data-m=beat]');
 
+  /* the saved delay is taken off the right way round: taps 0.2 s late on a device that is 0.2 s late are on time */
+  await page.evaluate(()=>{localStorage.setItem('academy-music-timing','{"tap":0.2}');window.__tapLate=.2});m=await line('on');ok(same(m,'on'),'a slow device, on the beat: '+m);
+  await page.evaluate(()=>{window.__tapLate=0;localStorage.setItem('academy-music-timing','{"tap":0}')});
+  /* playing half a beat behind is not silence, and there's a way on */
+  m=await line('far','#redo');ok(/heard you play|late/.test(await text('#fb'))&&!/didn't hear/.test(await text('#fb')),'half a beat behind: '+m+' / '+await text('#fb'));ok(await page.locator('#nextLine').isVisible(),'a way on after playing far from the beat');
+  /* silence on another try keeps the finished line; the timing check comes back to the same line */
+  await line('none','#redo');ok(await page.locator('#nextLine').isVisible(),'Next is still there after a silent second try');await page.click('#nextLine');
+  await page.click('#timing');await page.click('#skip');ok(/Line 2 of 4/.test(await text('#next')),'back to line 2 after the timing check: '+await text('#next'));
+  await how('none');await page.click('#go');await page.waitForTimeout(400);await page.click('#halt');ok(await page.evaluate(()=>window.__live)===0&&/Stopped/.test(await text('#fb')),'the Stop button');
+  /* eighth notes: the marks fit inside their narrow blocks */
+  for(const w of [v.width,320]){await page.setViewportSize({width:w,height:v.height});await go('#1-play');for(let i=0;i<2;i++){await line('on');await page.click('#nextLine')}m=await line('bitlate'); /* only just late: quick notes any later than this are nearer the next one */
+    const cut=await page.$$eval('#lane .blk',b=>b.filter(e=>{const s=e.querySelector('small'),g=document.createRange();g.selectNodeContents(s);return g.getBoundingClientRect().width>e.clientWidth}).length);ok(cut===0,`${cut} marks cut off at ${w} px`);ok(same(m,'late')&&await page.locator('#key').isVisible(),'late eighth notes and the key: '+m)}
+  await shot('eighths');await page.setViewportSize({width:v.width,height:v.height});await put('anyOct',false);await go('#1-play');m=await line('high');ok(/but a higher one/.test(await text('#fb')),'high C for middle C: '+await text('#fb'));
+
+  await put('anyOct',v.band==='rookie');await go('#1-play');
+
   /* 3. With the mic: its own check, once, then a whole song */
   await page.click('#micOn');await until(()=>Listen.mic.on,'the mic');await how('on');
   await page.click('#go');ok(/Timing check/.test(await text('#stage')),'the mic needs its own timing check');
   await line('on');ok(/All set/.test(await text('#fb')),'mic timing check: '+await text('#fb'));t=await timing();ok(t.mic>.07&&t.mic<.17,'mic timing saved: '+JSON.stringify(t));await shot('check-done');
   await page.reload();await page.evaluate(spy);await page.click('#micOn');await until(()=>Listen.mic.on,'the mic');ok(/Line 1 of 4/.test(await text('#next')),'after a reload the check is not asked for again');
+  /* a family that only ever uses the piano: only the mic's timing is saved */
+  await page.evaluate(()=>{const t=JSON.parse(localStorage.getItem('academy-music-timing'));localStorage.setItem('academy-music-timing',JSON.stringify({mic:t.mic}))});await page.reload();await page.evaluate(spy);await page.click('#micOn');await until(()=>Listen.mic.on,'the mic');ok(await page.locator('#next').count()===1&&/Line 1 of 4/.test(await text('#next')),'only the mic check saved: not asked again');
+  /* an open tuning box doesn't swallow the song */
+  await page.click('#tuneBtn');m=await line('on');ok(same(m,'on'),'started with the tuning box open: '+m);await how('none');await page.click('#redo');await page.waitForTimeout(400);await page.click('#tuneBtn');ok(await page.evaluate(()=>window.__live)===0,'Tune stops the line');await page.click('#tuneEnd');
   await page.evaluate(()=>{const k=Object.assign({},Academy.tokens());k['music.play.1']=1;Academy.set('tokens',k)});await go('#1-play');ok(/Balloon/.test(await text('#note')),'the Balloon is offered');
   const s0=await save('stars')||0;
   m=await line('none');ok(/didn't hear any notes/.test(await text('#fb'))&&!/wrong|missed/.test(m),'silence is not marked: '+m);

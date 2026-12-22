@@ -37,7 +37,7 @@
 .lane .blk.wrong,.lane .blk.missed{background:light-dark(#ffd2cc,#4a1f1a);border-color:light-dark(#c4301d,#ff7a66);color:var(--ink)}
 .lane .ball{position:absolute;top:2px;left:0;width:20px;height:20px;margin-left:-7px;border-radius:50%;background:var(--accent);visibility:hidden}
 .count{font:800 clamp(30px,8vw,44px)/1 'Baloo 2',sans-serif;color:var(--accent2);min-height:44px;margin:0;text-align:center}
-.qcard:not(.running) #count,.qcard:not(.running) #beats,.qcard.running .modes,.qcard.running .prompt,.qcard.running #ctl,.qcard.running #fb,.qcard.running #note{display:none}
+.qcard:not(.running) #halt,.qcard:not(.running) #count,.qcard:not(.running) #beats,.qcard.running .modes,.qcard.running .prompt,.qcard.running #ctl,.qcard.running #fb,.qcard.running #note{display:none}
 </style>
 </head>
 <body>
@@ -109,9 +109,10 @@ function paintTune(html,done){const t=$('#tuneBox');if(!t)return;
   t.innerHTML=`<p>${html}</p><div class="row">${done&&mic.tune?'<button class="btn alt" id="tuneReset">Undo tuning</button>':''}<button class="btn ${done?'acc':'alt'}" id="tuneEnd">${done?'Done':'Cancel'}</button></div>`;
   $('#tuneEnd').onclick=()=>{if(tuning)tuning();tuning=null;paintMic()};
   const r=$('#tuneReset');if(r)r.onclick=()=>{mic.setTune(0);if(tuning)tuning();tuning=null;paintMic()}}
-function startTune(){if(tuning)return;let off=null;tuning=()=>{if(off)off()};paintMic();
+function endTune(){if(tuning){tuning();tuning=null;paintMic()}}
+function startTune(){if(tuning)return;if(G&&G.cancel)G.cancel('Tune your piano first, then start again.');let off=null;tuning=()=>{if(off)off()};paintMic();
   off=mic.tuneToA(r=>{if(r.wrong)paintTune(`That sounded like <b>${r.name.replace(/\d+$/,'')}</b>. Find <b>A</b>: it's between the 2nd and 3rd of the 3 black keys.`);
-    else if(r.ok){off=null;paintTune(`All tuned! Your piano is ${tuneWords(r.cents)}, and the studio will match it.`,true);const m=$('#micbar .msg');if(m)m.textContent=`Tuned to your piano (${tuneWords(r.cents)}). Nothing is recorded or saved.`}
+    else if(r.ok){off=null;tuning=null; /* finished: the next notes are playing again, even if Done isn't tapped */paintTune(`All tuned! Your piano is ${tuneWords(r.cents)}, and the studio will match it.`,true);const m=$('#micbar .msg');if(m)m.textContent=`Tuned to your piano (${tuneWords(r.cents)}). Nothing is recorded or saved.`}
     else paintTune(`Heard A ${r.progress} of ${r.of}. ${r.progress<r.of?'Play it again.':''}`)})}
 
 /* ---------- What the mic hears ---------- */
@@ -194,11 +195,12 @@ function paintBeat(b,total){const k=Math.floor(b),on=k>=-4&&k<total;document.que
 /* a note, heard or tapped, with the time it was really played: the saved delay is taken off */
 const hitOf=(x,src)=>src==='tap'?{midi:x,note:x,t:performance.now()/1000-Beat.offset('tap')}:{midi:x.midi,note:x.note,ringing:x.ringing,t:x.t-Beat.offset('mic')};
 
-function startBeat(a){silent=0;if(!Beat.saved(source())&&!skipped[source()])return timingCheck(a);
+/* from: {n, res}, the line and results to go back to after a timing check in the middle of a song */
+function startBeat(a,from){silent=0;if(!Beat.saved(source())&&!skipped[source()])return timingCheck(a,from);
   const lv=a.lv,S=M.SONGS[lv.song],P=Beat.phrases(S),pro=a.band()==='pro',pace=Beat.PACE[pro?'pro':'rookie'],beat=60/pace.bpm,reach=pace.reach*beat,any=anyOct();
   const boosted=(A.tokens()[a.tokenId()]||0)>0;a.boosted=boosted;
   const right=(h,m)=>L.matchNote(h,m,{anyOctave:any}).ok||outOfTune(h,m,any);
-  const g={n:0,res:[],hits:[],run:null,src:source(),stop(){if(g.run)g.run.stop()}};G=g;
+  const g={n:from?from.n:0,res:from?from.res:[],hits:[],run:null,src:source(),stop(){if(g.run)g.run.stop()}};G=g;
   /* with reduced motion there's no ball: the block lights up instead */
   const say=`Listen to 1, 2, 3, 4. Then play each note when ${A.reduce?'its block lights up':'the ball touches its block'}.`,wait=A.reduce?'Wait until the block lights up.':'Wait until the ball touches the block.';
   $('#stage').innerHTML=`<div class="card qcard" id="bCard">${modes()}
@@ -207,34 +209,39 @@ function startBeat(a){silent=0;if(!Beat.saved(source())&&!skipped[source()])retu
     <p class="nextnote" id="next"></p>
     <p class="count" id="count" aria-hidden="true"></p>${beatDots}
     <div id="song" style="width:100%"></div>
+    <button class="btn alt" id="halt">■ Stop</button>
     <div class="fb" id="fb" aria-live="polite"></div>
     <div class="row" id="ctl" style="justify-content:center"></div>
     <div id="kbBox" style="width:100%;display:grid;justify-items:center"></div>
     <div class="done" id="done" hidden></div></div>`;
-  wireModes(a);$('#qSay').onclick=()=>A.say(say);
+  wireModes(a);$('#qSay').onclick=()=>A.say(say);$('#halt').onclick=()=>g.cancel('Stopped. Start the line again when you\'re ready.');
   $('#kbBox').innerHTML=M.keyboard({from:60,to:72,play:true});const kb=wireKb(m=>g.hear(m));
   const ph=()=>P[g.n],timed=T=>ph().notes.map(n=>({m:n.m,at:T+n.at*beat}));
-  const WORD={on:'✓',early:'early',late:'late',wrong:'✗',missed:'–'},FULL={on:'on time',early:'early',late:'late',wrong:'a different key',missed:'missed'};
+  const WORD={on:'✓',early:'early',late:'late',wrong:'✗',missed:'–'},SHORT={early:'◀',late:'▶'},FULL={on:'on time',early:'early',late:'late',wrong:'a different key',missed:'missed'};
   /* the line as blocks: 8 columns to a bar, so half a beat is one column */
   function draw(marks){const rows=[];ph().notes.forEach((n,i)=>{const r=Math.floor(n.at/4);(rows[r]=rows[r]||[]).push({...n,i})});
     const letters=!pro||marks,notes=ph().notes;
     $('#song').innerHTML=(pro?M.songLines(rows.map(r=>r.map(n=>n.m)),{labels:!!marks}):'')+
-      `<div class="lane" id="lane" role="img">${rows.map(r=>`<div class="row1">${r.map(n=>`<span class="blk" data-i="${n.i}" style="grid-column:span ${n.beats*2}">${letters?`<b>${M.letter(n.m)}</b>`:''}<small>${letters&&!marks?M.FINGER[n.m]:''}</small></span>`).join('')}<i class="ball"></i></div>`).join('')}</div>`;
+      `<div class="lane" id="lane" role="img">${rows.map(r=>`<div class="row1">${r.map(n=>`<span class="blk" data-i="${n.i}" style="grid-column:span ${n.beats*2}">${letters?`<b>${M.letter(n.m)}</b>`:''}<small>${letters&&!marks?M.FINGER[n.m]:''}</small></span>`).join('')}<i class="ball"></i></div>`).join('')}</div><p class="muted" id="key" aria-hidden="true" style="text-align:center;margin:8px 0 0" hidden>◀ early &nbsp; ▶ late</p>`;
     const long=b=>b===1?'1 beat':b===.5?'half a beat':b===1.5?'1 and a half beats':b+' beats';
     $('#lane').setAttribute('aria-label',marks?notes.map((n,i)=>`${M.letter(n.m)} ${FULL[marks[i].s]}`).join(', '):'The notes to play: '+notes.map(n=>`${M.letter(n.m)} for ${long(n.beats)}`).join(', '));
     if(marks)paint(marks)}
-  function paint(marks){marks.forEach((k,i)=>{const e=$(`#lane .blk[data-i="${i}"]`);if(!e||!k.s)return;e.classList.remove('on','early','late','wrong','missed');e.classList.add(k.s);e.querySelector('small').textContent=WORD[k.s]})}
+  function paint(marks){let key=false;marks.forEach((k,i)=>{const e=$(`#lane .blk[data-i="${i}"]`);if(!e||!k.s)return;e.classList.remove('on','early','late','wrong','missed');e.classList.add(k.s);const w=ph().notes[i].beats<1&&SHORT[k.s];e.querySelector('small').textContent=w||WORD[k.s];if(w)key=true});const kEl=$('#key');if(kEl)kEl.hidden=!key}
   function controls(html,first){$('#ctl').innerHTML=html+'<button class="btn alt" id="hearLine">▶ Hear it</button><button class="btn alt" id="timing">⏱️ Timing check</button>';
-    $('#hearLine').onclick=hearLine;$('#timing').onclick=()=>timingCheck(a);const f=$('#ctl .btn');if(!first)f.focus({preventScroll:true})}
+    $('#hearLine').onclick=hearLine;$('#timing').onclick=()=>timingCheck(a,{n:g.n,res:g.res});const f=$('#ctl .btn');if(!first)f.focus({preventScroll:true})}
   function ready(first){const nn=ph().notes;g.hits=[];$('#next').textContent=`Line ${g.n+1} of ${P.length}`;$('#fb').innerHTML='';draw();M.light(kb,pro?{}:{[nn[0].m]:'hl'});
-    controls(`<button class="btn acc" id="go">▶ Start line ${g.n+1}</button>`,first);$('#go').onclick=play}
+    controls(`<button class="btn acc" id="go">▶ Start line ${g.n+1}</button>${g.res[g.n]?nextBtn('alt'):''}`,first);$('#go').onclick=play;wireNext()}
+  /* once a line has been played, there's always a way on */
+  const nextBtn=c=>`<button class="btn ${c}" id="nextLine">${g.n===P.length-1?'See my stars →':'Next line →'}</button>`;
+  function wireNext(){const b=$('#nextLine');if(b)b.onclick=()=>{A.hush();M.Sound.stop();if(g.n===P.length-1)return finish();g.n++;ready()}}
   /* the line played by the studio, in time (the mic doesn't listen while it sounds) */
   function hearLine(){if(!A.soundOn()){$('#fb').innerHTML='<p class="explain">Turn the sound on to hear the line.</p>';return}
     A.hush();M.Sound.stop();const c=M.Sound.ac();if(!c)return;const t0=c.currentTime+.1;
     for(let i=0;i<ph().beats;i++)M.Sound.click(t0+i*beat,i%4===0);
     ph().notes.forEach(n=>M.Sound.tone(n.m,t0+n.at*beat,Math.max(.5,n.beats*beat*1.1),.45))}
   function play(){A.hush();M.Sound.stop();g.hits=[];g.src=source();
-    if(!Beat.saved(g.src)&&!skipped[g.src])return timingCheck(a);
+    if(!Beat.saved(g.src)&&!skipped[g.src])return timingCheck(a,{n:g.n,res:g.res});
+    endTune();
     draw();$('#bCard').classList.add('running');const N=ph(),balls=[...document.querySelectorAll('#lane .ball')];let lit=-2;
     $('#lane').scrollIntoView({block:'center',behavior:A.reduce?'auto':'smooth'});
     g.run=Beat.conduct({S:M.Sound,beat,beats:N.beats,tick:g.src==='tap',tail:.1+(g.src==='mic'?.5+Math.max(0,Beat.offset('mic')):Math.max(0,Beat.offset('tap'))),
@@ -251,29 +258,31 @@ function startBeat(a){silent=0;if(!Beat.saved(source())&&!skipped[source()])retu
   g.hear=x=>{if(G!==g||!g.run||!g.run.on)return;const tap=typeof x==='number';g.hits.push(hitOf(x,tap?'tap':'mic'));g.hits.sort((p,q)=>p.t-q.t)};
   /* the mic went on or off, or the page was hidden: this try doesn't count */
   g.cancel=why=>{if(!g.run||!g.run.on)return;g.run.stop();$('#bCard').classList.remove('running');paintBeat(-9,0);ready();$('#fb').innerHTML=`<p class="explain">${why}</p>`};
+  /* the right letter in another octave (when only one octave counts) needs its own words */
+  const slip=(h,m)=>M.name(h)===M.letter(m)?`That was <b>${M.letter(m)}</b>, but a ${h>m?'higher':'lower'} one. Play the ${M.letter(m)} near the middle of the piano.`:`You played ${M.name(h)} where the song has <b>${M.letter(m)}</b>.`;
   function done(r){g.run.stop();const card=$('#bCard');card.classList.remove('running');paintBeat(-9,0);
     const t=Beat.tally(r),n=r.marks.length;M.light(kb,{});
     /* nothing heard at all is never marked wrong */
-    if(!g.hits.length||t.missed===n){silent++;ready();$('#fb').innerHTML=`<p class="explain">I didn't hear any notes for this line. ${g.src==='mic'?(silent>1?'Is your piano near the device? You can also stop listening and tap the keys on the screen.':'Start playing right after 4.'):'Tap the keys on the screen right after 4, or turn on listening at the top.'}</p>`;return}
+    if(!g.hits.length){silent++;ready();$('#fb').innerHTML=`<p class="explain">I didn't hear any notes for this line. ${g.src==='mic'?(silent>1?'Is your piano near the device? You can also stop listening and tap the keys on the screen.':'Start playing right after 4.'):'Tap the keys on the screen right after 4, or turn on listening at the top.'}</p>`;return}
     silent=0;draw(r.marks);
     const old=g.res[g.n];if(!old)[...new Set(r.marks.map((k,i)=>k.s==='wrong'?M.letter(ph().notes[i].m):''))].forEach(l=>l&&A.miss(R.skillOf(l)));
-    if(!old||Beat.points(r)>=Beat.points(old))g.res[g.n]=r;
-    const s=k=>k===1?'note':'notes',bits=[];
+    const better=!old||Beat.points(r)>=Beat.points(old);if(better)g.res[g.n]=r;
+    const s=k=>k===1?'note':'notes',bits=[],far=t.missed===n;
+    if(far)bits.push(`I heard you play, but not close to the beat. ${A.reduce?'Play each note as its block lights up.':'Watch the ball and play as it touches each block.'} <b>▶ Hear it</b> plays the line for you.`);
     if(t.early)bits.push(`${t.early} ${s(t.early)} came a little <b>early</b>. ${wait}`);
     if(t.late)bits.push(`${t.late} ${s(t.late)} came a little <b>late</b>. Get your finger ready on the next key.`);
-    r.marks.forEach((k,i)=>{if(k.s==='wrong'&&bits.length<4)bits.push(`You played ${M.name(k.hit.note)} where the song has <b>${M.letter(ph().notes[i].m)}</b>.`)});
-    if(t.missed)bits.push(`${t.missed} ${s(t.missed)} ${t.missed===1?'was':'were'} missed.`);
-    if(t.extra)bits.push(`I heard ${t.extra} extra ${s(t.extra)}.`);
+    r.marks.forEach((k,i)=>{if(k.s==='wrong'&&bits.length<4)bits.push(slip(k.hit.note,ph().notes[i].m))});
+    if(t.missed&&!far)bits.push(`${t.missed} ${s(t.missed)} ${t.missed===1?'was':'were'} missed.`);
+    if(t.extra&&!far)bits.push(`I heard ${t.extra} extra ${s(t.extra)}.`);
     if(r.marks.some((k,i)=>k.hit&&k.s!=='wrong'&&!L.matchNote(k.hit,ph().notes[i].m,{anyOctave:any}).ok))bits.push('Your piano sounds a little out of tune. Try 🎹 Tune to my piano at the top.');
+    if(!better)bits.push('Your better try still counts.');
     /* every note off by about the same amount: that's the device, not the child */
-    const ds=r.marks.filter(k=>k.d!=null&&k.s!=='wrong').map(k=>k.d).sort((x,y)=>x-y),mid=ds[ds.length>>1],same=ds.length>=4&&(t.early+t.late)>=ds.length*.6&&ds[ds.length-1]-ds[0]<.12&&Math.abs(mid)>pace.win;
+    const ds=r.marks.filter(k=>k.d!=null&&k.s!=='wrong').map(k=>k.d).sort((x,y)=>x-y),mid=ds[ds.length>>1],same=ds.length>=3&&(t.early+t.late)>=ds.length*.6&&ds[ds.length-1]-ds[0]<.12&&Math.abs(mid)>pace.win;
     if(same)bits.push(`Every note was ${mid<0?'early':'late'} by the same amount, so it may be this device. Do the ⏱️ Timing check again.`);
     const all=t.on===n&&!t.extra,head=all?A.pick(['Every note was right on the beat!','Perfect timing!','You kept the beat all the way!']):`${t.on} of ${n} notes were on the beat.`;
     $('#fb').innerHTML=`<p class="${t.on*2>=n?'yes':'nextnote'}">${t.on*2>=n?'':'Good try! '}${head}</p>${bits.length?`<p class="explain">${bits.join(' ')}</p>`:''}`;
-    const last=g.n===P.length-1;
-    controls(`<button class="btn acc" id="nextLine">${last?'See my stars →':'Next line →'}</button><button class="btn alt" id="redo">↺ Try this line again</button>`);
-    $('#nextLine').onclick=()=>{A.hush();M.Sound.stop();if(last)return finish();g.n++;ready()};$('#redo').onclick=()=>{ready();play()};
-    if(!pro)A.say(all?head:`${head} ${t.early>t.late?wait:t.late?'Get your finger ready early.':''}`)}
+    controls(`${nextBtn('acc')}<button class="btn alt" id="redo">↺ Try this line again</button>`);wireNext();$('#redo').onclick=()=>{ready();play()};
+    if(!pro)A.say(all?head:`${head} ${far?'Watch the beat, and play each note right on it.':t.wrong?slip(r.marks.find(k=>k.s==='wrong').hit.note,ph().notes[r.marks.findIndex(k=>k.s==='wrong')].m).replace(/<[^>]*>/g,''):t.early>t.late?wait:t.late?'Get your finger ready early.':t.missed?'Keep going on every block.':''}`)}
   function finish(){const T=Beat.total(g.res,boosted?2:0),c=g.res.map(Beat.tally).reduce((x,y)=>{for(const k in y)x[k]=(x[k]||0)+y[k];return x},{});G=null;
     ['#modes','.prompt','#song','#next','#count','#beats','#kbBox','#fb','#ctl','#note'].forEach(x=>{const e=$(x);if(e)e.hidden=true});
     const more=[c.early&&`${c.early} early`,c.late&&`${c.late} late`,c.wrong&&`${c.wrong} on a different key`,c.missed&&`${c.missed} missed`].filter(Boolean).join(', ');
@@ -282,8 +291,8 @@ function startBeat(a){silent=0;if(!Beat.saved(source())&&!skipped[source()])retu
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.cancel)G.cancel('The page was hidden, so that try didn\'t count. Start again when you\'re ready.')});
 
 /* ---------- The timing check (once for the mic, once for the keys on the screen; saved on this device) ---------- */
-function timingCheck(a){stopGame();A.hush();M.Sound.stop();const src=source(),beat=.75,N=8,had=Beat.saved(src);
-  const g={hits:[],run:null,src,stop(){if(g.run)g.run.stop()}};G=g;
+function timingCheck(a,resume){stopGame();A.hush();M.Sound.stop();const src=source(),beat=.75,N=8,had=Beat.saved(src);
+  const g={hits:[],run:null,src,resume,stop(){if(g.run)g.run.stop()}};G=g;
   const how=src==='mic'?'Pick any one key on your piano.':'Pick any one key on the screen.';
   const text=`${how} After 1, 2, 3, 4, play it 8 times, once on every beat.`;
   $('#stage').innerHTML=`<div class="card qcard" id="bCard">${modes()}
@@ -292,15 +301,16 @@ function timingCheck(a){stopGame();A.hush();M.Sound.stop();const src=source(),be
     <p class="muted" id="note" style="max-width:60ch;color:inherit">Every device hears ${src==='mic'?'your piano':'a tap'} a tiny bit late. This finds out how much, so the beat is fair. You only do it once on this device. A grown-up can do it.</p>
     <p class="count" id="count" aria-hidden="true"></p>${beatDots}
     <div class="parts" id="heard8" role="img" aria-label="0 of 8 notes heard"></div>
+    <button class="btn alt" id="halt">■ Stop</button>
     <div class="fb" id="fb" aria-live="polite"></div>
     <div class="row" id="ctl" style="justify-content:center"></div>
     <div id="kbBox" style="width:100%;display:grid;justify-items:center"${src==='mic'?' hidden':''}></div></div>`;
-  wireModes(a);$('#qSay').onclick=()=>A.say(text);
+  wireModes(a);$('#qSay').onclick=()=>A.say(text);$('#halt').onclick=()=>g.cancel('Stopped. Start again when you\'re ready.');
   $('#kbBox').innerHTML=M.keyboard({from:60,to:72,play:true});wireKb(m=>g.hear(m));
   function dots(){const k=Math.min(N,g.hits.length),e=$('#heard8');e.setAttribute('aria-label',`${k} of ${N} notes heard`);e.innerHTML=`<div class="dots">${Array.from({length:N},(_,i)=>`<i class="${i<k?'on':''}"></i>`).join('')}</div>`}
   function ctl(go,extra=''){$('#ctl').innerHTML=`<button class="btn acc" id="go">${go}</button>${extra}${had?'<button class="btn alt" id="skip">Keep the old timing</button>':'<button class="btn alt" id="skip">Skip for now</button>'}`;
-    $('#go').onclick=start;$('#skip').onclick=()=>{if(!had)skipped[src]=true;startPlay(a)}}
-  function start(){A.hush();g.hits=[];dots();$('#fb').innerHTML='';$('#bCard').classList.add('running');
+    $('#go').onclick=start;$('#skip').onclick=()=>{if(!had)skipped[src]=true;stopGame();startBeat(a,resume)}}
+  function start(){A.hush();endTune();g.hits=[];dots();$('#fb').innerHTML='';$('#bCard').classList.add('running');
     $('#beats').scrollIntoView({block:'center',behavior:A.reduce?'auto':'smooth'});
     g.run=Beat.conduct({S:M.Sound,beat,beats:N,tick:src==='tap',tail:.9,onFrame:b=>paintBeat(b,N),onEnd:end})}
   g.hear=x=>{if(G!==g||!g.run||!g.run.on)return;const tap=typeof x==='number';if(tap!==(src==='tap'))return;const t=tap?performance.now()/1000:x.t;if(t>g.run.T-.3*beat){g.hits.push(t);dots()}};
@@ -310,12 +320,12 @@ function timingCheck(a){stopGame();A.hush();M.Sound.stop();const src=source(),be
       $('#fb').innerHTML=`<p class="explain">Let's try once more. ${t}</p>`;ctl('▶ Try again');$('#go').focus({preventScroll:true});A.say("Let's try once more. "+t);return}
     Beat.save(src,r.offset);const ms=Math.round(Math.abs(r.offset)*1000);
     $('#fb').innerHTML=`<p class="yes">All set! The timing is saved on this device.</p><p class="explain">Notes arrive about ${ms} thousandths of a second ${r.offset<0?'early':'late'}, and the studio now allows for that. Do this again if you change speakers, headphones or device.</p>`;
-    $('#ctl').innerHTML='<button class="btn acc" id="go">Play the song &rarr;</button>';$('#go').onclick=()=>startPlay(a);$('#go').focus({preventScroll:true});A.say('All set! Now play the song.')}
+    $('#ctl').innerHTML='<button class="btn acc" id="go">Play the song &rarr;</button>';$('#go').onclick=()=>{stopGame();startBeat(a,resume)};$('#go').focus({preventScroll:true});A.say('All set! Now play the song.')}
   dots();ctl('▶ Start');A.say(text)}
 /* Turning the mic on or off changes how notes arrive: stop the line, and ask for the check if that way needs one. */
 let was=mic.on;
 document.addEventListener('listen-state',()=>{if(was===mic.on)return;was=mic.on;if(!G||!G.cancel||!api||api.mode!=='play')return;
-  if(!G.res)return timingCheck(api);
+  if(!G.res)return startBeat(api,G.resume); /* asks for the check only if this way of playing hasn't had one */
   G.cancel(mic.on?'Listening is on now. Start the line again.':'Listening stopped, so that try didn\'t count. Start the line again.')});
 
 api=M.room(R,{startPlay,stop:stopGame,doneTitle:'You played the whole song!',

@@ -178,6 +178,9 @@ for(const band of ORDER){const pace=B.PACE[band],beat=60/pace.bpm;for(const id i
 /* a wrong key put right quickly counts as the right note, late, with one extra */
 {const ph=B.phrases(SONGS.hcb)[0],p=B.PACE.rookie,h=at(ph,p);h.splice(1,1,{midi:65,note:65,t:1},{midi:62,note:62,t:1.3});const r=judgeAt(ph,h,p);ok(say(r)==='on late on +1',`put right quickly: ${say(r)}`)}
 
+/* wrong keys played late are still shown as different keys, not as silence (found in review) */
+for(const band of ORDER){const p=B.PACE[band],ph=B.phrases(SONGS.hcb)[0],r=judgeAt(ph,at(ph,p,.35*60/p.bpm).map(h=>({...h,midi:65,note:65})),p);ok(say(r)==='wrong wrong wrong',`wrong keys, late (${band}): ${say(r)}`)}
+
 /* 16. Stars: good playing gets 3; one key over and over, random keys and hammering don't. */
 for(const band of ORDER){const pace=B.PACE[band],beat=60/pace.bpm;for(const id in SONGS){const P=B.phrases(SONGS[id]),N=SONGS[id].beats.length,play=f=>B.total(P.map(ph=>judgeAt(ph,f(ph),pace)));
   let good=0,silly=0,hammer=0,one=0;const T=40;for(let k=0;k<T;k++){seed=k*7907+N;
