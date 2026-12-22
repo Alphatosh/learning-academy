@@ -591,9 +591,9 @@ const PROBLEMS=[
  {id:'storm',pic:'⛈️',label:'A big storm',title:'the Big Storm',pages:[
    {text:'One day, a _ storm came.',choices:['big','dark','loud','cold'],pic:'⛈️'},
    {text:'{Name} felt _.',choices:['cold','wet','sad','scared'],pic:'{hero}💧'}]},
- {id:'hungry',pic:'🧺',label:'Nothing to eat',title:'the Empty Basket',pages:[
+ {id:'hungry',pic:'🍽️',label:'Nothing to eat',title:'the Hungry Day',pages:[
    {text:'One day, {Name} was _.',choices:['hungry','so hungry','very hungry'],pic:'{hero}🍽️'},
-   {text:'The _ was empty.',choices:['basket','box','bag','jar'],pic:'🧺'}]},
+   {text:'The _ was empty.',choices:['basket','box','bag','jar'],pic:'🍽️❓'}]},
  {id:'bird',pic:'🐦',label:'A bird is stuck',title:'the Stuck Bird',pages:[
    {text:'One day, {Name} saw a _ bird.',choices:['little','sad','wet','small'],pic:'{hero}🐦'},
    {text:'The bird was stuck _.',choices:['up a tree','in a bush','on a roof','in the mud'],pic:'🐦🌳'}]}];
@@ -606,7 +606,7 @@ const ENDINGS=[
    {text:'Everyone _.',choices:['sang','danced','played','ate cake'],pic:'🎂🎈'}]},
  {id:'home',pic:'🏠',label:'Home to bed',pages:[
    {text:'At last, {Name} _ home.',choices:['ran','went','walked','came'],pic:'{hero}🏠'},
-   {text:'{Name} had a _ nap.',choices:['long','good','big'],pic:'{hero}💤'}]},
+   {text:'{Name} had a _ nap.',choices:['long','good','short'],pic:'{hero}💤'}]},
  {id:'rainbow',pic:'🌈',label:'A rainbow',pages:[
    {text:'At last, a _ rainbow came out.',choices:['big','bright','pretty'],pic:'🌈'},
    {text:'{Name} _.',choices:['smiled','sang','danced','laughed'],pic:'{hero}🎶'}]}];
@@ -626,6 +626,13 @@ const fill=(pg,p,word)=>fillIn(pg.text,p).replace('_',word==null?'___':word);
 /* Pros' box starts with the frame's words before the blank */
 const start=(pg,p)=>fillIn(pg.text.split('_')[0],p);
 const pic=(pg,p)=>fillIn(pg.pic,p);
+/* words for a page's picture (aria-label) */
+function alt(pg,p){const h=find('hero',p.hero)||HEROES[0],pl=find('place',p.place)||PLACES[0],who=`${h.name} the ${h.kind}`;
+  if(pg.key==='begin')return `${who} ${pl.where}`;const id=pg.key.split('.')[0],c=find('problem',id)||find('ending',id);return c?`${who}: ${c.label.toLowerCase()}`:who}
+/* when the hero or the place changes, typed pages follow: the old name, animal and place words are swapped for the new */
+function swap(text,row,from,to){const a=find(row,from),b=find(row,to);if(!a||!b||!text)return text;
+  const pairs=row==='hero'?[[a.name,b.name],[a.kind,b.kind]]:[[a.where,b.where]];
+  return pairs.reduce((t,[x,y])=>t.replace(new RegExp(`\\b${x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\b`,'g'),y),text)}
 const title=p=>{const h=find('hero',p.hero),pr=find('problem',p.problem);return h&&pr?`${h.name} and ${pr.title}`:'My story'};
 /* the page read aloud with a gap for the blank */
 const sayFrame=(pg,p)=>fillIn(pg.text,p).replace('_','blank');
@@ -644,7 +651,8 @@ const norm=t=>String(t).replace(/[\u201c\u201d]/g,'"').replace(/[\u2018\u2019]/g
 function sentences(text){const t=norm(text).replace(/\s+/g,' ').trim();if(!t)return[];
   return(t.match(/[^.?!]*[.?!]+["']?|[^.?!]+$/g)||[]).map(s=>s.trim()).filter(s=>/[A-Za-z0-9]/.test(s))}
 const capOk=s=>/^["']?[A-Z]/.test(s);
-const markOk=s=>/[.?!]["']?$/.test(s);
+/* one end mark, like correct(): "sad!!!", "sad?!" and "sad..." don't count */
+const markOk=s=>/(^|[^.?!])[.?!]["']?$/.test(s);
 const describing=text=>norm(text).toLowerCase().split(/[^a-z']+/).filter(w=>DESCRIBE.has(w));
 /* texts: one per page. Returns each rule with the pages (1-based) that break it. */
 function checklist(texts){const caps=[],marks=[];let words=[];
@@ -655,6 +663,6 @@ const BANK=['and','then','but','so','very','happy','sad','big','little','kind','
 function bank(pg,p){const h=find('hero',p.hero),pl=find('place',p.place);
   return[...new Set([...pg.choices,h?h.name:'',h?h.kind:'',pl?pl.where.split(' ').pop():'',...BANK].filter(Boolean))]}
 
-W.STORY={HEROES,PLACES,PROBLEMS,ENDINGS,BEGIN,ROWS,label,find,pages,fill,start,pic,title,sayFrame,fillIn,
+W.STORY={HEROES,PLACES,PROBLEMS,ENDINGS,BEGIN,ROWS,label,find,pages,fill,start,pic,alt,swap,title,sayFrame,fillIn,
   DESCRIBE,sentences,capOk,markOk,describing,checklist,bank,norm,END:'The end.'};
 })(typeof window!=='undefined'?window.Writing:module.exports);

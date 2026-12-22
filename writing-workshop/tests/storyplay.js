@@ -145,6 +145,10 @@ for(const v of VIEWS){console.log(`\n${v.name}`);const W=v.name,touch=v.width<50
     await press('#bRead');await p.waitForTimeout(2500);
     const s=await p.evaluate(()=>window.__said);if(s.length<7)bad(W,`with a built-in voice only ${s.length} lines were read`);
     if(s.some(x=>x.voice!=='Device Voice'))bad(W,'a typed story was read with a voice that is not built into the device')}
+  /* sound off: a note instead of silence */
+  await p.evaluate(()=>Academy.set('sound',false));await press('#bRead');
+  if(!/sound is off/i.test(await p.textContent('#voiceNote'))||!(await p.isVisible('#voiceNote')))bad(W,'with the sound off, Read my book gives no note');
+  await p.evaluate(()=>Academy.set('sound',true));
   /* printing */
   await press('#bPrint');if(await p.evaluate(()=>window.__prints)!==1)bad(W,'Print did not call the browser print');
   await p.emulateMedia({media:'print'});
@@ -170,6 +174,24 @@ for(const v of VIEWS){console.log(`\n${v.name}`);const W=v.name,touch=v.width<50
   await press('#pCards .scard[data-id="farm"]');await p.waitForTimeout(900);
   await go('');if(!(await p.$('#go a[href="#continue"]')))bad(W,'no "Carry on with my story" after leaving half-way');
   else{await press('#go a[href="#continue"]');await p.waitForTimeout(250);if(!/pick-2/.test(p.url()))bad(W,`Carry on went to ${p.url().split('#')[1]}, not the problem cards`)}
+  /* a story being written isn't wiped by "new" without asking (found in review) */
+  await go('');if(await p.$('#go a[href="#new"]'))bad(W,'"Make a new story" shows while a story is being written');
+  await press('#newBtn');if(!(await p.isVisible('#newYes')))bad(W,'"Start a new story" did not ask first');
+  await press('#newNo');await p.waitForTimeout(250);if(!/pick-2/.test(p.url()))bad(W,'"No, carry on with it" did not go back to the story');
+  await go('#new');if(!(await p.isVisible('#newYes')))bad(W,'#new did not ask while a story is being written');
+  if(!(await p.evaluate(()=>Academy.get('story-draft').picks.hero)))bad(W,'#new wiped the story being written');
+  await press('#newYes');await p.waitForTimeout(250);
+  if(!/pick-0/.test(p.url())||Object.keys(await p.evaluate(()=>Academy.get('story-draft').picks)).length)bad(W,'"Yes, start a new one" did not start afresh');
+  /* the story keeps the band it was started in; a Pro's typed pages follow a new hero */
+  for(const id of ['mimi','hill','bird','party']){await press(`#pCards .scard[data-id="${id}"]`);await p.waitForTimeout(v.motion==='reduce'?450:850)}
+  if(pro){await p.focus('#tx');await p.keyboard.press('ControlOrMeta+a');await p.keyboard.type('Once there was a sad hen called Mimi. Mimi lived on a hill.');
+    await go('#pick-0');await press('#pCards .scard[data-id="bodo"]');await p.waitForTimeout(450);
+    const t=await p.evaluate(()=>Academy.get('story-draft').typed.begin);
+    if(t!=='Once there was a sad bear called Bodo. Bodo lived on a hill.')bad(W,`after picking a new hero page 1 says "${t}"`)}
+  await p.evaluate(b=>Academy.set('band',b),pro?'rookie':'pro');await go('');await go('#write-0');
+  if(!(await p.$(pro?'#tx':'.swords .choice')))bad(W,'switching Rookies/Pros changed the story being written');
+  if(!/started as/.test(await p.textContent('#wCard')))bad(W,'no note that the story carries on in the band it was started in');
+  await p.evaluate(b=>Academy.set('band',b),v.band);
   await go('');await press('#delAsk');if(!(await p.isVisible('#delYes')))bad(W,'Delete my stories did not ask first');
   await press('#delNo');if((await p.$$('#shelf .sbook')).length!==1)bad(W,'"No, keep them" deleted something');
   await press('#delAsk');await press('#delYes');await p.waitForTimeout(150);
@@ -183,7 +205,24 @@ for(const v of VIEWS){console.log(`\n${v.name}`);const W=v.name,touch=v.width<50
   if(leaks.length)bad(W,`typed words were sent: ${leaks.join(' ')}`);
   if(outside.length)bad(W,`the page fetched from outside: ${[...new Set(outside)].join(' ')}`);
   if(errs.length)bad(W,'script errors: '+errs.join(' | '));
-  if(!fails.some(f=>f.startsWith(W)))console.log('  ✓ locked, example, picked, wrote 5 pages, book, read aloud, printed, shelf, hub, players, carry on, delete');
+  if(!fails.some(f=>f.startsWith(W)))console.log('  ✓ locked, example, picked, wrote 5 pages, book, read aloud, sound off, printed, shelf, hub, players, carry on, new story asks, band kept, delete');
+  await ctx.close()}
+/* a browser that won't keep stories (storage full or blocked): the story still works and the page says so */
+{const W='storage failing';console.log('\n'+W);
+  const ctx=await browser.newContext({viewport:{width:390,height:844}});await ctx.route(/fonts/,r=>r.abort());await ctx.addInitScript(STUB);
+  const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(BASE+'story/index.html');await p.evaluate(()=>{localStorage.clear();Academy.set('unlock',true)});
+  await p.addInitScript(()=>{const set=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(/stor/.test(k))throw new DOMException('full','QuotaExceededError');return set.call(this,k,v)}});
+  await p.goto(BASE+'story/index.html?blocked#new');await p.waitForTimeout(250);   /* ?blocked: a real reload, so the stub loads */
+  for(const id of ['rafi','woods','kite','owl']){await p.click(`#pCards .scard[data-id="${id}"]`);await p.waitForTimeout(900)}
+  if(!/write-0/.test(p.url()))bad(W,`picking cards got stuck at ${p.url().split('#')[1]}`);
+  for(let n=0;n<5;n++){await p.click('.swords .choice');await p.click('#wNext');await p.waitForTimeout(300)}
+  if(!(await p.isVisible('#vBook'))||(await p.$$('#book .bpage')).length!==7)bad(W,'the book was not made');
+  await p.click('#vBook a[href="#"]');await p.waitForTimeout(200);
+  if(!(await p.isVisible('#noSave')))bad(W,'no note that this browser is not keeping stories');
+  if((await p.$$('#shelf .sbook')).length!==1)bad(W,'the story is not on the shelf for this visit');
+  if(errs.length)bad(W,'script errors: '+errs.join(' | '));
+  if(!fails.some(f=>f.startsWith(W)))console.log('  ✓ picked, wrote, made the book and showed the note without saving');
   await ctx.close()}
 await browser.close();server.close();
 if(fails.length){console.log(`\n✗ ${fails.length} problem(s)`);process.exit(1)}

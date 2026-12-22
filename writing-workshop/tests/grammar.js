@@ -209,7 +209,7 @@ SP('roof','spot','on');SP('mud','spot','in');
 const SA=(ws,kinds,o={})=>ws.split(' ').forEach(w=>S3[w]={w,c:'adj',kinds:kinds.split(' '),...o});
 SA('little big small','animal thing weather event home spot');SA('red blue new','thing');
 SA('happy kind brave sad scared wise glad hungry safe','animal');SA('dark loud','weather');SA('cold wet','animal weather');
-SA('fun long good','event');SA('bright pretty','weather');SA('empty','thing',{holds:1});SA('stuck','animal',{where:1});
+SA('fun long good short','event');SA('bright pretty','weather');SA('empty','thing',{holds:1});SA('stuck','animal',{where:1});
 const fits=(a,x)=>a.kinds.includes(x.k)&&(!a.holds||x.holds);
 const STORY_WORDS=new Set([...Object.keys(S3),...('once there was called lived one day lost looked for it up under by came felt '+
   'so very saw stuck then helped now had everyone sang danced played ate at last ran went walked home out smiled laughed').split(' ')]);

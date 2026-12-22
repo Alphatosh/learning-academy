@@ -28,6 +28,9 @@
       <div class="seg" id="band"><button data-b="rookie">Rookies (5–7): tap the words</button><button data-b="pro">Pros (8–9): type your own words</button></div></div>
     <div class="shutnote card" id="shut" hidden><p style="margin:0"><b>🔒 Make Your Own Story opens after one game of 🔧 Punctuation Fix-It.</b> Finish any level's Fix-It Bot first, or a grown-up can unlock everything at the bottom of the <a href="../index.html">workshop page</a>.</p><div class="row" style="margin-top:12px"><a class="btn" href="../fixit/index.html">Go to Punctuation Fix-It &rarr;</a></div></div>
     <div id="open">
+      <div class="row" style="margin-top:18px" id="go"></div>
+      <div id="newAsk"></div>
+      <p class="note" id="noSave" hidden>This browser isn't keeping saved things (maybe a private window), so a story stays only until this page is closed. Print it to keep it.</p>
       <div class="card sparts">
         <div class="prompt left"><button class="spk" id="howSay" aria-label="Hear how a story works">🔊</button><h2 style="font-size:clamp(24px,3vw,30px)">A story has a beginning, a middle and an end</h2></div>
         <div class="bme">
@@ -37,7 +40,6 @@
         </div>
         <div class="row"><a class="btn alt" href="#example">📖 Read an example story</a></div>
       </div>
-      <div class="row" style="margin-top:20px" id="go"></div>
     </div>
     <h2 style="margin-top:30px">My stories</h2>
     <p class="muted" id="shelfNote"></p>
@@ -78,16 +80,26 @@ const A=Academy,S=Writing.STORY,$=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MAX_STORIES=40,MAX_LEN=240,ROWS=S.ROWS;
 const band=()=>A.get('band','rookie')==='pro'?'pro':'rookie';
+const dBand=d=>d&&(d.band==='pro'||d.band==='rookie')?d.band:band();
 /* the bench opens after any Punctuation Fix-It game (plan §2), or with the grown-ups' unlock box */
 const benchOpen=()=>A.get('unlock',false)||Object.values(A.get('fixit-best',{})).some(s=>s>0);
 let run=0,timer=0,reading=false;
 function later(fn,ms){const r=run;clearTimeout(timer);timer=setTimeout(()=>{if(r===run)fn()},ms)}
 
-/* ---------- saving: only in this browser, for this player (write-p1.stories, write-p1.story-draft) ---------- */
-const stories=()=>{const s=A.get('stories',[]);return Array.isArray(s)?s:[]};
-const draft=()=>{const d=A.get('story-draft',null);return d&&typeof d==='object'?{picks:{},words:{},typed:{},...d}:null};
-const saveDraft=d=>A.set('story-draft',d);
-function newDraft(){const d={picks:{},words:{},typed:{}};saveDraft(d);return d}
+/* ---------- saving: only in this browser, for this player (write-p1.stories, write-p1.story-draft).
+   If this browser won't keep anything (a private window, storage full), the same data lives in memory until the
+   page closes, and the home page says so. */
+let canSave=!window.Profiles||Profiles.canSave!==false;
+const mem={stories:undefined,draft:undefined};
+/* what this page wrote last wins; a write that didn't stick turns on the home page's note */
+const kept=(k,v)=>{A.set(k,v);if(JSON.stringify(A.get(k,null))!==JSON.stringify(v))canSave=false};
+function stories(){const s=mem.stories!==undefined?mem.stories:A.get('stories',[]);return Array.isArray(s)?s:[]}
+function setStories(list){mem.stories=list;kept('stories',list)}
+function draft(){const d=mem.draft!==undefined?mem.draft:A.get('story-draft',null);return d&&typeof d==='object'?{picks:{},words:{},typed:{},...d}:null}
+const saveDraft=d=>{mem.draft=d;kept('story-draft',d)};
+/* a draft keeps the band it was started in, so switching Rookies/Pros doesn't hide its pages */
+function newDraft(){const d={picks:{},words:{},typed:{},band:band()};saveDraft(d);return d}
+const started=d=>!!(d&&(Object.keys(d.picks).length||Object.keys(d.words).length||Object.keys(d.typed).length))
 
 /* ---------- speech. Typed words are only read with a voice built into this device (localService), because
    online voices send the text away to be spoken. Rookie stories hold only our own words. ---------- */
@@ -99,7 +111,8 @@ function speak(text,o={}){if(!o.typed)return A.say(text,o);
   if(!v){const n=$('#voiceNote');if(n){n.hidden=false;n.textContent='Reading aloud needs a voice that is built into this device, so typed words never leave it. This device only has online voices, so the story is not read aloud.'}return false}
   speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=o.rate||A.get('rate',0.9);u.pitch=1.05;
   if(o.onend){u.onend=o.onend;u.onerror=o.onend}speechSynthesis.speak(u);return true}
-function stopReading(){reading=false;A.hush()}
+let readTok=0;
+function stopReading(){reading=false;readTok++;A.hush()}
 
 /* ---------- home ---------- */
 function paintBand(){document.querySelectorAll('#band button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===band()))}
@@ -108,19 +121,24 @@ const INTRO='Pick a hero, a place, a problem and an ending. Then write your stor
 $('#introSay').onclick=()=>A.say(INTRO);
 $('#howSay').onclick=()=>A.say('A story has a beginning, a middle and an end. The beginning says who it is about and where they live. In the middle, something goes wrong. The end says how it gets better.');
 function cover(st){const h=S.find('hero',st.picks.hero),pr=S.find('problem',st.picks.problem);return(h?h.pic:'📖')+(pr?pr.pic:'')}
-function home(){const open=benchOpen(),d=draft(),list=stories();$('#shut').hidden=open;$('#open').hidden=!open;
-  const started=d&&Object.keys(d.picks).length;
-  $('#go').innerHTML=open?`<a class="btn acc" href="#new">✨ Make a new story</a>${started?'<a class="btn" href="#continue">✏️ Carry on with my story</a>':''}`:'';
+function home(){const open=benchOpen(),d=draft(),list=stories();$('#shut').hidden=open;$('#open').hidden=!open;$('#noSave').hidden=canSave;
+  const busy=started(d);
+  $('#go').innerHTML=open?(busy?`<a class="btn acc" href="#continue">✏️ Carry on with my story</a><button class="btn alt" id="newBtn">✨ Start a new story</button>`:`<a class="btn acc" href="#new">✨ Make a new story</a>`):'';
+  $('#newAsk').innerHTML='';if(busy&&open)$('#newBtn').onclick=()=>askNew();
   $('#shelfNote').textContent=list.length?`${list.length} stor${list.length>1?'ies':'y'}, kept only on this device for this player.`:'Your finished stories will be kept here, only on this device, for this player.';
   $('#shelf').innerHTML=list.map(st=>`<a class="sbook" href="#read-${esc(st.id)}"><span class="cov" aria-hidden="true">${cover(st)}</span><b>${esc(st.title)}</b><span class="muted">${esc(st.made||'')}${st.typed?' · typed':''}</span></a>`).join('');
   delBox(false)}
+/* a new story while one is being written: ask first, because the one being written would be lost */
+function askNew(){const box=$('#newAsk');box.innerHTML=`<div class="card delask" role="alertdialog" aria-labelledby="newQ"><p id="newQ"><b>Start a new story?</b> The story you're writing now will be lost.</p>
+    <div class="row"><button class="btn acc" id="newYes">Yes, start a new one</button><button class="btn alt" id="newNo">No, carry on with it</button></div></div>`;
+  $('#newYes').onclick=()=>{newDraft();location.hash='#pick-0'};$('#newNo').onclick=()=>{box.innerHTML='';location.hash='#continue'};$('#newNo').focus()}
 /* Delete my stories: asks once, then removes this player's stories and any story being written */
 function delBox(asking){const box=$('#delBox'),n=stories().length,d=draft();
   if(!n&&!d){box.innerHTML='';return}
   box.innerHTML=asking?`<div class="card delask" role="alertdialog" aria-labelledby="delQ"><p id="delQ"><b>Delete ${n?`all ${n} of this player's stor${n>1?'ies':'y'}`:'the story being written'}?</b> They can't be brought back.</p>
       <div class="row"><button class="btn acc" id="delYes">Yes, delete them</button><button class="btn alt" id="delNo">No, keep them</button></div></div>`
     :`<button class="btn alt" id="delAsk">🗑️ Delete my stories</button>`;
-  if(asking){$('#delYes').onclick=()=>{A.set('stories',[]);A.set('story-draft',null);home();const b=$('#delAsk');(b||$('#introSay')).focus();
+  if(asking){$('#delYes').onclick=()=>{setStories([]);saveDraft(null);home();const b=$('#delAsk');(b||$('#introSay')).focus();
       $('#shelfNote').textContent='Your stories were deleted from this device.'};
     $('#delNo').onclick=()=>{delBox(false);$('#delAsk').focus()};$('#delNo').focus()}
   else $('#delAsk').onclick=()=>delBox(true)}
@@ -134,7 +152,9 @@ function steps(box,cur){const d=draft()||{picks:{}},done=ROWS.every(r=>d.picks[r
 function pick(i){const r=ROWS[i],d=draft()||newDraft();steps($('#pSteps'),`pick-${i}`);
   $('#pAsk').textContent=r.ask;$('#pSay').onclick=()=>A.say(r.ask);
   $('#pCards').innerHTML=r.cards.map(c=>{const name=S.label(r.id,c);return`<button class="scard" data-id="${esc(c.id)}" aria-pressed="${d.picks[r.id]===c.id}"><span class="big" aria-hidden="true">${c.pic}</span><b>${esc(name)}</b></button>`}).join('');
-  const choose=id=>{const d=draft()||newDraft(),c=r.cards.find(x=>x.id===id);d.picks[r.id]=id;saveDraft(d);
+  const choose=id=>{const d=draft()||newDraft(),c=r.cards.find(x=>x.id===id),was=d.picks[r.id];
+    if(was&&was!==id&&(r.id==='hero'||r.id==='place'))for(const k in d.typed)d.typed[k]=S.swap(d.typed[k],r.id,was,id);
+    d.picks[r.id]=id;saveDraft(d);
     document.querySelectorAll('#pCards .scard').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
     A.say(S.label(r.id,c));later(()=>{location.hash=i<ROWS.length-1?`#pick-${i+1}`:'#write-0'},A.reduce?250:650)};
   document.querySelectorAll('#pCards .scard').forEach(b=>b.onclick=()=>choose(b.dataset.id));
@@ -144,15 +164,16 @@ function pick(i){const r=ROWS[i],d=draft()||newDraft();steps($('#pSteps'),`pick-
   const f=$('#pCards .scard[aria-pressed=true]')||$('#pCards .scard');f.focus({preventScroll:true})}
 
 /* ---------- writing the pages ---------- */
-const textOf=(d,pg)=>band()==='pro'?(d.typed[pg.key]??''):d.words[pg.key]!=null?S.fill(pg,d.picks,d.words[pg.key]):'';
+const textOf=(d,pg)=>dBand(d)==='pro'?(d.typed[pg.key]??''):d.words[pg.key]!=null?S.fill(pg,d.picks,d.words[pg.key]):'';
 /* a page is done when a Rookie has tapped a word, or a Pro has written more than the start words */
-function pageDone(d,pg){if(band()==='pro'){const t=(d.typed[pg.key]||'').trim();return!!t&&t!==S.start(pg,d.picks).trim()}
+function pageDone(d,pg){if(dBand(d)==='pro'){const t=(d.typed[pg.key]||'').trim();return!!t&&t!==S.start(pg,d.picks).trim()}
   return pg.choices.includes(d.words[pg.key])}
-function write(n){const d=draft();const pgs=S.pages(d.picks),pg=pgs[n],pro=band()==='pro',last=n===pgs.length-1;steps($('#wSteps'),`write-${n}`);
+function write(n){const d=draft();const pgs=S.pages(d.picks),pg=pgs[n],pro=dBand(d)==='pro',last=n===pgs.length-1;steps($('#wSteps'),`write-${n}`);
   const [a,b]=S.fillIn(pg.text,d.picks).split('_'),w=d.words[pg.key];
   $('#wCard').innerHTML=`<p class="pnum">Page ${n+1} of ${pgs.length}</p>
     <div class="pdots" role="img" aria-label="Page ${n+1} of ${pgs.length}">${pgs.map((g,k)=>`<i class="${k===n?'now':pageDone(d,g)?'on':''}"></i>`).join('')}</div>
-    <div class="spic" role="img" aria-label="Picture for page ${n+1}">${S.pic(pg,d.picks)}</div>
+    <div class="spic" role="img" aria-label="${esc(S.alt(pg,d.picks))}">${S.pic(pg,d.picks)}</div>
+    ${dBand(d)!==band()?`<p class="note">This story was started as ${pro?'a Pro':'a Rookie'}, so it carries on that way.</p>`:''}
     ${pro?`<p class="idea"><b>An idea:</b> ${esc(a)}<span class="gap">___</span>${esc(b)}</p>
       <label class="tlab" for="tx">Write page ${n+1}. You can change any of the words.</label>
       <textarea id="tx" rows="3" maxlength="${MAX_LEN}" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" data-gramm="false"></textarea>
@@ -196,10 +217,10 @@ function paintCheck(){const d=draft(),box=$('#check');if(!box)return;box.innerHT
 /* ---------- finishing: save the story here, 1 star ---------- */
 let finishing=false;
 function finish(){if(finishing)return;const d=draft();if(!d)return;const pgs=S.pages(d.picks);if(!pgs.every(g=>pageDone(d,g)))return;finishing=true;
-  const pro=band()==='pro';
+  const pro=dBand(d)==='pro';
   const st={id:Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),title:S.title(d.picks),made:new Date().toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}),
-    band:band(),picks:{...d.picks},typed:pro,texts:pgs.map(g=>textOf(d,g).trim().slice(0,MAX_LEN))};
-  const list=stories();list.unshift(st);const dropped=list.length>MAX_STORIES;A.set('stories',list.slice(0,MAX_STORIES));A.set('story-draft',null);
+    band:dBand(d),picks:{...d.picks},typed:pro,texts:pgs.map(g=>textOf(d,g).trim().slice(0,MAX_LEN))};
+  const list=stories().slice();list.unshift(st);const dropped=list.length>MAX_STORIES;setStories(list.slice(0,MAX_STORIES));saveDraft(null);
   A.addStars(1);const dn=A.get('done',{});dn.story=true;A.set('done',dn);A.set('story-count',(A.get('story-count',0)||0)+1);
   justMade={id:st.id,dropped};location.hash='#read-'+st.id;finishing=false}
 let justMade=null;
@@ -207,11 +228,11 @@ let justMade=null;
 /* ---------- the book ---------- */
 let bk=null,cur=0;
 function bookPages(st){const pgs=S.pages(st.picks);
-  return[{cover:1,pic:cover(st),text:st.title},...pgs.map((g,k)=>({pic:S.pic(g,st.picks),text:st.texts[k]||''})),{pic:'⭐',text:S.END}]}
+  return[{cover:1,pic:cover(st),text:st.title},...pgs.map((g,k)=>({pic:S.pic(g,st.picks),alt:S.alt(g,st.picks),text:st.texts[k]||''})),{pic:'⭐',alt:'A star',text:S.END}]}
 function book(st,example){stopReading();bk={st,pages:bookPages(st),example};cur=0;$('#voiceNote').hidden=true;
   const h=S.find('hero',st.picks.hero);
   $('#book').innerHTML=bk.pages.map((p,k)=>`<section class="bpage${p.cover?' cover':''}" data-k="${k}" aria-label="${p.cover?'Cover':k===bk.pages.length-1?'The last page':`Page ${k}`}">
-      <div class="bpic" role="img" aria-label="${esc(p.cover?`${h?h.name+' the '+h.kind:'The hero'}`:`Picture for page ${k}`)}">${p.pic}</div>
+      <div class="bpic" role="img" aria-label="${esc(p.cover?`${h?h.name+' the '+h.kind:'The hero'}`:p.alt)}">${p.pic}</div>
       ${p.cover?`<h2 class="btitle">${esc(p.text)}</h2><p class="muted">${example?'An example story':`A story made on ${esc(st.made||'')}`}</p>`:`<p class="btext">${esc(p.text)}</p>`}
       <span class="bnum noscreen">${k?k:''}</span></section>`).join('');
   $('#bBar').innerHTML=`<button class="btn alt" id="bPrev" aria-label="Previous page">◀</button><span class="bpos" id="bPos" aria-live="polite"></span><button class="btn alt" id="bNext" aria-label="Next page">▶</button>
@@ -231,9 +252,10 @@ function show(k){if(!bk)return;cur=Math.max(0,Math.min(bk.pages.length-1,k));
   $('#bPos').textContent=cur?`Page ${cur} of ${bk.pages.length-1}`:'Cover';$('#bPrev').disabled=cur===0;$('#bNext').disabled=cur===bk.pages.length-1}
 function paintRead(){const b=$('#bRead');if(b)b.textContent=reading?'⏹ Stop reading':'🔊 Read my book'}
 /* read from page k to the end, turning the pages */
-function readAll(k){stopReading();const r0=run,typed=bk.st.typed;reading=true;paintRead();
-  const step=i=>{if(!reading||r0!==run||!bk||i>=bk.pages.length){reading=false;paintRead();return}show(i);
-    const ok=speak(bk.pages[i].text,{typed,onend:()=>{if(reading&&r0===run)setTimeout(()=>step(i+1),A.reduce?200:500)}});
+function readAll(k){stopReading();const r0=run,t0=readTok,typed=bk.st.typed,live=()=>reading&&r0===run&&t0===readTok;reading=true;paintRead();
+  if(!A.soundOn()){reading=false;paintRead();const n=$('#voiceNote');n.hidden=false;n.textContent='The sound is off. Turn it on with the 🔊 button at the top to hear your book.';return}
+  const step=i=>{if(!live()||!bk||i>=bk.pages.length){if(t0===readTok){reading=false;paintRead()}return}show(i);
+    const ok=speak(bk.pages[i].text,{typed,onend:()=>{if(live())setTimeout(()=>{if(live())step(i+1)},A.reduce?200:500)}});
     if(!ok){reading=false;paintRead()}};
   step(k)}
 /* the example: Rafi, the woods, the lost kite, a friend helps, with the first word card on every page */
@@ -246,7 +268,7 @@ function route(){run++;stopReading();clearTimeout(timer);const h=decodeURICompon
   if(h==='example'){view('#vBook');book(example(),true);scrollTo({top:0});return}
   if(h.startsWith('read-')){const st=stories().find(s=>s.id===h.slice(5));if(st){view('#vBook');book(st,false);scrollTo({top:0});return}}
   if(benchOpen()){
-    if(h==='new'){newDraft();location.replace('#pick-0');return}
+    if(h==='new'){if(started(draft())){history.replaceState(null,'',location.pathname+location.search);view('#vHome');home();askNew();return}newDraft();location.replace('#pick-0');return}
     if(h==='continue'){const d=draft();if(d){const i=ROWS.findIndex(r=>!d.picks[r.id]);location.replace(i<0?'#write-0':`#pick-${i}`);return}}
     let m=/^pick-(\d)$/.exec(h);if(m&&+m[1]<ROWS.length){const d=draft()||newDraft(),i=ROWS.findIndex(r=>!d.picks[r.id]);
       if(i>=0&&+m[1]>i){location.replace(`#pick-${i}`);return}view('#vPick');pick(+m[1]);scrollTo({top:0});return}

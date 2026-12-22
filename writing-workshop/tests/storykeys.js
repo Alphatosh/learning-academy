@@ -79,7 +79,14 @@ for(const s of RIGHT)ok(G.correct(s),`self-test: "${s}" should be right`);
 /* typed text and the checklist ticks */
 const TYPED=[[['Once there was a fox.'],[1,1,0]],[['once there was a big fox.'],[0,1,1]],[['The fox ran fast'],[1,0,1]],
   [['The fox ran. it was fast.'],[0,1,1]],[['Sam said, “I can run.”'],[1,1,0]],[['Is the dog happy?','Yes!'],[1,1,1]],
-  [['The red kite flew up','The end.'],[1,0,1]],[['',' '],[1,1,0]],[['wow! The kite is stuck.'],[0,1,1]],[['3 cats ran.'],[0,1,0]]];
+  [['The red kite flew up','The end.'],[1,0,1]],[['',' '],[1,1,0]],[['wow! The kite is stuck.'],[0,1,1]],[['3 cats ran.'],[0,1,0]],
+  /* one end mark, like correct() (found in review): repeated or mixed marks don't tick */
+  [['Rafi was sad!!!'],[1,0,1]],[['Rafi was sad?!'],[1,0,1]],[['Rafi was sad...'],[1,0,1]],[['Rafi ran home..'],[1,0,0]],[['Sam said, "Is it big?"'],[1,1,1]]];
+for(const t of ['Rafi was sad!!!','Rafi was sad?!','Rafi was sad...','Rafi ran home..'])ok(!G.correct(t),`self-test: correct() should reject "${t}" too`);
+/* typed pages follow a new hero or place */
+ok(S.swap('Once there was a little fox called Rafi. Rafi lived in the woods.','hero','rafi','bodo')==='Once there was a little bear called Bodo. Bodo lived in the woods.','swap() did not change the hero');
+ok(S.swap('Rafi lived in the woods.','place','woods','sea')==='Rafi lived by the sea.','swap() did not change the place');
+ok(S.swap('Rafiki ran.','hero','rafi','bodo')==='Rafiki ran.','swap() changed part of a longer word');
 for(const [t,[c,m,d]] of TYPED){const cl=S.checklist(t);
   ok(cl.caps.ok===!!c&&cl.marks.ok===!!m&&cl.describe.ok===!!d,`self-test: checklist of ${JSON.stringify(t)} gave ${+cl.caps.ok}${+cl.marks.ok}${+cl.describe.ok}, wanted ${c}${m}${d}`)}
 
