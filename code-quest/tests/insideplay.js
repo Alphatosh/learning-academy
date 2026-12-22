@@ -82,7 +82,7 @@ for(const v of VIEWS){console.log('\n'+v.name);const W=v.name,touch=v.width<500;
   await p.evaluate(()=>{Academy.miss('code.inside.3');Academy.miss('code.inside.3')});await go('');
   if(!/Memory and storage/.test(await text('#pick')))bad(W,'coach: '+await text('#pick'));if((await p.$$eval('#levels .stars',e=>e.map(x=>x.textContent).join()))!=='★ 9 / 9,★ 9 / 9,★ 9 / 9,★ 9 / 9')bad(W,'stars on the level list');
   await p.evaluate(()=>sessionStorage.setItem('academy-player','p1'));await p.goto(HUB);await p.waitForTimeout(300);const card=await p.textContent('a.rm[href="inside/index.html"]').catch(()=>'');
-  if(!/36 of 36/.test(card))bad(W,'hub card: '+card);if(!/Memory and storage/.test(await text('#coach')))bad(W,'hub coach');if(/Inside a Computer/.test(await text('#later')))bad(W,'still under Coming later');
+  if(!/36 of 36/.test(card))bad(W,'hub card: '+card);if(!/Memory and storage/.test(await text('#coach')))bad(W,'hub coach');
   /* Three wrong picks: told the answer, with only tests that are on the list, for 1 star */
   await go('#4-play');await press('[data-t=type]');for(const k of['keyboard','screen','processor'])await part(k);
   if(!/It’s the speaker/.test(await text('#msg'))||await text('#pstars')!=='★☆☆')bad(W,'three wrong picks: '+await text('#msg'));
