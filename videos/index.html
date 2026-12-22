@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video Library</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Short films that start an idea; the lessons finish it. Self-contained, like the Academy hub. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f4f6,#14151a);--ink:light-dark(#1d1f24,#eceef2);--soft:light-dark(#596070,#a3a8b3);--card:light-dark(#fff,#1f2128);--line:light-dark(#dde1e8,#353843);--sun:#ffcf3d;--good:light-dark(#2f7a2a,#62d070);--top:#26282e}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,button,.btn,.back,.ttl{font-family:'Baloo 2',Nunito,sans-serif;font-weight:800}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0 0 6px;text-wrap:balance}h2{font-size:26px;line-height:1.15;margin:0 0 10px;text-wrap:balance}h3{font-size:24px;line-height:1.1;margin:0}
+p{margin:0 0 10px}.muted{color:var(--soft)}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px}
+.top{background:var(--top);color:#fff;padding:12px 0}.top .wrap{display:flex;gap:14px;align-items:center}
+.back{color:#fff;text-decoration:none;min-height:44px;padding:0 16px;display:inline-flex;align-items:center;border-radius:99px;background:rgba(255,255,255,.14)}.ttl{font-size:23px}
+main{padding:24px 0 48px}
+.films{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:18px;margin-top:18px}
+.film{display:block;background:var(--card);border:2px solid var(--line);border-radius:20px;overflow:hidden;color:inherit;text-decoration:none}
+.film img{width:100%;height:auto;display:block}.film div{padding:14px 16px 16px}.film p{margin:6px 0 0}
+video{width:100%;aspect-ratio:16/9;display:block;border-radius:18px;background:#000}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px;margin-top:14px}
+.choices{display:flex;flex-wrap:wrap;gap:10px}
+.choice{min-width:92px;min-height:72px;padding:6px 20px;border-radius:20px;background:var(--bg);border:3px solid var(--line);color:var(--ink);font-size:26px;cursor:pointer}
+.choice:hover{border-color:var(--sun)}.choice.good{border-color:var(--good)}.choice:disabled{cursor:default}.choice:disabled:not(.good){opacity:.5}
+.fr{display:inline-grid;line-height:1.1;text-align:center}.fr span+span{border-top:3px solid currentColor}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:8px 22px;border-radius:99px;border:0;background:var(--sun);color:#2e2300;font-size:19px;cursor:pointer;text-decoration:none}
+.btn.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}.say{font-weight:700;margin:12px 0 0;min-height:1.6em}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="back" id="back" href="../index.html">&larr; Academy</a><span class="ttl">Video Library</span></div></header>
+<main><div class="wrap" id="app"></div></main>
+<script src="videos.js"></script>
+<script>
+{
+const app=document.getElementById('app'),back=document.getElementById('back'),$=s=>app.querySelector(s);
+/* 3⁄6 is drawn as a stacked fraction */
+const frac=s=>s.replace(/^(\d+)⁄(\d+)$/,'<span class="fr"><span>$1</span><span>$2</span></span>');
+function list(){document.title='Video Library';back.href='../index.html';back.innerHTML='&larr; Academy';
+  const worlds=[...new Set(VIDEOS.map(v=>v.world))];
+  app.innerHTML=`<h1>Watch, guess, then try it</h1><p class="muted">Each film is about a minute long and leaves you with something to work out.</p>`+
+    worlds.map(w=>`<h2 style="margin-top:24px">${w}</h2><div class="films">${VIDEOS.filter(v=>v.world===w).map(v=>`<a class="film" href="#${v.id}"><img src="${v.id}/poster.jpg" alt="" width="1280" height="720"><div><h3>${v.title}</h3><p>${v.blurb}</p><p class="muted">Ages ${v.ages} · ${v.length}</p></div></a>`).join('')}</div>`).join('')}
+function film(v){document.title=v.title;back.href='#';back.innerHTML='&larr; All videos';
+  app.innerHTML=`<h1>${v.title}</h1><p class="muted">${v.blurb}</p>
+    <video controls playsinline preload="metadata" poster="${v.id}/poster.jpg" src="${v.id}/film.mp4" aria-label="${v.title}. The words are shown on screen."></video>
+    <section class="panel" id="guess" hidden><h2>${v.guess.q}</h2><div class="choices">${v.guess.choices.map(c=>`<button class="choice">${c}</button>`).join('')}</div></section>
+    <p class="say" id="said" aria-live="polite"></p>
+    <section class="panel" id="after" hidden><h2>${v.after.q}</h2><div class="choices">${v.after.choices.map((c,i)=>`<button class="choice" data-i="${i}" aria-label="${c[0].replace('⁄',' over ')}">${frac(c[0])}</button>`).join('')}</div><p class="say" id="why" aria-live="polite"></p></section>
+    <div class="row"><a class="btn" href="${v.lesson.href}">${v.lesson.label} ▶</a><button class="btn alt" id="again">Watch again</button></div>
+    <section class="panel" style="margin-top:26px"><h3>For grown-ups</h3><p style="margin-top:8px"><b>The idea:</b> ${v.idea}</p><p><b>The line to remember:</b> ${v.remember}</p><p style="margin:0"><b>Make it stick:</b> ${v.talk}</p></section>`;
+  const el=$('video'),G=$('#guess'),A=$('#after'),said=$('#said');let asked=false;
+  const leaveFull=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else if(el.webkitDisplayingFullscreen)el.webkitExitFullscreen()}catch(e){}};
+  const show=p=>{leaveFull();p.hidden=false;p.querySelector('.choice:not(:disabled)')?.focus({preventScroll:true});p.scrollIntoView({block:'nearest'})};
+  el.addEventListener('timeupdate',()=>{const t=el.currentTime;if(!asked&&!el.seeking&&!el.paused&&t>=v.pauseAt&&t<v.resumeAt){asked=true;el.pause();show(G)}});
+  /* pressing play on the film itself skips the guess */
+  el.addEventListener('play',()=>{G.hidden=true});
+  G.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{said.textContent=`You said “${b.textContent}”. Let’s find out!`;G.hidden=true;el.currentTime=v.resumeAt;el.play();el.focus({preventScroll:true});el.scrollIntoView({block:'nearest'})});
+  el.addEventListener('ended',()=>{said.textContent='';show(A)});
+  A.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{const[c,why]=v.after.choices[b.dataset.i];$('#why').textContent=why;
+    if(c===v.after.ans){b.classList.add('good');A.querySelectorAll('.choice').forEach(x=>x.disabled=true)}else b.disabled=true});
+  $('#again').onclick=()=>{asked=false;said.textContent='';G.hidden=A.hidden=true;$('#why').textContent='';A.querySelectorAll('.choice').forEach(b=>{b.disabled=false;b.classList.remove('good')});el.currentTime=0;el.play();el.scrollIntoView({block:'nearest'})}}
+function route(){const v=VIDEOS.find(v=>v.id===location.hash.slice(1));v?film(v):list();scrollTo(0,0)}
+addEventListener('hashchange',route);route();
+}
+</script>
+</body>
+</html>

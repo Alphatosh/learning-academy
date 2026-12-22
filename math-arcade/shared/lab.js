@@ -63,7 +63,7 @@ function play(L,mount,opts={}){
   let steps=L.make(),i=0,tool=null,misses=0,busy=false,stopped=false,helped=0;
   mount.innerHTML=`<div class="lp">
     <div class="lp-top"><button class="btn alt lp-exit">&larr; Lessons</button><h1 class="lp-title">${L.title}</h1>
-      <div class="lp-voice"></div></div>
+      ${L.video?`<a class="btn alt" href="../../videos/index.html#${L.video}">🎬 Watch the film</a>`:''}<div class="lp-voice"></div></div>
     <div class="lp-bar" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="${steps.length}"><i></i></div>
     <div class="lp-tutor"><div class="lp-owl">${OWL}</div><div class="lp-msgs" aria-live="polite"></div></div>
     <div class="lp-stage" hidden><div class="lp-pic"></div><div class="lp-tool"></div></div>
