@@ -1,5 +1,5 @@
 /* Python Path: gets real Python (Pyodide, free and open source) into this page, with progress, and runs children's code.
-   Loaded only on python/index.html. The first visit downloads about 10 MB from a CDN (jsDelivr, with its npm mirror as
+   Loaded only on python/index.html. The first visit downloads about 14 MB (less where the CDN packs it) from a CDN (jsDelivr, with its npm mirror as
    a second try); after that the browser keeps a copy, so it's quick. Nothing is sent anywhere: the code runs here.
    PyLoad.start()        begin (or join) loading; resolves true when Python is ready, false if it couldn't load
    PyLoad.on(fn)         fn({state:'idle'|'loading'|'ready'|'failed', got, total, why}) on every change (and now); off(fn) stops it
@@ -12,8 +12,8 @@
 window.PyLoad=(()=>{
 const VER='0.26.4';
 const BASES=[`https://cdn.jsdelivr.net/pyodide/v${VER}/full/`,`https://cdn.jsdelivr.net/npm/pyodide@${VER}/`];
-/* Rough sizes once unpacked, for the progress bar until each file says its own size (they add up to about 10 MB). */
-const FILES=[['pyodide.asm.wasm',8.2e6],['python_stdlib.zip',2.3e6],['pyodide.asm.js',1.0e6],['pyodide-lock.json',1.3e5]];
+/* Sizes once unpacked, from jsDelivr's list for this version (they add up to 13.8 MB). Update them with VER. */
+const FILES=[['pyodide.asm.wasm',10088051],['python_stdlib.zip',2341872],['pyodide.asm.js',1229099],['pyodide-lock.json',106335]];
 const STALL=25000; /* give up on an address if nothing arrives for this long */
 let st={state:'idle',got:0,total:FILES.reduce((s,f)=>s+f[1],0),why:''},py=null,loading=null;const fns=[];
 function tell(o){Object.assign(st,o);fns.forEach(f=>{try{f({...st})}catch(e){}})}
