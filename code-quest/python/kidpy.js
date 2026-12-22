@@ -699,7 +699,7 @@ def kid_run(src, pz_json):
         if s.kind == 'long':
             line = run.trace[-1]['line'] if run.trace else count[1]
             res['err'] = dict(line=line, title='On and on', py='',
-                              text='Your program ran a very long time' + (', so Bolt stopped after ' + str(len(run.trace)) + ' steps' if run.trace else '') +
+                              text='Your program ran a very long time' + (', so Python stopped it after ' + str(len(run.trace)) + ' steps. Bolt shows only the start' if run.trace else '') +
                                    '. Does a loop go round too many times, or never stop?')
     except BaseException as e:
         line = 0

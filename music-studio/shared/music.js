@@ -38,9 +38,16 @@ const Sound=(()=>{let ctx=null,out=null,comp=null,until=0;
   const click=(t,accent)=>blip(accent?1760:1200,t,.05,accent?.5:.32,'square');
   const clap=t=>blip(330,t,.12,.7,'triangle',110);   /* the sound of a rhythm note ("ta") */
   const drum=t=>blip(190,t,.18,.9,'sine',55);           /* the child's own drum tap */
+  /* A tone that slides (Sing Studio): points [seconds, MIDI], sliding evenly between them. Returns its length. */
+  function glide(points,vol=.5){const c=ac();if(!c)return 0;const t=c.currentTime+.05,dur=points[points.length-1][0];
+    until=Math.max(until,performance.now()/1000+dur+.3);
+    const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.05);g.gain.setValueAtTime(vol,t+dur-.08);g.gain.linearRampToValueAtTime(0,t+dur+.05);g.connect(out);
+    [[1,.8,'triangle'],[2,.3,'sine'],[3,.1,'sine']].forEach(([h,a,ty])=>{const o=c.createOscillator(),og=c.createGain();o.type=ty;og.gain.value=a;
+      points.forEach(([s,m],i)=>i?o.frequency.exponentialRampToValueAtTime(hz(m)*h,t+s):o.frequency.setValueAtTime(hz(m)*h,t+s));
+      o.connect(og);og.connect(g);o.start(t);o.stop(t+dur+.1)});return dur}
   /* Play a list of notes, one after another. */
   function melody(ms,gap=.42){const c=ac();if(!c)return 0;const t0=c.currentTime+.05;ms.forEach((m,i)=>{if(m!=null)tone(m,t0+i*gap,gap*2.2,.45)});return ms.length*gap} /* null = a rest */
-  return{ac,time,lag,tone,click,clap,drum,melody,hz,stop,busy}})();
+  return{ac,time,lag,tone,click,clap,drum,melody,glide,hz,stop,busy}})();
 
 /* ---------- Notes and the keyboard ---------- */
 const NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -337,17 +344,23 @@ ROOMS.play={id:'play',name:'Play Along',icon:'🎤',page:'play/index.html',skill
    and draws the live voice line. Notes come from the child's own range (the range check), any octave counts. */
 const SingRules=()=>window.Sing;
 ROOMS.sing={id:'sing',name:'Sing Studio',icon:'🎙️',page:'sing/index.html',skill:'Singing in tune while the studio shows your voice as a line',
-  intro:'Sing and watch your voice turn into a line! Hear my note, then sing it back into the green zone, and hold it steady.',
+  intro:'Sing and watch your voice turn into a line! Match my note, hold it steady, slide like a siren, echo little tunes and sing do re mi.',
   play:'Light the lanterns',token:{name:'Firefly',icon:'✨',head:2,gives:'lights 2 lanterns when your next lantern walk starts'},
   cheers:['Yes!','Lovely singing!','Right on it!','Super!','What a voice!'],
   levels:[
    {n:1,name:'Match My Note',sub:'Hear a note, sing it back',tabs:['warm','range','line','match'],order:['match','match','match','match','match'],playTypes:['match']},
-   {n:2,name:'Steady Note',sub:'Hold a note in the green zone',tabs:['breath','steady','line'],order:['steady','steady','match','steady','steady'],playTypes:['steady','steady','match']}],
+   {n:2,name:'Steady Note',sub:'Hold a note in the green zone',tabs:['breath','steady','line'],order:['steady','steady','match','steady','steady'],playTypes:['steady','steady','match']},
+   {n:3,name:'Slide Up and Down',sub:'Follow a line that rises and falls',tabs:['slide','siren'],order:['up','down','siren','down','siren'],playTypes:['up','down','siren']},
+   {n:4,name:'Echo Me',sub:'Sing back a 3-note tune',tabs:['tune','high'],order:['tune','tune','match','tune','tune'],playTypes:['tune','tune','match']},
+   {n:5,name:'Sing the Scale',sub:'Do, re, mi and up the steps',tabs:['scale','climb'],order:['scale3','scale3','scale5','scale3','scale5'],playTypes:['scale3','scale5','tune']}],
   order:['match'],playTypes:['match'],
-  skillOf:k=>'music.sing.'+k,
-  levelOfSkill:s=>({match:1,steady:2}[s.split('.')[2]]||1),
+  /* question types → games: up, down and siren are slides; scale3 and scale5 are scales */
+  kindOf:t=>({up:'slide',down:'slide',siren:'slide',scale3:'scale',scale5:'scale',five:'scale'}[t]||t),
+  skillOf(t){return'music.sing.'+this.kindOf(t)},
+  levelOfSkill:s=>({match:1,steady:2,slide:3,tune:4,scale:5}[s.split('.')[2]]||1),
   /* range: the player's comfy range {lo, hi} from the range check (or null); tol: the player's zone, in cents */
-  question(lv,{type,band,last,range,tol}){const S=SingRules(),pro=band==='pro',kind=type==='steady'?'steady':'match';
+  question(lv,{type,band,last,range,tol}){const S=SingRules(),pro=band==='pro',kind=this.kindOf(type);
+    if(kind==='slide'||kind==='tune'||kind==='scale')return singMore(this,type,kind,{band:pro?'pro':'rookie',last,range,tol:tol||S.TOL.start});
     const ts=S.targets(range),pool=ts.filter(m=>m!==last),m=A.pick(pool.length?pool:ts),L=letter(m);
     const hold=S.STEADY.hold[pro?'pro':'rookie'];tol=tol||S.TOL.start;
     const text=kind==='match'?'Listen to my note, then sing it back.':`Listen to my note, then hold it for ${hold} seconds.`;
@@ -370,11 +383,41 @@ ROOMS.sing={id:'sing',name:'Sing Studio',icon:'🎙️',page:'sing/index.html',s
     if(id==='breath')return{title:'A breath for a long note',
       text:'Put a hand on your tummy. Breathe in slowly and feel your tummy grow like a balloon. Now let the air out very slowly with <b>ooo</b>, like a long train whistle. The slower the air comes out, the longer your note lasts.',
       say:'Put a hand on your tummy. Breathe in slowly and feel your tummy grow like a balloon. Now let the air out very slowly with ooo, like a long train whistle. The slower the air comes out, the longer your note lasts.'};
+    if(id==='slide'||id==='siren'){const s=id==='siren',text=s?'Now put them together: <b>up</b> and back <b>down</b> again, like a fire engine. Use one long <b>ooo</b>. If you run out of breath, take a quick one and join in again.'
+        :'Your voice can <b>slide</b> without stopping, like a playground slide. Sing <b>ooo</b> on the first note and the ball sets off. Go <b>with the ball</b> and keep your line in the green road.';
+      return{title:s?'Sing like a siren':'Slide your voice',mount:s?'try-siren':'try-up',text:text+' Tap <b>Try it</b>: I go first, then it\'s your turn.',say:text.replace(/<[^>]+>/g,'')}}
+    if(id==='tune')return{title:'Echo a tune',mount:'try-tune',
+      text:'An echo sings back just what it hears. Listen to my <b>3 notes</b>, then sing them back <b>in the same order</b>. Each block turns green when you reach its note. No rush: the next block waits for you.',
+      say:'An echo sings back just what it hears. Listen to my 3 notes, then sing them back in the same order. Each block turns green when you reach its note. No rush. The next block waits for you.'};
+    if(id==='high'){const t=S.targets(r),lo=t[0],hi=t[t.length-1];return{title:'Does it go up or down?',melody:[lo,hi,null,hi,lo],
+      text:'Before you sing, think: does the tune step <b>up</b> or <b>down</b>? Tap <b>Play it</b> and draw the tune in the air with your finger: first <b>low, high</b>, then <b>high, low</b>. Your hand helps your voice find the note.',
+      say:'Before you sing, think: does the tune step up or down? Draw the tune in the air with your finger. First low, high. Then high, low. Your hand helps your voice find the note.'}}
+    if(id==='scale')return{title:'Do, re, mi',mount:'try-scale3',
+      text:'A <b>scale</b> is a ladder of notes. Singers give each step a name: <b>do, re, mi, fa, sol, la, ti, do</b>. Start with the first three. Listen, then sing <b>do… re… mi…</b> and climb one block at a time.',
+      say:'A scale is a ladder of notes. Singers give each step a name: doh, ray, mee, fah, soh, lah, tee, doh. Start with the first three. Listen, then sing doh, ray, mee, and climb one block at a time.'};
+    /* a small comfy range has no room for fa and sol yet: scaleFor() keeps to do re mi there, and so do these words */
+    if(id==='climb'&&S.scaleFor(r,'five','rookie').notes.length<5)return{title:'Climb again',mount:'try-scale3',
+      text:'Climb <b>do re mi</b> again, from any note I pick. Each step is a little <b>higher</b>. Stand tall, and take a breath whenever you need one. When your voice can reach further, I\'ll add <b>fa</b> and <b>sol</b>.',
+      say:'Climb doh, ray, mee again, from any note I pick. Each step is a little higher. Stand tall, and take a breath whenever you need one. When your voice can reach further, I\'ll add fah and soh.'};
+    if(id==='climb')return{title:'Climb to sol',mount:'try-five',
+      text:'Now climb higher: <b>do re mi fa sol</b>. The step from <b>mi</b> to <b>fa</b> is a <b>tiny</b> one, half as big as the others. Stand tall, and take a breath whenever you need one.',
+      say:'Now climb higher: doh, ray, mee, fah, soh. The step from mee to fah is a tiny one, half as big as the others. Stand tall, and take a breath whenever you need one.'};
     return{title:'Hold it steady',melody:[mid],
       text:`Sing my note and <b>keep it still</b>, like a car on a straight road. Rookies hold it for <b>3</b> seconds and Pros for <b>4</b>. Your line doesn't have to be perfect: staying in the green zone <b>most of the time</b> is great singing.`,
       say:'Sing my note and keep it still, like a car on a straight road. Staying in the green zone most of the time is great singing.'}},
-  tabLabel:id=>({warm:'🧘',range:'↕',line:'〰',match:'🎙️',breath:'🎈',steady:'━'}[id]||id),
-  tabAria:id=>({warm:'Warm up',range:'Find your voice',line:'Your voice line',match:'Match my note',breath:'Breathing',steady:'Hold it steady'}[id]||id)};
+  tabLabel:id=>({warm:'🧘',range:'↕',line:'〰',match:'🎙️',breath:'🎈',steady:'━',slide:'⤴',siren:'🚒',tune:'♪♪♪',high:'↕',scale:'do re mi',climb:'🪜'}[id]||id),
+  tabAria:id=>({warm:'Warm up',range:'Find your voice',line:'Your voice line',match:'Match my note',breath:'Breathing',steady:'Hold it steady',slide:'Slide your voice',siren:'Sing like a siren',tune:'Echo a tune',high:'Does it go up or down?',scale:'Do, re, mi',climb:'Climb higher'}[id]||id)};
+
+/* Slide Up/Down, Echo Me and Sing the Scale questions. tol is the zone the game uses (Sing.zoneFor), in cents. */
+function singMore(R,type,kind,{band,last,range,tol}){const S=SingRules(),pro=band==='pro';
+  const q={skill:R.skillOf(type),kind,type,band,tol:S.zoneFor(kind,tol),answer:'custom',listen:true,show:''};
+  if(kind==='slide'){const s=S.slideFor(range,type,band,last);
+    const text={up:'Listen, then slide your voice up with the ball.',down:'Listen, then slide your voice down with the ball.',siren:'Listen, then slide up and back down, like a siren.'}[type];
+    return Object.assign(q,{id:s.id,shape:type,path:s.path,lo:s.lo,hi:s.hi,target:s.path.at(0),letter:letter(s.path.at(0)),icon:{up:'⤴️',down:'⤵️',siren:'🚒'}[type],text,speak:text,replay:{glide:s.path.points}})}
+  const s=kind==='tune'?S.tuneFor(range,band,last):S.scaleFor(range,type,band,last),names=s.names||s.notes.map(letter),says=s.says||s.notes.map(m=>SAYL[letter(m)].replace('.',''));
+  const text=kind==='tune'?'Listen to my tune, then sing it back.':`Listen, then sing ${names.join(' ')}.`;
+  return Object.assign(q,{id:s.id,notes:s.notes,names,says,gap:pro?.5:.6,target:s.notes[0],letter:names[0],icon:kind==='tune'?'🦜':'🪜',text,speak:kind==='tune'?text:`Listen, then sing ${says.join(', ')}.`,
+    show:pro&&s.notes.every(m=>isWhite(m)&&m>=57&&m<=81)?staff(s.notes,{aria:`The notes on the staff: ${s.notes.map(letter).join(' ')}`}):'',replay:{notes:[s.notes],gap:pro?.5:.6}})}
 
 /* A song written as one staff per line, all drawn at the same size. o.cls: a class for each note of the whole song. */
 function songLines(lines,o={}){
@@ -438,7 +481,7 @@ const KIND={keys:'key',notes:'note',rhythm:'rhythm',ear:'ear',play:'play',sing:'
 function coach(only){const w=A.weakest('music.'+(only&&KIND[only]?KIND[only]+'.':''));if(!w)return null;
   const kind=w.split('.')[1],R=ROOMS[{key:'keys',note:'notes',rhythm:'rhythm',ear:'ear',play:'play',sing:'sing'}[kind]];if(!R)return null;
   const n=R.levelOfSkill(w),id=w.split('.')[2];if(!isOpen(R,n))return null;
-  const what=kind==='key'?`finding the <b>${id}</b> key`:kind==='note'?`reading <b>${letter(+id)}</b> on the staff`:kind==='play'?`playing <b>${id}</b> on your piano`:kind==='sing'?{match:'<b>matching a note</b> with your voice',steady:'<b>holding a steady note</b>'}[id]:kind==='ear'?{up:'hearing <b>higher or lower</b>',same:'hearing <b>same or different</b>',step:'hearing <b>tiny steps</b>',tune:'spotting a <b>changed tune</b>'}[id]:`the <b>${U[id].name}</b> rhythm`;
+  const what=kind==='key'?`finding the <b>${id}</b> key`:kind==='note'?`reading <b>${letter(+id)}</b> on the staff`:kind==='play'?`playing <b>${id}</b> on your piano`:kind==='sing'?{match:'<b>matching a note</b> with your voice',steady:'<b>holding a steady note</b>',slide:'<b>sliding your voice</b>',tune:'<b>echoing a tune</b>',scale:'<b>singing do re mi</b>'}[id]:kind==='ear'?{up:'hearing <b>higher or lower</b>',same:'hearing <b>same or different</b>',step:'hearing <b>tiny steps</b>',tune:'spotting a <b>changed tune</b>'}[id]:`the <b>${U[id].name}</b> rhythm`;
   if(!what)return null;
   return{room:R,n,id,what,href:`${R.id}/index.html#${n}-learn-${id}`,local:`#${n}-learn-${id}`}}
 const isOpen=(R,n)=>n===1||A.get('unlock',false)||(A.get(R.id+'-best',{})[n-1]||0)>0;
@@ -492,7 +535,7 @@ function room(R,hooks={}){
     const ch=e.key.toLowerCase(),m=(q&&q.answer==='keys'&&(mode==='practice'||mode==='play'))||(mode==='play'&&!q)?LETTERKEY[ch]:KEYMAP[ch];if(m==null)return;const k=$('#stage .kb.play');if(!k||!k._hit||busy)return;const b=k.querySelector(`[data-m="${m}"]`);if(b&&!b.disabled){e.preventDefault();k._hit(b)}});
 
   /* What a listening question plays: a bar of rhythm, or (Ear Games) groups of notes, {notes:[[..],[..]]}. */
-  function playEar(ear,el){if(ear&&ear.notes)return playNotes(ear,el);(hooks.playBar||playBar)(ear,el)}
+  function playEar(ear,el){if(ear&&ear.glide)return Sound.glide(ear.glide);if(ear&&ear.notes)return playNotes(ear,el);(hooks.playBar||playBar)(ear,el)}
   /* Groups of notes one after another; the numbered dots light up with the group that's playing. */
   function playNotes(ear,el){const c=Sound.ac(),gap=ear.gap||.9,pause=ear.pause||.25,dots=[...el.querySelectorAll('#beats i')],me=q;let t=0;
     ear.notes.forEach((g,i)=>{const s=t;if(c)g.forEach((m,j)=>Sound.tone(m,c.currentTime+.1+s+j*gap,Math.min(gap*1.8,1.4),.5));
@@ -528,7 +571,7 @@ function room(R,hooks={}){
     boosted=(A.tokens()[tokenId()]||0)>0;if(boosted){got=hooks.head(lv,R.token.head);$('#note').textContent=`${R.token.icon} ${R.token.name}: ${R.token.head} are already done!`}
     paintMeter(false);nextQ()}
 
-  function nextQ(){busy=false;
+  function nextQ(){busy=false;if(q&&q.answer==='custom')Sound.stop(); /* a slide or tune being replayed must not run into the next one */
     const order=lv.order||R.order,type=mode==='practice'?order[qi%order.length]:A.pick(lv.playTypes||R.playTypes);qi++;
     q=R.question(lv,Object.assign({type,band:band(),last},hooks.questionOpts?hooks.questionOpts():{}));last=q.id;
     $('#qText').textContent=q.text;$('#qIcon').textContent=q.icon||'';
@@ -554,7 +597,7 @@ function room(R,hooks={}){
     if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
     $('#fb').innerHTML=`${extra}<p class="explain">Not quite. ${explain}</p><div class="row" style="justify-content:center">${q.replay?'<button class="btn alt" id="again2">▶ Hear it</button>':''}<button class="btn acc" id="go">Next &rarr;</button></div>`;
     A.say('Not quite. '+say);
-    const ag=$('#again2');if(ag)ag.onclick=()=>{const box=q.replay.notes?$('#qShow'):$('#fb .reveal')||$('#qShow');playEar(q.replay,box)};
+    const ag=$('#again2');if(ag)ag.onclick=()=>{Sound.stop();const box=q.replay.notes?$('#qShow'):$('#fb .reveal')||$('#qShow');playEar(q.replay,box)};
     $('#go').onclick=()=>mode==='practice'&&done>=GOAL?finishPractice():nextQ();$('#go').focus()}
   function answer(e){const b=e.target.closest('button');if(!b||b.disabled||busy)return;busy=true;
     const all=[...$('#qCh').querySelectorAll('button')],r=all.find(x=>x.dataset.v===q.ans);

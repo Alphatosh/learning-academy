@@ -1,0 +1,21 @@
+/* 💡 Circuits styles: words in the pictures (scenes.js), the safety card and the Light the Town board. Load after shared/physics.css. */
+.ci-w{fill:#fff;font-family:Nunito,system-ui,sans-serif;font-weight:800}
+.ci-n{font-family:'Baloo 2',Nunito,system-ui,sans-serif;font-weight:800}
+.rpic{max-width:520px}
+.pickone{min-height:48px;max-width:100%;padding:6px 14px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 18px Nunito,sans-serif}
+.safe{display:flex;gap:10px;align-items:flex-start;margin:14px 0;max-width:78ch;min-height:0}
+.safe .ic{font-size:26px;line-height:1.1;flex:none}
+.safecard{border:3px solid #e39a2c}
+.safecard ul{margin:6px 0 0;padding-left:20px}.safecard li{margin-bottom:4px}
+.goals{margin:8px 0 0;padding-left:22px;font-size:20px;font-weight:700}
+
+/* Light the Town */
+.twwrap{display:grid;gap:12px;margin-top:12px}
+.twboard{width:100%;max-width:460px;border-radius:16px;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.twboard svg{display:block;width:100%;height:auto;border-radius:16px;border:3px solid #4d6a62}
+.twside{display:grid;gap:12px;align-content:start}
+.twleft{font:800 20px 'Baloo 2',sans-serif;margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.pcs{display:inline-flex;flex-wrap:wrap;gap:4px}.pcs i{width:14px;height:10px;border-radius:5px;background:#d5813b}.pcs i.used{background:var(--line)}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-weight:700;margin:0}
+.key span{display:inline-flex;align-items:center;gap:6px}.key svg{width:34px;height:34px;border-radius:6px;background:#17211f;flex:none}
+@media(min-width:820px){.twwrap{grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:12px 24px;align-items:start}}

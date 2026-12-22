@@ -99,6 +99,11 @@ for(const v of VIEWS){console.log(`\n${v.name}`);const W=v.name,touch=v.width<50
   await press('#copy');await run();if(!(await p.isVisible('#nextRow')))bad(W,'P1-3: Show me’s code did not solve it');
   await sideways('practice');
 
+  /* A loop that never ends is explained within a few steps, not after hundreds */
+  await type('import bolt\nwhile True:\n    bolt.left()\n');const t0=Date.now();await run();
+  if(!/very long time/.test(await p.textContent('#err')))bad(W,'an endless loop should be explained: '+await p.textContent('#err'));
+  if(Date.now()-t0>15000)bad(W,'an endless loop took '+Math.round((Date.now()-t0)/1000)+' s to explain');
+
   /* Level 2: Next needs a for loop */
   await go('#2-practice');await type('import bolt\n'+'bolt.forward()\n'.repeat(5));await run();
   if(await p.isVisible('#nextRow'))bad(W,'P2-1 opened Next without a for loop');
