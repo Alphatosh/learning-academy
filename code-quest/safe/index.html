@@ -54,7 +54,7 @@
 .words{display:flex;flex-wrap:wrap;gap:10px}
 .words .btn[aria-disabled=true]{opacity:.45;cursor:default}
 #pstars{color:light-dark(#6b4800,#ffcf3d);font-size:40px}
-@media(max-width:760px){.sq{grid-template-columns:minmax(0,1fr)}.card{padding:14px}.scn{grid-template-columns:86px minmax(0,1fr);padding:10px}.tab{min-height:118px;border-width:7px;padding:8px}.tab .em{font-size:32px}.tab p{font-size:18px}.fcs.three{grid-template-columns:minmax(0,1fr)}.fcard{padding:10px}.fcard .em{font-size:40px}}
+@media(max-width:760px){.sq{grid-template-columns:minmax(0,1fr)}.card{padding:14px}.scn{grid-template-columns:86px minmax(0,1fr);padding:10px}.tab{min-height:100px;border-width:7px;padding:8px}.tab .em{font-size:32px}.tab p{font-size:18px}.fcs.three{grid-template-columns:minmax(0,1fr)}.fcard{padding:10px}.fcard .em{font-size:40px}}
 </style>
 </head>
 <body>
@@ -71,11 +71,11 @@
       <p>Safe Online is for about ages 6 to 11: three short levels, no coding. It works best played together the first time. Every story is about Bolt the robot, Bolt’s friend Zip and Ms. Cog, the grown-up who looks after Bolt.</p>
       <ul style="padding-left:20px;margin:0">
         <li><b>Nothing real is asked for.</b> There’s no box to type in, and children are never asked for a password, a name or any other detail. The “pretend password” is made by tapping words, and it isn’t saved or sent. Please don’t use any password shown here for real.</li>
-        <li><b>Passwords:</b> we teach four words that don’t go together. The US cyber agency CISA suggests at least 16 characters, or 4 to 7 unrelated words, a different password for each account, and a password manager to remember them. Never pick words that fit your child’s life.</li>
+        <li><b>Passwords:</b> we teach four words that don’t go together, a good start for a child; five or more is stronger. The US cyber agency CISA suggests at least 16 characters, a different password for each account, and a password manager to remember them. Never pick words that fit your child’s life.</li>
         <li><b>“Private” means private online,</b> not secret from you. It’s still good for children to know their full name, address and your phone number by heart, so they can tell a helper such as a police officer or teacher if they’re lost.</li>
         <li><b>Asking is never marked wrong.</b> Tell your child you’d rather be asked ten times too often. If they do tell you about something, thank them first and stay calm: children tell sooner when they know they won’t be in trouble or lose their tablet.</li>
         <li><b>Agree on your helpers.</b> Pick two or three grown-ups your child can go to if you’re not there.</li>
-        <li><b>If something worries you,</b> keep the messages, block and report the player in the app, and don’t reply. In the US, suspected online exploitation of a child can be reported to the NCMEC CyberTipline (report.cybertip.org). In an emergency, call your local emergency number.</li>
+        <li><b>If something worries you,</b> keep the messages, block and report the player in the app, and don’t reply. In the US, suspected online exploitation of a child can be reported to the NCMEC CyberTipline, at <a href="https://report.cybertip.org" target="_blank" rel="noopener">report.cybertip.org</a> or 1-800-843-5678. In an emergency, call your local emergency number.</li>
       </ul>
     </section>
   </section>
@@ -107,7 +107,7 @@ function question(el,q,o){const x=S.view(q);let done=false;
       <div class="acts" id="tk"></div>
       <div class="fb" id="fb" aria-live="polite" style="justify-items:start"></div></div></div>`;
   const $$=s=>el.querySelector(s),btns=[...el.querySelectorAll('.opt')];
-  const talk=()=>A.say(plain(`${x.say?x.say+' ':''}${x.scr?`${x.scr.who}: ${x.scr.text}${/[.!?…]$/.test(x.scr.text)?'':'.'} `:''}${x.q} ${x.of.map((t,i)=>btns[i].classList.contains('gone')?'':`${ABC[i]}: ${t}.`).join(' ')}`));
+  const words=()=>plain(`${x.say?x.say+' ':''}${x.scr?`${x.scr.who}: ${x.scr.text}${/[.!?…]$/.test(x.scr.text)?'':'.'} `:''}${x.q} ${x.of.map((t,i)=>btns[i].classList.contains('gone')?'':`${ABC[i]}: ${t}.`).join(' ')}`),talk=()=>A.say(words());
   $$('#qSay').onclick=talk;if(!o.quiet)talk();
   const n=o.tokens?o.tokens():0;
   if(n){$$('#tk').innerHTML=`<button class="btn alt" id="tok">🛡️ Use a Shield (${n})</button>`;$$('#tok').onclick=()=>{if(done)return;o.useToken();const i=A.pick([0,1,2].filter(k=>k!==x.at));btns[i].classList.add('gone');btns[i].disabled=true;$$('#tk').innerHTML='<span class="muted">🛡️ The Shield took one answer away.</span>';A.say('The Shield took one answer away.');btns.find(b=>!b.disabled).focus()}}
@@ -119,12 +119,13 @@ function question(el,q,o){const x=S.view(q);let done=false;
     const lead=ok?A.pick(['Yes!','You got it!','Good thinking!','That’s right!']):`The best answer is ${ABC[x.at]}.`,then=x.then?` ${x.then}`:'';
     $$('#fb').innerHTML=`<p class="${ok?'yes':'explain'}"${ok?'':' style="font-weight:700"'}>${lead}</p><p class="explain">${esc(x.why)}</p>${x.then?`<p class="line">${esc(x.then)}</p>`:''}${o.next?`<button class="btn acc" id="next">${o.next} &rarr;</button>`:''}`;
     A.say(plain(`${ok?lead:`The best answer is ${ABC[x.at]}: ${x.of[x.at]}.`} ${x.why}${then}`));o.onAnswer&&o.onAnswer(ok);
-    const nx=$$('#next');if(nx){nx.onclick=o.onNext;nx.focus({preventScroll:true});near(nx)}else{$$('#ask').focus({preventScroll:true});near($$('#fb'))}}}
+    const nx=$$('#next');if(nx){nx.onclick=o.onNext;nx.focus({preventScroll:true});near(nx)}else{$$('#ask').focus({preventScroll:true});near($$('#fb'))}};
+  return words}
 
 /* ---------- Learn ---------- */
-function learn(lv,id){const t=lv.learn.find(x=>x.id===id),body=$('#lbody');
+function learn(lv,id){let scene=null;const t=lv.learn.find(x=>x.id===id),body=$('#lbody');
   body.innerHTML=`<div class="prompt"><button class="spk" id="lSay" aria-label="Hear this">🔊</button><h2 class="ltitle">${esc(t.title)}</h2></div><p class="ltext">${esc(t.text)}</p><div id="lg" style="margin-top:16px"></div>${t.note?`<p class="explain" style="margin-top:14px">💡 ${esc(t.note)}</p>`:''}<p class="sr" id="live" aria-live="polite"></p>`;
-  const box=$('#lg'),speak=()=>A.say(plain(`${t.title}. ${t.text}${t.kind==='cards'?' '+t.cards.map(c=>c[1]+'. '+c[2]).join(' ')+' '+t.end:''}${t.kind==='scene'?` ${t.scene.say} ${t.scene.scr.who}: ${t.scene.scr.text}. ${t.scene.q}`:''}${t.note?' '+t.note:''}`));
+  const box=$('#lg'),speak=()=>A.say(plain(`${t.title}. ${t.text}${t.kind==='cards'?' '+t.cards.map(c=>c[1]+'. '+c[2]).join(' ')+' '+t.end:''}${scene?' '+scene():''}${t.note?' '+t.note:''}`));
   $('#lSay').onclick=speak;
   if(t.kind==='cards')box.innerHTML=`<div class="fcs${t.cards.length>2?' three':''}">${t.cards.map(([e,b,x],i)=>`<div class="fcard"><span class="em" aria-hidden="true">${e}</span><b>${t.cards.length>2?i+1+'. ':''}${esc(b)}</b><p>${esc(x)}</p></div>`).join('')}</div><p class="explain" style="margin-top:14px">${esc(t.end)}</p>`;
   else if(t.kind==='tap'){let n=0;const N=t.cards.length;
@@ -140,7 +141,7 @@ function learn(lv,id){const t=lv.learn.find(x=>x.id===id),body=$('#lbody');
       if(talk){const s=`${got.join(' ')}${got.length?'. ':''}${S.BUILD[got.length]}`;$('#live').textContent=s;A.say(s)}};
     box.querySelector('.words').onclick=e=>{const b=e.target.closest('[data-w]');if(!b||b.getAttribute('aria-disabled')==='true')return;got.push(b.dataset.w);C.Sfx.play(got.length===4?'win':'on');paint(true)};
     $('#over').onclick=()=>{got=[];paint(true)};paint()}
-  else question(box,t.scene,{quiet:true});
+  else scene=question(box,t.scene,{quiet:true});
   speak()}
 
 /* ---------- Practice: 5 questions ---------- */
@@ -152,8 +153,8 @@ function practice(lv,api){const list=S.pickPractice(lv),N=list.length,res=[];let
     if(!first){api.$('#game').scrollIntoView({block:'start'});api.$('#game .ask').focus({preventScroll:true})}}
   show(true)}
 
-/* ---------- Story time: 3 stories. Only improvements on each one's best are added. ---------- */
-function play(lv,api){const list=lv.play,got=[],tid=api.tokenId();let i=0,j=0,slips=0;
+/* ---------- Story time: 3 stories. Each story is saved as it ends; only improvements on its best add stars. ---------- */
+function play(lv,api){const list=lv.play,got=[],tid=api.tokenId();let i=0,j=0,slips=0,add=0;
   function head(st){return`<div class="puzzlehead"><div class="dots" role="img" aria-label="Story ${i+1} of ${list.length}">${list.map((_,k)=>`<i class="${got[k]!=null?'on':k===i?'now':''}"></i>`).join('')}</div><span class="count">Story ${i+1} of ${list.length} · page ${j+1} of ${st.scenes.length}</span></div><h2 style="margin:10px 0 14px"><span aria-hidden="true">${st.icon}</span> ${esc(st.title)}</h2>`}
   function show(first){const st=list[i],last=j===st.scenes.length-1;
     api.$('#game').innerHTML=`<div class="card">${head(st)}<div id="qz"></div></div>`;
@@ -162,11 +163,11 @@ function play(lv,api){const list=lv.play,got=[],tid=api.tokenId();let i=0,j=0,sl
       onNext:()=>{j++;show()}});
     if(!first){api.$('#game').scrollIntoView({block:'start'});api.$('#game .ask').focus({preventScroll:true})}}
   function over(){const s=S.stars(slips),fb=api.$('#fb');if(!fb)return;got[i]=s;C.Sfx.play('win');
+    const best=A.get('safe-best',{}),id=list[i].id,up=s-(best[id]||0);if(up>0){best[id]=s;A.set('safe-best',best);A.addStars(up);add+=up}
     fb.insertAdjacentHTML('beforeend',`<div class="row" id="nextRow"><span class="bigstars" id="pstars" role="img" aria-label="The end. ${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</span><button class="btn acc" id="next">${i<list.length-1?'Next story':'See my stars'} &rarr;</button></div>`);
     const b=api.$('#next');b.onclick=()=>{i++;j=0;slips=0;if(i<list.length)show();else end()};b.focus({preventScroll:true});near(b)}
-  function end(){const best=A.get('safe-best',{});let add=0;list.forEach((t,k)=>{const b=best[t.id]||0;if(got[k]>b){add+=got[k]-b;best[t.id]=got[k]}});A.set('safe-best',best);
-    const s=Math.max(1,Math.round(got.reduce((x,y)=>x+y,0)/list.length)),title='The end. Thank you for helping Bolt!';
-    api.finishPlay({s,add,title,extra:`<p>${list.map((_,k)=>`Story ${k+1}: ${'★'.repeat(got[k])}${'☆'.repeat(3-got[k])}`).join(' · ')}</p><p>${add?`You earned ${add} new star${add>1?'s':''}!`:'No new stars this time. Your best stories are saved.'}</p>`,say:`${title} ${add?`You earned ${add} new star${add>1?'s':''}.`:''}`})}
+  function end(){const s=Math.max(1,Math.round(got.reduce((x,y)=>x+y,0)/list.length)),title='The end. Thank you for helping Bolt!';
+    api.finishPlay({s,add:0,title,extra:`<p>${list.map((_,k)=>`Story ${k+1}: ${'★'.repeat(got[k])}${'☆'.repeat(3-got[k])}`).join(' · ')}</p><p>${add?`You earned ${add} new star${add>1?'s':''}!`:'No new stars this time. Your best stories are saved.'}</p>`,say:`${title} ${add?`You earned ${add} new star${add>1?'s':''}.`:''}`})}
   show(true)}
 
 const ROOM={id:'safe',title:'Safe Online · Code Quest',levels:S.LEVELS,play:'Story time',doneTitle:'The end',

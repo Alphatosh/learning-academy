@@ -50,6 +50,7 @@ for(const v of VIEWS){console.log('\n'+v.name);const W=v.name,touch=v.width<500;
       if(t.kind==='tap'){for(let i=0;i<t.cards.length;i++){await press(`.tapc[data-i="${i}"]`);const c=await text(`.tapc[data-i="${i}"]`);if(!c.includes(t.cards[i][3]))bad(W,`${t.id} card ${i+1}`);if(t.cards[i][2]!=null&&!c.includes(t.cards[i][2]?t.yes:t.no))bad(W,`${t.id} card ${i+1}: yes or no`)}if(!/You tapped all/.test(await text('#cnt')))bad(W,t.id+': not all tapped')}
       if(t.kind==='build'){for(let i=0;i<4;i++){await press(`[data-w="${S.WORDS[i]}"]`);if(await text('#msg')!==S.BUILD[i+1])bad(W,'builder bar at '+(i+1))}await p.evaluate(w=>document.querySelector(`[data-w="${w}"]`).click(),S.WORDS[5]);if(await text('#pw')!==S.WORDS.slice(0,4).join('-'))bad(W,'builder: '+await text('#pw'));
         if(await p.evaluate(()=>Object.values(localStorage).join().includes('mango')))bad(W,'the pretend password was saved');await look('builder full');await press('#over');if(await text('#msg')!==S.BUILD[0])bad(W,'builder: start again')}
+      if(t.kind==='scene'){const h=await said();if(!/A: .*B: .*C: /.test(h)||/[?!.]”?\. ?\./.test(h))bad(W,t.id+': read aloud as '+h)}
       if(t.kind==='scene')await answer(t.scene,L.n===2,`learn ${t.id}`);
       await look(`L${L.n} learn ${t.id}`)}
 
@@ -68,7 +69,7 @@ for(const v of VIEWS){console.log('\n'+v.name);const W=v.name,touch=v.width<500;
           if(slip&&!k&&!j){if(!(await p.$('#tok')))bad(W,'no Shield button');else{await press('#tok');const gone=await p.$$eval('.opt.gone span:nth-child(2)',e=>e.map(z=>z.textContent));if(gone.length!==1||gone[0]===x.of[0])bad(W,'the Shield took '+gone);await focused('after the Shield')}}
           await answer(x,!(slip&&j===1),w);if(!j||(slip&&j===1))await look(`${w}${slip?' slip':''}`);
           if(j<st.scenes.length-1){await press('#next');await focused('after a page');await seen('#ask',w+' next page')}}
-        await p.waitForSelector('#pstars');const s=await text('#pstars');if(s!==(slip?'★★☆':'★★★'))bad(W,`${st.id}: ${s}`);await seen('#next',st.id+' end');await press('#next')}
+        await p.waitForSelector('#pstars');const s=await text('#pstars');if(s!==(slip?'★★☆':'★★★'))bad(W,`${st.id}: ${s}`);await seen('#next',st.id+' end');if(!slip&&add&&!k&&await total()===before)bad(W,'a finished story is not saved until the end');await press('#next')}
       await p.waitForSelector('#done:not([hidden])');if(await total()-before!==add)bad(W,`L${L.n} run added ${await total()-before} stars, not ${add}`)}
     await look(`L${L.n} result`)}
 
