@@ -36,12 +36,12 @@
     <div class="levels"><a class="lvl" href="#free"><b><span aria-hidden="true">🧪</span> Free lab</b><span class="sub">No questions: make gaps, flip switches, test materials and join up bulbs just to see what happens.</span></a></div>
     <section class="home">
       <h3>Try it at home</h3>
-      <p class="msg oops" style="margin:10px 0;max-width:78ch"><b>Only with a grown-up:</b> use one small 1.5 V battery (AA or AAA), never a wall socket or anything with a plug. Don’t use 9 V, car or loose rechargeable batteries. Keep button batteries well away from children: they’re very dangerous if swallowed. If anything feels warm, take it apart.</p>
+      <p class="msg oops" style="margin:10px 0;max-width:78ch"><b>Only with a grown-up:</b> use one small 1.5 V battery (AA or AAA), never a wall socket or anything with a plug. Don’t use 9 V, car or loose rechargeable batteries. Keep button batteries well away from children: they’re very dangerous if swallowed. If anything feels warm, let go and have the grown-up take the foil off the battery. Never open a battery.</p>
       <ul>
         <li><b>You need:</b> one AA battery, kitchen foil, sticky tape, and a small flashlight (torch) bulb made for about 1.5 V. Most LEDs need a stronger push than one battery gives, so they may stay dark.</li>
         <li><b>Light the bulb:</b> fold two long strips of foil. Tape one to each end of the battery. Touch one to the metal side of the bulb and the other to the tip at the bottom. Guess first: what happens if you lift one strip off?</li>
-        <li><b>Keep the strips apart:</b> if the two strips touch each other, that’s a short circuit. The battery gets hot and the bulb goes out. Take it apart when you’ve finished.</li>
-        <li><b>Conductor hunt:</b> make a gap in one strip and close it with a paper clip, a wooden pencil’s side, a plastic lid and a key. Which ones light the bulb? Sort them into two piles.</li>
+        <li><b>Keep the strips apart:</b> if the two strips touch each other, that’s a short circuit. The battery gets hot and the bulb goes out. Take the foil off the battery when you’ve finished.</li>
+        <li><b>Conductor hunt:</b> make a gap in one strip and close it with a plain metal paper clip (no plastic coat), the side of a wooden pencil, a plastic lid and a bare metal key. Which ones light the bulb? Sort them into two piles.</li>
       </ul>
       <p class="muted" style="margin-top:12px">Grown-ups: levels 1 and 2 (closed loops, switches) are for about ages 8 and 9, level 3 (conductors and insulators) for about 9 and 10, and level 4 (series and parallel) for about 10 and 11. Each level has a short lesson, five experiments (predict, test, then explain why) and a game. A wrong prediction never costs anything; the “why” question after each test is where skills are tracked. The simulations are simple but true. Every bulb is the same kind, the wires are perfect and the battery never gets tired, so parallel bulbs stay exactly as bright; with a real battery they dim a tiny bit. We say “the battery’s push” for voltage and only talk about bright and dim, with no numbers to learn. The moving dots show that electricity moves all around the loop at once; they go from + to −, the way circuit diagrams are drawn.</p>
     </section>
@@ -148,14 +148,14 @@ const TIPS={1:'Make a closed loop from one end of the battery, through every hou
 const WHYWON={1:'Every house is in a closed loop, from one end of the battery to the other.',2:'Opening a switch makes a gap, and only the loops that go through it stop.',
   3:'Metal is a conductor, so it closed the loop. Wood and plastic are insulators.',4:'Each house has its own loop, so it gets the battery’s full push.'};
 function play(lv,api){const G=M.GAMES[lv.game],chs=lv.play,got=[];let i=0;
-  function one(){const ch=chs[i];let solved=false;const goals=M.goals(ch),goal=`${goals.join(' ')} ${i===0?TIPS[lv.n]+' ':''}${HOW}`;
+  function one(){const ch=chs[i];let solved=false;const goals=M.goals(ch),tip=i===0?TIPS[lv.n]+' ':ch.tip?ch.tip+' ':'',goal=`${goals.join(' ')} ${tip}${HOW}`;
     $('#game').innerHTML=`<div class="card"><div class="chhead"><h2>${G.icon} ${G.name} ${i+1} of ${chs.length}</h2><span class="tries" id="tries">Tries: 0</span></div>
       <div class="prompt" style="margin-top:8px"><button class="spk" id="gSay" aria-label="Hear the goal">🔊</button><ul class="goals">${goals.map(g=>`<li>${g}</li>`).join('')}</ul></div>
-      <p class="ltext">${i===0?TIPS[lv.n]+' ':''}${HOW}</p>
+      <p class="ltext">${tip}${HOW}</p>
       ${i===0?safe():''}<div class="hintbox" id="hint" style="margin:10px 0" aria-live="polite"></div><div id="grig"></div><div id="gEnd"></div></div>`;
     $('#gSay').onclick=()=>A.say(goal);A.say(goal);
     const starRow=s=>'★'.repeat(s)+'☆'.repeat(3-s);
-    game=Games[lv.game]($('#grig'),ch,{onTry:n=>{$('#tries').textContent=`Tries: ${n}`;if($('#useTok'))$('#useTok').disabled=true},onMiss(){if($('#useTok'))$('#useTok').disabled=false},onWin(n){const s=M.tryStars(n),why=WHYWON[lv.n],last=i===chs.length-1;
+    game=Games[lv.game]($('#grig'),ch,{onTry:n=>{$('#tries').textContent=`Tries: ${n}`;if($('#useTok'))$('#useTok').disabled=true},onMiss(){if($('#useTok'))$('#useTok').disabled=false},onWin(n,dim){const s=M.tryStars(n),why=WHYWON[lv.n]+(dim?' The houses share one loop, so they’re a bit dim. Level 4 shows why.':''),last=i===chs.length-1;
       solved=true;got[i]=s;if($('#useTok'))$('#hint').innerHTML='';A.confetti();A.say(`You lit the town! ${why}`);
       $('#gEnd').innerHTML=`<div class="msg good" style="margin-top:12px" aria-live="polite"><b>You lit the town!</b> <span role="img" aria-label="${s} of 3 stars">${starRow(s)}</span> (${n} ${n===1?'try':'tries'}). ${why}<div class="row" style="margin-top:10px"><button class="btn acc" id="gNext">${last?'Finish':'Next'} &rarr;</button></div></div>`;
       $('#gNext').onclick=()=>{i++;if(i<chs.length){one();$('#game').scrollIntoView({block:'start'});game.focus()}else end()};$('#gNext').focus()}});

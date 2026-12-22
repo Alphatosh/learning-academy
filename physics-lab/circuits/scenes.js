@@ -29,8 +29,8 @@ const STUFF={copper:bar('#d67a3c','#ffd0ab',20,'<path d="M-40 -4H40" stroke="#ff
   band:'<rect x="-46" y="-12" width="92" height="24" rx="12" fill="none" stroke="#ff7f8f" stroke-width="6"/>',glass:bar('rgba(191,230,245,.35)','#d6f1ff',18,'<path d="M-36 -3H30" stroke="#fff" stroke-width="3"/>'),
   string:'<path d="M-46 0Q-34 -14 -23 0T0 0T23 0T46 0" fill="none" stroke="#f1e6cf" stroke-width="6" stroke-linecap="round"/>',
   bare:'<path d="M-46 0H46" stroke="#5a8fd6" stroke-width="15"/><path d="M-22 -4H24M-24 4H22" stroke="#f0a067" stroke-width="7" stroke-linecap="round"/>',coated:'<path d="M-46 -8H18M46 8H-18" stroke="#5a8fd6" stroke-width="14" stroke-linecap="round"/>',
-  rail:bar('#8d99aa','#e6ebf2',18,'<path d="M-46 0H46" stroke="#4c5666" stroke-width="3"/>'),plank:bar('#a9713a','#e0b380',22,'<path d="M-38 -4H0M-10 4H38" stroke="#6f4416" stroke-width="2"/>'),tube:bar('#4aa8e0','#d6ebff',20,'<path d="M-40 -4H40" stroke="#bfe6f5" stroke-width="3"/>')};
-STUFF.pipe=STUFF.copper;
+  rail:bar('#8d99aa','#e6ebf2',18,'<path d="M-46 0H46" stroke="#4c5666" stroke-width="3"/>'),plank:bar('#8a5a2b','#e0b380',24,'<path d="M-42 -5Q-20 -9 0 -5T42 -5M-42 5Q-20 1 0 5T42 5" fill="none" stroke="#3f260c" stroke-width="3"/><circle cx="-34" r="3" fill="#dfe5ec"/><circle cx="34" r="3" fill="#dfe5ec"/>'),tube:bar('#4aa8e0','#d6ebff',20,'<path d="M-40 -4H40" stroke="#bfe6f5" stroke-width="3"/>')};
+STUFF.pipe=STUFF.copper+'<path d="M-32 -12V12M32 -12V12" stroke="#ffe0c4" stroke-width="6"/>';
 const stuff=id=>STUFF[id];
 
 /* ---------- One circuit ----------

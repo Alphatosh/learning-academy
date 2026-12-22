@@ -74,7 +74,7 @@ const SET={
      between two dots: ' ' free for a wire, 'B' the battery (+ is its left or top end), '1'–'4' a house, 'a' 'b' a switch,
      'S' steel rail, 'C' copper pipe, 'W' wooden plank, 'P' plastic tube (all four are already there, and stay).
    A place is named by its column and row in the text, like '3,0'. One wire piece joins two neighbouring dots; wires that meet at a dot are joined.
-   wire: how many pieces the child has. sw: {a: ['1']}: opening switch a must turn off exactly these houses. bright: every house must be bright.
+   wire: how many pieces the child has. sw: {a: ['1']}: opening switch a must turn off exactly these houses. bright: every house must be bright. tip: a hint in words.
    sol: one right way (Newt's Spark Token help uses it). */
 const MATCH={S:'rail',C:'pipe',W:'plank',P:'tube'};
 const K=(x,y)=>x+','+y,XY=k=>k.split(',').map(Number);
@@ -92,9 +92,10 @@ function partsOf(bd,wires,open=[],as=[]){const o=read(bd);return[...[...wires].m
   ...o.switches.filter(s=>!open.includes(s.id)).map(s=>({a:s.a,b:s.b,k:s.k})),...o.mats.filter(m=>as.includes(m.k)||conducts(m.id)).map(m=>({a:m.a,b:m.b,k:m.k})),...o.houses.map(h=>({a:h.a,b:h.b,k:h.k,bulb:true,id:h.id}))]}
 /* Switch the power on. on: each house's share of the push. short: the places on the bare path between the battery's ends. */
 function power(bd,wires,open=[],as=[]){const o=read(bd),parts=partsOf(bd,wires,open,as),m=solve(o.batt.a,o.batt.b,parts),on={};parts.forEach(p=>{if(p.bulb)on[p.id]=m.share(p)});
-  return{on,same:m.same,short:m.short?wayRound(o,parts):null}}
-function wayRound(o,parts){const from={[o.batt.a]:null},q=[o.batt.a];while(q.length){const x=q.shift();for(const p of parts)if(!p.bulb)for(const [a,b] of [[p.a,p.b],[p.b,p.a]])if(a===x&&from[b]===undefined){from[b]=[x,p.k];q.push(b)}}
-  const out=[];let x=o.batt.b;while(from[x]){out.push(from[x][1]);x=from[x][0]}return out.reverse()}
+  return{on,same:m.same,short:m.short?wayRound(o.batt.a,o.batt.b,parts):null,joined:(x,y)=>wayRound(x,y,parts)}}
+/* The places along a way from x to y that has no house on it. */
+function wayRound(start,goal,parts){const from={[start]:null},q=[start];while(q.length){const x=q.shift();for(const p of parts)if(!p.bulb)for(const [a,b] of [[p.a,p.b],[p.b,p.a]])if(a===x&&from[b]===undefined){from[b]=[x,p.k];q.push(b)}}
+  const out=[];let x=goal;while(from[x]){out.push(from[x][1]);x=from[x][0]}return out.reverse()}
 /* Which way, and how much, electricity goes along every wire and part (only for the moving dots in the picture). Each join gets a tiny bit of
    resistance here, so that two wires side by side share. → {place: flow from its first end to its second, + or −} */
 function flows(bd,wires,open=[]){const o=read(bd),parts=partsOf(bd,wires,open),ids=[...new Set(parts.flatMap(p=>[p.a,p.b]))].filter(x=>x!==o.batt.a&&x!==o.batt.b),n=ids.length,at=Object.fromEntries(ids.map((x,i)=>[x,i])),v={[o.batt.a]:1,[o.batt.b]:0};
@@ -106,21 +107,21 @@ function flows(bd,wires,open=[]){const o=read(bd),parts=partsOf(bd,wires,open),i
 
 /* ---------- Light the Town: judging ----------
    The power goes on with every switch closed, then Newt opens each switch in turn. It stops at the first thing that's wrong.
-   → {win, steps: [{open: [ids], r}], why: '' or the reason, text: what Newt says} */
+   → {win, steps: [{open: [ids], r}], why: '' or the reason, text: what Newt says, bad: places to show in red} */
 const list=(l,and='and')=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+` ${and} `+l[l.length-1];
 const houses=l=>`${l.length>1?'houses':'house'} ${list(l)}`,cap=s=>s[0].toUpperCase()+s.slice(1),is=l=>l.length>1?'are':'is';
 function judge(bd,wires){const o=read(bd),ids=o.houses.map(h=>h.id),on=b=>bd.bright?b>.99:b>0,steps=[];
-  const r=power(bd,wires);steps.push({open:[],r});const no=(why,text)=>({win:false,steps,why,text});
-  if(r.short)return no('short','Short circuit! There’s a way from one end of the battery to the other with no house on it. A real wire would get hot, so I switched it off. Every way round needs a house on it.');
+  const r=power(bd,wires);steps.push({open:[],r});const no=(why,text,bad)=>({win:false,steps,why,text,bad:bad||[]});
+  if(r.short)return no('short','Short circuit! There’s a way from one end of the battery to the other with no house on it. A real wire would get hot, so I switched it off. Every way round needs a house on it.',r.short);
   const dark=ids.filter(i=>!r.on[i]);
   if(dark.length){const h=o.houses.find(x=>x.id===dark[0]),n=houses(dark);
     if(!wires.size)return no('empty','There’s no wire yet. Draw a way from one end of the battery, through the house, and back to the other end.');
-    if(r.same(h.a,h.b))return no('skip',`House ${h.id} is dark. A wire joins its two sides, so the electricity goes around the house and not through it. Rub that wire out.`);
-    const helps=as=>{const q=power(bd,wires,[],as);return q.short||dark.some(i=>q.on[i])},ins=o.mats.filter(m=>!conducts(m.id)),one=ins.filter(m=>helps([m.k])),bad=one.length?one:ins.length>1&&helps(ins.map(m=>m.k))?ins:[];
+    if(r.same(h.a,h.b))return no('skip',`House ${h.id} is dark. There’s a way around it (in red), so the electricity misses the house. Make a gap in the red way.`,r.joined(h.a,h.b));
+    const helps=as=>{const q=power(bd,wires,[],as);return dark.some(i=>q.on[i])},ins=o.mats.filter(m=>!conducts(m.id)),one=ins.filter(m=>helps([m.k])),bad=one.length?one:ins.length>1&&helps(ins.map(m=>m.k))?ins:[];
     if(bad.length)return no('insulator',`${cap(n)} ${is(dark)} dark. ${cap(list(bad.map(m=>'the '+MATS[m.id].name.toLowerCase())))} ${bad.length>1?'are insulators, so they leave gaps':'is an insulator, so it leaves a gap'}. Find a way that goes through metal.`);
     return no('gap',`${cap(n)} ${is(dark)} dark. ${dark.length>1?'They aren’t':'It isn’t'} in a closed loop yet. Follow the wire from one end of the battery to the other and look for a gap.`)}
   const dim=ids.filter(i=>!on(r.on[i]));
-  if(dim.length)return no('dim',`${cap(houses(dim))} ${is(dim)} lit, but dim: ${dim.length>1?'they share':'it shares'} the battery’s push with another house in the same loop. Give every house its own way to both ends of the battery.`);
+  if(dim.length)return no('dim',`${cap(houses(dim))} ${is(dim)} lit, but dim: ${dim.length>1?'they share the battery’s push':'it shares the battery’s push with another house'}. Give every house its own way to both ends of the battery.`);
   for(const s of o.switches){const want=(bd.sw||{})[s.id]||[],q=power(bd,wires,[s.id]),S='switch '+s.id.toUpperCase();steps.push({open:[s.id],r:q});
     const still=want.filter(i=>q.on[i]),lost=ids.filter(i=>!want.includes(i)&&!on(q.on[i]));
     if(still.length)return no('around',`I opened ${S}, but ${houses(still)} stayed on. The electricity has a way that misses the switch. Make it go through ${S}.`);
@@ -131,7 +132,9 @@ function goals(bd){const o=read(bd),ids=o.houses.map(h=>h.id),out=[ids.length>1?
   o.switches.forEach(s=>{const off=(bd.sw||{})[s.id]||[],stay=ids.filter(i=>!off.includes(i));out.push(`Switch ${s.id.toUpperCase()} must turn off ${off.length===ids.length&&ids.length>1?'every house':ids.length===1?'the house':houses(off)}${stay.length?` and leave ${houses(stay)} on`:''}.`)});return out}
 /* A Spark Token: up to three more pieces of Newt's way. {add, drop (pieces to take up so there's enough wire), done (it already works)} */
 function help(bd,wires){if(judge(bd,wires).win)return{done:true,add:[],drop:[]};const sol=bd.sol.split(' '),add=sol.filter(k=>!wires.has(k)).slice(0,3),extra=[...wires].filter(k=>!sol.includes(k)),over=add.length?Math.max(0,wires.size+add.length-bd.wire):extra.length;
-  return{done:false,add,drop:extra.slice(extra.length-over)}}
+  let drop=extra.slice(extra.length-over);const now=new Set([...wires,...add].filter(k=>!drop.includes(k))),r=power(bd,now);
+  if(r.short||read(bd).houses.some(h=>r.same(h.a,h.b)))drop=extra; /* never leave a short circuit, or a way around a house */
+  return{done:false,add,drop}}
 /* Stars for a game: how many tries it took. */
 const tryStars=n=>n<=2?3:n<=4?2:1;
 
@@ -207,7 +210,7 @@ const LEVELS=[
   {kind:'bright',a:{rows:[['bulb']]},b:{rows:[['bulb','bulb']]},key:'a',ask:'The batteries and bulbs are all the same kind. Circuit A has one bulb. Circuit B has two bulbs in one loop: that’s called series. Where will a bulb be brighter?',
    result:'The bulb by itself was brighter. Both bulbs in circuit B were dim.',why:{q:'Why were the bulbs in series dimmer?',opts:['They’re in one loop, so they share the battery’s push','The first bulb used up all the electricity','Two bulbs get in each other’s light'],a:0}},
   {kind:'bright',a:{rows:[['bulb']]},b:{rows:[['bulb'],['bulb']]},key:'same',ask:'Now circuit B has two bulbs that each have their own loop: that’s called parallel. Where will a bulb be brighter?',
-   result:'They were just as bright. Neither bulb in circuit B got dimmer.',why:{q:'Why did both parallel bulbs stay bright?',opts:['Each one has its own loop to the battery, so it gets the full push','There’s more wire in circuit B','They take turns using the battery'],a:0}},
+   result:'They were just as bright. Neither bulb in circuit B got dimmer.',why:{q:'Why did both parallel bulbs stay bright?',opts:['Each one has its own loop to the battery, so it gets the full push','Circuit B has a stronger battery','They take turns using the battery'],a:0}},
   {kind:'change',others:true,a:{from:{rows:[['bulb','bulb','bulb']]},to:{rows:[['bulb','bulb','out']]}},key:'off',ask:'Three bulbs are shining in series, in one loop. Newt takes the last bulb out of its holder. What will the other two do?',
    result:'They all went out. In series, one bulb out means all out.',why:{q:'Why did the other bulbs go out?',opts:['The empty holder left a gap in the only loop','The last bulb was the strongest','The battery ran out at that moment'],a:0}},
   {kind:'change',others:true,a:{from:{rows:[['bulb'],['bulb'],['bulb']]},to:{rows:[['bulb'],['bulb'],['out']]}},key:'same',ask:'Now three bulbs are shining in parallel, each with its own loop. Newt takes the bottom one out. What will the other two do?',
@@ -229,16 +232,16 @@ LEVELS[0].play=[
   sol:'3,0 5,0 0,1 6,1 0,3 6,3 0,5 6,5 1,6 3,6'},
  {id:'c1c',wire:12,rows:['. .1. . .','         ','. # . # .','        2','. . . . .','         ','. .B. # .'],
   sol:'1,0 5,0 7,0 0,1 8,1 0,3 5,4 7,4 0,5 4,5 1,6'},
- {id:'c1d',wire:12,rows:['.1. . .2.','         ','. . # . .','         ','. # . . .','3        ','. . # . .','         ','. . .B. .'],
+ {id:'c1d',wire:13,rows:['.1. . .2.','         ','. . # . .','         ','. # . . .','3        ','. . # . .','         ','. . .B. .'],
   sol:'3,0 5,0 0,1 8,1 0,3 8,3 8,5 0,7 8,7 1,8 3,8 7,8'}];
 LEVELS[1].play=[
  {id:'c2a',wire:10,sw:{a:['1']},rows:['. . .1. .','         ','. . . . .','a        ','. . # . .','         ','. .B. . .'],
   sol:'4,1 6,1 1,2 3,2 6,3 0,5 6,5 1,6 5,6'},
  {id:'c2b',wire:11,sw:{a:['1','2']},rows:['.1. . . .','         ','. . . . .','        2','. . # . .','         ','. .B. .a.'],
   sol:'0,1 2,1 3,2 5,2 7,2 0,3 0,5 8,5 1,6 5,6'},
- {id:'c2c',wire:10,sw:{a:['1']},rows:['. .1. .a.','         ','. . . . .','         ','. .2. . .','         ','. .B. . .'],
+ {id:'c2c',wire:10,tip:'Give house 2 a way that misses the switch.',sw:{a:['1']},rows:['. .1. .a.','         ','. . . . .','         ','. .2. . .','         ','. .B. . .'],
   sol:'5,0 2,1 8,1 2,3 8,3 5,4 7,4 2,5 4,5'},
- {id:'c2d',wire:13,sw:{a:['1'],b:['2']},rows:['.a. .1. .','         ','. . . . .','         ','. .B. . .','         ','. . . . .','         ','. .2. .b.'],
+ {id:'c2d',wire:14,tip:'Give each house a loop of its own.',sw:{a:['1'],b:['2']},rows:['.a. .1. .','         ','. . . . .','         ','. .B. . .','         ','. . . . .','         ','. .2. .b.'],
   sol:'3,0 0,1 6,1 0,3 6,3 1,4 5,4 2,5 6,5 7,6 2,7 8,7 5,8'}];
 LEVELS[2].play=[
  {id:'c3a',wire:10,rows:['. .1. . .','  P W C  ','. . . . #','         ','. . . . .','         ','. .B. . .'],
