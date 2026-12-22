@@ -17,8 +17,10 @@
    IDEA: the studio listens to a child's singing and draws their voice as a line against the target note, so they
    can see whether they're low, high or on it. The guide note plays first, then the studio listens. Any octave
    counts, the green zone starts wide and narrows as they improve. Nothing heard is recorded, saved or sent.
+   Slides, tunes and scales use a second picture: a green road (or a row of blocks) read from left to right, with a
+   ball showing where to sing now and the voice drawn over it.
    LAYOUT: the listening bar (always on top); level list with the range check; then a level is Learn (warm-up,
-   find your voice, the voice line, the game) → Practice (5 notes) → Play (light 10 lanterns). */
+   find your voice, the voice line, a "Try it" for slides, tunes and scales) → Practice (5 questions) → Play (light 10 lanterns). */
 .vbox{display:grid;gap:10px;width:100%;max-width:600px;justify-items:center}
 .vline{width:100%;height:220px;display:block;border-radius:18px;background:var(--card);border:2px solid var(--line);touch-action:pan-y}
 .vsay{font:800 22px/1.2 'Baloo 2',sans-serif;margin:0;min-height:1.3em;text-align:center}
@@ -55,7 +57,7 @@
     <div class="muted" style="margin-top:22px">
       <p><b>Grown-ups:</b> this room listens to your child's singing through the microphone and draws it as a line against the note to sing. It works on the live website in a phone, tablet or computer browser. A quiet room helps.</p>
       <p><b>Your child's voice is never recorded, saved or sent.</b> The sound is turned into a single "how high" number inside the browser about 30 times a second and thrown away; only the comfy range (two note numbers) and the zone width are saved, on this device. Tap <b>Stop listening</b> or leave the page and the microphone turns off.</p>
-      <p>The studio plays its note first, then listens, and doesn't listen while it is talking or playing. Any octave counts. The green zone starts wide (half a semitone either side) and gets a little narrower as your child gets notes right, and wider again after a miss. Headphones aren't needed. With no microphone, practice offers an "I sang it" button so your child can still sing along; the lantern game needs the microphone.</p>
+      <p>The studio plays its note first, then listens, and doesn't listen while it is talking or playing. Any octave counts. In Slide Up and Down the line waits for your child to find its first note, and sets off after about 2 seconds of singing if they don't; in Echo Me and Sing the Scale each block waits for its note, so rhythm isn't scored and a breath in between is fine. The green zone starts wide (half a semitone either side) and gets a little narrower as your child gets notes right, and wider again after a miss. Headphones aren't needed. With no microphone, practice offers an "I sang it" button so your child can still sing along; the lantern game needs the microphone.</p>
       <p>Levels open in order. You can unlock them all at the bottom of the <a href="../index.html">studio page</a>.</p>
     </div>
   </section>
@@ -134,66 +136,116 @@ function VoiceLine(cv,o){const V={target:o.target,tol:o.tol,letter:o.letter,pts:
     const last=V.pts[V.pts.length-1];
     if(last&&last.d!=null){c.fillStyle=Math.abs(last.d*100)<=V.tol?good:acc;c.beginPath();c.arc(X(last.t),y(last.d),9,0,6.3);c.fill()}}
   V.draw=draw;draw();addEventListener('resize',()=>{if(cv.isConnected)draw()});return V}
+/* ---------- The road: a target that changes, read from left to right ----------
+   Slides: a green road that rises and falls, with a ball on it. Echo Me and Sing the Scale: one block for each note,
+   as high as the note. The child's voice is drawn over it, compared with the target the same way it is judged. */
+const slides=q=>q.kind==='slide',rows=q=>q.kind==='tune'||q.kind==='scale';
+function Road(cv,q){const V={pts:[],ball:null,lit:-1,done:0},Z=q.tol/100,n=rows(q)?q.notes.length:0;
+  const lo=(n?Math.min(...q.notes):q.path.lo)-2.5,hi=(n?Math.max(...q.notes):q.path.hi)+2.5;
+  /* how far along: a slide by time; a note by the time spent on it so far (quick at first, so a short note still shows) */
+  const along=l=>n?(l.step+.06+.88*(1-Math.exp(-l.since/1.2)))/n:l.at/q.path.dur;
+  V.set=()=>{V.pts=[];V.ball=n?null:0;V.lit=n?0:-1;V.done=0;draw()};
+  V.push=l=>{V.pts.push(l.dev==null?null:{x:along(l),m:l.want+l.dev,on:l.on});if(l.hit)V.pts.push(null); /* the line lifts off a matched block, so no "off" streak crosses it */
+    if(V.pts.length>2500)V.pts.shift();
+    if(n){V.done=l.step+(l.hit?1:0);V.lit=V.done}else V.ball=l.at;draw()};
+  /* my turn: the ball rolls along the road, or the blocks light up, as the sound plays (sec: since it started) */
+  V.guide=sec=>{if(n)V.lit=sec<0?-1:Math.min(n-1,Math.floor(sec/q.gap));else V.ball=Math.max(0,Math.min(q.path.dur,sec));draw()};
+  function draw(){const dpr=window.devicePixelRatio||1,w=cv.clientWidth||300,h=cv.clientHeight||220;
+    if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+    const c=cv.getContext('2d');if(!c)return;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
+    const good=colour('--good'),ink=colour('--ink'),soft=colour('--soft'),acc=colour('--accent'),line=colour('--line');
+    const x0=18,x1=w-18,top=22,bot=h-(n?34:22),X=u=>x0+u*(x1-x0),y=m=>bot-(Math.max(lo,Math.min(hi,m))-lo)/(hi-lo)*(bot-top);
+    c.strokeStyle=line;c.lineWidth=1;for(let m=Math.ceil(lo);m<=hi;m++){c.beginPath();c.moveTo(8,y(m));c.lineTo(w-8,y(m));c.stroke()}
+    c.lineCap='round';c.lineJoin='round';
+    if(n)q.notes.forEach((m,i)=>{const a=X(i/n)+2,b=X((i+1)/n)-2,ok=i<V.done,now=i===V.lit&&!ok;
+      c.fillStyle=good;c.globalAlpha=ok?.6:now?.34:.16;c.fillRect(a,y(m+Z),b-a,y(m-Z)-y(m+Z));c.globalAlpha=1;
+      c.strokeStyle=now?ink:good;c.lineWidth=now?3:1.5;c.strokeRect(a,y(m+Z),b-a,y(m-Z)-y(m+Z));
+      c.fillStyle=ink;c.textAlign='center';c.textBaseline='bottom';c.font=`800 ${n>6?14:18}px 'Baloo 2',sans-serif`;c.fillText((ok&&n<=5?'✓ ':'')+q.names[i],(a+b)/2,h-7)});
+    else{const P=q.path.points,D=q.path.dur;c.beginPath();P.forEach(([t,m],i)=>c[i?'lineTo':'moveTo'](X(t/D),y(m+Z)));[...P].reverse().forEach(([t,m])=>c.lineTo(X(t/D),y(m-Z)));c.closePath();
+      c.fillStyle=good;c.globalAlpha=.24;c.fill();c.globalAlpha=1;
+      c.strokeStyle=good;c.lineWidth=2;c.setLineDash([6,6]);c.beginPath();P.forEach(([t,m],i)=>c[i?'lineTo':'moveTo'](X(t/D),y(m)));c.stroke();c.setLineDash([]);
+      c.fillStyle='#ffcf3d';c.strokeStyle=ink;c.lineWidth=2.5;c.beginPath();c.arc(X(V.ball/D),y(q.path.at(V.ball)),11,0,6.3);c.fill();c.stroke()}
+    c.textAlign='left';c.fillStyle=soft;c.font='700 14px Nunito,sans-serif';c.textBaseline='top';c.fillText('↑ higher',12,4);
+    c.lineWidth=6;let prev=null;
+    for(const p of V.pts){if(p&&prev){c.strokeStyle=p.on?good:acc;c.beginPath();c.moveTo(X(prev.x),y(prev.m));c.lineTo(X(p.x),y(p.m));c.stroke()}prev=p}
+    const last=V.pts[V.pts.length-1];if(last){c.fillStyle=last.on?good:acc;c.beginPath();c.arc(X(last.x),y(last.m),7,0,6.3);c.fill()}}
+  V.set();addEventListener('resize',()=>{if(cv.isConnected)draw()});return V}
 /* Words for the line (read by screen readers), at most a few times a second. */
 function liveWords(d,t){if(d==null)return'';const z=S.zone(d,t);return z==='on'?'On it!':z==='low'?'A little low: slide up ⬆':'A little high: slide down ⬇'}
 const lineHTML=(aria)=>`<div class="vbox"><canvas class="vline" id="vline" role="img" aria-label="${aria}"></canvas><p class="vsay" id="vsay" aria-live="polite"></p><div class="vbar" id="vbar" aria-hidden="true"><i></i></div><div class="row" id="vctl"></div></div>`;
 
-/* Play my note, then wait until the app is quiet (its note, its voice, and the speaker's delay), then call go().
+/* Play my note (or slide, or tune: sing() plays it), then wait until the app is quiet (its note, its voice, and the speaker's delay), then call go().
    A speech flag that gets stuck (some phones) never holds things up for more than 8 seconds. */
-function guideThen(target,el,go,isLive){const msg=el.querySelector('#vsay'),t0=performance.now();
+function guideThen(sing,el,go,isLive){const msg=el.querySelector('#vsay'),t0=performance.now();
   const talking=()=>speaking()&&performance.now()-t0<8000;
   const wait=()=>{if(!isLive())return;if(M.Sound.busy()||talking())return setTimeout(wait,120);
     /* Bluetooth speakers play late: let the tail of the note and the room's echo die away too */
     const tail=Math.min(.6,(M.Sound.lag()||0)+.25);mic.quiet(tail);setTimeout(()=>{if(isLive())go()},tail*1000)};
-  const play=()=>{if(!isLive())return;if(talking())return setTimeout(play,150);
-    if(msg){msg.className='vsay';msg.textContent='👂 Listen to my note…'}M.Sound.tone(target,null,1.4,.55);setTimeout(wait,300)};
+  const play=()=>{if(!isLive())return;if(talking())return setTimeout(play,150);if(speaking())A.hush(); /* a very long read-aloud: stop it rather than sing over it */
+    if(msg){msg.className='vsay';msg.textContent='👂 Listen first…'}sing();setTimeout(wait,300)};
   setTimeout(play,350)}
 
-/* ---------- A question: hear my note, then sing (Match My Note or Steady Note) ----------
+/* ---------- A question: hear my note, then sing (every game in the room) ----------
+   Used by Practice and Play, and by "Try it" in Learn (eng.mode 'learn': nothing is scored or saved).
    States: guide (my note is playing), listen, nomic (mic off), nosound (sound off: no note to copy), silent, done. */
-function mount(q,el,eng){if(!api)api=eng; /* the engine shows the first question before M.room() returns */
-  const me={};let J=null,V=null,sayAt=0,state='',done=false,seq=0,silents=0;
-  const isLive=()=>active===me&&api&&api.q===q&&!done;
-  el.innerHTML=lineHTML(`Your voice line. My note is ${q.letter}, in the middle of the green zone.`);
-  V=VoiceLine(el.querySelector('#vline'),{target:q.target,tol:q.tol,letter:q.letter});
+function mount(q,el,eng){if(!api&&eng.mode!=='learn')api=eng; /* the engine shows the first question before M.room() returns */
+  const me={};let J=null,V=null,sayAt=0,gAt=0,heard=false,state='',done=false,seq=0,silents=0;
+  const isLive=()=>active===me&&eng.q===q&&!done,road=slides(q)||rows(q),row=rows(q);
+  el.innerHTML=lineHTML(row?`${q.notes.length} blocks, one for each note, from left to right: ${q.names.join(', ')}. Your voice is drawn over them.`
+    :slides(q)?`A green road going ${q.shape==='siren'?'up and back down':q.shape}. Your voice is drawn over it.`
+    :`Your voice line. My note is ${q.letter}, in the middle of the green zone.`);
+  V=road?Road(el.querySelector('#vline'),q):VoiceLine(el.querySelector('#vline'),{target:q.target,tol:q.tol,letter:q.letter});
+  const sing=()=>{gAt=performance.now()+50+(M.Sound.lag()||0)*1000;if(slides(q))M.Sound.glide(q.path.points);else if(row)M.Sound.melody(q.notes,q.gap);else M.Sound.tone(q.target,null,1.4,.55)};
   const say=el.querySelector('#vsay'),bar=el.querySelector('#vbar i'),ctl=el.querySelector('#vctl');
-  /* the bar: time in the green zone for Match My Note; for Steady Note, how much of the hold is done */
-  if(q.kind==='steady')el.querySelector('#vbar').classList.add('time');
+  /* the bar: time in the green zone for Match My Note; for Steady Note and slides, how much of the way is done; for a row of notes, how many are matched */
+  if(q.kind==='steady'||slides(q))el.querySelector('#vbar').classList.add('time');
   const tell=(t,cls='')=>{say.className='vsay'+cls;say.innerHTML=t};
-  function controls(){const practice=api.mode==='practice';
+  function controls(){const practice=eng.mode==='practice';
     /* In practice, a child without a microphone (or one the mic can't hear after 2 tries) can sing and tick it off. */
     const self=practice&&(!mic.on||state==='nosound'||silents>=2);
-    ctl.innerHTML=(state==='nosound'?'<button class="btn acc" id="vSound">🔊 Turn the sound on</button>':`<button class="btn alt" id="vAgain">▶ ${state==='silent'?'Try again':'Hear my note again'}</button>`)
+    ctl.innerHTML=(state==='nosound'?'<button class="btn acc" id="vSound">🔊 Turn the sound on</button>':`<button class="btn alt" id="vAgain">▶ ${state==='silent'?'Try again':road?'Hear it again':'Hear my note again'}</button>`)
       +(self?'<button class="btn alt selfcheck" id="vSelf">✋ I sang it</button>':'');
     const ag=el.querySelector('#vAgain');if(ag)ag.onclick=start;
     const sn=el.querySelector('#vSound');if(sn)sn.onclick=()=>A.setSound(true);
-    const sc=el.querySelector('#vSelf');if(sc)sc.onclick=()=>{done=true;active=null;ctl.innerHTML='';api.answerCustom(true)}}
+    const sc=el.querySelector('#vSelf');if(sc)sc.onclick=()=>{done=true;active=null;ctl.innerHTML='';eng.answerCustom(true)}}
   function noMic(){seq++;J=null;state='nomic';
-    tell(api.mode==='play'?'🎤 This game needs the microphone. Turn on listening at the top.':'🎤 Turn on listening at the top so I can hear you.');controls()}
-  function start(){if(done)return;const my=++seq;J=null;bar.style.width='0';V.set({});
+    tell(eng.mode==='play'?'🎤 This game needs the microphone. Turn on listening at the top.':'🎤 Turn on listening at the top so I can hear you.');controls()}
+  function start(){if(done)return;const my=++seq;J=null;heard=false;M.Sound.stop();bar.style.width='0';V.set({});
     if(!A.soundOn()){state='nosound';tell('🔇 The sound is off, so you can\'t hear my note. Turn the sound on, then I\'ll play it.');controls();return}
     if(!mic.on)return noMic();
-    state='guide';controls();guideThen(q.target,el,()=>listen(my),()=>isLive()&&my===seq)}
+    tell('👂 Listen first…');state='guide';controls();gAt=0;guideThen(sing,el,()=>listen(my),()=>isLive()&&my===seq)}
   function listen(my){if(!isLive()||my!==seq)return;if(!mic.on)return noMic();
-    state='listen';J=S.Judge({kind:q.kind,target:q.target,tol:q.tol,band:q.band,hold:q.hold});
-    tell(q.kind==='steady'?`🎙️ Your turn! Sing ${q.letter} and hold it…`:`🎙️ Your turn! Sing ${q.letter}…`);controls()}
+    state='listen';J=S.Judge({kind:q.kind,target:q.target,tol:q.tol,band:q.band,hold:q.hold,path:q.path,notes:q.notes});if(road)V.set();
+    tell(slides(q)?'🎙️ Your turn! Sing the first note and the ball will roll…':row?`🎙️ Your turn! Start on ${q.names[0]}…`:q.kind==='steady'?`🎙️ Your turn! Sing ${q.letter} and hold it…`:`🎙️ Your turn! Sing ${q.letter}…`);controls()}
   me.frame=f=>{if(!isLive())return;const t=f?f.t:performance.now()/1000,midi=f&&f.loud?f.midi:null;
-    if(!f||state!=='listen'){if(f&&state!=='guide')V.push(t,midi);return}
+    /* the app spoke or played while the child was singing (the 🔊 button): that try can't be judged fairly, so go again */
+    if(state==='listen'){if(f)heard=true;else if(heard)return start()}
+    if(road&&state==='guide'&&gAt)V.guide((performance.now()-gAt)/1000);
+    if(!f||state!=='listen'){if(f&&state!=='guide'&&!road)V.push(t,midi);return}
+    if(road)return onRoad(midi,t);
     V.push(t,midi);J.frame(midi,t);bar.style.width=Math.round(J.progress*100)+'%';
     if(t-sayAt>.6&&midi!=null){sayAt=t;const w=liveWords(S.fold(midi,q.target),q.tol);tell(w,w==='On it!'?' on':'')}
     if(J.done)judged(J.result)};
+  /* a slide or a row of notes: the judge says where the voice is against the target, and the road draws just that */
+  function onRoad(midi,t){const was=J.at==null&&!row,step=J.step;J.frame(midi,t);const l=J.last;V.push(l);bar.style.width=Math.round(J.progress*100)+'%';
+    if(row&&J.step>step&&!J.done){sayAt=t+.5;const up=q.notes[J.step]>q.notes[step];tell(`Got ${q.names[step]}! Now ${up?'up ⬆':'down ⬇'} to ${q.names[J.step]}`,' on')}
+    else if(was&&J.at!=null&&!J.done){sayAt=t;tell(l.on?'Go with the ball!':'The ball is rolling: go with it!',' on')}
+    else if(t-sayAt>.6&&l.dev!=null&&(!row||l.since>.5)){sayAt=t;const w=liveWords(l.dev,q.tol);tell(w,w==='On it!'?' on':'')}
+    if(J.done)judged(J.result)}
   /* The mic going off (Stop listening, or the tab hidden) stops the question quietly; coming back on plays my note again. */
   me.micChange=()=>{if(!isLive())return;if(!mic.on){if(state==='guide'||state==='listen'||state==='silent')noMic();else controls()}else if(state==='nomic')start()};
   me.soundChange=()=>{if(!isLive())return;if(A.soundOn()&&state==='nosound')start();else if(!A.soundOn()&&(state==='guide'||state==='listen'))start()};
   function judged(r){
-    if(r.silent){state='silent';silents++;const a=S.advice(r,q.letter);
+    if(r.silent){state='silent';silents++;const a=S.advice(r,road?q:q.letter);
       tell(a.text+(silents>=2?' Is the microphone close to you? Check nothing else is using it.':''));controls();return}
-    state='done';done=true;active=null;A.set('singTol',S.nextTol(A.get('singTol',null),r.ok,q.band));
-    if(r.ok){bar.style.width='100%';tell(r.octave?`Right note, ${r.octave>0?'higher':'lower'} than mine. That counts!`:(q.kind==='steady'?`Steady! In the zone ${Math.round(r.share*100)}% of the time.`:'You matched my note!'),' on');
-      ctl.innerHTML='';api.answerCustom(true);return}
-    const a=S.advice(r,q.letter);ctl.innerHTML='';
+    state='done';done=true;active=null;if(eng.mode!=='learn')A.set('singTol',S.nextTol(A.get('singTol',null),r.ok,q.band));
+    if(r.ok){bar.style.width='100%';const pc=Math.round(r.share*100);
+      tell(slides(q)?`Smooth sliding! On the road ${pc}% of the way.`:row?(q.kind==='tune'?'You echoed my whole tune!':`${q.names.length} notes, all in order!`):r.octave?`Right note, ${r.octave>0?'higher':'lower'} than mine. That counts!`:(q.kind==='steady'?`Steady! In the zone ${Math.round(r.share*100)}% of the time.`:'You matched my note!'),' on');
+      ctl.innerHTML='';eng.answerCustom(true);return}
+    const a=S.advice(r,road?q:q.letter);ctl.innerHTML='';tell('');
     const extra=q.kind==='steady'?`<p class="muted" style="margin:0">In the green zone ${Math.round(r.share*100)}% of the time (aim for ${Math.round(S.STEADY.need[q.band]*100)}%).</p>`:'';
-    api.answerCustom(false,`${a.text} The green zone in the middle is my note, <b>${q.letter}</b>.`,a.say,extra)}
+    if(road){eng.answerCustom(false,a.text,a.say,slides(q)?`<p class="muted" style="margin:0">On the green road ${Math.round(r.share*100)}% of the way (aim for ${Math.round(r.need*100)}%).</p>`:'');return}
+    eng.answerCustom(false,`${a.text} The green zone in the middle is my note, <b>${q.letter}</b>.`,a.say,extra)}
   active=me;start();
   /* keyboard users land on the first button, not on the page */
   setTimeout(()=>{const b=ctl.querySelector('button');if(b&&isLive()&&(!document.activeElement||document.activeElement===document.body))b.focus({preventScroll:true})},50)}
@@ -237,6 +289,15 @@ function freeLine(el){const me={};const t=S.middle(range()),Lt=M.letter(t);let s
     if(f.t-sayAt>.6&&midi!=null){sayAt=f.t;const w=liveWords(S.fold(midi,t),V.tol);say.textContent=w;say.className='vsay'+(w==='On it!'?' on':'')}};
   return me}
 
+/* "Try it" in Learn: the real thing, as often as they like, with nothing scored or saved. */
+function tryIt(el,type){let q=null,last=null;
+  const eng={mode:'learn',get q(){return q},answerCustom(ok,explain,say){const fb=el.querySelector('#tryFb');
+    fb.innerHTML=`<p class="${ok?'yes':'explain'}">${ok?A.pick(R.cheers):'Nearly! '+explain}</p>`;if(!ok)A.say('Nearly! '+say);again('Try another')}};
+  const go=()=>{A.hush();M.Sound.stop();q=R.question(api.lv,{type,band:band(),last,range:range(),tol:tol()});last=q.id;
+    el.innerHTML='<div id="tryQ" style="width:100%;display:grid;justify-items:center"></div><div class="fb" id="tryFb" aria-live="polite"></div>';mount(q,el.querySelector('#tryQ'),eng)};
+  function again(label){const b=document.createElement('button');b.className='btn acc';b.textContent='🎙️ '+label;b.onclick=go;(el.querySelector('#tryFb')||el).append(b);if(label!=='Try it')b.focus({preventScroll:true})}
+  el.innerHTML='';again('Try it')}
+
 /* the range card on the level list */
 function rangeCard(){active=rangeWidget($('#rangeCard'))}
 
@@ -247,7 +308,7 @@ api=M.room(R,{
   mount,
   stop:()=>{active=null},
   questionOpts:()=>({range:range(),tol:tol()}),
-  onLearn:c=>{active=null;const el=$('#lMount');if(!el)return;active=c.mount==='range'?rangeWidget(el):freeLine(el)},
+  onLearn:c=>{active=null;const el=$('#lMount');if(!el)return;if(/^try-/.test(c.mount))return tryIt(el,c.mount.slice(4));active=c.mount==='range'?rangeWidget(el):freeLine(el)},
   onQuestion:()=>{paintNote()},
   meter:(got,n,grow)=>Array.from({length:n},(_,i)=>`<span class="lantern${i<got.length?' on':''}${grow&&i===got.length-1?' grow':''}">🏮</span>`).join(''),
   meterLabel:(k,n)=>`${k} of ${n} lanterns lit`,
