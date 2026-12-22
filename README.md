@@ -52,7 +52,8 @@ Some worlds have answer-key checks that run with Node from the repo root:
 
 ```sh
 node music-studio/tests/keys.js
-node music-studio/tests/listen.js          # the listening engine on a synthetic piano and voice
+node music-studio/tests/beatplay.js        # Play Along in a real browser with a pretend piano: wait mode, the timing check and the steady beat (shared/beat.js; needs Playwright)
+node music-studio/tests/listen.js          # the listening engine on a synthetic piano and voice, and the steady beat's timing, marks and stars
 node music-studio/tests/sing.js            # Sing Studio: synthetic children's voices (vibrato, sliding in, wrong octave, off-key, silence) judged end to end
 node writing-workshop/tests/tracekeys.js   # traces every letter and number many ways: good traces pass, backwards and wrong-order ones fail
 node writing-workshop/tests/sentencekeys.js  # reads every order of every sentence's tiles: each must make only one sensible sentence (--show lists the near misses)

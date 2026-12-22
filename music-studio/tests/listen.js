@@ -1,7 +1,12 @@
 /* Listening-engine check for Music Studio. Run from the repo root:  node music-studio/tests/listen.js
    Makes piano-like notes in memory (strong overtones, slightly stretched like real strings, fading away, with room
-   hiss), feeds them to the Tracker in 30 ms steps like the page does, and checks what it hears. */
-const L=require('../shared/listen.js');
+   hiss), feeds them to the Tracker in 30 ms steps like the page does, and checks what it hears. Then it checks the
+   timing: how exactly a key press is timed, the timing check, and the steady-beat marks (shared/beat.js). */
+const L=require('../shared/listen.js'),B=require('../shared/beat.js');
+/* the songs, read from music.js itself (it needs a few stand-ins for the browser) */
+const SONGS=(()=>{const g=global,none=()=>null;g.localStorage={getItem:none,setItem(){},removeItem(){}};g.window=g;g.matchMedia=()=>({matches:false});g.addEventListener=g.addEventListener||(()=>{});
+  g.document={readyState:'complete',hidden:false,querySelectorAll:()=>[],documentElement:{classList:{toggle(){}},dataset:{}},addEventListener(){}};
+  require('../shared/academy.js');require('../shared/sing.js');require('../shared/music.js');return g.Music.SONGS})();
 const SR=48000,HOP=1440,WIN=2048,fails=[];let checks=0;
 const ok=(c,msg)=>{checks++;if(!c&&fails.length<40)fails.push(msg)};
 let seed=7;const rand=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
@@ -123,5 +128,84 @@ ok(Math.abs(Math.abs(L.centsFromA(hz(68)))-100)<1e-6,'G♯ is 100 cents from A')
 /* 11. Speed: one frame must take well under the 30 ms between frames. */
 {const b=new Float32Array(WIN);piano(b,0,hz(48),WIN/SR);const t0=process.hrtime.bigint();for(let i=0;i<200;i++)L.yin(b,SR);
   const ms=Number(process.hrtime.bigint()-t0)/1e6/200;ok(ms<8,`yin takes ${ms.toFixed(2)} ms a frame`);console.log(`YIN: ${ms.toFixed(2)} ms a frame here.`)}
+
+/* ---------- Keeping time: shared/beat.js ---------- */
+const bell=sd=>{let s=0;for(let i=0;i<6;i++)s+=rand();return(s-3)*sd*1.414}; /* a random slip, about `sd` seconds */
+const right=(h,m)=>L.matchNote(h,m).ok,ORDER=['rookie','pro'];
+const judgeAt=(ph,hits,pace,o={})=>{const beat=60/pace.bpm;return B.judge(ph.notes.map(n=>({m:n.m,at:n.at*beat})),hits,Object.assign({win:pace.win,reach:pace.reach*beat,right},o))};
+const say=r=>r.marks.map(k=>k.s||'?').join(' ')+(r.extras.length?` +${r.extras.length}`:'');
+const at=(ph,pace,shift=0,sd=0)=>ph.notes.map(n=>({midi:n.m,note:n.m,t:n.at*60/pace.bpm+shift+(sd?bell(sd):0)})).sort((a,b)=>a.t-b.t);
+
+/* 12. The time given to a key press: always the same small delay, whatever the note, the loudness, the pedal and where
+       the press falls between two 30 ms looks. The steady beat depends on this. */
+{const late=[];for(const m of [60,62,64,65,67])for(const amp of [.08,.3])for(const ring of [false,true])for(let k=0;k<6;k++){seed=m*97+k*31+amp*1000;
+    const b=new Float32Array(SR*2.6),at=1+k*.005;hiss(b);if(ring)piano(b,SR*.3|0,hz(m===60?64:60),2.2,amp);piano(b,SR*at|0,hz(m),1.4,amp);
+    const ev=run(b,PIANO).filter(e=>e.t>.9);ok(ev.length===1&&ev[0].note===m,`timing of ${L.noteName(m)}: heard ${notes(ev)}`);if(ev[0])late.push(ev[0].t-at)}
+  const lo=Math.min(...late),hi=Math.max(...late);ok(lo>=0&&hi-lo<=.05,`key presses are timed ${(lo*1000).toFixed(0)} to ${(hi*1000).toFixed(0)} ms after they happen`);
+  console.log(`A key press is timed ${(lo*1000).toFixed(0)} to ${(hi*1000).toFixed(0)} ms after it happens.`)}
+
+/* 13. The songs in time: a length for every note, whole 4-beat bars, and no note held over a bar line. */
+for(const id in SONGS){const S=SONGS[id],P=B.phrases(S),all=P.flatMap(p=>p.notes);
+  ok(S.beats.length===S.lines.flat().length&&all.map(n=>n.m).join()===S.lines.flat().join(),`${id}: a beat for every note, all played once and in order`);
+  ok(P.every(p=>p.beats===4||p.beats===8),`${id}: phrases of ${P.map(p=>p.beats)} beats`);
+  ok(all.every(n=>n.at%4+n.beats<=4),`${id}: a note crosses a bar line`)}
+ok(SONGS.hcb.beats.join()==='1,1,2,1,1,2,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,1,1,2','Hot Cross Buns rhythm');
+ok(SONGS.ode.beats.slice(12,15).join()==='1.5,0.5,2'&&SONGS.ode.beats.slice(-3).join()==='1.5,0.5,2','Ode to Joy: long, short, long at the end of a line');
+
+/* 14. The timing check: finds the delay of many devices from a child's uneven tapping; says no to tapping that isn't on
+       the beat, too few notes, or none. */
+{let worst=0;for(const d of [-.06,0,.03,.08,.15,.25,.35])for(let k=0;k<40;k++){seed=k*7919+Math.round((d+.1)*1e4)+11;const hits=Array.from({length:8},(_,i)=>100+i*.75+d+bell(.035));
+    if(k%4===1)hits.splice(3,1);if(k%4===2)hits.push(100+4.4*.75);const r=B.check(hits,100,.75);ok(r.ok&&Math.abs(r.offset-d)<.045,`timing check, ${d*1000} ms device: ${JSON.stringify(r)}`);if(r.ok)worst=Math.max(worst,Math.abs(r.offset-d))}
+  console.log(`The timing check is never more than ${(worst*1000).toFixed(0)} ms out.`);
+  let fooled=0;for(let k=0;k<300;k++){seed=k*104729+5;if(B.check(Array.from({length:10},()=>100+rand()*6).sort((a,b)=>a-b),100,.75).ok)fooled++}ok(fooled<=6,`random tapping passed the timing check ${fooled} of 300 times`);
+  ok(B.check([],100,.75).why==='few'&&B.check([100,100.75,101.5,102.2],100,.75).why==='few','too few notes');
+  ok(!B.check(Array.from({length:16},(_,i)=>100+i*.375),100,.75).ok,'twice as fast is not on the beat');
+  ok(!B.check(Array.from({length:8},(_,i)=>100+i*.6),100,.75).ok,'a different speed is not on the beat')}
+
+/* 15. The marks, for every line of every song at both speeds. */
+for(const band of ORDER){const pace=B.PACE[band],beat=60/pace.bpm;for(const id in SONGS)B.phrases(SONGS[id]).forEach((ph,pi)=>{const nm=`${id} line ${pi+1} (${band})`,N=ph.notes.length;
+  const all=(r,s)=>r.marks.every(k=>k.s===s)&&!r.extras.length;let r;
+  ok(all(r=judgeAt(ph,at(ph,pace),pace),'on'),`${nm} right on the beat: ${say(r)}`);
+  for(const d of [-1,1]){ok(all(r=judgeAt(ph,at(ph,pace,d*(pace.win-.01)),pace),'on'),`${nm} just inside: ${say(r)}`);
+    ok(all(r=judgeAt(ph,at(ph,pace,d*(pace.win+.02)),pace),d<0?'early':'late'),`${nm} just outside, ${d<0?'early':'late'}: ${say(r)}`)}
+  for(let i=0;i<N;i++){const h=at(ph,pace);h[i].t+=pace.win+.03;r=judgeAt(ph,h,pace);ok(r.marks.every((k,j)=>k.s===(j===i?'late':'on')),`${nm} note ${i+1} late: ${say(r)}`);
+    const w=at(ph,pace);w[i].midi=w[i].note=ph.notes[i].m+(ph.notes[i].m===67?-1:1);r=judgeAt(ph,w,pace);ok(r.marks.every((k,j)=>k.s===(j===i?'wrong':'on')),`${nm} note ${i+1} on another key: ${say(r)}`);
+    const m=at(ph,pace);m.splice(i,1);r=judgeAt(ph,m,pace);ok(r.marks.every((k,j)=>k.s===(j===i?'missed':'on')),`${nm} note ${i+1} missed: ${say(r)}`);
+    const x=at(ph,pace);x.push({midi:71,note:71,t:x[i].t+beat*.24});x.sort((a,b)=>a.t-b.t);r=judgeAt(ph,x,pace);ok(r.marks.every(k=>k.s==='on')&&r.extras.length===1,`${nm} an extra note after ${i+1}: ${say(r)}`)}
+  /* while the line is still going, a note is never called missed before it could have been heard */
+  const h=at(ph,pace),mid=ph.notes[1].at*beat+.05;r=judgeAt(ph,h.filter(x=>x.t<=mid),pace,{now:mid});ok(r.marks[0].s==='on'&&r.marks[1].s==='on'&&r.marks.slice(2).every(k=>k.s===''),`${nm} half-way: ${say(r)}`);
+  ok(all(r=judgeAt(ph,[],pace),'missed'),`${nm} silence: ${say(r)}`)})}
+/* a wrong key put right quickly counts as the right note, late, with one extra */
+{const ph=B.phrases(SONGS.hcb)[0],p=B.PACE.rookie,h=at(ph,p);h.splice(1,1,{midi:65,note:65,t:1},{midi:62,note:62,t:1.3});const r=judgeAt(ph,h,p);ok(say(r)==='on late on +1',`put right quickly: ${say(r)}`)}
+
+/* 16. Stars: good playing gets 3; one key over and over, random keys and hammering don't. */
+for(const band of ORDER){const pace=B.PACE[band],beat=60/pace.bpm;for(const id in SONGS){const P=B.phrases(SONGS[id]),N=SONGS[id].beats.length,play=f=>B.total(P.map(ph=>judgeAt(ph,f(ph),pace)));
+  let good=0,silly=0,hammer=0,one=0;const T=40;for(let k=0;k<T;k++){seed=k*7907+N;
+    if(play(ph=>at(ph,pace,0,band==='pro'?.045:.06)).stars===3)good++;
+    if(play(ph=>at(ph,pace,0,.05).map(h=>{const m=[60,62,64,65,67][Math.floor(rand()*5)];return{...h,midi:m,note:m}})).stars>1)silly++;
+    if(play(ph=>Array.from({length:Math.ceil(ph.beats*beat/.2)},(_,i)=>{const m=[60,62,64,65,67][i%5];return{midi:m,note:m,t:i*.2}})).stars>1)hammer++;
+    if(play(ph=>at(ph,pace,0,.05).map(h=>({...h,midi:64,note:64}))).stars>1)one++}
+  ok(good>=T*.95,`${id} (${band}): a good player got 3 stars ${good} of ${T}`);ok(silly===0,`${id} (${band}): random keys got 2 stars or more ${silly} of ${T}`);
+  ok(hammer===0,`${id} (${band}): running up and down the keys got 2 stars or more ${hammer} of ${T}`);ok(one===0,`${id} (${band}): one key all the time got 2 stars or more ${one} of ${T}`)}}
+{const n=(...s)=>[{marks:s.map(x=>({s:x})),extras:[]}],on=k=>Array(k).fill('on');
+  ok(B.total(n(...on(17),'late','late','late')).stars===3&&B.total(n(...on(8),'missed','missed')).stars===2&&B.total(n(...on(8),'missed','missed'),2).stars===3&&B.total(n('late','late','late')).stars===1,'stars and the Balloon');
+  ok(B.total([{marks:[{s:'on'}],extras:[1,2,3,4,5,6]}]).stars===1,'extra notes take a little off')}
+
+/* 17. All together: a piano, a device that hears late, the timing check, then whole songs played on the beat, early and
+       late through the real engine. After the check, on the beat must be marked on time, on any device. */
+/* With the pedal held right down, the engine sometimes misses a repeated note (see the lesson doc), so there 97 of
+   100 notes is enough; without it, every single one must be right. */
+let pn=0,pok=0,pex=0;const pbad=[];
+for(const band of ORDER){const pace=B.PACE[band],beat=60/pace.bpm;for(const delay of [0,.06,.2])for(const pedal of [false,true]){seed=Math.round(delay*1e4)+(pedal?77:3)+pace.bpm;
+  const hear=(ts,ms,len)=>{const b=new Float32Array(SR*(len+2.5)|0);hiss(b);ts.forEach((t,i)=>{const next=ts[i+1]-t;piano(b,SR*(.8+t)|0,hz(ms[i]),pedal?2.5:1.6,.3,pedal?undefined:ms[i+1]===ms[i]?Math.max(.12,next-.1):next+.05)});
+    return run(b,PIANO).map(e=>({midi:e.midi,note:e.note,ringing:e.ringing,t:e.t-.8+delay}))}; /* the device reports every note `delay` seconds late */
+  const c=B.check(hear(Array.from({length:8},(_,i)=>i*.75+bell(.02)),Array(8).fill(60),6).map(h=>h.t),0,.75);
+  const nm=`${band}, ${delay*1000} ms device${pedal?', pedal':''}`;ok(c.ok&&Math.abs(c.offset-delay)<.06,`${nm}: timing check ${JSON.stringify(c)}`);if(!c.ok)continue;
+  for(const id in SONGS){for(const [shift,want] of [[0,'on'],[-pace.win-.06,'early'],[pace.win+.06,'late']])B.phrases(SONGS[id]).forEach((ph,pi)=>{
+      const ts=ph.notes.map(n=>n.at*beat+shift+bell(.012)),hs=hear(ts,ph.notes.map(n=>n.m),ph.beats*beat).map(h=>({...h,t:h.t-c.offset})),r=judgeAt(ph,hs,pace);
+      if(!pedal)return ok(r.marks.every(k=>k.s===want)&&!r.extras.length,`${nm}: ${id} line ${pi+1} played ${want}: ${say(r)}`);
+      const g=r.marks.filter(k=>k.s===want).length;pn+=r.marks.length;pok+=g;pex+=r.extras.length;if(g<r.marks.length||r.extras.length)pbad.push(`${nm}: ${id} line ${pi+1} ${want}: ${say(r)} heard ${hs.map(h=>L.noteName(h.note)+'@'+h.t.toFixed(2))}`)})}}}
+ok(pok/pn>=.97&&pex<=pn*.02,`with the pedal: ${pok} of ${pn} notes right, ${pex} extra`);console.log(`With the pedal held down: ${pok} of ${pn} notes marked right, ${pex} extra.`);
+if(process.env.SHOW)console.log(pbad.join('\n'));
 
 console.log(`${checks} listening checks. ${fails.length?fails.length+' problem(s):\n'+fails.join('\n'):'No problems.'}`);process.exit(fails.length?1:0);
