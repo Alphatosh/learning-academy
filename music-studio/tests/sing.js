@@ -121,7 +121,7 @@ const singIt=(midiAt,dur,o)=>{const b=new Float32Array(Math.ceil(SR*(dur+.8)));h
 /* The same singer without the sound: the pitch (with vibrato and wobble) goes straight to the judge, 30 ms at a time.
    Quick, so it is used for the many ways of getting it wrong; the right ways go through the real engine. */
 const pitch=(midiAt,dur,q,o={})=>{const J=S.Judge(q),vib=o.vib==null?25:o.vib,wob=o.wob==null?15:o.wob,a=rand()*6,b=rand()*6;let t=0;
-  while(!J.done&&t<30){t+=.03;const u=t-.3;J.frame(u<0||u>dur?null:midiAt(u)+(vib*Math.sin(34*u+a)+wob*Math.sin(5*u+b))/100,t)}return Object.assign({},J.result)};
+  while(!J.done&&t<30){t+=.03;const u=t-.3;const m=u<0||u>dur?null:midiAt(u);J.frame(m==null?null:m+(vib*Math.sin(34*u+a)+wob*Math.sin(5*u+b))/100,t)}return Object.assign({},J.result)};
 const more=r=>`ok=${r.ok} why=${r.why} share=${r.share&&r.share.toFixed(2)} step=${r.step}/${r.total} cents=${r.cents} oct=${r.octave}`;
 for(let sd=1;sd<=SEEDS*3;sd++)for(const band of ['rookie','pro']){seed=sd*104729+(band==='pro'?1:0);const range=RANGES[sd%RANGES.length],loud=sd<=SEEDS; /* loud: with sound, through the engine */
   for(const shape of ['up','down','siren']){const s=S.slideFor(range,shape,band),P=s.path,first=P.at(0),dur=P.dur+.8,tol=S.zoneFor('slide',50),who=`${shape} ${s.id} ${band} (seed ${sd})`;
@@ -141,7 +141,12 @@ for(let sd=1;sd<=SEEDS*3;sd++)for(const band of ['rookie','pro']){seed=sd*104729
     /* a semitone and a half flat or sharp all the way (the line sets off without them after 2.5 s) */
     for(const off of [-1.5,1.5]){r=no(t=>P.at(Math.max(0,t-2.5))+off,dur+3);ok(!r.ok&&r.dir===(off<0?'low':'high'),`off by ${off}: ${who}: ${more(r)}`)}
     /* the other way */
-    r=no(t=>2*first-P.at(Math.max(0,t-.3)));ok(!r.ok,`slides the wrong way: ${who}: ${more(r)}`);
+    r=no(t=>2*first-P.at(Math.max(0,t-.3)));ok(!r.ok&&r.why==='wrongway',`slides the wrong way: ${who}: ${more(r)}`);
+    /* three times too fast is "too fast", not a jump; a rest in the middle isn't "stopped before the end" */
+    if(shape!=='siren'){r=no(t=>P.at(t<.6?0:.3+(t-.6)*3));ok(r.ok||r.why!=='jump',`too fast: ${who}: ${more(r)}`)}
+    r=no(t=>t>.8&&t<.8+P.dur*.6?null:P.at(Math.max(0,t-.3)));ok(!r.ok&&r.why==='gap',`a long rest in the middle: ${who}: ${more(r)}`);
+    /* a stray "okay", then 4 seconds of thinking, then a good slide: the line waited */
+    r=no(t=>t<.3?first-4:t<4?null:P.at(Math.max(0,t-4.3)),dur+4);ok(r.ok,`a stray sound first: ${who}: ${more(r)}`);
     /* stops a third of the way along */
     r=no(follow(.1),.3+P.dur/3);ok(!r.ok&&r.why==='stop',`stops early: ${who}: ${more(r)}`)}
   for(const kind of ['tune','scale3','scale5']){const s=kind==='tune'?S.tuneFor(range,band):S.scaleFor(range,kind,band),N=s.notes,k=kind==='tune'?'tune':'scale',who=`${kind} ${N} ${band} (seed ${sd})`;
@@ -164,6 +169,15 @@ for(let sd=1;sd<=SEEDS*3;sd++)for(const band of ['rookie','pro']){seed=sd*104729
     /* a breath between two notes */
     if(loud){const b=new Float32Array(SR*(N.length*.8+2)|0);hiss(b);let at=.3;N.forEach((m,i)=>{voice(b,SR*at|0,.65,()=>m);at+=i===1?1.3:.7});
       const q=judge(b,{kind:k,notes:N,tol:50,band});ok(q.ok,`a breath in the middle: ${who}: ${more(q)}`)}}}
+/* humming up and down past the notes, or singing any old notes, doesn't pass a tune or a scale (now and then is luck) */
+for(const band of ['rookie','pro'])for(const kind of ['tune','scale3','scale5']){let hum=0,any=0;const n=400;seed=77;
+  for(let i=0;i<n;i++){const s=kind==='tune'?S.tuneFor(null,band):S.scaleFor(null,kind,band),q={kind:kind==='tune'?'tune':'scale',notes:s.notes,tol:50,band},per=1.5+2.5*rand(),ph=rand()*6.28,ns=Array.from({length:60},()=>58+Math.floor(rand()*13));
+    hum+=pitch(t=>64+5*Math.sin(6.2832*t/per+ph),30,q).ok;any+=pitch(t=>ns[Math.floor(t/.5)%60],30,q).ok}
+  console.log(`  ${band} ${kind}: humming passes ${(hum/n*100).toFixed(1)}%, random notes ${(any/n*100).toFixed(1)}%`);
+  ok(hum/n<.1,`${band} ${kind}: humming up and down passes ${hum} of ${n}`);ok(any/n<.2,`${band} ${kind}: random notes pass ${any} of ${n}`)}
+/* the right tune sung too quickly: "hold each note a little longer"; one frame in the wrong octave changes nothing */
+{const r=pitch(t=>[62,67,64][Math.min(2,Math.floor(t/.15))],.45,{kind:'tune',notes:[62,67,64],tol:50,band:'pro'},{vib:0,wob:0});ok(!r.ok&&r.why==='short','too quick: '+more(r));
+  const J=S.Judge({kind:'tune',notes:[62,67,64],tol:50});let t=0;for(;t<.4;t+=.03)J.frame(62,t);J.frame(55,t+=.03);while(!J.done){t+=.03;J.frame(65.7,t)}ok(J.result.dir==='low'&&J.result.cents===-130,'one octave slip: '+more(J.result))}
 for(const q of [{kind:'slide',path:S.slideFor(null,'up','rookie').path},{kind:'tune',notes:[62,65,64]},{kind:'scale',notes:[60,62,64]}]){
   const b=new Float32Array(SR*3);hiss(b,.004);let r=judge(b,Object.assign({tol:90},q));ok(r.silent&&!r.ok,`${q.kind} with only room noise: ${more(r)}`);
   const c=new Float32Array(SR*3);hiss(c);for(let i=0;i<SR*.08;i++)c[SR+i]+=.4*(rand()*2-1)*Math.exp(-i/900);r=judge(c,Object.assign({tol:90},q));ok(r.silent,`${q.kind} with a cough: ${more(r)}`)}
@@ -176,13 +190,13 @@ for(const q of [{kind:'slide',path:S.slideFor(null,'up','rookie').path},{kind:'t
 for(let lo=40;lo<=84;lo++)for(let hi=lo+3;hi<=Math.min(96,lo+30);hi++)for(const band of ['rookie','pro']){const r={lo,hi},give=hi-lo>=8?0:2,inside=ms=>ms.every(m=>m>=lo-give&&m<=hi+give);
   for(const shape of ['up','down','siren']){const s=S.slideFor(r,shape,band),d=s.hi-s.lo,[a,b]=S.SLIDE.span[band];
     ok(d>=a&&d<=b&&inside([s.lo,s.hi]),`slide ${s.id} for ${lo}-${hi} ${band}`);
-    ok(s.path.dur<=(shape==='siren'?6.6:4.5),`slide ${s.id} fits in a breath: ${s.path.dur}`);
+    ok(s.path.dur<=(shape==='siren'?(d>4&&band==='rookie'?7.2:6.7):4.5),`slide ${s.id} fits in a breath: ${s.path.dur}`);
     ok(shape==='down'?s.path.at(0)===s.hi&&s.path.at(99)===s.lo:s.path.at(0)===s.lo&&s.path.at(99)===(shape==='up'?s.hi:s.lo),`slide shape ${s.id}`)}
   const t=S.tuneFor(r,band).notes;ok(t.length===3&&t[0]!==t[1]&&t[1]!==t[2]&&t.every(S.isWhite)&&inside(t),`tune ${t} for ${lo}-${hi} ${band}`);
   for(const type of ['scale3','scale5']){const c=S.scaleFor(r,type,band);ok(inside(c.notes)&&c.notes.length===c.names.length&&c.names[0]==='do'&&c.notes.every((m,i)=>!i||[1,2].includes(Math.abs(m-c.notes[i-1]))),`scale ${c.notes} for ${lo}-${hi} ${band}`)}}
 /* every kind of advice is a real sentence with nothing missing */
-for(const why of ['stop','flat','jump','low','high','loose'])for(const shape of ['up','down','siren']){const a=S.advice({kind:'slide',why},{shape});ok(a.text&&!/undefined|<|null/.test(a.say)&&!/undefined/.test(a.text),`slide advice ${why} ${shape}`)}
-for(const why of ['stop','stay','low','high','loose'])for(const step of [0,1,2]){if(!step&&why==='stay')continue;const a=S.advice({kind:'tune',why,step,total:3,cents:90,dir:/low|high/.test(why)?why:null},{notes:[62,65,64],names:['D','F','E'],says:['D','F','E']});ok(!/undefined|<|null/.test(a.say)&&!/undefined/.test(a.text),`tune advice ${why} ${step}: ${a.say}`);
+for(const why of ['stop','gap','flat','wrongway','jump','fast','low','high','loose'])for(const shape of ['up','down','siren']){const a=S.advice({kind:'slide',why},{shape});ok(a.text&&!/undefined|<|null/.test(a.say)&&!/undefined/.test(a.text),`slide advice ${why} ${shape}`)}
+for(const why of ['stop','stay','short','low','high','loose'])for(const step of [0,1,2]){if(!step&&why==='stay')continue;const a=S.advice({kind:'tune',why,step,total:3,cents:90,dir:/low|high/.test(why)?why:null},{notes:[62,65,64],names:['D','F','E'],says:['D','F','E']});ok(!/undefined|<|null/.test(a.say)&&!/undefined/.test(a.text),`tune advice ${why} ${step}: ${a.say}`);
   if(why==='stay')ok(new RegExp(step===1?'higher':'lower').test(a.say),`stay advice direction: ${a.say}`)}
 
 console.log(`${checks} singing checks. ${fails.length?fails.length+' problem(s):\n'+fails.join('\n'):'No problems.'}`);process.exit(fails.length?1:0);

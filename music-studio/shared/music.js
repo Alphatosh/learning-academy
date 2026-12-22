@@ -350,7 +350,7 @@ ROOMS.sing={id:'sing',name:'Sing Studio',icon:'🎙️',page:'sing/index.html',s
    {n:5,name:'Sing the Scale',sub:'Do, re, mi and up the steps',tabs:['scale','climb'],order:['scale3','scale3','scale5','scale3','scale5'],playTypes:['scale3','scale5','tune']}],
   order:['match'],playTypes:['match'],
   /* question types → games: up, down and siren are slides; scale3 and scale5 are scales */
-  kindOf:t=>({up:'slide',down:'slide',siren:'slide',scale3:'scale',scale5:'scale'}[t]||t),
+  kindOf:t=>({up:'slide',down:'slide',siren:'slide',scale3:'scale',scale5:'scale',five:'scale'}[t]||t),
   skillOf(t){return'music.sing.'+this.kindOf(t)},
   levelOfSkill:s=>({match:1,steady:2,slide:3,tune:4,scale:5}[s.split('.')[2]]||1),
   /* range: the player's comfy range {lo, hi} from the range check (or null); tol: the player's zone, in cents */
@@ -390,14 +390,18 @@ ROOMS.sing={id:'sing',name:'Sing Studio',icon:'🎙️',page:'sing/index.html',s
     if(id==='scale')return{title:'Do, re, mi',mount:'try-scale3',
       text:'A <b>scale</b> is a ladder of notes. Singers give each step a name: <b>do, re, mi, fa, sol, la, ti, do</b>. Start with the first three. Listen, then sing <b>do… re… mi…</b> and climb one block at a time.',
       say:'A scale is a ladder of notes. Singers give each step a name: doh, ray, mee, fah, soh, lah, tee, doh. Start with the first three. Listen, then sing doh, ray, mee, and climb one block at a time.'};
-    if(id==='climb')return{title:'Climb to sol',mount:'try-scale5',
+    /* a small comfy range has no room for fa and sol yet: scaleFor() keeps to do re mi there, and so do these words */
+    if(id==='climb'&&S.scaleFor(r,'five','rookie').notes.length<5)return{title:'Climb again',mount:'try-scale3',
+      text:'Climb <b>do re mi</b> again, from any note I pick. Each step is a little <b>higher</b>. Stand tall, and take a breath whenever you need one. When your voice can reach further, I\'ll add <b>fa</b> and <b>sol</b>.',
+      say:'Climb doh, ray, mee again, from any note I pick. Each step is a little higher. Stand tall, and take a breath whenever you need one. When your voice can reach further, I\'ll add fah and soh.'};
+    if(id==='climb')return{title:'Climb to sol',mount:'try-five',
       text:'Now climb higher: <b>do re mi fa sol</b>. The step from <b>mi</b> to <b>fa</b> is a <b>tiny</b> one, half as big as the others. Stand tall, and take a breath whenever you need one.',
       say:'Now climb higher: doh, ray, mee, fah, soh. The step from mee to fah is a tiny one, half as big as the others. Stand tall, and take a breath whenever you need one.'};
     return{title:'Hold it steady',melody:[mid],
       text:`Sing my note and <b>keep it still</b>, like a car on a straight road. Rookies hold it for <b>3</b> seconds and Pros for <b>4</b>. Your line doesn't have to be perfect: staying in the green zone <b>most of the time</b> is great singing.`,
       say:'Sing my note and keep it still, like a car on a straight road. Staying in the green zone most of the time is great singing.'}},
   tabLabel:id=>({warm:'🧘',range:'↕',line:'〰',match:'🎙️',breath:'🎈',steady:'━',slide:'⤴',siren:'🚒',tune:'♪♪♪',high:'↕',scale:'do re mi',climb:'🪜'}[id]||id),
-  tabAria:id=>({warm:'Warm up',range:'Find your voice',line:'Your voice line',match:'Match my note',breath:'Breathing',steady:'Hold it steady',slide:'Slide your voice',siren:'Sing like a siren',tune:'Echo a tune',high:'Does it go up or down?',scale:'Do, re, mi',climb:'Climb to sol'}[id]||id)};
+  tabAria:id=>({warm:'Warm up',range:'Find your voice',line:'Your voice line',match:'Match my note',breath:'Breathing',steady:'Hold it steady',slide:'Slide your voice',siren:'Sing like a siren',tune:'Echo a tune',high:'Does it go up or down?',scale:'Do, re, mi',climb:'Climb higher'}[id]||id)};
 
 /* Slide Up/Down, Echo Me and Sing the Scale questions. tol is the zone the game uses (Sing.zoneFor), in cents. */
 function singMore(R,type,kind,{band,last,range,tol}){const S=SingRules(),pro=band==='pro';
@@ -562,7 +566,7 @@ function room(R,hooks={}){
     boosted=(A.tokens()[tokenId()]||0)>0;if(boosted){got=hooks.head(lv,R.token.head);$('#note').textContent=`${R.token.icon} ${R.token.name}: ${R.token.head} are already done!`}
     paintMeter(false);nextQ()}
 
-  function nextQ(){busy=false;
+  function nextQ(){busy=false;if(q&&q.answer==='custom')Sound.stop(); /* a slide or tune being replayed must not run into the next one */
     const order=lv.order||R.order,type=mode==='practice'?order[qi%order.length]:A.pick(lv.playTypes||R.playTypes);qi++;
     q=R.question(lv,Object.assign({type,band:band(),last},hooks.questionOpts?hooks.questionOpts():{}));last=q.id;
     $('#qText').textContent=q.text;$('#qIcon').textContent=q.icon||'';
@@ -588,7 +592,7 @@ function room(R,hooks={}){
     if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
     $('#fb').innerHTML=`${extra}<p class="explain">Not quite. ${explain}</p><div class="row" style="justify-content:center">${q.replay?'<button class="btn alt" id="again2">▶ Hear it</button>':''}<button class="btn acc" id="go">Next &rarr;</button></div>`;
     A.say('Not quite. '+say);
-    const ag=$('#again2');if(ag)ag.onclick=()=>{const box=q.replay.notes?$('#qShow'):$('#fb .reveal')||$('#qShow');playEar(q.replay,box)};
+    const ag=$('#again2');if(ag)ag.onclick=()=>{Sound.stop();const box=q.replay.notes?$('#qShow'):$('#fb .reveal')||$('#qShow');playEar(q.replay,box)};
     $('#go').onclick=()=>mode==='practice'&&done>=GOAL?finishPractice():nextQ();$('#go').focus()}
   function answer(e){const b=e.target.closest('button');if(!b||b.disabled||busy)return;busy=true;
     const all=[...$('#qCh').querySelectorAll('button')],r=all.find(x=>x.dataset.v===q.ans);

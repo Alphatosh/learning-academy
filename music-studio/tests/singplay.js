@@ -8,6 +8,7 @@
    - every Learn card opens, and "Try it" works for right and wrong singing and saves nothing
    - every level's Practice can be finished; a wrong answer shows advice; silence is never a miss
    - turning the sound or the mic off in the middle, then on again, starts the question again
+   - tapping 🔊 while the child sings starts the question again, with no miss, and guide sounds never overlap
    - the lantern game can be finished on the new levels, with stars and the Firefly token
    - the page never scrolls sideways and there are no script errors.
    SHOTS=folder saves pictures. Exits with code 1 if anything fails. */
@@ -78,6 +79,16 @@ async function run(browser,v){const bad=m=>{fails.push(`${v.name}: ${m}`);consol
       if(i===0){await until(()=>window.__J&&!window.__J.done&&window.__J.progress>.45,`question 2 in level ${n}`,null,20000).catch(()=>{});await shot(`sing-${n}`)}
       ok(await page.locator('#fb .explain').count()===0,`good singing marked wrong in level ${n}: ${await page.textContent('#fb')}`);if(await page.locator('#go').count())await next()}
     await until(()=>!document.querySelector('#done').hidden,'the end of practice '+n);await shot('done-'+n)}
+
+  /* 🔊 in the middle of a slide, and quick taps on Hear it again: one guide at a time, and no miss */
+  await put('miss',{});await voice('good');await page.evaluate(()=>{window.__J=null;const s=Music.Sound,g=s.glide,x=s.stop;window.__live=0;window.__over=0;
+    s.glide=p=>{const n=performance.now();if(n<window.__live)window.__over++;const d=g(p);window.__live=n+d*1000;return d};s.stop=()=>{window.__live=0;x()}});
+  await go('#3-practice');await until(()=>window.__J&&window.__J.at>.4,'a slide under way');
+  await page.evaluate(()=>{window.__old=window.__J;speechSynthesis.speaking=true;setTimeout(()=>{speechSynthesis.speaking=false},700)});
+  await until(()=>window.__J!==window.__old,'a fresh try after 🔊');
+  for(let i=0;i<4;i++){await page.click('#vAgain');await page.waitForTimeout(500)}
+  await until(()=>document.querySelector('#dots i.on')||document.querySelector('#dots i.try'),'the answer after 🔊');
+  ok(await page.locator('#dots i.on').count()===1&&!Object.keys(await save('miss')).length,'🔊 while singing cost a miss');ok(await page.evaluate(()=>window.__over)===0,'guide slides overlapped');
 
   for(const n of v.play){await voice('good');const had=(await save('tokens')||{})[`music.sing.${n}`]||0,stars=await save('stars')||0;await go(`#${n}-play`);
     if(had)ok(await page.locator('.lantern.on').count()===2,'Firefly lights 2 lanterns');
