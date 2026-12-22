@@ -18,11 +18,11 @@ function maze(box,mz,o){
       if(c==='#')s+=`<rect class="mz-wall" x="${x*C-.5}" y="${y*C-.5}" width="${C+1}" height="${C+1}"/>`;
       if(c==='T')s+=`<rect class="mz-thick" x="${x*C+2}" y="${y*C+2}" width="${C-4}" height="${C-4}" rx="4"/><path class="mz-hatch" d="M${x*C+8} ${y*C+18}h44 M${x*C+8} ${y*C+30}h44 M${x*C+8} ${y*C+42}h44"/>`;
       if(c==='F')s+=`<circle class="mz-pad" cx="${cx}" cy="${cy}" r="25"/><path d="M${cx-13} ${cy-4}a14 14 0 0 1 25 -3 M${cx+13} ${cy+4}a14 14 0 0 1 -25 3" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M${cx+15} ${cy-15}v11h-11z M${cx-15} ${cy+15}v-11h11z" fill="#fff"/>`;
-      if(c==='G')s+=`<rect x="${x*C+3}" y="${y*C+3}" width="${C-6}" height="${C-6}" rx="8" fill="#3fb950" opacity=".3"/><path d="M${cx-10} ${cy+22}V${cy-22}l26 10 -26 10" fill="#2f8a3d" stroke="#2f8a3d" stroke-width="4" stroke-linejoin="round"/>`;
+      if(c==='G')s+=`<rect x="${x*C+3}" y="${y*C+3}" width="${C-6}" height="${C-6}" rx="8" fill="#3fb950" opacity=".3"/><path d="M${cx-10} ${cy+22}V${cy-22}l26 10 -26 10" class="mz-flag" stroke-width="4" stroke-linejoin="round"/>`;
       if(/[A-D]/.test(c))s+=`<circle class="mz-cup" cx="${cx}" cy="${cy}" r="25"/><text class="mz-ltr" x="${cx}" y="${cy+9}" text-anchor="middle">${c}</text>`}
     const [sx,sy]=mid(M.find(mz,'S'));s+=`<circle cx="${sx}" cy="${sy}" r="24" fill="none" class="mz-line" style="stroke-width:4" stroke-dasharray="6 5"/>`;
     return s}
-  const label=()=>`The maze board from above, ${w} squares wide and ${h} high. ${car?`The car’s magnet has its ${st.car} pole down. Your magnet has its ${st.pole} pole up. `:''}The ${thing} is at column ${st.b[0]+1}, row ${st.b[1]+1}. The magnet is at column ${st.m[0]+1}, row ${st.m[1]+1}. ${mz.goal?'':`The flag is at column ${M.goalAt(mz)[0]+1}, row ${M.goalAt(mz)[1]+1}. `}Use the arrow keys${car&&!mz.locked?', and F to flip the magnet':''}.`;
+  const label=()=>`The maze board from above, ${w} squares wide and ${h} high. ${car?`The car’s magnet has its ${st.car} pole down. Your magnet has its ${st.pole} pole up. `:''}The ${thing} is at column ${st.b[0]+1}, row ${st.b[1]+1}. The magnet is at column ${st.m[0]+1}, row ${st.m[1]+1}. ${mz.goal?['A','B','C','D'].map(c=>{const p=M.find(mz,c);return`Cup ${c} is at column ${p[0]+1}, row ${p[1]+1}. `}).join(''):`The flag is at column ${M.goalAt(mz)[0]+1}, row ${M.goalAt(mz)[1]+1}. `}Use the arrow keys${car&&!mz.locked?', and F to flip the magnet':''}.`;
   const turn={U:0,R:90,D:180,L:270}[mz.north||'U'];
   box.innerHTML=`<div class="mzwrap">${mz.north?`<div class="mzcomp"><svg viewBox="-100 -100 200 200" role="img" aria-label="A compass beside the board. The red end of its needle points ${{U:'up',R:'to the right',D:'down',L:'to the left'}[mz.north]}.">${S.needle({turn,needle:turn,letters:!!mz.letters,r:82})}</svg><p>The <b>red end</b> points north. It’s kept far from your magnet, so it isn’t fooled.</p></div>`:''}<div class="mzboard" id="mzB" tabindex="0" role="group" aria-label="Magnet maze"><svg viewBox="0 0 ${w*C} ${h*C}" role="img">${board()}<path class="mz-hint" d=""/>
       <g class="mz-mag"><circle r="28" class="ring" stroke="#fff" stroke-width="3"/><g class="mlab"></g></g><path class="mz-tie" d=""/>
@@ -47,19 +47,21 @@ function maze(box,mz,o){
   function tie(){const a=mid(st.b),b=mid(st.m);$('.mz-tie').setAttribute('d',!over&&M.holds(mz,st)&&!M.pushes(mz,st)&&(a[0]!==b[0]||a[1]!==b[1])?`M${a}L${b}`:'')}
   function oops(t){msg(t,'oops');A.say(t);P.Sfx.play('oops')}
   function move(mv){if(over)return null;const before=st,r=M.step(mz,st,mv);if(r.s===before)return r;
-    st=r.s;if(hinted){$('.mz-hint').setAttribute('d','');hinted=null}
+    st=r.s;/* Newt's line stays while the child follows it */
+    if(hinted&&(hinted.shift()!==mv||!hinted.length)){$('.mz-hint').setAttribute('d','');hinted=null}
     if(r.slip){slips++;if(o.onSlip)o.onSlip(slips)}
     if(r.event==='lost'){const T=p=>M.cell(mz,...p)==='T',thick=T(st.m)||T(st.b)||(M.cell(mz,(st.m[0]+st.b[0])/2,(st.m[1]+st.b[1])/2)==='T');
       oops(thick&&st.mag==='small'?`Too thick there! The magnet is too far from the ball to pull it. ${mz.swap?'Try a stronger magnet.':'Go back and find another way.'}`
         :`The magnet got too far away and lost the ${thing}. Bring it back close: closer is stronger.`)}
     else if(r.event==='push'&&r.slip)oops(mz.locked?`Pushed the wrong way! Put your magnet behind the car.`:`${st.car} and ${st.pole} are the same, so they push apart! Flip your magnet.`);
     else if(r.event==='stuck')msg(`${st.car} and ${st.pole} push apart, but a wall is in the way. ${mz.locked?'Try pushing from another side.':'Flip your magnet to pull.'}`);
-    else if(r.event==='wrong'){const c=M.cell(mz,...st.b);oops(`That’s cup ${c}. Look at the red end again: which way is ${M.dirName(mz.dir).toLowerCase()} from the start?`)}
+    else if(r.event==='wrong'){const c=M.cell(mz,...st.b);oops(`That’s cup ${c}. It’s ${M.dirName(M.cupDir(mz,c)).toLowerCase()} of the start, and you want ${M.dirName(mz.dir).toLowerCase()}. The red end shows north.`)}
     else if(r.event==='pad'){msg(`The turning pad flipped the car’s magnet over. Now it’s ${st.car}.`);P.Sfx.play('tap')}
     else if(r.event==='win'){over=true;drag=false;box.querySelectorAll('button').forEach(b=>b.disabled=true);msg('')}
     else if(r.path.length||mv==='flip'||mv==='small'||mv==='strong'){msg('');if(!r.path.length)P.Sfx.play('tap')}
+    else if(M.holds(mz,st)&&!M.pushes(mz,st))msg('');
     paint();$('.mz-tie').setAttribute('d','');queue.push(...r.path);if(!timer)timer=setTimeout(tick,0);return r}
-  function reset(){if(over)return;st=M.begin(mz);queue=[];clearTimeout(timer);timer=0;P.Sfx.roll(0);$('.mz-hint').setAttribute('d','');msg('');paint();at($('.mz-ball'),st.b);tie()}
+  function reset(){if(over)return;st=M.begin(mz);queue=[];clearTimeout(timer);timer=0;P.Sfx.roll(0);$('.mz-hint').setAttribute('d','');hinted=null;msg('');paint();at($('.mz-ball'),st.b);tie()}
   box.onclick=e=>{const b=e.target.closest('[data-m]');if(!b||b.disabled)return;if(b.dataset.m==='reset')reset();else move(b.dataset.m)};
   B.onkeydown=e=>{const mv={ArrowUp:'U',ArrowDown:'D',ArrowLeft:'L',ArrowRight:'R',f:'flip',F:'flip'}[e.key];if(!mv||e.ctrlKey||e.metaKey||e.altKey)return;e.preventDefault();move(mv)};
   /* Dragging: the magnet follows the finger square by square, taking the step that keeps hold of the ball when it can. */
@@ -76,14 +78,14 @@ function maze(box,mz,o){
   /* A Spark Token: Newt draws the next stretch of a right way from where things are now. */
   function hint(){const all=M.solve(mz,st,{clean:true})||M.solve(mz,st);if(!all)return'';const next=all.slice(0,9);let s=st,pts=[mid(s.m)];
     for(const m of next){s=M.step(mz,s,m).s;pts.push(mid(s.m))}
-    hinted=true;$('.mz-hint').setAttribute('d','M'+pts.map(p=>p.join(' ')).join('L'));
+    hinted=[...next];$('.mz-hint').setAttribute('d','M'+pts.map(p=>p.join(' ')).join('L'));
     const words=[];for(const m of next){const t=m==='flip'?'flip the magnet':m==='strong'?'pick the strong magnet':m==='small'?'pick the small magnet':WAY[m],l=words[words.length-1];if(l&&l.t===t)l.n++;else words.push({t,n:1})}
     return`Slide the magnet like this: ${words.map(x=>x.t+(x.n>1?` ${x.n}`:'')).join(', ')}.`}
   return{hint,focus(){B.focus({preventScroll:true})},stop(){clearTimeout(timer);queue=[];P.Sfx.roll(0)},get busy(){return over}}}
 
 /* ---------- Junk Sort ---------- */
 function junk(box,ch,o){const items=A.shuffle([...ch.items]),sel=new Set();let over=false;
-  box.innerHTML=`<svg class="crane" viewBox="0 0 440 46" aria-hidden="true"><path d="M220 0V8" stroke="#6a7180" stroke-width="6"/><g transform="translate(220 27)">${S.bar('NS',400,34)}</g></svg>
+  box.innerHTML=`<svg class="crane" viewBox="0 0 440 46" aria-hidden="true"><path d="M220 0V8" stroke="#6a7180" stroke-width="6"/><g transform="translate(220 27)">${S.slab(400,36)}</g></svg>
     <div class="heap" role="group" aria-label="The junk heap: tap what the magnet will pick up">${items.map(id=>`<button class="junk" data-id="${id}" aria-pressed="false">${S.item(id)}<span>${esc(M.ITEMS[id].name)}</span><span class="jt"></span></button>`).join('')}</div>
     <div class="row"><button class="btn acc go" id="jGo">▶ Lower the magnet</button></div><div class="msg rmsg" aria-live="polite" style="margin-top:12px"></div>`;
   const $=s=>box.querySelector(s),say=(html,cls='')=>{const e=$('.rmsg');e.innerHTML=html;e.className='msg rmsg '+cls};
@@ -96,6 +98,6 @@ function junk(box,ch,o){const items=A.shuffle([...ch.items]),sel=new Set();let o
   function hint(){const free=items.filter(id=>!box.querySelector(`[data-id="${id}"]`).disabled),y=free.find(M.magnetic),n=free.find(id=>!M.magnetic(id));
     [[y,true],[n,false]].forEach(([id,up])=>{if(!id)return;const b=box.querySelector(`[data-id="${id}"]`);up?sel.add(id):sel.delete(id);b.setAttribute('aria-pressed',up);b.disabled=true;b.querySelector('.jt').textContent=up?'Newt: it sticks':'Newt: it doesn’t'});
     return`${M.whyItem(y)} ${M.whyItem(n)} Now you sort the rest.`}
-  return{hint,focus(){const b=$('.junk');if(b)b.focus({preventScroll:true})},stop(){},get busy(){return over}}}
+  return{hint,focus(){const b=$('.junk:not(:disabled)');if(b)b.focus({preventScroll:true})},stop(){},get busy(){return over}}}
 
 return{maze,junk}})();

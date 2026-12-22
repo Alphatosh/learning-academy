@@ -17,6 +17,10 @@ function bar(ends,w,h,hide){
   const half=(x,p)=>`<rect x="${x}" y="${-h/2}" width="${w/2}" height="${h}" fill="${hide?'#6a7180':p==='N'?RED:BLUE}"/><text x="${x+w/4}" y="${h*.27}" text-anchor="middle" ${LETTER} font-size="${h*.78}" fill="#fff">${hide?'?':p}</text>`;
   return`${half(-w/2,ends[0])}${half(0,ends[1])}<rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="4" fill="none" stroke="#1d1f24" stroke-opacity=".55" stroke-width="2.5"/>`}
 
+/* A wide, flat magnet with its poles on the top and bottom faces, so things stick to a pole and not to the middle. */
+function slab(w,h){const band=(y,p)=>`<rect x="${-w/2}" y="${y}" width="${w}" height="${h/2}" fill="${p==='N'?RED:BLUE}"/>${(w>200?[-w*.3,0,w*.3]:[0]).map(x=>`<text x="${x}" y="${y+h*.42}" text-anchor="middle" ${LETTER} font-size="${h*.45}" fill="#fff">${p}</text>`).join('')}`;
+  return`${band(-h/2,'S')}${band(0,'N')}<rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="4" fill="none" stroke="#1d1f24" stroke-opacity=".55" stroke-width="2.5"/>`}
+
 /* ---------- Two magnets on carts ---------- */
 const poleName=e=>e==='Fe'?'a plain steel bar':`a magnet with ${e[0]} on the left and ${e[1]} on the right`;
 function carts(s,o,m,hide){const GY=128,BW=116;
@@ -64,9 +68,9 @@ const item=id=>`<svg class="ipic" viewBox="-34 -32 68 64" aria-hidden="true">${P
 /* ---------- A magnet comes down over some things ---------- */
 function stick(s){const m=M.stick(s),n=s.items.length,xs=s.items.map((_,i)=>W/2+(i-(n-1)/2)*136),wrap=t=>{const w=t.split(' ');if(t.length<13)return[t];let a='';while(w.length>1&&(a+w[0]).length<t.length/2)a+=(a?' ':'')+w.shift();return[a||w.shift(),w.join(' ')]};
   const span=n>1?380:130,names=s.items.map(i=>M.ITEMS[i].name.toLowerCase());
-  const html=svg(252,`A long magnet hangs above ${names.join(', ')}.`,`<rect class="sc-ground" x="0" y="194" width="${W}" height="10"/>
+  const html=svg(252,`A wide magnet, N side down, hangs above ${names.join(', ')}.`,`<rect class="sc-ground" x="0" y="194" width="${W}" height="10"/>
     ${s.items.map((id,i)=>`<g class="th" data-id="${id}"><g transform="translate(${xs[i]} 164) scale(1.05)">${PIC[id]}</g></g>${wrap(M.ITEMS[id].name).map((t,k)=>text(xs[i],222+k*20,esc(t),18)).join('')}`).join('')}
-    <g class="mg"><path d="M${W/2} -140 V14" stroke="#6a7180" stroke-width="5"/><g transform="translate(${W/2} 32)">${bar('NS',span,36)}</g></g>`);
+    <g class="mg"><path d="M${W/2} -140 V14" stroke="#6a7180" stroke-width="5"/><g transform="translate(${W/2} 32)">${slab(span,36)}</g></g>`);
   let el=null;const DOWN=84;
   /* flat things jump the last little way up to touch the magnet */
   const HOP={nail:20,clip:12,bolt:15,nickel:12,coated:11,washer:5,shoe:5};
@@ -78,12 +82,12 @@ function stick(s){const m=M.stick(s),n=s.items.length,xs=s.items.map((_,i)=>W/2+
 /* ---------- Clips held through a gap ---------- */
 const GAPCOL={paper:'#fffdf4',card:'#cfa06a',plastic:'#9fd8e8',wood:'#a9713a',air:'none'};
 const CLIP=`<path d="M-9 2 V-3 Q-9 -6 -6 -6 H7 Q11 -6 11 -1 Q11 4 7 4 H-5 Q-7 4 -7 1 Q-7 -2 -4 -2 H6" fill="none" stroke-width="2.4" stroke-linecap="round" class="sc-clip"/>`;
-const gapWords=s=>{const g=M.GAP[s.mat],one=s.n!=null;return s.mat==='air'?`${M.pull(s).gap} mm of air`:one?`${s.n} ${s.n>1?g.many:g.one}`:`${s.mm} mm of ${g.name.toLowerCase()}`};
-function pull(s,o){const m=M.pull(s),g=M.GAP[s.mat],top=74,px=Math.max(5,m.gap*3),bot=top+px,sheets=s.n!=null&&s.mat!=='air'?s.n:1,FL=262;
+const gapWords=s=>{const g=M.GAP[s.mat],one=s.n!=null;return s.mat==='air'?`${M.pull(s).gap} mm of air`:one?`${s.n} ${s.n>1?g.many:g.one}, ${Math.round(M.pull(s).gap*10)/10} mm`:`${s.mm} mm of ${g.name.toLowerCase()}`};
+function pull(s,o){const m=M.pull(s),g=M.GAP[s.mat],top=86,px=Math.max(5,m.gap*3),bot=top+px,sheets=s.n!=null&&s.mat!=='air'?s.n:1,FL=262;
   const big=s.mag==='strong',mw=big?180:120,mh=big?46:34,H=276;
-  let gap='';if(s.mat==='air')gap=`<path d="M100 ${top} V${bot} M90 ${top} h20 M90 ${bot} h20" class="sc-tick"/>`;
+  let gap='';if(s.mat==='air')gap=`<path d="M72 ${top} V${bot} M62 ${top} h20 M62 ${bot} h20" class="sc-tick"/>`;
   else for(let i=0;i<sheets;i++)gap+=`<rect x="${W/2-140}" y="${top+i*px/sheets}" width="280" height="${px/sheets}" fill="${GAPCOL[s.mat]}" stroke="#4a3a22" stroke-width="1.5"/>`;
-  const cx=i=>W/2+(i%6-2.5)*34,rest=i=>[cx(i),FL-10-Math.floor(i/6)*13],held=i=>[cx(i),bot+9+Math.floor(i/6)*13];
+  const cx=i=>W/2+(i%8-3.5)*33,rest=i=>[cx(i),FL-10-Math.floor(i/8)*13],held=i=>[cx(i),bot+9+Math.floor(i/8)*13];
   const html=svg(H,`${o.label?o.label+': ':''}a ${big?'strong':'small'} magnet above ${gapWords(s)}, with ${M.CLIPS} steel paper clips below.`,
     `${o.label?text(12,24,esc(o.label),21,'start'):''}<rect class="sc-ground" x="0" y="${FL}" width="${W}" height="14"/>
     ${gap}<g transform="translate(${W/2} ${top-mh/2-1})">${bar('NS',mw,mh)}</g>${text(W-10,24,esc(gapWords(s)),18,'end')}
@@ -115,10 +119,10 @@ function compass(s){const m=M.compass(s),mg=s.mag,CX=W/2,CY=138,side=mg&&(mg.sid
 /* ---------- Which way are you facing? ---------- seen from above; north is at the top once the test has run */
 function face(s){const m=M.face(s),rel=s.rel!=null,CX=W/2,CY=132;
   const who=`<ellipse rx="42" ry="24" fill="#14958f" stroke="#0b5c58" stroke-width="2.5"/><circle r="20" fill="#7a4a22" stroke="#4d2c10" stroke-width="2.5"/><path d="M-9 -17 L0 -29 9 -17Z" fill="#f2c9a0" stroke="#4d2c10" stroke-width="2"/>`;
-  const html=svg(260,rel?'An explorer seen from above, facing the top of the picture, holding a compass. The red end of the needle points back at the explorer.':'An explorer seen from above, facing north, the top of the picture, holding a compass.',
+  const html=svg(274,rel?'An explorer seen from above, facing the top of the picture, holding a compass. The red end of the needle points back at the explorer.':'An explorer seen from above, facing north, the top of the picture, holding a compass.',
     `<g class="nth"${rel?' visibility="hidden"':''}>${text(CX,24,'⬆ north',20)}</g><g class="all">
     <g class="me" transform="translate(${CX} ${CY})"><g transform="translate(0 14)">${who}</g><g class="cmp" transform="translate(0 -58)"><g>${needle({letters:false,r:36})}</g></g></g></g>
-    <g class="res" visibility="hidden">${text(CX,250,`facing ${M.dirName(m.dir).toLowerCase()}`,22)}</g>`);
+    <g class="res" visibility="hidden">${text(CX,264,`facing ${M.dirName(m.dir).toLowerCase()}`,22)}</g>`);
   let el=null;
   function draw(t){const u=m.at(t).u,e=u*u*(3-2*u),h=(m.h>180?m.h-360:m.h)*e;
     el.querySelector('.me').setAttribute('transform',`translate(${CX} ${CY}) rotate(${h})`);
@@ -130,4 +134,4 @@ function face(s){const m=M.face(s),rel=s.rel!=null,CX=W/2,CY=132;
 
 const KINDS={poles,mystery,stick,pull,compass,face};
 function make(kind,setup,o={}){return KINDS[kind](setup,o)}
-return{make,item,bar,needle,gapWords}})();
+return{make,item,bar,slab,needle,gapWords}})();

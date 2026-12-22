@@ -53,7 +53,7 @@ const MAG={small:{id:'small',name:'Small magnet',m:1050},strong:{id:'strong',nam
 const GAP={paper:{id:'paper',name:'Paper',mm:0.1,one:'sheet of paper',many:'sheets of paper'},card:{id:'card',name:'Card',mm:2,one:'sheet of thick card',many:'sheets of thick card'},
   plastic:{id:'plastic',name:'Plastic',mm:2,one:'sheet of plastic',many:'sheets of plastic'},wood:{id:'wood',name:'Wood',mm:5,one:'wooden board',many:'wooden boards'},
   air:{id:'air',name:'Air',mm:2,one:'step of air',many:'steps of air'}};
-const CLIPS=12;
+const CLIPS=24;
 const force=(mag,mm)=>MAG[mag].m/((mm+10)*(mm+10));
 const gapOf=s=>s.mm!=null?s.mm:GAP[s.mat].mm*s.n;
 /* s: {mag, mat, n (sheets)} or {mag, mat, mm (how thick)} */
@@ -155,6 +155,8 @@ function solve(mz,from=begin(mz),{clean=false,small=false}={}){const seen=new Se
 function onBoard(mz,dir){const a=norm({U:0,R:90,D:180,L:270}[mz.north]+dirDeg(dir))*Math.PI/180;return[Math.round(Math.sin(a)),-Math.round(Math.cos(a))]}
 /* The cups that lie exactly that way from the start (there must be one). */
 const cupsThatWay=(mz,dir)=>{const s=find(mz,'S'),[vx,vy]=onBoard(mz,dir);return['A','B','C','D'].filter(c=>{const p=find(mz,c);if(!p)return false;const x=p[0]-s[0],y=p[1]-s[1];return Math.sign(x)===vx&&Math.sign(y)===vy&&(!vx||!vy||Math.abs(x)===Math.abs(y))})};
+/* Which way a cup lies from the start, as a direction id. */
+const cupDir=(mz,c)=>(DIRS.find(d=>cupsThatWay(mz,d[0]).includes(c))||[])[0];
 /* Stars: a maze counts slips, a heap in Junk Sort counts things sorted wrongly. */
 const mazeStars=slips=>slips<=2?3:slips<=5?2:1;
 const junkStars=wrong=>wrong===0?3:wrong===1?2:1;
@@ -208,7 +210,7 @@ const LEVELS=[
   {kind:'pull',a:{mag:'small',mat:'air',mm:15},b:{mag:'small',mat:'air',mm:4},key:'b',ask:'Magnet A is 15 mm above the clips. Magnet B is only 4 mm above them. Nothing but air in between. Which holds more clips?',
    result:'Magnet B, the closer one, held more clips.',why:{q:'What does this show about magnets?',opts:['The closer a magnet is, the stronger its pull','Magnets only work when they touch','Magnets pull harder from farther away'],a:0}},
   {kind:'pull',a:{mag:'small',mat:'card',mm:6},b:{mag:'small',mat:'air',mm:6},key:'same',ask:'Magnet A pulls through 6 mm of card. Magnet B pulls across 6 mm of air. Which holds more clips?',
-   result:'They held the same number! The card didn’t get in the way at all.',why:{q:'Why did the card make no difference?',opts:['Card isn’t magnetic, so only the distance matters','Card is magnetic too','Air blocks magnets as well as card does'],a:0}},
+   result:'They held the same number! The card didn’t get in the way at all.',why:{q:'Why did the card make no difference?',opts:['Card isn’t magnetic, so only the distance matters','Card is magnetic too','The card made the magnet stronger'],a:0}},
   {kind:'pull',a:{mag:'small',mat:'wood',mm:5},b:{mag:'strong',mat:'wood',mm:5},key:'b',ask:'Both pull through the same wooden board, 5 mm thick. Magnet A is a small magnet. Magnet B is a strong one. Which holds more clips?',
    result:'The strong magnet held more clips through the same board.',why:{q:'Was this a fair test of the two magnets?',opts:['Yes: the board was the same, and only the magnet was different','No: the board should be thicker for one of them','No: wood stops every magnet'],a:0}},
   {kind:'pull',a:{mag:'small',mat:'card',mm:2},b:{mag:'strong',mat:'wood',mm:30},key:'a',ask:'Magnet A is small, but there’s only 2 mm of card in the way. Magnet B is strong, but it’s behind a table top 30 mm thick. Which holds more clips?',
@@ -241,6 +243,6 @@ const GAMES={maze:{name:'Magnet Maze',icon:'🧲'},junk:{name:'Junk Sort',icon:'
 const OPTIONS={a:['NS','SN'],b:['NS','SN'],item:Object.keys(ITEMS),mag:Object.keys(MAG),mat:Object.keys(GAP),n:[1,3,5],turn:[0,90,180,270],near:['none','S','N']};
 
 const Magnets={LEVELS,GAMES,OPTIONS,MATERIAL,ITEMS,MAG,GAP,CLIPS,DIRS,MOVES,NEED,poles,mystery,stick,pull,compass,face,run,outcome,choices,magnetic,whyItem,dirName,dirDeg,nearDir,norm,force,
-  cell,find,goalAt,begin,holds,pushes,step,solve,stateKey,movesFor,onBoard,cupsThatWay,mazeStars,junkStars,other};
+  cell,find,goalAt,begin,holds,pushes,step,solve,stateKey,movesFor,onBoard,cupsThatWay,cupDir,mazeStars,junkStars,other};
 if(typeof module!=='undefined'&&module.exports)module.exports=Magnets;else root.Magnets=Magnets;
 })(typeof window!=='undefined'?window:globalThis);

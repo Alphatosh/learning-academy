@@ -104,8 +104,8 @@ const LEARN={
     rig:{kind:'stick',setup:{metal:'foil'},controls:['metal'],button:'▶ Lower the magnet'}},
   either:{label:'Either end pulls steel',text:['Two magnets can pull or push. But a plain piece of steel isn’t a magnet, so it has no N or S of its own.','That’s why <b>both</b> ends of a magnet pull steel. If something gets <b>pushed away</b>, it must be a magnet too! Turn the left magnet around and test.'],
     rig:{kind:'poles',setup:{a:'NS',bs:'Fe'},controls:['a','bs'],button:'▶ Let go'}},
-  through:{label:'Pulling through things',text:['A magnet doesn’t have to touch. It can pull <b>through</b> paper, card, wood and plastic, because those aren’t magnetic and don’t get in its way.','Try each one and count the clips.'],
-    rig:{kind:'pull',setup:{mag:'small',mat:'paper',n:1},controls:['mat'],button:'▶ Test the magnet'}},
+  through:{label:'Pulling through things',text:['A magnet doesn’t have to touch. It can pull <b>through</b> paper, card, wood and plastic, because those aren’t magnetic and don’t get in its way.','Here, everything is the <b>same thickness</b>, 4 mm, so it’s a fair test. Try each one and count the clips.'],
+    rig:{kind:'pull',setup:{mag:'small',mat:'paper',mm:4},controls:['mat'],button:'▶ Test the magnet'}},
   closer:{label:'Closer is stronger',text:['The pull of a magnet gets <b>weaker with distance</b>. Every sheet of card pushes the clips a little farther away.','So thick card makes a magnet weaker because of the <b>gap</b>, not because card blocks it. Add layers and see. Then try the strong magnet.'],
     rig:{kind:'pull',setup:{mag:'small',mat:'card',n:1},controls:['n','mag'],button:'▶ Test the magnet'}},
   useit:{label:'Magnets at work',text:['People use the way magnets pull through things, and the way they lose their grip when they’re pulled away.'],
@@ -135,12 +135,12 @@ function practice(lv,api){const items=lv.practice,K=kit(lv);let i=0,right=0,slip
 /* ---------- Games: Magnet Maze and Junk Sort ---------- */
 let game=null;
 const START={
-  car:'Slide the magnet under the board to pull the car to the flag. The car has a magnet glued inside, so check the poles first.',
+  car:'Slide the magnet under the board to pull the car to the flag. The car has a magnet glued inside, so check the poles first. Walls stop the car, but not your magnet underneath.',
   pad:'Pull the car to the flag. When it rolls over a purple turning pad, its magnet flips over!',
   push:'Your magnet is stuck N side up, and the car’s magnet is N side down. They repel, so you can only push! Get behind the car and push it to the flag.',
-  ball:'Slide the magnet under the board to roll the steel ball to the flag. Thick cardboard patches make the pull too weak, so go around.',
+  ball:'Slide the magnet under the board to roll the steel ball to the flag. Walls stop the ball, but not your magnet. Thick card patches make the pull too weak, so go around.',
   swap:'Every way to the flag crosses thick card. The small magnet can’t pull through it. What can you change?'};
-const goalText=mz=>mz.dir?`Roll the ball to the cup that is ${M.dirName(mz.dir).toLowerCase()} of the start. Look at the compass: north isn’t always at the top!`:START[mz.locked?'push':mz.swap?'swap':mz.what==='ball'?'ball':mz.rows.join('').includes('F')?'pad':'car'];
+const goalText=mz=>mz.dir?`Roll the ball to the cup that is ${M.dirName(mz.dir).toLowerCase()} of the start. ${mz.north==='U'?'Use the compass. Walls stop the ball, but not your magnet.':'Look at the compass: north isn’t always at the top!'}`:START[mz.locked?'push':mz.swap?'swap':mz.what==='ball'?'ball':mz.rows.join('').includes('F')?'pad':'car'];
 function play(lv,api){const G=M.GAMES[lv.game],chs=lv.play,got=[],isMaze=lv.game==='maze';let i=0;
   function one(){const ch=chs[i];let solved=false;const goal=isMaze?goalText(ch):'Tap everything the magnet will pick up. Then lower the magnet and see if you’re right.';
     $('#game').innerHTML=`<div class="card"><div class="chhead"><h2>${G.icon} ${G.name} ${i+1} of ${chs.length}</h2><span class="tries" id="tries">${isMaze?'Slips: 0':''}</span></div>

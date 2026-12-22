@@ -54,7 +54,9 @@ ok(!/(earth.{0,20}(north|south) (magnetic )?pole|magnetic north pole)/i.test(wor
 for(const mag of Object.keys(M.MAG)){
   for(let d=0;d<40;d++)ok(M.force(mag,d+1)<M.force(mag,d),`${mag} magnet: farther isn't weaker at ${d} mm`);
   for(const mm of [1,4,6,10,20])for(const mat of Object.keys(M.GAP))ok(M.pull({mag,mat,mm}).clips===M.pull({mag,mat:'air',mm}).clips,`${mat} blocks a magnet at ${mm} mm`);
-  for(const mat of Object.keys(M.GAP))for(let i=1;i<M.OPTIONS.n.length;i++)ok(M.pull({mag,mat,n:M.OPTIONS.n[i]}).clips<=M.pull({mag,mat,n:M.OPTIONS.n[i-1]}).clips,`more ${mat} held more clips`)}
+  for(const mat of Object.keys(M.GAP))for(let i=1;i<M.OPTIONS.n.length;i++)ok(M.pull({mag,mat,n:M.OPTIONS.n[i]}).clips<=M.pull({mag,mat,n:M.OPTIONS.n[i-1]}).clips,`more ${mat} held more clips`);
+  /* the lesson says "add layers and see": every step must show a difference */
+  const c=M.OPTIONS.n.map(n=>M.pull({mag,mat:'card',n}).clips);ok(c.every((x,i)=>!i||x<c[i-1]),`${mag} magnet through more card: ${c.join(', ')} clips, so a step shows no change`)}
 for(const mm of [0,5,20,30])ok(M.force('strong',mm)>M.force('small',mm),'the strong magnet should be stronger');
 for(let t=0;t<360;t+=15)ok(M.compass({turn:t}).needle===0,`the needle moved when the case turned ${t}°`);
 const off=(a,b)=>Math.abs((((a-b)%360)+540)%360-180);
@@ -97,7 +99,8 @@ for(const L of M.LEVELS){ok(M.GAMES[L.game],`level ${L.n}: unknown game ${L.game
     if(L.n===3){ok(all.includes('T'),`${w}: no thick patch`);
       if(mz.swap){ok(!M.solve(mz,s0,{small:true}),`${w}: the small magnet can do it, so there's no need for the strong one`);note='needs the strong magnet'}
       else{const thin=M.solve({...mz,rows:mz.rows.map(r=>r.replace(/T/g,'.'))});ok(thin&&thin.length<sol.length,`${w}: the thick patches don't block a shortcut`);note=`${thin?thin.length:'?'} moves if the card were thin`}}
-    if(mz.dir){const c=M.cupsThatWay(mz,mz.dir);ok(c.length===1&&c[0]===mz.goal,`${w}: ${mz.dir} fits ${c.join(',')||'no cup'}, but the goal is ${mz.goal}`);
+    if(mz.dir){for(const x of ['A','B','C','D'])ok(M.cupDir(mz,x),`${w}: cup ${x} isn't in a clear direction from the start`);
+      const c=M.cupsThatWay(mz,mz.dir);ok(c.length===1&&c[0]===mz.goal,`${w}: ${mz.dir} fits ${c.join(',')||'no cup'}, but the goal is ${mz.goal}`);
       ok(['A','B','C','D'].every(x=>all.includes(x)),`${w}: needs 4 cups`);note=`${mz.dir} is cup ${mz.goal}, north is ${mz.north}`}
     console.log(`  ${w}: ${clean.length} moves (${note}), ${seen.size} positions`)})}
 ok(new Set(M.LEVELS[3].play.map(m=>m.north)).size===4,'the compass mazes should each have north on a different side');

@@ -10,11 +10,12 @@
 .mzboard{border-radius:16px;touch-action:none;cursor:grab;max-width:480px;width:100%;user-select:none;-webkit-user-select:none}
 .mzboard svg{display:block;width:100%;height:auto;border-radius:16px;border:3px solid light-dark(#8a6a3a,#c9a46a)}
 .mzside{display:grid;gap:12px;align-content:start}
-.mz-floor{fill:light-dark(#f7ecd7,#2e2a22)}.mz-line{stroke:light-dark(#e6d5b4,#3d372b);stroke-width:1.5}
-.mz-wall{fill:light-dark(#7a5f3b,#8f7550)}
-.mz-thick{fill:light-dark(#d39b56,#6e4a1f)}.mz-hatch{stroke:light-dark(#8a5718,#d39b56);stroke-width:3}
+.mz-floor{fill:light-dark(#f7ecd7,#5d5342)}.mz-line{stroke:light-dark(#e6d5b4,#70654f);stroke-width:1.5}
+.mz-wall{fill:light-dark(#7a5f3b,#17140f)}
+.mz-thick{fill:light-dark(#d39b56,#c08443)}.mz-hatch{stroke:light-dark(#8a5718,#3d2408);stroke-width:3}
 .mz-cup{fill:light-dark(#fff,#1f2128);stroke:var(--accent2);stroke-width:4}
 .mz-ltr{fill:var(--ink);font:800 26px 'Baloo 2',sans-serif}
+.mz-flag{fill:light-dark(#2f8a3d,#8df09a);stroke:light-dark(#2f8a3d,#8df09a)}
 .mz-pad{fill:#7b4fd6}
 .mz-tie{stroke:light-dark(#2f8a3d,#62d070);stroke-width:6;stroke-linecap:round;stroke-dasharray:2 9}
 .mz-hint{fill:none;stroke:light-dark(#b45e10,#ffcf3d);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:10 8}

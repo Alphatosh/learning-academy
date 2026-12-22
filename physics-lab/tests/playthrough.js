@@ -144,7 +144,7 @@ async function magnets(browser,v){console.log(`\n${v.name}: Magnets`);
     await page.click('#done a[href$="-play"]');const want={};
     for(let c=0;c<L.play.length;c++){const ch=L.play[c];await page.waitForSelector('#grig .rmsg',{state:'attached'});await small(w,ch.id);
       if(L.game==='junk'){want[ch.id]=3;
-        if(c===0){await page.click('#useTok');if(await page.locator('.junk:disabled').count()!==2)bad(w,'the Spark Token should sort two things')}
+        if(c===0){await page.click('#useTok');if(await page.locator('.junk:disabled').count()!==2)bad(w,'the Spark Token should sort two things');if(await page.evaluate(()=>document.activeElement===document.body))bad(w,'keyboard focus is lost after the Spark Token')}
         if(c===1){await page.click('#jGo');if(!await page.locator('#grig .rmsg.oops').count())bad(w,'lowering the magnet with nothing picked says nothing')}
         const pickIt=c===3?ch.items.filter(i=>!ch.up.includes(i)):ch.up;if(c===3)want[ch.id]=1;
         for(const id of pickIt){const b=page.locator(`.junk[data-id="${id}"]`);if(await b.isEnabled())await b.click()}
@@ -152,7 +152,7 @@ async function magnets(browser,v){console.log(`\n${v.name}: Magnets`);
         if(c===3&&await page.locator('#gEnd li').count()!==6)bad(w,'all six wrong should give six explanations')}
       else{want[ch.id]=3;
         const slips=async()=>+(await page.locator('#tries').textContent()).replace(/\D/g,'');
-        if(c===0){await page.click('#useTok');if(!await page.locator('#hint .newtsays').count()||!await page.locator('.mz-hint').getAttribute('d'))bad(w,'the Spark Token drew no way')}
+        if(c===0){await page.click('#useTok');if(!await page.locator('#hint .newtsays').count()||!await page.locator('.mz-hint').getAttribute('d'))bad(w,'the Spark Token drew no way');if(await page.evaluate(()=>document.activeElement.id)!=='mzB')bad(w,'keyboard focus isn’t on the board after the Spark Token')}
         if(c===1){/* go wrong on purpose: slide the magnet to the far side, then start again */
           for(let k=0;k<6;k++)await page.click('.dpad [data-m="R"]');for(let k=0;k<6;k++)await page.click('.dpad [data-m="D"]');
           if(ch.what==='ball'&&!await slips())bad(w,`${ch.id}: sliding off made no slip`);
