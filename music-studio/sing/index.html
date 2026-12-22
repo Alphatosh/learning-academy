@@ -181,7 +181,7 @@ function guideThen(sing,el,go,isLive){const msg=el.querySelector('#vsay'),t0=per
   const wait=()=>{if(!isLive())return;if(M.Sound.busy()||talking())return setTimeout(wait,120);
     /* Bluetooth speakers play late: let the tail of the note and the room's echo die away too */
     const tail=Math.min(.6,(M.Sound.lag()||0)+.25);mic.quiet(tail);setTimeout(()=>{if(isLive())go()},tail*1000)};
-  const play=()=>{if(!isLive())return;if(talking())return setTimeout(play,150);
+  const play=()=>{if(!isLive())return;if(talking())return setTimeout(play,150);if(speaking())A.hush(); /* a very long read-aloud: stop it rather than sing over it */
     if(msg){msg.className='vsay';msg.textContent='👂 Listen first…'}sing();setTimeout(wait,300)};
   setTimeout(play,350)}
 
@@ -213,7 +213,7 @@ function mount(q,el,eng){if(!api&&eng.mode!=='learn')api=eng; /* the engine show
   function start(){if(done)return;const my=++seq;J=null;heard=false;M.Sound.stop();bar.style.width='0';V.set({});
     if(!A.soundOn()){state='nosound';tell('🔇 The sound is off, so you can\'t hear my note. Turn the sound on, then I\'ll play it.');controls();return}
     if(!mic.on)return noMic();
-    state='guide';controls();gAt=0;guideThen(sing,el,()=>listen(my),()=>isLive()&&my===seq)}
+    tell('👂 Listen first…');state='guide';controls();gAt=0;guideThen(sing,el,()=>listen(my),()=>isLive()&&my===seq)}
   function listen(my){if(!isLive()||my!==seq)return;if(!mic.on)return noMic();
     state='listen';J=S.Judge({kind:q.kind,target:q.target,tol:q.tol,band:q.band,hold:q.hold,path:q.path,notes:q.notes});if(road)V.set();
     tell(slides(q)?'🎙️ Your turn! Sing the first note and the ball will roll…':row?`🎙️ Your turn! Start on ${q.names[0]}…`:q.kind==='steady'?`🎙️ Your turn! Sing ${q.letter} and hold it…`:`🎙️ Your turn! Sing ${q.letter}…`);controls()}
