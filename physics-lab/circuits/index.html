@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en" data-world="phys" data-link="https://alphatosh.github.io/learning-academy/physics-lab/circuits/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circuits · Physics Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/physics.css">
+<link rel="stylesheet" href="circuits.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="circuits.js"></script>
+<script src="../shared/physics.js"></script>
+<script src="../shared/sim.js"></script>
+<script src="../shared/lab.js"></script>
+<script src="scenes.js"></script>
+<script src="games.js"></script>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Physics Lab</a><span class="ttl">💡 Circuits</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Circuits</h1>
+    <div id="hello"></div>
+    <div class="msg oops safe safecard" id="safety" role="note" aria-label="Safety card"><span class="ic" aria-hidden="true">⚠️</span><div><b>Safety card</b> <button class="spk" id="safeSay" aria-label="Hear the safety card" style="vertical-align:middle">🔊</button>
+      <ul id="safeList">
+        <li><b>Only small 1.5 V batteries</b> (AA or AAA), and only with a grown-up.</li>
+        <li><b>Never use wall sockets.</b> Never put anything into one, and never cut or open anything with a plug. That electricity is far stronger, and it can kill.</li>
+        <li><b>Never join the two ends of a battery with just wire or foil.</b> It gets hot and can burn you.</li>
+        <li><b>Keep water away</b> from anything electrical, and dry your hands first.</li>
+      </ul></div></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <div class="levels"><a class="lvl" href="#free"><b><span aria-hidden="true">🧪</span> Free lab</b><span class="sub">No questions: make gaps, flip switches, test materials and join up bulbs just to see what happens.</span></a></div>
+    <section class="home">
+      <h3>Try it at home</h3>
+      <p class="msg oops" style="margin:10px 0;max-width:78ch"><b>Only with a grown-up:</b> use one small 1.5 V battery (AA or AAA), never a wall socket or anything with a plug. Don’t use 9 V, car or loose rechargeable batteries. Keep button batteries well away from children: they’re very dangerous if swallowed. If anything feels warm, take it apart.</p>
+      <ul>
+        <li><b>You need:</b> one AA battery, kitchen foil, sticky tape, and a small flashlight (torch) bulb made for about 1.5 V. Most LEDs need a stronger push than one battery gives, so they may stay dark.</li>
+        <li><b>Light the bulb:</b> fold two long strips of foil. Tape one to each end of the battery. Touch one to the metal side of the bulb and the other to the tip at the bottom. Guess first: what happens if you lift one strip off?</li>
+        <li><b>Keep the strips apart:</b> if the two strips touch each other, that’s a short circuit. The battery gets hot and the bulb goes out. Take it apart when you’ve finished.</li>
+        <li><b>Conductor hunt:</b> make a gap in one strip and close it with a paper clip, a wooden pencil’s side, a plastic lid and a key. Which ones light the bulb? Sort them into two piles.</li>
+      </ul>
+      <p class="muted" style="margin-top:12px">Grown-ups: levels 1 and 2 (closed loops, switches) are for about ages 8 and 9, level 3 (conductors and insulators) for about 9 and 10, and level 4 (series and parallel) for about 10 and 11. Each level has a short lesson, five experiments (predict, test, then explain why) and a game. A wrong prediction never costs anything; the “why” question after each test is where skills are tracked. The simulations are simple but true. Every bulb is the same kind, the wires are perfect and the battery never gets tired, so parallel bulbs stay exactly as bright; with a real battery they dim a tiny bit. We say “the battery’s push” for voltage and only talk about bright and dim, with no numbers to learn. The moving dots show that electricity moves all around the loop at once; they go from + to −, the way circuit diagrams are drawn.</p>
+    </section>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,P=Phys,M=Circuits,S=Scenes,esc=P.esc,$=s=>document.querySelector(s);
+const INTRO='Make bulbs light up, work switches, and find out what electricity can go through. Predict what will happen, test it, then explain why.';
+$('#hello').innerHTML=P.Newt.says(`<p>${INTRO}</p><p><button class="spk" id="introSay" aria-label="Hear this" style="margin-top:6px">🔊</button></p>`);
+$('#introSay').onclick=()=>A.say(INTRO+' Read the safety card, then pick a level to start.');
+$('#safeSay').onclick=()=>A.say('Safety card. '+$('#safeList').textContent.replace(/1\.5 V/g,'one and a half volt').replace(/\s+/g,' '));
+/* The short safety card, shown in every lesson, the first round of every game and the Free lab. */
+const SAFE='For real experiments, use only small 1.5 V batteries, with a grown-up. Never use a wall socket.',SAFESAY=SAFE.replace('1.5 V','one and a half volt');
+const safe=()=>`<p class="msg oops safe"><span class="ic" aria-hidden="true">⚠️</span><span><b>Stay safe:</b> ${SAFE}</span></p>`;
+
+/* ---------- Settings ---------- */
+const N=(id)=>M.MATS[id].name,OC=[['open','Open'],['closed','Closed']];
+const seg=(c,label,l)=>({label,opts:l.map(([v,t,a])=>({v,t,a}))});
+const CTRL={
+  wires:seg('wires','The wires',[['one','One wire'],['same','Two, to the same end'],['two','Two, one to each end']]),
+  gap:seg('gap','Make a gap',[['none','No gap'],['left','On the left'],['top','Near the bulb'],['right','On the right']]),
+  sw:seg('sw','The switch',OC),place:seg('place','Where the switch goes',[['before','Before the bulb'],['after','After the bulb']]),
+  join:seg('join','How they’re joined',[['row','One after the other'],['side','Side by side']]),a:seg('a','First switch',OC),b:seg('b','Second switch',OC),
+  mat:{label:'What to put in the gap',list:true,opts:M.OPTIONS.mat.map(v=>({v,t:N(v)}))},metal:{label:'Which metal to try',list:true,opts:M.OPTIONS.metal.map(v=>({v,t:`${N(v)} (${M.MATS[v].of})`}))},
+  n:seg('n','How many bulbs',M.OPTIONS.n.map(v=>[v,v])),way:seg('way','How they’re joined',[['series','Series: one loop'],['parallel','Parallel: a loop each']]),out:seg('out','The last bulb',[['in','In its holder'],['out','Taken out']])};
+function ctrlHTML(c,val){const C=CTRL[c];
+  if(C.list)return`<div class="ctrl"><label for="sel-${c}" style="font-weight:800">${C.label}</label><select class="pickone" id="sel-${c}" data-c="${c}">${C.opts.map(o=>`<option value="${o.v}"${o.v===val?' selected':''}>${esc(o.t)}</option>`).join('')}</select></div>`;
+  return`<div class="ctrl"><span id="lb-${c}">${C.label}</span><div class="seg" role="group" aria-labelledby="lb-${c}">${C.opts.map(o=>`<button data-c="${c}" data-v="${o.v}" aria-pressed="${String(o.v)===String(val)}"${o.a?` aria-label="${esc(o.a)}"`:''}>${o.t}</button>`).join('')}</div></div>`}
+
+/* A rig: settings, one picture, ▶, and what happened. Used by Learn and the Free lab. o: {set (which of M.SET), setup, controls} */
+function rig(box,o){const st={...o.setup};let sc=null,busy=false;
+  const clear=()=>{const m=box.querySelector('.rmsg');m.textContent='';m.className='msg rmsg'},lock=on=>box.querySelectorAll('.ctrls button,.ctrls select,.rgo').forEach(b=>b.disabled=on);
+  function paint(){sc=S.make('light',M.SET[o.set](st));box.querySelector('.rpic').innerHTML=sc.html;sc.mount(box.querySelector('.rpic'))}
+  function set(c,v){if(busy)return;st[c]=typeof CTRL[c].opts[0].v==='number'?+v:v;P.Sfx.play('tap');clear();paint()}
+  box.innerHTML=`<div class="ctrls">${(o.controls||[]).map(c=>ctrlHTML(c,st[c])).join('')}</div>
+    <div class="rpic"></div><div class="row"><button class="btn acc go rgo">▶ Test</button></div><p class="msg rmsg" aria-live="polite"></p>`;
+  box.querySelector('.ctrls').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));set(b.dataset.c,b.dataset.v)};
+  box.querySelector('.ctrls').onchange=e=>{if(e.target.dataset.c)set(e.target.dataset.c,e.target.value)};
+  box.querySelector('.rgo').onclick=async()=>{if(busy)return;const go=box.querySelector('.rgo');busy=true;lock(true);clear();P.Sfx.play('go');
+    const ok=await sc.run();busy=false;if(!ok||!box.isConnected||!box.contains(go))return;const id=st.mat||st.metal;
+    box.querySelector('.rmsg').textContent=sc.text()+'.'+(id?` ${M.MATS[id].of[0].toUpperCase()+M.MATS[id].of.slice(1)} is ${M.conducts(id)?'a conductor':'an insulator'}.`:'');lock(false);go.textContent='▶ Test again';
+    if(document.activeElement===document.body||!document.activeElement)go.focus()};
+  paint()}
+const facts=list=>`<div class="factrow">${list.map(([i,b,t])=>`<div class="fact"><span class="big" aria-hidden="true">${i}</span><b>${b}</b>${t}</div>`).join('')}</div>`;
+
+/* ---------- Learn ---------- */
+const LEARN={
+  parts:{label:'Battery, bulb and wire',text:['A <b>battery</b> pushes electricity. <b>Wires</b> give it a way to go. When electricity goes through a <b>bulb</b>, the bulb lights up.','A battery has two ends, marked + and −. The electricity has to go out of one end, through the bulb and back to the other. Try each way of joining the wires.'],
+    rig:{set:'wires',setup:{wires:'one'},controls:['wires']}},
+  gap:{label:'A circuit is a closed loop',text:['A <b>circuit</b> is a loop that goes all the way round with no gaps. We say the loop is <b>closed</b>.','If there’s a gap anywhere, the electricity stops everywhere at once. Try a gap in each place. Does it matter where it is?'],
+    rig:{set:'gap',setup:{gap:'none'},controls:['gap']}},
+  loops:{label:'Round and round',text:['A bulb doesn’t use up the electricity. The same amount comes out of the bulb as went in, and it goes all the way back to the battery.','What does run down is the <b>energy</b> stored in the battery. The bulb turns that energy into light and heat.'],
+    facts:[['🔦','Flashlight','Turn it on and you close a loop: battery, bulb and back again.'],['🎮','Remote control','A battery put in the wrong way round means it won’t work.'],['🧸','Toys that move','A motor sits in the loop where our bulb is.'],['🚲','Bike lights','A loose wire is a gap, so the light goes off or flickers.']]},
+  switch:{label:'A switch opens and closes the loop',text:['A switch is a gap you can open and close. <b>Closed</b> means the metal touches, so the loop is whole and the bulb is <b>on</b>. <b>Open</b> means there’s a gap, so it’s <b>off</b>.','Think of a drawbridge: when it’s open, nobody can cross. Try the switch open and closed, before the bulb and after it.'],
+    rig:{set:'sw',setup:{sw:'open',place:'before'},controls:['sw','place']}},
+  two:{label:'Two switches',text:['Two switches <b>one after the other</b> are in the same loop, so both have to be closed.','Two switches <b>side by side</b> give the electricity two ways across, so one closed switch is enough. Try them all.'],
+    rig:{set:'two',setup:{join:'row',a:'closed',b:'open'},controls:['join','a','b']}},
+  swfacts:{label:'Switches all around you',text:['Buttons, keys and sliders are nearly all switches. Each one opens or closes a loop.'],
+    facts:[['🔔','Doorbell','Your finger closes the loop. Let go, and a spring opens it again.'],['⌨️','Keyboard','There’s a tiny switch under every key.'],['🧊','Fridge light','The door works the switch, so the light goes off when it shuts.'],['💡','Two rooms, two switches','Each lamp has its own loop, so one switch doesn’t turn off the whole house.']]},
+  test:{label:'Will it let electricity through?',text:['A <b>conductor</b> lets electricity through easily. An <b>insulator</b> doesn’t, so it’s just like a gap.','This circuit has a gap. Pick something to put in it, make a guess, and test it.'],
+    rig:{set:'mat',setup:{mat:'copper'},controls:['mat']}},
+  metals:{label:'Metals are conductors',text:['Every metal is a conductor. Remember that a magnet picks up only a few metals, like iron and steel? Electricity isn’t so fussy.','Try all four metals. Only the steel one is magnetic, but do they all light the bulb?'],
+    rig:{set:'mat',setup:{metal:'clip'},controls:['metal']}},
+  coat:{label:'Why wires wear a coat',text:['A wire has metal inside, to carry the electricity, and plastic outside, to keep it in. The plastic is an insulator, so it keeps you safe and stops bare wires from touching.','Never use a wire with a broken coat. Tell a grown-up.'],
+    facts:[['🔌','Plugs and cables','The plastic is there to stop the electricity from reaching you.'],['🪛','Screwdrivers','An electrician’s tools have thick plastic or rubber handles.'],['🗼','Power lines','Glass or china discs keep the wires away from the metal tower. Never go near them.'],['💧','Water','Water from the tap, a puddle or wet skin lets some electricity through. Keep it away from anything electrical.']]},
+  series:{label:'Series: one loop to share',text:['When bulbs are in <b>one loop</b>, one after the other, they’re in <b>series</b>. They have to <b>share</b> the battery’s push.','Add bulbs one at a time. Watch how bright each one is.'],
+    rig:{set:'bulbs',setup:{way:'series',n:1,out:'in'},controls:['n']}},
+  parallel:{label:'Parallel: a loop each',text:['When each bulb has <b>its own loop</b> to the battery, they’re in <b>parallel</b>. Each one gets the battery’s <b>full push</b>.','Add bulbs one at a time again. What’s different?'],
+    rig:{set:'bulbs',setup:{way:'parallel',n:1,out:'in'},controls:['n']}},
+  oneout:{label:'One bulb out',text:['An empty holder is a gap. In series there’s only one loop, so one bulb out means they <b>all</b> go out. In parallel, the others keep their own loops, so they <b>stay on</b>.','Take the last bulb out, then join them the other way and try again.'],
+    rig:{set:'bulbs',setup:{way:'series',n:3,out:'in'},controls:['way','out']}},
+  homes:{label:'Series and parallel at work',text:['Parallel keeps every bulb bright, but it isn’t free: more bright bulbs run the battery down faster.'],
+    facts:[['🏠','Homes','Lights at home are in parallel, so turning off the kitchen leaves the bedroom on. (Only an electrician works on those!)'],['🎄','Old string lights','In some old sets, one broken bulb made a whole string go dark. They were in series.'],['🔦','Two batteries','In many flashlights the batteries sit in series, so their pushes add up and the bulb is brighter.'],['🚗','Car headlights','They’re in parallel. If one breaks, the other still shines.']]}};
+function learn(lv,id){const L=LEARN[id],box=$('#lbody'),plain=L.text.join(' ').replace(/<[^>]+>/g,'').replace('+ and −','plus and minus');
+  box.innerHTML=`<div class="prompt"><button class="spk" id="lSay" aria-label="Hear this">🔊</button><h2>${L.label}</h2></div>${L.text.map(t=>`<p class="ltext">${t}</p>`).join('')}${safe()}${L.facts?facts(L.facts):''}<div class="learnpic" id="lpic"></div>`;
+  const talk=L.label+(L.label.endsWith('?')?' ':'. ')+plain+(id===lv.learn[0]?' Stay safe. '+SAFESAY:'');$('#lSay').onclick=()=>A.say(talk);A.say(talk);
+  if(L.rig)rig($('#lpic'),L.rig)}
+
+/* ---------- Experiments ---------- */
+function kit(lv){return{skill:lv.skill,choices:M.choices,outcome:M.outcome,
+  lanes:it=>it.b?[['a','Circuit A'],['b','Circuit B']].map(([k,label])=>({label,colour:k,kind:it.kind,setup:it[k]})):[{label:'',kind:it.kind,setup:it.a}],
+  scene:(kind,setup,lane)=>S.make(kind,setup,lane)}}
+function practice(lv,api){const items=lv.practice,K=kit(lv);let i=0,right=0,slips=false;
+  $('#game').innerHTML=`<div class="card"><div class="chhead"><h2>Experiment <span id="xn">1</span> of ${items.length}</h2><div class="dots" aria-hidden="true">${items.map(()=>'<i></i>').join('')}</div></div><div id="xbox"></div></div>`;
+  function next(){if(i>=items.length){api.finishPractice(right,items.length,slips?[]:[lv.skill]);return}
+    $('#xn').textContent=i+1;document.querySelectorAll('.dots i').forEach((d,k)=>d.classList.toggle('now',k===i));
+    Lab.experiment($('#xbox'),items[i],K,ok=>{document.querySelectorAll('.dots i')[i].classList.add(ok?'on':'try');if(ok)right++;else slips=true;i++;Sim.stop();next();$('#game').scrollIntoView({block:'start'});const q=document.querySelector('#xbox .ask');if(q)q.focus({preventScroll:true})})}
+  next()}
+
+/* ---------- The game: Light the Town ---------- */
+let game=null;
+const HOW='Slide from dot to dot to lay wire. Then press Power on.';
+const TIPS={1:'Make a closed loop from one end of the battery, through every house, and back to the other end.',2:'I’ll open each switch to check it. A switch works only on the loops that go through it.',
+  3:'You can use things that are lying about in the loop, but only metal lets electricity through.',4:'Houses that share one loop are dim. Give each house its own way to both ends of the battery.'};
+const WHYWON={1:'Every house is in a closed loop, from one end of the battery to the other.',2:'Opening a switch makes a gap, and only the loops that go through it stop.',
+  3:'Metal is a conductor, so it closed the loop. Wood and plastic are insulators.',4:'Each house has its own loop, so it gets the battery’s full push.'};
+function play(lv,api){const G=M.GAMES[lv.game],chs=lv.play,got=[];let i=0;
+  function one(){const ch=chs[i];let solved=false;const goals=M.goals(ch),goal=`${goals.join(' ')} ${i===0?TIPS[lv.n]+' ':''}${HOW}`;
+    $('#game').innerHTML=`<div class="card"><div class="chhead"><h2>${G.icon} ${G.name} ${i+1} of ${chs.length}</h2><span class="tries" id="tries">Tries: 0</span></div>
+      <div class="prompt" style="margin-top:8px"><button class="spk" id="gSay" aria-label="Hear the goal">🔊</button><ul class="goals">${goals.map(g=>`<li>${g}</li>`).join('')}</ul></div>
+      <p class="ltext">${i===0?TIPS[lv.n]+' ':''}${HOW}</p>
+      ${i===0?safe():''}<div class="hintbox" id="hint" style="margin:10px 0" aria-live="polite"></div><div id="grig"></div><div id="gEnd"></div></div>`;
+    $('#gSay').onclick=()=>A.say(goal);A.say(goal);
+    const starRow=s=>'★'.repeat(s)+'☆'.repeat(3-s);
+    game=Games[lv.game]($('#grig'),ch,{onTry:n=>{$('#tries').textContent=`Tries: ${n}`;if($('#useTok'))$('#useTok').disabled=true},onMiss(){if($('#useTok'))$('#useTok').disabled=false},onWin(n){const s=M.tryStars(n),why=WHYWON[lv.n],last=i===chs.length-1;
+      solved=true;got[i]=s;if($('#useTok'))$('#hint').innerHTML='';A.confetti();A.say(`You lit the town! ${why}`);
+      $('#gEnd').innerHTML=`<div class="msg good" style="margin-top:12px" aria-live="polite"><b>You lit the town!</b> <span role="img" aria-label="${s} of 3 stars">${starRow(s)}</span> (${n} ${n===1?'try':'tries'}). ${why}<div class="row" style="margin-top:10px"><button class="btn acc" id="gNext">${last?'Finish':'Next'} &rarr;</button></div></div>`;
+      $('#gNext').onclick=()=>{i++;if(i<chs.length){one();$('#game').scrollIntoView({block:'start'});game.focus()}else end()};$('#gNext').focus()}});
+    /* A Spark Token: Newt lays up to three pieces of wire. */
+    const tid=api.tokenId();
+    if((A.tokens()[tid]||0)>0){$('#hint').innerHTML='<button class="btn alt" id="useTok">⚡ Spark Token: lay some wire for me</button>';
+      $('#useTok').onclick=()=>{if(solved||game.busy)return;const h=game.hint(),t=h.text;if(!h.free)A.useToken([tid]);$('#hint').innerHTML=P.Newt.says(`<p>${esc(t)}</p>`,'happy');A.say(t);game.focus()}}}
+  function end(){const now=A.get('circuits-best',{});let add=0;chs.forEach((c,k)=>{const g=got[k]||1;if(g>(now[c.id]||0)){add+=g-(now[c.id]||0);now[c.id]=g}});A.set('circuits-best',now);
+    const sum=got.reduce((a,b)=>a+(b||1),0),s=Math.max(1,Math.round(sum/chs.length));
+    api.finishPlay({s,add,title:`${G.name} done!`,extra:`<p>You got ${sum} of ${chs.length*3} stars in this round.${add?` ${add} new star${add>1?'s':''} added to your best.`:' Your best is still saved.'}</p>`,say:`${G.name} done! You got ${sum} stars.`})}
+  one()}
+
+/* ---------- Free lab ---------- */
+function free(){const tabs=[['gap','🔋 Loop'],['two','🎚️ Switches'],['mat','🔑 Materials'],['bulbs','💡 Bulbs']];let cur='gap';
+  $('#stage').innerHTML=`<div class="card">${safe()}<div class="seg freetabs" role="group" aria-label="Pick an experiment">${tabs.map(([k,t])=>`<button data-k="${k}" aria-pressed="${k===cur}">${t}</button>`).join('')}</div><div id="fbox"></div></div>`;
+  const RIGS={gap:{setup:{gap:'none'},controls:['gap']},two:{setup:{join:'side',a:'open',b:'closed'},controls:['join','a','b']},mat:{setup:{mat:'key'},controls:['mat']},bulbs:{setup:{way:'parallel',n:2,out:'in'},controls:['way','n','out']}};
+  /* a new box each time, so a run still going when the tab changes can't write into the new one */
+  function show(){Sim.stop();$('#fbox').innerHTML='<div class="frig"></div>';rig($('#fbox .frig'),{set:cur,...RIGS[cur]})}
+  $('#stage .freetabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.k;$('#stage .freetabs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));show()};
+  show();A.say('The free lab. Change anything you like and press Test to see what happens. '+SAFESAY)}
+
+const R={id:'circuits',title:'Circuits · Physics Lab',levels:M.LEVELS,play:L=>M.GAMES[L.game].name,doneTitle:'Game done!',
+  token:{icon:'⚡',name:'Spark Token',gives:'lets Professor Newt lay some wire for you once in this level’s game'}};
+P.room(R,{learnTabs:lv=>lv.learn.map(id=>({id,label:LEARN[id].label})),learn,practice,play,free,
+  card:L=>{const got=P.levelStars('circuits',L),G=M.GAMES[L.game];return`<span class="sub">${G.icon} Game: ${G.name}</span><span class="stars">${got?`★ ${got} of ${L.play.length*3}`:''}</span>`},
+  stop:()=>{Sim.stop();if(game){game.stop();game=null}P.Sfx.roll(0)}});
+}
+</script>
+</body>
+</html>
