@@ -1,4 +1,4 @@
-/* Python Path play-through. Run from the repo root:  node code-quest/tests/pyplay.js
+/* Python Path play-through. Run from the repo root:  node code-quest/tests/pyplay.js   (about 6 minutes)
    Needs Playwright with Chromium (npm i -D playwright && npx playwright install chromium, or a global install) and python3.
    Pyodide itself isn't downloaded: a stand-in for the CDN serves dummy files (so the progress bar is seen) and a tiny
    loadPyodide() whose runPython() sends the code to python3 on this computer, which runs python/kidpy.py just as

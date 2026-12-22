@@ -12,7 +12,7 @@
    - sizes for the age band, and that the drawing stays on the paper
    - the Snake Hint gives the start of the answer, never the whole of it
    It also checks that Python's board and the runner agree on 600 random programs (moves, turns, loops, ifs), that the
-   kind error messages point at the right line for 40 mistakes children make, and that Learn tabs do what they say. */
+   kind error messages point at the right line for the mistakes children make (and that code can't reach past Bolt), and that Learn tabs do what they say. */
 const fs=require('fs'),path=require('path'),cp=require('child_process');
 const R=require('../shared/runner.js'),TU=require('../turtle/turtle.js'),PP=require('../python/pyrun.js'),LEVELS=require('../python/puzzles.js');
 const DIR=path.join(__dirname,'../python'),WRITE=process.argv.includes('--write'),QUICK=process.argv.includes('--quick');
@@ -65,12 +65,18 @@ const MISTAKES=[
  ['bolt','bolt.forward()',1,'import bolt'],['bolt',b('bolt.forward(3)'),2,'for i in range(3)'],['bolt',b('bolt.forward'),2,'brackets'],
  ['bolt',b('bolt.forward('),2,'never closed'],['bolt',b('bolt.forward())'),2,'closing bracket'],['bolt',b('bolt.right(90)'),2,'nothing inside'],
  ['bolt',b('for i in range(3)\n    bolt.forward()'),2,'colon'],['bolt',b('for i in range(3):\nbolt.forward()'),3,'4 spaces'],
- ['bolt',b('bolt.forward()\n    bolt.left()'),3,'isn’t inside'],['bolt',b('for i in range(3):\n    bolt.forward()\n  bolt.left()'),4,'line up'],
+ ['bolt',b('bolt.forward()\n    bolt.left()'),3,'line it up'],['bolt',b('for i in range(3):\n    bolt.forward()\n  bolt.left()'),4,'line up'],
  ['bolt',b('for i in 3:\n    bolt.forward()'),2,'range(3)'],['bolt',b('for i in range(3):\n    if bolt.rock_ahead:\n        bolt.left()'),3,'rock_ahead()'],
  ['bolt',b('if bolt.rock_ahead()\n    bolt.left()'),2,'colon'],['bolt',b('if bolt.rock_ahead():\nbolt.left()'),3,'the if on line 2'],
  ['bolt',b('bolt.rockahead()'),2,'rock_ahead'],['bolt',b('bolt.turn_left()'),2,'bolt.left()'],['bolt',b('while True:\n    bolt.left()'),3,'very long time'],
  ['bolt',b('while True:\n    pass'),3,'very long time'],['bolt','import turtle',1,'import bolt'],['bolt','import os',1,'can only use'],
- ['bolt',b('For i in range(3):\n    bolt.forward()'),2,''],['bolt',b('for i in range(3):\n    bolt.forward()\nelse bolt.left()'),4,''],
+ ['bolt',b('For i in range(3):\n    bolt.forward()'),2,'small letters'],['bolt','Import bolt',1,'small letters'],
+ ['bolt',b('for i in range(9):\n    bolt.forward()\n    if bolt.rock_ahead():\n    bolt.left()'),5,'8 spaces'],
+ ['bolt',b('while True:\n    try:\n        pass\n    except:\n        pass'),3,'try isn’t used'],['bolt',b('print(().__class__)'),2,'isn’t used'],
+ ['bolt','import random\nprint(random._os)',2,'isn’t used'],['bolt',b('print(bolt.forward.__globals__)'),2,'isn’t used'],
+ ['turtle',t('x = 9 ** 9 ** 9'),2,'too big'],['turtle',t('x = [0] * 10 ** 8'),2,'very long'],['turtle',t('size == 3'),2,'one ='],
+ ['turtle',t('print size'),2,'print(size)'],['turtle',t('turtle.forward 3'),2,'turtle.forward(3)'],
+ ['turtle',t('for i in range(2):\n    turtle.forward(1)\n     turtle.right(90)'),4,'line it up'],['bolt',b('for i in range(3):\n    bolt.forward()\nelse bolt.left()'),4,''],
  ['bolt',b('bolt.forward()\nprint(input())'),3,'can’t ask'],
  ['turtle',t('turtle.forward("3")'),2,'quote marks'],['turtle',t('turtle.fowrad(3)'),2,'turtle.forward()'],['turtle',t('turtle.forward()'),2,'needs a number'],
  ['turtle',t('turtle.forward(3'),2,'never closed'],['turtle',t('turtle.right'),2,'turtle.right(90)'],['turtle',t('size = 3\nturtle.forward(sise)'),3,'size'],

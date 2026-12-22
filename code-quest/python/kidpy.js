@@ -284,9 +284,59 @@ def uses(tree):
     return u
 
 
+# Names that would let code reach past Bolt and the turtle (into the page): a kids' page, not a strong sandbox, but
+# pasted code from the internet shouldn't wipe progress or leave the page.
+HIDDEN_ATTRS = set(['f_back', 'f_globals', 'f_locals', 'f_builtins', 'f_code', 'gi_frame', 'gi_code', 'cr_frame', 'cr_code',
+                    'ag_frame', 'ag_code', 'tb_frame', 'tb_next', 'co_consts', 'mro', 'format_map'])
+
+
+def problem(node, title, text):
+    return {'line': node.lineno, 'title': title, 'text': 'Line ' + str(node.lineno) + ': ' + text, 'py': ''}
+
+
+def const_val(n):
+    """The value of a number written only with numbers (like 10 ** 8), or None."""
+    if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)) and not isinstance(n.value, bool):
+        return n.value
+    if isinstance(n, ast.BinOp) and isinstance(n.op, (ast.Add, ast.Sub, ast.Mult, ast.Pow)):
+        a, b = const_val(n.left), const_val(n.right)
+        if a is None or b is None or (isinstance(n.op, ast.Pow) and not (0 <= b <= 100)):
+            return None
+        try:
+            return {ast.Add: lambda: a + b, ast.Sub: lambda: a - b, ast.Mult: lambda: a * b, ast.Pow: lambda: a ** b}[type(n.op)]()
+        except (OverflowError, ValueError):
+            return float('inf')
+    return None
+
+
+def big_const(n, limit):
+    v = const_val(n)
+    return v is not None and abs(v) > limit
+
+
 def lint(tree, kind):
-    """Things that are real Python but can't be what the child meant. Found before running."""
+    """Things that are real Python but can't be what the child meant, or that would freeze the page (Python runs in
+    the page, so one enormous sum can't be stopped). Found before running."""
     for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and node.id.startswith('_') and node.id != '_':
+            return problem(node, 'Not here', 'names that start with _ aren’t used on this page. Pick a name that starts with a letter.')
+        if isinstance(node, ast.Attribute) and (node.attr.startswith('_') or node.attr in HIDDEN_ATTRS):
+            return problem(node, 'Not here', '.' + node.attr + ' isn’t used on this page. Bolt, the turtle, math and random are all you need.')
+        if isinstance(node, (ast.Try, ast.Raise, ast.Global, ast.Nonlocal, ast.With, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)) or \
+                (hasattr(ast, 'TryStar') and isinstance(node, ast.TryStar)):
+            word = {ast.Try: 'try', ast.Raise: 'raise', ast.Global: 'global', ast.Nonlocal: 'nonlocal', ast.With: 'with',
+                    ast.AsyncFunctionDef: 'async', ast.ClassDef: 'class', ast.Lambda: 'lambda'}.get(type(node), 'try')
+            return problem(node, 'Not here', word + ' isn’t used on this page. You can solve every puzzle with for, if, variables and def.')
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow) and not (isinstance(node.right, ast.Constant) and isinstance(node.right.value, int) and 0 <= node.right.value <= 100):
+            return problem(node, 'Too big', 'that power is too big for this page. Keep the number after ** small, like 2 ** 8.')
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult) and (big_const(node.left, 10000) or big_const(node.right, 10000)) and \
+                any(isinstance(x, (ast.List, ast.Tuple, ast.JoinedStr)) or (isinstance(x, ast.Constant) and isinstance(x.value, str)) for x in (node.left, node.right)):
+            return problem(node, 'Too big', 'that makes a very, very long list or string. Use a smaller number.')
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Compare) and len(node.value.ops) == 1 and isinstance(node.value.ops[0], ast.Eq) \
+                and isinstance(node.value.left, ast.Name):
+            n = node.value.left.id
+            return problem(node, 'One equals sign', 'to put a value in a variable, use one =, like  ' + n + ' = ' + ast.unparse(node.value.comparators[0]) +
+                           '. Two == only asks “is it the same?”, inside an if.')
         if isinstance(node, ast.Expr) and isinstance(node.value, (ast.Attribute, ast.Name)):
             v = node.value
             name = ast.unparse(v)
@@ -339,20 +389,37 @@ def explain_syntax(e, src):
         import re
         m = re.search(r"after '(\w+)' statement on line (\d+)", msg)
         what = 'the line above'
+        spaces = 4
         if m:
             after = int(m.group(2))
+            head = src.split('\n')[after - 1] if after <= len(src.split('\n')) else ''
+            spaces = len(head) - len(head.lstrip(' ')) + 4
             what = {'for': 'the for loop', 'if': 'the if', 'def': 'the function', 'while': 'the while loop', 'else': 'the else', 'elif': 'the elif'}.get(m.group(1), 'line ' + str(after))
             what = what + ' on line ' + str(after)
         return dict(line=line, title='Push it in', py=py,
-                    text=L + 'the lines that belong inside ' + what + ' must be pushed in with 4 spaces at the start. '
-                         'Press ⇥ Push in (or type 4 spaces).')
+                    text=L + 'the lines that belong inside ' + what + ' must be pushed in 4 spaces more than it, so ' + str(spaces) +
+                         ' spaces at the start. Press ⇥ Push in.')
     if msg == 'unexpected indent':
         return dict(line=line, title='Too far in', py=py,
-                    text=L + 'this line is pushed in, but it isn’t inside a for, if or def. Take away the spaces at the start '
-                         '(press ⇤ Pull out).')
+                    text=L + 'this line is pushed in further than it should be. Line it up with the line above it '
+                         '(press ⇤ Pull out), unless the line above ends with a colon.')
     if msg.startswith('unindent does not match') or msg.startswith('unindent'):
         return dict(line=line, title='Line up the spaces', py=py,
                     text=L + 'the spaces at the start don’t line up with the lines above. Each step in is 4 spaces, so use 0, 4 or 8.')
+    w0 = t.split('(')[0].split(' ')[0].rstrip(':')
+    KEYS = ('for', 'if', 'def', 'while', 'else', 'elif', 'import', 'from', 'in', 'return', 'not', 'and', 'or', 'print', 'range')
+    if w0 and w0 != w0.lower() and w0.lower() in KEYS:
+        return dict(line=line, title='Small letters', py=py,
+                    text=L + 'Python cares about capital letters: write ' + w0.lower() + ' with small letters, not ' + w0 + '.')
+    if 'Missing parentheses' in msg or (w0 == 'print' and not t.startswith('print(')):
+        rest = t[len('print'):].strip()
+        return dict(line=line, title='Brackets for print', py=py,
+                    text=L + 'print needs brackets round what it prints: print(' + rest + ')')
+    import re
+    mm = re.match(r'^((?:bolt|turtle)\.\w+)\s+(\S.*)$', t)
+    if mm:
+        return dict(line=line, title='Brackets round the number', py=py,
+                    text=L + 'put brackets round what goes in: ' + mm.group(1) + '(' + mm.group(2) + ')')
     if msg == "expected ':'":
         w = first_word(src, line)
         ex = {'for': 'for i in range(3):', 'if': 'if bolt.rock_ahead():', 'def': 'def square(size):', 'while': 'while True:',
@@ -522,15 +589,24 @@ class Run(object):
     pass
 
 
+def public(mod):
+    """A fresh module with only the public parts of math or random, so code can't reach what they import."""
+    m = types.ModuleType(mod.__name__)
+    for k in dir(mod):
+        if not k.startswith('_') and not isinstance(getattr(mod, k), types.ModuleType):
+            setattr(m, k, getattr(mod, k))
+    return m
+
+
 def make_builtins(run, kind):
     b = dict(vars(builtins))
-    allowed = {'bolt': 'bolt', 'turtle': 'turtle'}
+    for w in ['getattr', 'setattr', 'delattr', 'type', 'object', 'dir', 'classmethod', 'staticmethod', 'property', 'super', 'issubclass']:
+        b.pop(w, None)
+    pub = {'math': public(math), 'random': public(random)}
 
     def kid_import(name, globals=None, locals=None, fromlist=(), level=0):
-        if name == 'math':
-            return math
-        if name == 'random':
-            return random
+        if name in pub:
+            return pub[name]
         if name in ('bolt', 'turtle'):
             if name != kind:
                 raise KidError('this puzzle is ' + ('a drawing, so use  import turtle' if kind == 'turtle' else 'for Bolt on the board, so use  import bolt') + '.',
