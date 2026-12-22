@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en" data-world="phys" data-link="https://alphatosh.github.io/learning-academy/physics-lab/magnets/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magnets · Physics Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/physics.css">
+<link rel="stylesheet" href="magnets.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="magnets.js"></script>
+<script src="../shared/physics.js"></script>
+<script src="../shared/sim.js"></script>
+<script src="../shared/lab.js"></script>
+<script src="scenes.js"></script>
+<script src="games.js"></script>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Physics Lab</a><span class="ttl">🧲 Magnets</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Magnets</h1>
+    <div id="hello"></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <div class="levels"><a class="lvl" href="#free"><b><span aria-hidden="true">🧪</span> Free lab</b><span class="sub">No questions: turn magnets around, test things, stack up card and fool a compass just to see what happens.</span></a></div>
+    <section class="home">
+      <h3>Try it at home</h3>
+      <p class="msg oops" style="margin:10px 0;max-width:78ch"><b>Stay safe, with a grown-up:</b> use big fridge magnets. Never put a magnet in your mouth. Small, strong magnets are very dangerous if swallowed: if anyone swallows one, get medical help straight away. Keep magnets away from phones, bank cards and medical devices like pacemakers.</p>
+      <ul>
+        <li><b>You need:</b> a big fridge magnet, a steel paper clip, some paper, and thick cardboard.</li>
+        <li><b>Magnet hunt:</b> guess first, then test: a wooden spoon, a food can, kitchen foil, a door handle. Which ones stick?</li>
+        <li><b>Under the table:</b> put the paper clip on a sheet of paper and move the magnet underneath. Now add more and more card. How much can you add before the clip stops following?</li>
+        <li><b>Draw a maze</b> on a paper plate and guide the clip through it from below.</li>
+      </ul>
+      <p class="muted" style="margin-top:12px">Grown-ups: levels 1 and 2 are for about ages 8 and 9; levels 3 and 4 (distance, and the compass) for about 10 and 11. Each level has a short lesson, five experiments (predict, test, then explain why) and a game. A wrong prediction never costs anything; the “why” question after each test is where skills are tracked. The simulations are simple but true. The number of clips a magnet holds is made up for the lab; what we teach is that closer is stronger. At home, some stainless steel sticks and some doesn’t, so we leave it out of the lessons. Thin card, paper, wood and plastic don’t block a magnet; a sheet of steel does.</p>
+    </section>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,P=Phys,M=Magnets,S=Scenes,esc=P.esc,$=s=>document.querySelector(s);
+const INTRO='Make magnets pull and push, find out what sticks, and guide a steel ball through a maze from underneath. Predict what will happen, test it, then explain why.';
+$('#hello').innerHTML=P.Newt.says(`<p>${INTRO}</p><p><button class="spk" id="introSay" aria-label="Hear this" style="margin-top:6px">🔊</button></p>`);
+$('#introSay').onclick=()=>A.say(INTRO+' Pick a level to start.');
+
+/* ---------- Settings ---------- */
+const TURN={0:'Not turned',90:'¼ turn',180:'½ turn',270:'¾ turn'},ends=v=>v==='Fe'?'Plain steel':`${v[0]} | ${v[1]}`,endsA=v=>v==='Fe'?'Plain steel bar':`${v[0]} on the left, ${v[1]} on the right`;
+const CTRL={
+  a:{label:'Left magnet',opts:M.OPTIONS.a.map(v=>({v,t:ends(v),a:endsA(v)}))},
+  b:{label:'Right magnet',opts:M.OPTIONS.b.map(v=>({v,t:ends(v),a:endsA(v)}))},
+  bs:{label:'On the right-hand cart',opts:['NS','SN','Fe'].map(v=>({v,t:ends(v),a:endsA(v)}))},
+  item:{label:'What to test',list:true,opts:M.OPTIONS.item.map(v=>({v,t:M.ITEMS[v].name}))},
+  metal:{label:'Which metal?',opts:[['nail','Iron'],['bolt','Steel'],['nickel','Nickel'],['foil','Aluminium'],['pipe','Copper']].map(([v,t])=>({v,t}))},
+  mag:{label:'Magnet',opts:M.OPTIONS.mag.map(v=>({v,t:M.MAG[v].name.split(' ')[0],a:M.MAG[v].name}))},
+  mat:{label:'What’s in between',opts:M.OPTIONS.mat.map(v=>({v,t:M.GAP[v].name}))},
+  n:{label:'How many layers',opts:M.OPTIONS.n.map(v=>({v,t:String(v),a:`${v} layer${v>1?'s':''}`}))},
+  turn:{label:'Turn the compass case',opts:M.OPTIONS.turn.map(v=>({v,t:TURN[v]}))},
+  near:{label:'A magnet close by',opts:[['none','None'],['S','S pole facing'],['N','N pole facing']].map(([v,t])=>({v,t}))}};
+const setupOf=(kind,s)=>kind==='poles'?{a:s.a,b:s.bs||s.b}:kind==='stick'?{items:s.items||[s.item||s.metal]}:kind==='compass'?{turn:s.turn||0,mag:s.near&&s.near!=='none'?{side:'E',pole:s.near}:null}:{...s};
+function ctrlHTML(c,val){const C=CTRL[c];
+  if(C.list)return`<div class="ctrl"><label for="sel-${c}" style="font-weight:800">${C.label}</label><select class="pickone" id="sel-${c}" data-c="${c}">${C.opts.map(o=>`<option value="${o.v}"${o.v===val?' selected':''}>${esc(o.t)}</option>`).join('')}</select></div>`;
+  return`<div class="ctrl"><span id="lb-${c}">${C.label}</span><div class="seg" role="group" aria-labelledby="lb-${c}">${C.opts.map(o=>`<button data-c="${c}" data-v="${o.v}" aria-pressed="${String(o.v)===String(val)}"${o.a?` aria-label="${esc(o.a)}"`:''}>${o.t}</button>`).join('')}</div></div>`}
+
+/* A rig: settings, one picture, ▶, and what happened. Used by Learn and the Free lab. o: {kind, setup, controls, button} */
+function rig(box,o){const st={...o.setup};let sc=null,busy=false;
+  const clear=()=>{const m=box.querySelector('.rmsg');m.textContent='';m.className='msg rmsg'},lock=on=>box.querySelectorAll('.ctrls button,.ctrls select,.rgo').forEach(b=>b.disabled=on);
+  function paint(){sc=S.make(o.kind,setupOf(o.kind,st),{});box.querySelector('.rpic').innerHTML=sc.html;sc.mount(box.querySelector('.rpic'))}
+  function set(c,v){if(busy)return;st[c]=typeof CTRL[c].opts[0].v==='number'?+v:v;P.Sfx.play('tap');clear();paint()}
+  box.innerHTML=`<div class="ctrls">${(o.controls||[]).map(c=>ctrlHTML(c,st[c])).join('')}</div>
+    <div class="rpic"></div><div class="row"><button class="btn acc go rgo">${o.button||'▶ Test'}</button></div><p class="msg rmsg" aria-live="polite"></p>`;
+  box.querySelector('.ctrls').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));set(b.dataset.c,b.dataset.v)};
+  box.querySelector('.ctrls').onchange=e=>{if(e.target.dataset.c)set(e.target.dataset.c,e.target.value)};
+  box.querySelector('.rgo').onclick=async()=>{if(busy)return;const go=box.querySelector('.rgo');busy=true;lock(true);clear();P.Sfx.play('go');
+    const ok=await sc.run();busy=false;if(!ok||!box.isConnected||!box.contains(go))return;box.querySelector('.rmsg').textContent=sc.text()+'.';lock(false);go.textContent='▶ Test again';
+    if(document.activeElement===document.body||!document.activeElement)go.focus()};
+  paint()}
+const facts=list=>`<div class="factrow">${list.map(([i,b,t])=>`<div class="fact"><span class="big" aria-hidden="true">${i}</span><b>${b}</b>${t}</div>`).join('')}</div>`;
+
+/* ---------- Learn ---------- */
+const pic=(label,h,inner)=>`<svg class="scene still" viewBox="0 0 440 ${h}" role="img" aria-label="${label}">${inner}</svg>`;
+const at=(x,y,g)=>`<g transform="translate(${x} ${y})">${g}</g>`;
+const LEARN={
+  poles:{label:'Magnets have two poles',text:['A <b>magnet</b> pulls on some metals and on other magnets. Its pull is strongest at its two ends, called <b>poles</b>.','One end is the <b>N</b> pole (north) and the other is the <b>S</b> pole (south). In this lab N is red and S is blue, and they always have their letters.'],
+    pic:pic('A bar magnet with a red N end and a blue S end',110,at(220,55,S.bar('NS',300,64)))},
+  meet:{label:'When poles meet',text:['<b>Different</b> poles, N and S, pull together. We say they <b>attract</b>.','Poles that are the <b>same</b>, N and N or S and S, push apart. We say they <b>repel</b>. Turn the magnets around and test every pair.'],
+    rig:{kind:'poles',setup:{a:'NS',b:'NS'},controls:['a','b'],button:'▶ Let go'}},
+  two:{label:'Always two poles',text:['What if you cut a magnet in half to get just an N pole? You can’t! Each half becomes a smaller magnet with its own N and S.','However many times you cut it, every piece has two poles.'],
+    pic:pic('A bar magnet cut in half. Each half has its own N end and S end.',200,at(220,40,S.bar('NS',300,46))+'<path d="M220 74 v34 M208 96 l12 14 12 -14" class="sc-tick" fill="none" style="stroke-width:4"/>'+at(120,150,S.bar('NS',150,46))+at(320,150,S.bar('NS',150,46)))},
+  what:{label:'What sticks to a magnet?',text:['Things that a magnet pulls are called <b>magnetic</b>. Three everyday metals are magnetic: <b>iron</b>, <b>steel</b> and <b>nickel</b>. (Steel is made mostly of iron.)','Wood, plastic, glass, rubber, paper and cloth aren’t magnetic. Pick a thing and test it.'],
+    rig:{kind:'stick',setup:{item:'nail'},controls:['item'],button:'▶ Lower the magnet'}},
+  metals:{label:'Not every metal sticks',text:['Here’s a surprise: <b>most metals aren’t magnetic</b>. Aluminium and copper are shiny metals, but a magnet doesn’t pull them.','That’s useful! Recycling centres use big magnets to pull the steel cans out of a heap and leave the aluminium ones.'],
+    rig:{kind:'stick',setup:{metal:'foil'},controls:['metal'],button:'▶ Lower the magnet'}},
+  either:{label:'Either end pulls steel',text:['Two magnets can pull or push. But a plain piece of steel isn’t a magnet, so it has no N or S of its own.','That’s why <b>both</b> ends of a magnet pull steel. If something gets <b>pushed away</b>, it must be a magnet too! Turn the left magnet around and test.'],
+    rig:{kind:'poles',setup:{a:'NS',bs:'Fe'},controls:['a','bs'],button:'▶ Let go'}},
+  through:{label:'Pulling through things',text:['A magnet doesn’t have to touch. It can pull <b>through</b> paper, card, wood and plastic, because those aren’t magnetic and don’t get in its way.','Here, everything is the <b>same thickness</b>, 4 mm, so it’s a fair test. Try each one and count the clips.'],
+    rig:{kind:'pull',setup:{mag:'small',mat:'paper',mm:4},controls:['mat'],button:'▶ Test the magnet'}},
+  closer:{label:'Closer is stronger',text:['The pull of a magnet gets <b>weaker with distance</b>. Every sheet of card pushes the clips a little farther away.','So thick card makes a magnet weaker because of the <b>gap</b>, not because card blocks it. Add layers and see. Then try the strong magnet.'],
+    rig:{kind:'pull',setup:{mag:'small',mat:'card',n:1},controls:['n','mag'],button:'▶ Test the magnet'}},
+  useit:{label:'Magnets at work',text:['People use the way magnets pull through things, and the way they lose their grip when they’re pulled away.'],
+    facts:[['🧊','Fridge doors','A strip of magnet in the door holds it shut.'],['📝','Fridge magnets','They hold one sheet of paper well, but a thick pile slips down.'],['🐟','Fish tanks','A magnet outside moves a cleaner inside, right through the glass.'],['♟️','Travel games','Magnets keep the pieces on the board in a bumpy car.']]},
+  needle:{label:'A needle that finds north',text:['A <b>compass</b> needle is a tiny magnet that can turn freely. The Earth acts like a giant magnet too, so the needle lines up with it.','The needle’s N end, painted <b>red</b>, points <b>north</b>. Once you know north, you know the rest: going clockwise it’s <b>north, east, south, west</b>.'],
+    pic:pic('A compass. The red end of the needle points to N at the top. E is on the right, S at the bottom and W on the left.',230,at(220,118,S.needle({r:92})))},
+  turn:{label:'Turn the case, not the needle',text:['Turn the compass however you like: the red end keeps pointing north.','So to use a real compass, hold it flat and turn the case until its <b>N</b> is under the red end. Now all the letters are right.'],
+    rig:{kind:'compass',setup:{turn:90},controls:['turn'],button:'▶ Turn it'}},
+  fooled:{label:'Fooling a compass',text:['A magnet close by pulls the needle harder than the Earth does. The red end is an N pole, so it swings <b>toward an S pole</b> and <b>away from an N pole</b>.','Steel things close by can fool it too. Keep a compass away from magnets, phones and big steel things.'],
+    rig:{kind:'compass',setup:{near:'S'},controls:['near'],button:'▶ Bring it close'}}};
+function learn(lv,id){const L=LEARN[id],box=$('#lbody'),plain=L.text.join(' ').replace(/<[^>]+>/g,'');
+  box.innerHTML=`<div class="prompt"><button class="spk" id="lSay" aria-label="Hear this">🔊</button><h2>${L.label}</h2></div>${L.text.map(t=>`<p class="ltext">${t}</p>`).join('')}${L.facts?facts(L.facts):''}<div class="learnpic" id="lpic">${L.pic||''}</div>`;
+  $('#lSay').onclick=()=>A.say(L.label+'. '+plain);A.say(L.label+'. '+plain);
+  if(L.rig)rig($('#lpic'),L.rig)}
+
+/* ---------- Experiments ---------- */
+function kit(lv){return{skill:lv.skill,choices:M.choices,outcome:M.outcome,
+  lanes:it=>it.kind==='pull'?[{label:'Magnet A',colour:'a',kind:it.kind,setup:it.a},{label:'Magnet B',colour:'b',kind:it.kind,setup:it.b}]:[{label:'',kind:it.kind,setup:it.a}],
+  scene:(kind,setup,lane)=>S.make(kind,setup,lane)}}
+function practice(lv,api){const items=lv.practice,K=kit(lv);let i=0,right=0,slips=false;
+  $('#game').innerHTML=`<div class="card"><div class="chhead"><h2>Experiment <span id="xn">1</span> of ${items.length}</h2><div class="dots" aria-hidden="true">${items.map(()=>'<i></i>').join('')}</div></div><div id="xbox"></div></div>`;
+  function next(){if(i>=items.length){api.finishPractice(right,items.length,slips?[]:[lv.skill]);return}
+    $('#xn').textContent=i+1;document.querySelectorAll('.dots i').forEach((d,k)=>d.classList.toggle('now',k===i));
+    Lab.experiment($('#xbox'),items[i],K,ok=>{document.querySelectorAll('.dots i')[i].classList.add(ok?'on':'try');if(ok)right++;else slips=true;i++;Sim.stop();next();$('#game').scrollIntoView({block:'start'});const q=document.querySelector('#xbox .ask');if(q)q.focus({preventScroll:true})})}
+  next()}
+
+/* ---------- Games: Magnet Maze and Junk Sort ---------- */
+let game=null;
+const START={
+  car:'Slide the magnet under the board to pull the car to the flag. The car has a magnet glued inside, so check the poles first. Walls stop the car, but not your magnet underneath.',
+  pad:'Pull the car to the flag. When it rolls over a purple turning pad, its magnet flips over!',
+  push:'Your magnet is stuck N side up, and the car’s magnet is N side down. They repel, so you can only push! Get behind the car and push it to the flag.',
+  ball:'Slide the magnet under the board to roll the steel ball to the flag. Walls stop the ball, but not your magnet. Thick card patches make the pull too weak, so go around.',
+  swap:'Every way to the flag crosses thick card. The small magnet can’t pull through it. What can you change?'};
+const goalText=mz=>mz.dir?`Roll the ball to the cup that is ${M.dirName(mz.dir).toLowerCase()} of the start. ${mz.north==='U'?'Use the compass. Walls stop the ball, but not your magnet.':'Look at the compass: north isn’t always at the top!'}`:START[mz.locked?'push':mz.swap?'swap':mz.what==='ball'?'ball':mz.rows.join('').includes('F')?'pad':'car'];
+function play(lv,api){const G=M.GAMES[lv.game],chs=lv.play,got=[],isMaze=lv.game==='maze';let i=0;
+  function one(){const ch=chs[i];let solved=false;const goal=isMaze?goalText(ch):'Tap everything the magnet will pick up. Then lower the magnet and see if you’re right.';
+    $('#game').innerHTML=`<div class="card"><div class="chhead"><h2>${G.icon} ${G.name} ${i+1} of ${chs.length}</h2><span class="tries" id="tries">${isMaze?'Slips: 0':''}</span></div>
+      <div class="prompt" style="margin-top:8px"><button class="spk" id="gSay" aria-label="Hear the goal">🔊</button><p class="ltext" style="margin:0">${goal}</p></div>
+      <div class="hintbox" id="hint" style="margin:10px 0" aria-live="polite"></div><div id="grig"></div><div id="gEnd"></div></div>`;
+    $('#gSay').onclick=()=>A.say(goal);A.say(goal);
+    const won=(s,html,cls)=>{solved=true;got[i]=s;if($('#useTok'))$('#hint').innerHTML='';const last=i===chs.length-1;if(cls==='good'){A.confetti();P.Sfx.play('good')}
+      $('#gEnd').innerHTML=`<div class="msg ${cls}" style="margin-top:12px" aria-live="polite">${html}<div class="row" style="margin-top:10px"><button class="btn acc" id="gNext">${last?'Finish':'Next'} &rarr;</button></div></div>`;
+      $('#gNext').onclick=()=>{i++;if(i<chs.length){one();$('#game').scrollIntoView({block:'start'});game.focus()}else end()};$('#gNext').focus()};
+    const starRow=s=>'★'.repeat(s)+'☆'.repeat(3-s);
+    if(isMaze)game=Games.maze($('#grig'),ch,{onSlip:n=>{$('#tries').textContent=`Slips: ${n}`},onWin(slips){const s=M.mazeStars(slips);
+        const why=ch.dir?`Cup ${ch.goal} is ${M.dirName(ch.dir).toLowerCase()} of the start.`:ch.locked?'The same poles repel, so you pushed it all the way.':ch.what==='car'?'Different poles attract, so the car followed your magnet.':ch.swap?'A stronger magnet can pull through a thicker gap.':'You kept the magnet close, so its pull stayed strong.';
+        A.say(`You did it! ${why}`);won(s,`<b>You did it!</b> ${starRow(s)} (${slips} slip${slips===1?'':'s'}). ${why}`,'good')}});
+    else game=Games.junk($('#grig'),ch,{onDone(wrong){const s=M.junkStars(wrong.length);
+        A.say(wrong.length?`${6-wrong.length} of 6 right. ${wrong.map(M.whyItem).join(' ')}`:'All six right!');
+        won(s,wrong.length?`<b>${6-wrong.length} of 6 right.</b> ${starRow(s)}<ul>${wrong.map(id=>`<li>${esc(M.whyItem(id))}</li>`).join('')}</ul>`:`<b>All 6 right!</b> ${starRow(s)} Only iron, steel and nickel stuck.`,wrong.length?'oops':'good')}});
+    /* A Spark Token: Newt draws the next part of the way, or sorts two things. */
+    const tid=api.tokenId();
+    if((A.tokens()[tid]||0)>0){$('#hint').innerHTML=`<button class="btn alt" id="useTok">⚡ Spark Token: ${isMaze?'show me the way':'sort two for me'}</button>`;
+      $('#useTok').onclick=()=>{if(solved||game.busy||!A.useToken([tid]))return;const t=game.hint();$('#hint').innerHTML=P.Newt.says(`<p>${esc(t)}</p>`,'happy');A.say(t);game.focus()}}}
+  function end(){const now=A.get('magnets-best',{});let add=0;chs.forEach((c,k)=>{const g=got[k]||1;if(g>(now[c.id]||0)){add+=g-(now[c.id]||0);now[c.id]=g}});A.set('magnets-best',now);
+    const sum=got.reduce((a,b)=>a+(b||1),0),s=Math.max(1,Math.round(sum/chs.length));
+    api.finishPlay({s,add,title:`${G.name} done!`,extra:`<p>You got ${sum} of ${chs.length*3} stars in this round.${add?` ${add} new star${add>1?'s':''} added to your best.`:' Your best is still saved.'}</p>`,say:`${G.name} done! You got ${sum} stars.`})}
+  one()}
+
+/* ---------- Free lab ---------- */
+function free(){const tabs=[['poles','🧲 Two magnets'],['stick','🔩 Does it stick?'],['pull','📎 Clips and card'],['compass','🧭 Compass']];let cur='poles';
+  $('#stage').innerHTML=`<div class="card"><div class="seg freetabs" role="group" aria-label="Pick an experiment">${tabs.map(([k,t])=>`<button data-k="${k}" aria-pressed="${k===cur}">${t}</button>`).join('')}</div><div id="fbox"></div></div>`;
+  const RIGS={poles:{setup:{a:'NS',bs:'NS'},controls:['a','bs'],button:'▶ Let go'},stick:{setup:{item:'key'},controls:['item'],button:'▶ Lower the magnet'},
+    pull:{setup:{mag:'small',mat:'card',n:1},controls:['mag','mat','n'],button:'▶ Test the magnet'},compass:{setup:{turn:0,near:'N'},controls:['turn','near'],button:'▶ Test it'}};
+  /* a new box each time, so a run still going when the tab changes can't write into the new one */
+  function show(){Sim.stop();$('#fbox').innerHTML='<div></div>';rig($('#fbox').firstChild,{kind:cur,...RIGS[cur]})}
+  $('#stage .freetabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.k;$('#stage .freetabs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));show()};
+  show();A.say('The free lab. Change anything you like and press the button to see what happens.')}
+
+const R={id:'magnets',title:'Magnets · Physics Lab',levels:M.LEVELS,play:L=>M.GAMES[L.game].name,doneTitle:'Game done!',
+  token:{icon:'⚡',name:'Spark Token',gives:'lets Professor Newt help you once in this level’s game'}};
+P.room(R,{learnTabs:lv=>lv.learn.map(id=>({id,label:LEARN[id].label})),learn,practice,play,free,
+  card:L=>{const got=P.levelStars('magnets',L),G=M.GAMES[L.game];return`<span class="sub">${G.icon} Game: ${G.name}</span><span class="stars">${got?`★ ${got} of ${L.play.length*3}`:''}</span>`},
+  stop:()=>{Sim.stop();if(game){game.stop();game=null}P.Sfx.roll(0)}});
+}
+</script>
+</body>
+</html>
