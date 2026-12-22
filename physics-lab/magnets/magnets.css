@@ -1,0 +1,46 @@
+/* 🧲 Magnets styles: colours for the pictures in scenes.js, the Magnet Maze board and its buttons, and the Junk Sort heap. Load after shared/physics.css. */
+.sc-clip{stroke:light-dark(#5b6675,#c3ccd8)}
+.sc-dial{fill:light-dark(#fff,#262a33);stroke:light-dark(#6b7482,#a3a8b3);stroke-width:4}
+.sc-tail{fill:light-dark(#aab2bf,#8f98a7);stroke:light-dark(#5b6675,#d5dae2);stroke-width:1.5}
+.pickone{min-height:48px;max-width:100%;padding:6px 14px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 18px Nunito,sans-serif}
+.still{max-width:440px}
+
+/* Magnet Maze */
+.mzwrap{display:grid;gap:14px;margin-top:12px}
+.mzboard{border-radius:16px;touch-action:none;cursor:grab;max-width:480px;width:100%;user-select:none;-webkit-user-select:none}
+.mzboard svg{display:block;width:100%;height:auto;border-radius:16px;border:3px solid light-dark(#8a6a3a,#c9a46a)}
+.mzside{display:grid;gap:12px;align-content:start}
+.mz-floor{fill:light-dark(#f7ecd7,#2e2a22)}.mz-line{stroke:light-dark(#e6d5b4,#3d372b);stroke-width:1.5}
+.mz-wall{fill:light-dark(#7a5f3b,#8f7550)}
+.mz-thick{fill:light-dark(#d39b56,#6e4a1f)}.mz-hatch{stroke:light-dark(#8a5718,#d39b56);stroke-width:3}
+.mz-cup{fill:light-dark(#fff,#1f2128);stroke:var(--accent2);stroke-width:4}
+.mz-ltr{fill:var(--ink);font:800 26px 'Baloo 2',sans-serif}
+.mz-pad{fill:#7b4fd6}
+.mz-tie{stroke:light-dark(#2f8a3d,#62d070);stroke-width:6;stroke-linecap:round;stroke-dasharray:2 9}
+.mz-hint{fill:none;stroke:light-dark(#b45e10,#ffcf3d);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:10 8}
+.mz-mag,.mz-ball{transition:transform .09s linear}
+.dpad{display:grid;grid-template-columns:repeat(3,60px);grid-template-rows:repeat(2,56px);gap:6px}
+.dpad button{border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:24px;cursor:pointer;touch-action:manipulation}
+.dpad [data-m=U]{grid-column:2}.dpad [data-m=L]{grid-column:1;grid-row:2}.dpad [data-m=D]{grid-column:2;grid-row:2}.dpad [data-m=R]{grid-column:3;grid-row:2}
+.dpad button:active{background:var(--accent);color:#fff}.dpad button:disabled,.mzbtns button:disabled{opacity:.45;cursor:default}
+.mzbtns{display:grid;gap:10px;align-content:start;flex:1 1 180px}
+.mzpoles{display:flex;flex-wrap:wrap;gap:8px 16px;font-weight:800;margin:0}
+.pole{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;color:#fff;font:800 19px 'Baloo 2',sans-serif}
+.pole.N{background:#d2342a}.pole.S{background:#1f6fc0}
+.mzcomp{display:flex;gap:14px;align-items:center}.mzcomp svg{width:96px;height:96px;flex:none}.mzcomp p{margin:0}
+.mzwrap .rmsg{min-height:82px}.mzwrap .rmsg:empty{display:block;visibility:hidden} /* the space is kept, so the buttons don't jump */
+@media(min-width:820px){.mzwrap{grid-template-columns:minmax(0,480px) minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:12px 22px}.mzboard{grid-column:1;grid-row:1/span 4}.mzcomp,.mzside,.mzwrap .rmsg{grid-column:2}}
+
+/* Junk Sort */
+.heap{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,150px),1fr));gap:10px;margin:14px 0}
+@media(min-width:600px){.heap{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.junk{display:grid;justify-items:center;align-content:start;gap:4px;min-height:132px;padding:10px 8px;border-radius:18px;border:3px solid var(--line);background:var(--card);color:var(--ink);font:700 17px/1.2 Nunito,sans-serif;cursor:pointer;transition:transform .5s}
+.junk .ipic{width:74px;height:70px}
+.junk[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--card))}
+.junk:disabled{cursor:default}
+.junk .jt{font:800 15px 'Baloo 2',sans-serif;min-height:1.3em}
+.junk.up{transform:translateY(-6px)}
+.junk.good{border-color:var(--good);background:light-dark(#dff3e2,#183c20)}
+.junk.miss{border-color:#e8412c;border-style:dashed}
+.crane{display:block;width:100%;height:46px}
+.msg ul{margin:6px 0 0;padding-left:20px}
