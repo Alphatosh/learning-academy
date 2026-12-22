@@ -37,6 +37,11 @@ for(const V of L.LEVELS){console.log(`Level ${V.n}: ${V.name}`);
     if(it.kind==='mirror'&&it.a.in){ok(q.includes(it.a.in+'°'),`${w}: the question doesn't say ${it.a.in}°`);const s=it.a.stars;ok(s.length===3&&s.every((a,i)=>!i||a-s[i-1]>=20),`${w}: stars too close together`)}
     if(it.kind==='board'){const r=L.trace(it.a.bd,it.a.set);ok(r.used.length===L.mirrors(it.a.bd).length,`${w}: a mirror isn't used`);ok(q.includes(it.a.set[0]===45?'/':'\\'),`${w}: the question draws the mirror the wrong way`)}
     if(it.kind==='through')it.a.mats.forEach(m=>{const words=L.MATS[m].name.toLowerCase();ok(words.split(' ').every(x=>q.toLowerCase().includes(x)),`${w}: the question doesn't name ${words}`)})})}
+/* the right reasons, written out again here (part of each), so marking the wrong one as right is caught */
+const WHY=[['straight lines','Light goes straight through','scattered','foil is opaque','One straight line fits'],['rabbit blocks more','only the cat’s place','tree blocks less','lamp is closer to the cat','so close to its lamp'],
+  ['low in the sky','lower in the sky by 4','on the far side','lower at 3','just as high'],['same angle it came in','comes in at 70°','angle out was 0°','90°, a square corner','over a wall']];
+L.LEVELS.forEach((V,i)=>V.practice.forEach((it,k)=>{const hit=it.why.opts.filter(o=>o.includes(WHY[i][k]));ok(hit.length===1&&it.why.opts[it.why.a]===hit[0],`level ${V.n} experiment ${k+1}: "${it.why.opts[it.why.a]}" is marked right, not "${WHY[i][k]}"`);
+  if(/[\\/]/.test(it.ask))ok(it.say&&!/[\\/]/.test(it.say),`level ${V.n} experiment ${k+1}: / or \\ would be read aloud`)}));
 ok(new Set(L.LEVELS.map(v=>v.skill)).size===L.LEVELS.length,'two levels share a skill ID, so Coach\'s pick would send a child to the wrong one');
 {const ids=L.LEVELS.flatMap(v=>v.play.map(p=>p.id));ok(new Set(ids).size===ids.length,'a round ID is used twice')}
 
@@ -92,6 +97,7 @@ for(const V of L.LEVELS.filter(x=>x.game==='laser'))V.play.forEach(bd=>{const w=
   /* Newt's help, used again and again from the start, always gets there */
   let s=[...bd.start],n=0;while(!L.trace(bd,s).win&&n++<9){const h=L.nextMirror(bd,s);if(!h)break;ok(s[h.k]!==h.a&&wins.some(x=>x[h.k]===h.a),`${w}: Newt set a mirror wrongly`);s[h.k]=h.a}ok(L.trace(bd,s).win,`${w}: Newt's help doesn't lead to a win`);
   if(V.n===1){ok(L.trace(bd,wins[0]).glass>0,`${w}: the way doesn't go through clear glass`);ok(sets.some(x=>L.trace(bd,x).end==='frosted'),`${w}: no wrong turn ends in frosted glass`)}
+  sets.forEach(x=>{const t=L.trace(bd,x),[px,py]=t.path[t.path.length-1],c=(bd.rows[py]||'')[px]||'',want=c===''?/left the board/:c==='#'?/solid/:c==='F'?/scattered/:/[<>^v]/.test(c)?/straight back/:/thin edge/;ok(t.win||want.test(L.beamAdvice(t)),`${w} ${x}: wrong advice "${L.beamAdvice(t)}"`)});
   console.log(`  ${w}: ${ms.length} mirrors, ${need} crystals, ${sets.length} settings, the beam crosses ${L.trace(bd,wins[0]).path.length} squares`)});
 {const c=L.LEVELS[0].play.find(b=>b.id==='l1c'),open={...c,rows:c.rows.map(r=>r.replace('F','.'))};ok(L.solutions(open).some(s=>!L.trace(c,s).win),'l1c: the frosted way should work if it were clear, or "only one is clear" isn\'t true')}
 ok(L.LEVELS[3].play.every((b,i,a)=>!i||L.mirrors(b).length>=L.mirrors(a[i-1]).length),'level 4 boards should get harder');
@@ -101,6 +107,10 @@ console.log('Shadow Match');
 for(const V of L.LEVELS.filter(x=>x.game==='match'))V.play.forEach(ch=>{const wins=L.matchWins(ch),st=L.matchStart(ch),opts=L.matchOpts(ch);ok(wins.length===1,`${ch.id}: ${wins.length} right answers`);ok(opts.includes(st)&&!wins.includes(st),`${ch.id}: starts somewhere wrong, or already right`);
   if(ch.who){opts.forEach(o=>{const m=L.match(ch,o);ok(m.m.tall>0&&m.m.obj-m.m.lamp>=15,`${ch.id}: the lamp and the shape bump at ${o}`);if(!m.win){const closer=m.m.obj-m.m.lamp>L.match(ch,wins[0]).m.obj-L.match(ch,wins[0]).m.lamp;ok((m.d<0)===closer,`${ch.id}: the advice at ${o} points the wrong way`)}});ok(ch.target<=85,`${ch.id}: the line is off the wall`)}
   else opts.forEach(o=>{const m=L.match(ch,o),a=L.sun(o).tip[0],f=L.sun(ch.flag).tip[0];ok(m.side===!(a*f<-.01),`${ch.id}: at ${o}, which side it points is judged wrongly`);if(!m.win&&m.side)ok((m.d>0)===(Math.abs(o-12)>Math.abs(ch.flag-12)),`${ch.id}: the advice at ${o} points the wrong way`)});
+  /* the words a child reads after a miss, against where the right place really is */
+  opts.filter(o=>!wins.includes(o)).forEach(o=>{const t=L.matchAdvice(ch,o),g=x=>ch.move==='obj'?x-ch.lamp:ch.obj-x,want=ch.who?(g(o)>g(wins[0])?/Too short! Move .* closer to/:/Too tall! Move .* away from/)
+      :(o-12)*(ch.flag-12)<0?(ch.flag+o===24?/right length, but it points the wrong way/:ch.flag<12?/point west.*in the morning/:/point east.*in the afternoon/):Math.abs(o-12)>Math.abs(ch.flag-12)?/too long.*closer to midday/:/too short.*further from midday/;
+    ok(want.test(t),`${ch.id}: at ${o} Newt says "${t}"`)});
   console.log(`  ${ch.id}: ${ch.who?`${ch.move==='obj'?'shape':'lamp'} at ${wins[0]} cm`:L.hourName(wins[0])}`)});
 {const s=Object.fromEntries(L.LEVELS.flatMap(v=>v.play).map(p=>[p.id,p]));ok(s.s2b.target===30&&L.WHO.tree.h===20,'s2b: the words say a 20 cm tree and a 30 cm shadow');ok(s.s2d.target===6*L.WHO.mouse.h,'s2d: the words say six times as tall');
   ok(near(L.sun(s.s3d.flag).long,L.sun(8).long)&&s.s3d.flag>12,'s3d: the words say as long as at 8 in the morning, the other way')}

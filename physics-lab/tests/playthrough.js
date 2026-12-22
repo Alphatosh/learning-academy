@@ -231,8 +231,9 @@ async function light(browser,v){console.log(`\n${v.name}: Light & Shadows`);
       if(await page.evaluate(()=>document.activeElement===document.body))bad(w,`${ch.id}: keyboard focus is lost after a miss`);
       if(process.env.SHOTS)await page.locator('#game').screenshot({path:`${process.env.SHOTS}/${v.width}-${ch.id}-miss.png`});
       let left=ch.sol&&[...ch.start];
-      if(c===0){await page.click('#useTok');if(!await page.locator('#hint .newtsays').count())bad(w,'the Spark Token gave no help');if(await page.evaluate(()=>document.activeElement===document.body))bad(w,'keyboard focus is lost after the Spark Token')}
-      if(L.game==='laser'){for(let k=0;k<ch.sol.length;k++){const b=page.locator(`.mbtn[data-k="${k}"]`);if(await b.isDisabled())continue;const taps=((ch.start[k]-ch.sol[k]+180)%180)/45;
+      if(ch.id==='l1a'){const b=page.locator('.mbtn');for(let t=0;t<((ch.start[0]-ch.sol[0]+180)%180)/45;t++)await b.click();await page.click('#useTok');if(!((await get(page,'tokens'))||{})['phys.light.1'])bad(w,'a Spark Token was spent when every mirror was already right')}
+      else if(c===0){await page.click('#useTok');if(!await page.locator('#hint .newtsays').count())bad(w,'the Spark Token gave no help');if(await page.evaluate(()=>document.activeElement===document.body))bad(w,'keyboard focus is lost after the Spark Token')}
+      if(L.game==='laser'){for(let k=0;k<ch.sol.length;k++){const b=page.locator(`.mbtn[data-k="${k}"]`);if(await b.isDisabled()||ch.id==='l1a')continue;const taps=((ch.start[k]-ch.sol[k]+180)%180)/45;
           for(let t=0;t<taps;t++){if(c%2){await b.focus();await page.keyboard.press('Enter')}else await b.click()}}}
       else if(c===0)for(let k=0;k<Math.abs(ch.to-ch.from);k++)await page.click(`.smslide [data-d="${ch.to>ch.from?1:-1}"]`);
       else if(c===1){await page.focus('#smR');for(let k=0;k<Math.abs(ch.to-ch.from);k++)await page.keyboard.press(ch.to>ch.from?'ArrowRight':'ArrowLeft')}

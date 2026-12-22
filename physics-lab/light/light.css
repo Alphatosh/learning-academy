@@ -5,7 +5,6 @@
 .pickone{min-height:48px;max-width:100%;padding:6px 14px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 18px Nunito,sans-serif}
 .safe{display:flex;gap:10px;align-items:flex-start;margin:14px 0;max-width:78ch;min-height:0}
 .safe .ic{font-size:26px;line-height:1.1;flex:none}
-.eqrow{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;padding:0;list-style:none;font-weight:700}
 
 /* Laser Mirrors */
 .lzwrap,.smwrap{display:grid;gap:12px;margin-top:12px}

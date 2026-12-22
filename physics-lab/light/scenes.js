@@ -18,7 +18,7 @@ const lit=(el,on)=>el.querySelectorAll('.bulb').forEach(b=>b.setAttribute('fill'
 /* ---------- Three cards with holes ---------- */
 function cards(s){const m=L.cards(s),H=220,CY=170,U=62,X=k=>44+k*90,Y=h=>CY-h*U,id='cd'+(++uid);
   const holes=s.holes.map(h=>`<rect x="-5" y="${-h*U-9}" width="10" height="18" fill="#141a28"/>`);
-  const mid=s.holes.every(h=>h===0)?'all at the same height as the lamp':s.holes.map((h,i)=>`card ${i+1}’s hole is ${h===0?'level with the lamp':h>0?'above the lamp':'below the lamp'}`).join(', ');
+  const mid=s.holes.every(h=>h===0)?'all at the same height as the lamp':s.holes.every((h,i)=>h>(s.holes[i-1]||0))?'each one is a bit higher than the one before, starting above the lamp':s.holes.map((h,i)=>`card ${i+1}’s hole is ${h===0?'level with the lamp':h>0?'above the lamp':'below the lamp'}`).join(', ');
   const top=h=>Math.max(8,Math.min(200,Y(h)));
   const seg=m.rays.map(([lo,hi],k)=>`<path d="M${X(k)} ${top(lo*k)}L${X(k+1)} ${top(lo*(k+1))}L${X(k+1)} ${top(hi*(k+1))}L${X(k)} ${top(hi*k)}Z" fill="#ffe066" opacity="${k?.95:.35}"/>`).join('');
   const spot=m.stop?'':`<rect x="${X(4)-1}" y="${Y(m.rays[3][1]*4)}" width="9" height="${(m.rays[3][1]-m.rays[3][0])*4*U}" fill="#fff6b8"/>`;
@@ -64,7 +64,7 @@ function room(who,label,extra=''){const id='rm'+(++uid),wx=X0+L.WALL*CM,top=20;
   return dark(RH,label,`<defs><clipPath id="${id}"><rect x="0" y="${top}" width="${W}" height="${GY-top}"/></clipPath></defs>
     <rect y="${GY}" width="${W}" height="${RH-GY}" fill="#39435a"/><rect class="wall" x="${wx}" y="${top}" width="62" height="${GY-top}" fill="#4a556e"/>
     <g clip-path="url(#${id})"><path class="glow" fill="#ffe066"/><rect class="wlit" x="${wx}" y="${top}" width="62" height="${GY-top}" fill="#ffe9a0"/><path class="dim" fill="#141a28"/><g class="shd" color="#1b2233" fill="#1b2233"></g><path class="ray" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 6" fill="none"/></g>
-    <path class="was" stroke="#ff9f43" stroke-width="4" stroke-dasharray="4 5"/><path class="goal" stroke="#62d070" stroke-width="5" stroke-dasharray="9 6"/>
+    <path class="was" stroke="#141a28" stroke-width="10"/><path class="was" stroke="#ff9f43" stroke-width="4" stroke-dasharray="4 5"/><path class="goal" stroke="#141a28" stroke-width="11"/><path class="goal" stroke="#62d070" stroke-width="5" stroke-dasharray="9 6"/>
     <g class="lamp">${lamp}</g><g class="pup" color="${COLOUR[who]}" fill="${COLOUR[who]}">${puppet(who,L.WHO[who].h)}</g>${text(wx+31,RH-9,'wall',17)}${extra}`)}
 function paint(el,who,o){const q=s=>el.querySelector(s),m=L.shadow({who,lamp:o.lamp,obj:o.obj}),wx=X0+L.WALL*CM,lx=X0+m.lamp*CM,ox=X0+m.obj*CM,ly=GY-8,on=o.on;
   /* the lamp's middle sits 8 units off the floor; the light is drawn from the floor under it, as in the model */
@@ -75,7 +75,7 @@ function paint(el,who,o){const q=s=>el.querySelector(s),m=L.shadow({who,lamp:o.l
   q('.dim').setAttribute('d',`M${ox} ${oy}L${wx} ${ty}V${GY}H${ox}Z`);q('.dim').setAttribute('opacity',done?.75:0);
   q('.ray').setAttribute('d',done?`M${lx} ${GY}L${wx} ${ty}`:'');
   q('.shd').innerHTML=done?`<g transform="translate(${wx+31} ${GY})">${puppet(who,m.tall,.5)}</g>`:'';
-  const line=c=>c==null?'':`M${wx-8} ${GY-c*CM}h78`;q('.was').setAttribute('d',line(o.before));q('.goal').setAttribute('d',line(o.goal));return m}
+  const line=c=>c==null?'':`M${wx-8} ${GY-c*CM}h78`;el.querySelectorAll('.was').forEach(p=>p.setAttribute('d',line(o.before)));el.querySelectorAll('.goal').forEach(p=>p.setAttribute('d',line(o.goal)));return m}
 const cmText=c=>`${Math.round(c)} cm`;
 function shadow(s,o){const m=L.shadow(s),nm=L.WHO[s.who].name,html=room(s.who,`${o.label?o.label+': ':''}a lamp on the floor, a cardboard ${nm} ${m.obj-m.lamp} cm from it, and a wall ${L.WALL-m.lamp} cm from the lamp.`,o.label?text(12,28,esc(o.label),21,'start'):'');
   let el=null;const draw=t=>paint(el,s.who,{lamp:m.lamp,obj:m.obj,on:m.at(t).u});
@@ -90,18 +90,20 @@ function move(s){const m=L.move(s),nm=L.WHO[s.who].name,html=room(s.who,`A lamp 
 
 /* ---------- The Sun's shadow ---------- looking toward the midday Sun: east on the left, west on the right */
 const MX=220,MY=262,PM=72; /* the foot of the stick, and how long 1 m is */
-const ground=([e,n])=>[MX-e*PM,MY+n*PM*.35];
+const ground=([e,n])=>[MX-e*PM,MY+n*PM*.6];
 function day(label,extra=''){return svg(328,label,`<rect width="${W}" height="328" fill="#bfe3fb"/><rect y="232" width="${W}" height="96" fill="#cfe3a8"/><path d="M0 232h${W}" stroke="#8fae5c" stroke-width="3"/>
-    ${text(10,322,'east',17,'start','li-k')}${text(W-10,322,'west',17,'end','li-k')}<path class="was" stroke="#a34700" stroke-width="5" stroke-dasharray="5 5"/><path class="sh" stroke="#2b3445" stroke-width="9" stroke-linecap="round"/>
-    <path class="ray" stroke="#b45e10" stroke-width="2.5" stroke-dasharray="7 6"/><path d="M${MX} ${MY}v${-PM}" stroke="#7a4a1c" stroke-width="8" stroke-linecap="round"/>
+    ${text(10,322,'east',17,'start','li-k')}${text(W-10,322,'west',17,'end','li-k')}<path class="was" stroke="#a34700" stroke-width="5" stroke-dasharray="5 5"/><path class="sh" stroke="#2b3445" stroke-width="15" stroke-linecap="round"/>
+    <path class="ray" stroke="#b45e10" stroke-width="2" stroke-dasharray="7 6"/><path d="M${MX} ${MY}v${-PM}" stroke="#7a4a1c" stroke-width="8" stroke-linecap="round"/>
     <g class="flag"></g><g class="sun"><circle r="20" fill="#ffc21a" stroke="#d98a00" stroke-width="3"/>${[...Array(8)].map((_,i)=>`<path d="M0 -26v-8" transform="rotate(${i*45})" stroke="#d98a00" stroke-width="4" stroke-linecap="round"/>`).join('')}</g>${text(W-10,28,'',20,'end','li-k clk')}${extra}`,'day')}
 /* hour may be a fraction while time runs; on 0–1 fades the Sun and its shadow in. */
 function paintDay(el,hour,on,o={}){const q=s=>el.querySelector(s),m=L.sun(hour),[tx,ty]=ground(m.tip),px=MX,py=MY-PM,d=Math.hypot(px-tx,py-ty),D=146,sx=px+(px-tx)/d*D,sy=py+(py-ty)/d*D;
   q('.sun').setAttribute('transform',`translate(${sx} ${sy})`);q('.sun').setAttribute('opacity',on>0?1:0);
-  q('.sh').setAttribute('d',on>0?`M${MX} ${MY}L${MX+(tx-MX)*on} ${MY+(ty-MY)*on}`:'');q('.ray').setAttribute('d',on>=1?`M${sx} ${sy}L${tx} ${ty}`:'');
+  q('.sh').setAttribute('d',on>0?`M${MX} ${MY}L${MX+(tx-MX)*on} ${MY+(ty-MY)*on}`:'');/* at midday the light comes from straight behind the stick, so its line stops at the top and leaves the shadow clear */
+  q('.ray').setAttribute('d',on>=1?`M${sx} ${sy}L${Math.abs(tx-MX)<9?`${px} ${py}`:`${tx} ${ty}`}`:'');
   if(o.before!=null){const [bx,by]=ground(L.sun(o.before).tip);q('.was').setAttribute('d',`M${bx-9} ${by}h18M${bx} ${by-9}v18`)}
   if(o.clock!=null)q('.clk').textContent=o.clock;return m}
-const flagAt=tip=>{const [x,y]=ground(tip);return`<path d="M${x} ${y}v-40" stroke="#1d1f24" stroke-width="4"/><path d="M${x} ${y-40}l24 9 -24 9z" fill="#c4301d" stroke="#1d1f24" stroke-width="2"/><ellipse cx="${x}" cy="${y}" rx="9" ry="4" fill="none" stroke="#c4301d" stroke-width="3"/>`};
+/* The flag stands just beside the ring, so it never hides the end of the shadow. */
+const flagAt=tip=>{const [x,y]=ground(tip);return`<ellipse cx="${x}" cy="${y}" rx="15" ry="9" fill="none" stroke="#c4301d" stroke-width="4"/><path d="M${x+20} ${y}v-40" stroke="#1d1f24" stroke-width="4"/><path d="M${x+20} ${y-40}l24 9 -24 9z" fill="#c4301d" stroke="#1d1f24" stroke-width="2"/>`};
 const long=m=>m.long<1?`${Math.round(m.long*100)} cm`:`${(Math.round(m.long*10)/10).toFixed(1)} m`;
 const side=m=>Math.abs(m.tip[0])<.01?'':m.tip[0]<0?', pointing to the west side':', pointing to the east side';
 function sun(s,o={}){const m=L.sun(s.hour),html=day(`${o.label?o.label+': ':''}a stick 1 metre tall standing on flat ground, at ${L.hourName(s.hour)}.`,o.label?text(12,28,esc(o.label),21,'start','li-k'):'');
