@@ -61,7 +61,8 @@ button.test:hover{border-color:var(--accent)}
 .test.yes{border-color:var(--good);cursor:default}.test.no{border-color:#e8412c;border-style:dashed;cursor:default}
 .test:disabled{opacity:1}
 /* On a phone the detective's picture stays in view while the tests scroll under it. */
-@media(max-width:760px){.iw{grid-template-columns:minmax(0,1fr)}.iw.stick #pcx{position:sticky;top:0;z-index:2;background:var(--card);padding:6px 0;max-width:330px;width:100%;margin:0 auto}.info{min-height:0}.fcard p,.info p{font-size:17px}.card{padding:14px}}
+@media(max-width:760px) and (min-height:640px){.iw.stick #pcx{position:sticky;top:0;z-index:2;background:var(--card);padding:6px 0;margin:0 -8px}}
+@media(max-width:760px){.iw{grid-template-columns:minmax(0,1fr)}.iw.stick .pc{max-width:330px;margin:0 auto}.info{min-height:0}.fcard p,.info p{font-size:17px}.card{padding:14px}}
 </style>
 </head>
 <body>
