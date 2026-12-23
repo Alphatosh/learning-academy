@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en" data-world="sci" data-link="https://alphatosh.github.io/learning-academy/science-explorers/float/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sink or Float · Science Explorers</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="float.js"></script>
+<style>
+/* VOICE: a splashy bath-time science test with Bea the bee: guess first, then see; surprises are part of science. No clock.
+   IDEA: a tub of water; every experiment is Predict → Test → Explain; the game is Bath-time Sort (8 things into Floats or Sinks).
+   PICTURE: a white bathtub with blue water; things drop in and stay up top or sink to the bottom; emoji (Emoji 11 or older) or small SVGs.
+   COLOUR and TYPE: Science Explorers green, sunny yellow, bath-water blue; Baloo 2 + Nunito.
+   LAYOUT: level list; a level is Learn (tap a picture to drop it in the tub) → Practice (5 experiments) → Bath-time Sort (8).
+   Level 4's Learn is the Free tub: try anything. */
+.intro{max-width:66ch;font-size:19px;margin-top:10px}
+.who{margin:18px 0 6px}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px;margin-top:18px}
+.lvl{display:grid;gap:4px;align-content:start;padding:18px;border-radius:20px;background:var(--card);border:2px solid var(--line);color:var(--ink);text-decoration:none}
+a.lvl:hover{border-color:var(--accent)}
+.lvl b{font:800 24px/1.1 'Baloo 2',sans-serif}
+.lvl.off{opacity:.6}
+.lvl .stars{font-size:26px;color:light-dark(#a36f00,#ffcf3d);letter-spacing:2px}
+.tag{justify-self:start;font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--sun);color:#2e2300}
+.tag.soon{background:var(--line);color:var(--ink)}
+.pick{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:16px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.steps a{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 18px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 19px 'Baloo 2',sans-serif;text-decoration:none}
+.steps a[aria-current]{background:var(--accent2);border-color:var(--accent2);color:light-dark(#fff,#10240c)}
+.steps i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(127,127,127,.18)}
+.emo{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;line-height:1}
+.pic{display:inline-grid;place-items:center}
+.pic svg{width:100%;height:100%;display:block}
+/* Bea's speech bubble */
+.bea{display:flex;gap:10px;align-items:flex-start;max-width:640px;text-align:left}
+.bea .me{font-size:40px;flex:none;line-height:1}
+.bea .says{background:light-dark(#fff8d6,#3a3214);border:2px solid light-dark(#f0d77a,#6b5a20);border-radius:4px 18px 18px 18px;padding:10px 14px;font-size:18px}
+.bea .says p{margin:0}
+/* The tub */
+.tub{position:relative;width:100%;max-width:560px;height:250px;margin:0 auto;border-radius:18px 18px 70px 70px;overflow:hidden;
+  background:linear-gradient(light-dark(#eaf6ff,#1b2a3a) 0 34%,transparent 34%);border:6px solid light-dark(#ffffff,#d9dee5);box-shadow:0 6px 0 light-dark(#c8d2dc,#7d8793),inset 0 0 0 2px light-dark(#dbe6ef,#2c3a4a)}
+.tub .water{position:absolute;left:0;right:0;top:34%;bottom:0;background:linear-gradient(light-dark(#8fd3ff,#2f6f9e),light-dark(#3d9be0,#1b4c78))}
+.tub .water::before{content:'';position:absolute;left:0;right:0;top:-3px;height:6px;background:light-dark(#c9ecff,#5aa6d6);border-radius:3px}
+.tub .water.splash::before{animation:ripple .6s}
+@keyframes ripple{50%{transform:scaleY(2.4)}}
+.tub .thing{position:absolute;display:grid;place-items:center;transform:translateX(-50%);z-index:2}
+.tub .thing .emo{font-size:inherit}.tub .thing svg{width:100%;height:100%;display:block}
+.tub .tag2{position:absolute;transform:translateX(-50%);font:800 15px/22px 'Baloo 2',sans-serif;padding:0 8px;border-radius:999px;background:#fff;color:#123;z-index:3;white-space:nowrap}
+.tub .tag2.f{background:var(--sun);color:#2e2300}
+.cap{min-height:28px;text-align:center;font-weight:700;max-width:560px;margin:8px auto 0}
+/* Learn */
+.ltabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.ltabs a{display:inline-flex;align-items:center;gap:6px;min-height:52px;padding:0 14px;border-radius:26px;border:2px solid var(--line);font:800 20px 'Baloo 2',sans-serif;color:var(--ink);text-decoration:none}
+.ltabs a[aria-current]{background:var(--accent2);border-color:var(--accent2);color:light-dark(#fff,#10240c)}
+.lgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:start;margin-top:12px}
+@media(max-width:760px){.lgrid{grid-template-columns:minmax(0,1fr)}}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin-top:14px}
+.pcard{display:grid;justify-items:center;align-content:start;gap:4px;min-height:110px;padding:10px 6px;border-radius:18px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font:700 16px/1.2 Nunito,sans-serif;text-align:center}
+.pcard:hover{border-color:var(--accent)}
+.pcard .pic{width:56px;height:56px;font-size:46px}
+.pcard[aria-pressed=true]{border-color:var(--accent2);box-shadow:0 0 0 3px var(--accent2)}
+.lnext{margin-top:20px}
+/* Experiments */
+.xcard{display:grid;gap:14px;justify-items:center;text-align:center}
+.pte{display:flex;gap:6px;list-style:none;padding:0;margin:0;flex-wrap:wrap;justify-content:center}
+.pte li{font:800 16px 'Baloo 2',sans-serif;padding:2px 14px;border-radius:999px;background:var(--line);color:var(--ink)}
+.pte li.now{background:var(--accent);color:#fff}.pte li.did{background:light-dark(#cfe9c9,#29462a)}
+.prompt{display:flex;align-items:center;gap:12px;justify-content:center}
+.prompt p{font:800 clamp(21px,3vw,27px)/1.2 'Baloo 2',sans-serif;margin:0;max-width:30ch}
+.guess,.whys{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.gpick{display:grid;justify-items:center;align-content:center;gap:4px;min-width:130px;min-height:72px;padding:8px 16px;border-radius:20px;background:var(--card);border:3px solid var(--line);color:var(--ink);font:800 19px/1.15 'Baloo 2',sans-serif;cursor:pointer}
+.gpick .pic{width:52px;height:52px;font-size:42px}
+.gpick:hover{border-color:var(--sun)}
+.gpick[aria-pressed=true]{border-color:var(--accent2);box-shadow:0 0 0 3px var(--accent2)}
+.gpick.good,.why.good{background:var(--good);border-color:var(--good);color:light-dark(#fff,#0b2a10)}
+.gpick.miss,.why.miss{border-color:light-dark(#b3261e,#ff8a80)}
+.gpick:disabled:not(.good):not([aria-pressed=true]){opacity:.5}
+.why{max-width:420px;min-height:56px;padding:10px 16px;border-radius:18px;background:var(--card);border:3px solid var(--line);color:var(--ink);font:700 17px/1.3 Nunito,sans-serif;cursor:pointer;text-align:left}
+.why:hover{border-color:var(--sun)}.why:disabled:not(.good){opacity:.55;cursor:default}
+.dots{display:flex;gap:8px}
+.dots i{width:24px;height:24px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--good)}.dots i.try{background:var(--sun)}
+.note{margin:0;font-weight:700;color:var(--good)}
+/* Bath-time Sort */
+.bubbles{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.bubbles i{width:26px;height:26px;border-radius:50%;border:3px solid light-dark(#7cc4f0,#5aa6d6);background:transparent}
+.bubbles i.on{background:light-dark(#7cc4f0,#5aa6d6)}
+.heap{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;min-height:110px;max-width:720px;padding:12px;border-radius:20px;background:light-dark(#f4ecdf,#2a2620);border:2px dashed light-dark(#d9c7a8,#5a4f3e)}
+.heap .it{display:grid;justify-items:center;gap:2px;width:100px;min-height:100px;padding:6px 4px;border-radius:16px;border:3px solid var(--line);background:var(--card);color:var(--ink);cursor:grab;font:700 14px/1.15 Nunito,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+.heap .it .pic{width:54px;height:54px;font-size:44px;pointer-events:none}
+.heap .it[aria-pressed=true]{border-color:var(--accent2);box-shadow:0 0 0 4px var(--accent2);transform:translateY(-3px)}
+.heap .it.lift{opacity:.35}
+.ghost{position:fixed;z-index:80;pointer-events:none;width:84px;height:84px;display:grid;place-items:center;font-size:66px;transform:translate(-50%,-50%) scale(1.1);filter:drop-shadow(0 6px 6px rgba(0,0,0,.3))}
+.ghost svg{width:100%;height:100%}
+.bins{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;max-width:720px}
+.bin{display:grid;grid-template-rows:auto 1fr;gap:6px;padding:8px;border-radius:22px;border:3px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font:800 22px 'Baloo 2',sans-serif;min-height:170px}
+.bin.hot{border-color:var(--accent2);box-shadow:0 0 0 4px var(--accent2)}
+.bin .mini{position:relative;border-radius:12px 12px 36px 36px;overflow:hidden;background:linear-gradient(light-dark(#eaf6ff,#1b2a3a) 0 30%,light-dark(#8fd3ff,#2f6f9e) 30%,light-dark(#3d9be0,#1b4c78));min-height:120px}
+.bin .row2{position:absolute;left:6px;right:6px;display:flex;flex-wrap:wrap;gap:2px;justify-content:center}
+.bin .row2.top{top:calc(30% - 22px)}.bin .row2.bot{bottom:8px}
+.bin .row2 .pic{width:34px;height:34px;font-size:28px}
+.done{display:grid;gap:12px;justify-items:center;background:var(--sun);color:#2e2300;border-radius:20px;padding:22px;width:100%;max-width:560px}
+.done h2{color:#2e2300}
+.done .btn.alt{background:#fff;color:#2e2300;border-color:#fff}
+.bigstars{font-size:54px;letter-spacing:6px;color:#6b4800}
+.sprout .gpick .pic{width:64px;height:64px;font-size:52px}
+@media(max-width:600px){#lvTitle{font-size:28px}.steps{gap:6px;margin:10px 0}.steps a{min-height:44px;padding:2px 12px;font-size:16px}.tub{height:220px}.gpick{min-width:0;flex:1 1 40%}.heap .it{width:88px}.bin{font-size:19px}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Explorers</a><span class="ttl">🛁 Sink or Float</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Sink or Float</h1>
+    <p class="intro">Will it float on top of the water, or sink to the bottom? Guess first, then drop it in the tub and see. Bea the bee will help you find out why.</p>
+    <div class="who row"><b>Play as:</b>
+      <div class="seg" id="band"><button data-b="sprout">Sprouts (4–5): 2 reasons</button><button data-b="rookie">Rookies (5–8): 3 reasons</button></div></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: everything is read aloud, so Sprouts don't need to read. With the sound off, read the words together. Every thing here does the same in your own sink in plain tap water, so try some for real together (stay close whenever there's water, and keep marbles, coins and other small things from little ones). Levels open in order; you can unlock them all at the bottom of the <a href="../index.html">Science Explorers page</a>.</p>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,F=Float,$=s=>document.querySelector(s),GOAL=5,HEAD=2;
+let kb=false;addEventListener('keydown',()=>kb=true,true);addEventListener('pointerdown',()=>kb=false,true);
+let lv=null,mode='',timers=[],done=0,res=[],pr={},used=[],sunny=false,game=null,sel=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function later(fn,ms){const n=lv&&lv.n,m=mode;timers.push(setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
+function stopTimers(){timers.forEach(clearTimeout);timers=[]}
+const band=()=>A.get('band','sprout')==='rookie'?'rookie':'sprout',nWhy=()=>band()==='sprout'?2:3;
+const tokenId=()=>'sci.sun.float.'+lv.n;
+const P=(id,label)=>`<span class="pic">${F.pic(id,label)}</span>`;
+const bea=(html,id)=>`<div class="bea"${id?` id="${id}"`:''}><span class="me emo" aria-hidden="true">🐝</span><div class="says">${html}</div></div>`;
+
+function paintBand(){document.querySelectorAll('#band button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===band()));document.body.classList.toggle('sprout',band()==='sprout')}
+$('#band').onclick=e=>{const b=e.target.closest('button');if(!b)return;A.set('band',b.dataset.b);paintBand()};
+
+const isOpen=L=>L.n===1||A.get('unlock',false)||(A.get('float-best',{})[L.n-1]||0)>0;
+function levels(){const best=A.get('float-best',{}),tk=A.tokens();
+  $('#levels').innerHTML=F.LEVELS.map(L=>{
+    if(!isOpen(L))return`<div class="lvl off"><span class="tag soon">🔒 Finish level ${L.n-1}'s Bath-time Sort first</span><b>${L.n}. ${L.name}</b><span class="muted">${L.blurb}</span></div>`;
+    const b=best[L.n]||0,t=tk['sci.sun.float.'+L.n]||0;
+    return`<a class="lvl" href="#${L.n}">${t?`<span class="tag">☀️ ${t} Sunshine</span>`:''}<b>${L.n}. ${L.name}</b><span class="muted">${L.blurb}</span><span class="stars" aria-label="Best: ${b} of 3 stars">${'★'.repeat(b)}${'☆'.repeat(3-b)}</span></a>`}).join('');
+  /* Coach's pick: the most-missed idea, back to the level that teaches it (if it's open). */
+  const w=A.weakest('sci.float.'),t=w&&F.TOPIC[w.split('.')[2]],L=t&&F.levelOf(t.n);
+  $('#pick').innerHTML=t&&isOpen(L)?`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Coach's pick:</b> <b>${t.name}</b> was tricky last time.</p><a class="btn" href="#${L.n}">Look at level ${L.n} again</a>`:'';
+  const cs=$('#coachSay');if(cs)cs.onclick=()=>A.say(`Coach's pick: ${t.name} was tricky last time. Look at level ${L.n} again.`)}
+
+function steps(cur){const n=lv.n,s=[['learn',n===4?'Free tub':'Learn','#'+n],['practice','Practice','#'+n+'-practice'],['play','Bath-time Sort','#'+n+'-play']];
+  $('#steps').innerHTML=s.map(([k,t,h],i)=>`<a href="${h}"${k===cur?' aria-current="step"':''}><i>${i+1}</i>${t}</a>`).join('')}
+
+/* ---------- The tub: things hang above the water, then drop in and float at the top or sink to the bottom ---------- */
+function Tub(el,slots){const water=el.querySelector('.water');let things=[],next=0;
+  const H=()=>el.clientHeight,WY=()=>Math.round(H()*.34);
+  const size=()=>Math.max(44,Math.min(band()==='sprout'?84:76,Math.floor(el.clientWidth/slots)-10));
+  const x=i=>`${(i+.5)*100/slots}%`;
+  function clearSlot(i){things.filter(t=>t.i===i).forEach(t=>{t.el.remove();t.tag&&t.tag.remove()});things=things.filter(t=>t.i!==i)}
+  function place(i,id){clearSlot(i);const s=size(),d=document.createElement('div');d.className='thing';
+    d.style.cssText=`left:${x(i)};top:4px;width:${s}px;height:${s}px;font-size:${Math.round(s*.82)}px`;d.innerHTML=F.pic(id);
+    el.appendChild(d);const t={i,id,el:d,s};things.push(t);return t}
+  function drop(i){const t=things.find(t=>t.i===i);if(!t)return Promise.resolve();
+    const f=F.outcome(t.id)==='float',s=t.s,wy=WY(),start=parseFloat(t.el.style.top)||4;
+    const rest=f?Math.round(wy-(1-F.ITEM[t.id].sub)*s):H()-s-16;
+    t.el.style.top=rest+'px';
+    water.classList.remove('splash');void water.offsetWidth;water.classList.add('splash');
+    const tag=()=>{const g=document.createElement('span');g.className='tag2'+(f?' f':'');g.style.left=x(i);g.style.top=(f?Math.min(H()-26,rest+s+4):Math.max(wy+4,rest-26))+'px';g.textContent=f?'Floats!':'Sinks!';el.appendChild(g);t.tag=g};
+    if(A.reduce||!t.el.animate){tag();return Promise.resolve()}
+    const kf=f?[{top:start+'px'},{top:(rest+s*.3)+'px',offset:.55},{top:(rest-4)+'px',offset:.8},{top:rest+'px'}]
+              :[{top:start+'px'},{top:(wy-s*.5)+'px',offset:.3},{top:rest+'px'}];
+    return new Promise(r=>{let ok=false;const fin=()=>{if(ok)return;ok=true;tag();r()};
+      const an=t.el.animate(kf,{duration:f?1300:1600,easing:'ease-in-out'});an.onfinish=fin;setTimeout(fin,1900)})}
+  /* Learn and the Free tub: put it in the next slot and drop it at once. */
+  function add(id){const i=next%slots;next++;place(i,id);return drop(i)}
+  function clear(){things.forEach(t=>{t.el.remove();t.tag&&t.tag.remove()});things=[];next=0}
+  return{place,drop,add,clear}}
+const tubHTML=(id,label)=>`<div class="tub" id="${id}" role="group" aria-label="${esc(label)}"><div class="water"></div></div>`;
+
+/* ---------- Learn: Bea's line, picture cards to drop into the tub ---------- */
+function learn(pid){mode='learn';steps('learn');if(lv.n===4)return freeTub();
+  const pages=lv.learn,cur=pages.find(p=>p.id===pid)||pages[0],i=pages.indexOf(cur);
+  $('#stage').innerHTML=`<div class="card">
+    <div class="ltabs">${pages.map(p=>`<a href="#${lv.n}-learn-${p.id}"${p===cur?' aria-current="true"':''}><span aria-hidden="true" class="emo">${p.e}</span>${p.title}</a>`).join('')}</div>
+    <div class="lgrid"><div>
+      <div class="prompt" style="justify-content:start"><button class="spk" id="lSay" aria-label="Hear Bea">🔊</button>${bea(`<p>${esc(cur.say)}</p>`)}</div>
+      <p style="margin:14px 0 0;font-weight:700">Tap a picture to put it in the tub.</p>
+      <div class="pics">${cur.show.map(id=>`<button class="pcard" data-id="${id}" aria-label="${esc(F.ITEM[id].short)}">${P(id,'')}<span>${esc(F.ITEM[id].short)}</span></button>`).join('')}</div></div>
+      <div>${tubHTML('lTub','A tub of water')}<p class="cap" id="lCap" aria-live="polite"></p></div></div>
+    <div class="row lnext">${i>0?`<a class="btn alt" href="#${lv.n}-learn-${pages[i-1].id}">&larr; ${pages[i-1].title}</a>`:''}${i<pages.length-1?`<a class="btn acc" href="#${lv.n}-learn-${pages[i+1].id}">Next: ${pages[i+1].title} &rarr;</a>`:`<a class="btn" href="#${lv.n}-practice">Start practice &rarr;</a>`}</div></div>`;
+  const tub=Tub($('#lTub'),Math.min(4,cur.show.length));
+  $('#lSay').onclick=()=>A.say(cur.say);
+  $('#stage').querySelectorAll('.pcard').forEach(b=>b.onclick=()=>{const id=b.dataset.id,t=F.result(id)+' '+F.reason(id);
+    $('#lCap').textContent=t;A.say(t);tub.add(id)});
+  A.say(cur.say)}
+
+/* Level 4's Learn: the Free tub. Everything can go in. */
+function freeTub(){const all=F.ITEMS.filter(x=>!x.learnOnly);
+  $('#stage').innerHTML=`<div class="card">
+    <div class="prompt" style="justify-content:start"><button class="spk" id="lSay" aria-label="Hear Bea">🔊</button>${bea('<p>This is the Free tub. Put anything in and see what it does. Can you guess first?</p>')}</div>
+    <div style="margin-top:14px">${tubHTML('fTub','A tub of water')}<p class="cap" id="lCap" aria-live="polite"></p>
+      <div class="row" style="justify-content:center;margin-top:8px"><button class="btn alt" id="fEmpty">Empty the tub</button></div></div>
+    <div class="pics">${all.map(x=>`<button class="pcard" data-id="${x.id}" aria-label="${esc(x.short)}">${P(x.id,'')}<span>${esc(x.short)}</span></button>`).join('')}</div>
+    <div class="row lnext"><a class="btn" href="#4-practice">Start practice &rarr;</a></div></div>`;
+  const tub=Tub($('#fTub'),5),line='This is the Free tub. Put anything in and see what it does. Can you guess first?';
+  $('#lSay').onclick=()=>A.say(line);$('#fEmpty').onclick=()=>{tub.clear();$('#lCap').textContent=''};
+  $('#stage').querySelectorAll('.pcard').forEach(b=>b.onclick=()=>{const id=b.dataset.id,t=F.result(id)+' '+F.reason(id);
+    $('#lCap').textContent=t;A.say(t);tub.add(id)});
+  A.say(line)}
+
+/* ---------- Practice: 5 experiments, Predict → Test → Explain (the Physics Lab's way, in Science Explorers' look) ---------- */
+function startPractice(){mode='practice';steps('practice');done=0;res=[];pr={};used=[];
+  $('#stage').innerHTML=`<div class="card xcard"><div class="dots" id="dots" role="img"></div><div id="xBox" style="width:100%"></div><div class="done" id="done" hidden></div></div>`;
+  paintDots();nextX()}
+function paintDots(){const d=$('#dots');d.setAttribute('aria-label',`Experiment ${Math.min(done+1,GOAL)} of ${GOAL}`);
+  d.innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${res[i]===1?'on':res[i]===0?'try':''}"></i>`).join('')}
+function nextX(){const q=F.question({level:lv.n,n:nWhy(),avoid:used});used.push(q.key);
+  experiment($('#xBox'),q,first=>{res[done]=first?1:0;done++;
+    if(first){if(pr[q.skill]!=='miss')pr[q.skill]='ok'}else pr[q.skill]='miss';
+    paintDots();if(done>=GOAL)finishPractice();else{nextX();$('#stage').scrollIntoView({block:'start'})}})}
+
+function experiment(box,q,onDone){let guess=null,missed=false;const one=q.kind==='one',ORDER='pte';
+  box.innerHTML=`<div class="xcard">
+    <ol class="pte" aria-label="Experiment steps"><li class="now" data-s="p">Predict</li><li data-s="t">Test</li><li data-s="e">Explain</li></ol>
+    <div class="prompt"><button class="spk" id="xSay" aria-label="Hear the question">🔊</button><p tabindex="-1">${esc(q.ask)}</p></div>
+    ${tubHTML('xTub',q.items.map(id=>F.ITEM[id].short).join(' and ')+' above a tub of water')}
+    <div class="guess" role="group" aria-label="Your prediction">${q.choices.map(c=>`<button class="gpick" data-id="${c.id}" aria-pressed="false">${c.pic?(one?`<span class="pic emo" aria-hidden="true">${c.pic}</span>`:P(c.id,'')):''}<span>${esc(c.label)}</span></button>`).join('')}</div>
+    <div class="row" id="xTestRow" hidden><button class="btn acc" id="xTest">💧 Into the tub!</button></div>
+    <div id="xOut" aria-live="polite"></div><div id="xWhy" hidden style="display:grid;gap:12px;justify-items:center"></div></div>`;
+  const $$=s=>box.querySelector(s),tub=Tub($$('#xTub'),q.items.length);q.items.forEach((id,i)=>tub.place(i,id));
+  const step=s=>box.querySelectorAll('.pte li').forEach(li=>{li.classList.toggle('now',li.dataset.s===s);li.classList.toggle('did',ORDER.indexOf(li.dataset.s)<ORDER.indexOf(s))});
+  $$('#xSay').onclick=()=>A.say(q.say);A.say(q.say);
+  const f=$$('.gpick');if(f&&kb)f.focus({preventScroll:true});
+  $$('.guess').onclick=e=>{const b=e.target.closest('.gpick');if(!b||guess)return;guess=b.dataset.id;
+    box.querySelectorAll('.gpick').forEach(x=>{x.disabled=true;x.setAttribute('aria-pressed',x===b)});
+    $$('#xTestRow').hidden=false;step('t');$$('#xTest').focus({preventScroll:true});
+    A.say('Good prediction! Now tap Into the tub to find out.')};
+  $$('#xTest').onclick=async()=>{$$('#xTest').disabled=true;await Promise.all(q.items.map((_,i)=>tub.drop(i)));if(!box.isConnected)return;
+    $$('#xTestRow').hidden=true;step('e');explain()};
+  function explain(){const right=guess===q.ans,ans=q.choices.find(c=>c.id===q.ans).label;
+    box.querySelectorAll('.gpick').forEach(x=>{if(x.dataset.id===q.ans)x.classList.add('good');else if(x.dataset.id===guess)x.classList.add('miss')});
+    const head=right?'<b>You predicted it!</b> ':`<b>Surprise!</b> The answer was: ${esc(ans)}. `,tail=right?'':' Scientists get surprised all the time. That’s how they learn.';
+    $$('#xOut').innerHTML=bea(`<p>${head}${esc(q.result)}${tail}</p>`);
+    const w=q.why;$$('#xWhy').hidden=false;
+    $$('#xWhy').innerHTML=`<div class="prompt"><button class="spk" id="wSay" aria-label="Hear the question">🔊</button><p>${esc(w.q)}</p></div>
+      <div class="whys" role="group" aria-label="Pick the reason">${w.opts.map((t,i)=>`<button class="why" data-i="${i}">${esc(t)}</button>`).join('')}</div><div id="wFb" aria-live="polite"></div>`;
+    const sayWhy=()=>A.say(w.q+' '+w.opts.join(' Or, '));$$('#wSay').onclick=sayWhy;
+    A.say((right?'You predicted it! ':'Surprise! ')+q.result+' '+w.q+' '+w.opts.join(' Or, '));
+    $$('.why').focus({preventScroll:true});
+    $$('.whys').onclick=e=>{const b=e.target.closest('.why');if(!b||b.disabled)return;const i=+b.dataset.i,ok=i===w.a,good=box.querySelector(`.why[data-i="${w.a}"]`);
+      box.querySelectorAll('.why').forEach(x=>x.disabled=true);good.classList.add('good');
+      if(!ok){missed=true;A.miss(q.skill);b.classList.add('miss');A.shake(b)}
+      $$('#wFb').innerHTML=`<p class="explain"><b>${missed?'Not quite. Here’s the reason:':'Yes!'}</b> ${esc(w.opts[w.a])}</p><div class="row" style="margin-top:12px;justify-content:center"><button class="btn acc" id="wNext">Next &rarr;</button></div>`;
+      A.say((missed?'Not quite. Here is the reason: ':'Yes! ')+w.opts[w.a]);$$('#wNext').focus({preventScroll:true});$$('#wNext').onclick=()=>onDone(!missed)}}}
+
+/* Misses are cleared only for ideas answered right, with no slips, in this practice. */
+function finishPractice(){const got=A.trained(tokenId(),Object.keys(pr).filter(k=>pr[k]==='ok'),1);A.addStars(1);
+  const right=res.filter(x=>x===1).length;$('#xBox').hidden=true;const d=$('#done');d.hidden=false;
+  d.innerHTML=`<h2>Practice done!</h2><p>You explained ${right} of ${GOAL} on the first try. You earned a ⭐ star${got?` and ☀️ <b>Sunshine</b>.<br>Sunshine puts ${HEAD} things in for you when your next Bath-time Sort starts.`:'. You already have ☀️ Sunshine waiting for this game.'}</p>
+    <div class="row" style="justify-content:center"><a class="btn acc" href="#${lv.n}-play">Bath-time Sort &rarr;</a><button class="btn alt" id="again">Practice again</button></div>`;
+  A.confetti();A.say((got?'Practice done! You earned a star and some sunshine.':'Practice done! You earned a star.')+' Tap Bath-time Sort to play.');
+  d.querySelector('.btn').focus();$('#again').onclick=()=>{startPractice();$('#stage').scrollIntoView({block:'start'})}}
+
+/* ---------- 🛁 Bath-time Sort: tap a thing, then Floats or Sinks (or drag it there). 8 right to finish. ---------- */
+function startPlay(){mode='play';steps('play');game=F.sortGame(lv.n);sel=null;
+  $('#stage').innerHTML=`<div class="card xcard">
+    <div class="bubbles" id="bub" role="img"></div>
+    <p class="note" id="note"></p>
+    <div class="prompt"><button class="spk" id="gSay" aria-label="Hear what to do">🔊</button><p>Will it float or sink? Tap a thing, then tap Floats or Sinks.</p></div>
+    <div class="heap" id="heap" role="group" aria-label="The bath-time heap"></div>
+    <div class="bins"><button class="bin" data-bin="float"><span>⬆️ Floats</span><span class="mini"><span class="row2 top"></span></span></button>
+      <button class="bin" data-bin="sink"><span>⬇️ Sinks</span><span class="mini"><span class="row2 bot"></span></span></button></div>
+    <div id="gFb" aria-live="polite" style="min-height:60px"></div>
+    <div class="done" id="done" hidden></div></div>`;
+  const line='Will it float or sink? Tap a thing, then tap Floats or Sinks. You can drag it there too.';
+  $('#gSay').onclick=()=>A.say(line);
+  /* Sunshine is only used up when the game is finished, so leaving or reloading never wastes it. */
+  sunny=(A.tokens()[tokenId()]||0)>0;if(sunny){game.head(HEAD);$('#note').textContent=`☀️ Sunshine: Bea put ${HEAD} things in for you!`}
+  paintGame();A.say(line);
+  $('#heap').onclick=e=>{const b=e.target.closest('.it');if(!b||dragged)return;sel=sel===b.dataset.id?null:b.dataset.id;paintSel();if(sel)A.say(F.ITEM[sel].short)};
+  document.querySelectorAll('.bin').forEach(b=>b.onclick=()=>{if(!sel){A.shake($('#heap'));gSay('First tap a thing in the heap. Then tap Floats or Sinks.');return}tryDrop(sel,b.dataset.bin)});
+  dragSetup()}
+function gSay(t,html){$('#gFb').innerHTML=bea(html||`<p>${esc(t)}</p>`);A.say(t)}
+function paintSel(){document.querySelectorAll('#heap .it').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===sel))}
+function paintGame(){const b=$('#bub');b.setAttribute('aria-label',`${game.right} of ${F.GOAL} sorted`);
+  b.innerHTML=Array.from({length:F.GOAL},(_,i)=>`<i class="${i<game.right?'on':''}"></i>`).join('');
+  $('#heap').innerHTML=game.heap.map(id=>`<button class="it" data-id="${id}" aria-pressed="${id===sel}" aria-label="${esc(F.ITEM[id].short)}">${P(id,'')}<span>${esc(F.ITEM[id].short)}</span></button>`).join('');
+  for(const bin of ['float','sink'])document.querySelector(`.bin[data-bin=${bin}] .row2`).innerHTML=game.placed.filter(p=>p.bin===bin).map(p=>P(p.id,F.ITEM[p.id].short)).join('');
+  document.querySelector('.bin[data-bin=float]').setAttribute('aria-label',`Floats: ${game.placed.filter(p=>p.bin==='float').length} things`);
+  document.querySelector('.bin[data-bin=sink]').setAttribute('aria-label',`Sinks: ${game.placed.filter(p=>p.bin==='sink').length} things`)}
+function tryDrop(id,bin){if(game.done)return;const r=game.drop(id,bin);if(r.gone)return;const binEl=document.querySelector(`.bin[data-bin=${bin}]`);sel=null;
+  if(r.ok){paintGame();
+    if(r.done){later(finishPlay,A.reduce?600:1000);gSay(`Yes! ${r.result}`);return}
+    gSay(`Yes! ${r.result}`);const f=$('#heap .it');if(f&&kb)f.focus({preventScroll:true})}
+  else{A.miss(r.skill);A.shake(binEl);paintSel();
+    gSay(`Not quite. ${r.result} ${r.why} Try it in the other one.`,`<p><b>Not quite.</b> ${P(id,F.ITEM[id].short)} ${esc(r.result)} ${esc(r.why)}</p><p style="margin-top:6px">Try it in the other one.</p>`)}}
+/* Dragging: press a thing and move it; let go over Floats or Sinks. A press without moving is a tap. */
+let dragged=false;
+function dragSetup(){const heap=$('#heap');let d=null;
+  heap.addEventListener('pointerdown',e=>{const b=e.target.closest('.it');if(!b||game.done)return;dragged=false;
+    d={b,id:b.dataset.id,x:e.clientX,y:e.clientY,g:null,pid:e.pointerId};try{b.setPointerCapture(e.pointerId)}catch(_){}});
+  heap.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.pid)return;
+    if(!d.g&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>10){d.g=document.createElement('div');d.g.className='ghost';d.g.innerHTML=F.pic(d.id,'');document.body.appendChild(d.g);d.b.classList.add('lift');dragged=true}
+    if(d.g){d.g.style.left=e.clientX+'px';d.g.style.top=e.clientY+'px';const over=binAt(e.clientX,e.clientY);document.querySelectorAll('.bin').forEach(x=>x.classList.toggle('hot',x===over))}});
+  const end=e=>{if(!d||e.pointerId!==d.pid)return;const g=d.g,id=d.id,b=d.b;d=null;if(!g)return;
+    const over=binAt(e.clientX,e.clientY);g.remove();b.classList.remove('lift');document.querySelectorAll('.bin').forEach(x=>x.classList.remove('hot'));
+    if(over&&e.type==='pointerup')tryDrop(id,over.dataset.bin);setTimeout(()=>dragged=false,0)};
+  heap.addEventListener('pointerup',end);heap.addEventListener('pointercancel',end)}
+function binAt(x,y){return[...document.querySelectorAll('.bin')].find(b=>{const r=b.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom})||null}
+
+function finishPlay(){if(sunny)A.useToken([tokenId()]);const s=game.stars();A.addStars(s);
+  const best=A.get('float-best',{});best[lv.n]=Math.max(best[lv.n]||0,s);A.set('float-best',best);
+  const nx=F.LEVELS[lv.n];['.heap','.bins','#gFb','#note'].forEach(x=>$(x).hidden=true);document.querySelector('#stage .prompt').hidden=true;
+  const d=$('#done');d.hidden=false;
+  d.innerHTML=`<h2>All ${F.GOAL} sorted!</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>
+    <p>Bea says thank you! You earned ${s} star${s>1?'s':''}.${s<3?' Play again to finish with fewer tries.':''}</p>
+    <div class="row" style="justify-content:center">${nx?`<a class="btn acc" href="#${nx.n}">Next: ${nx.name} &rarr;</a>`:''}<button class="btn ${nx?'alt':'acc'}" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Back to Explorers</a></div>`;
+  A.confetti();A.say(`All ${F.GOAL} sorted! You earned ${s} star${s>1?'s':''}.`+(nx?' Tap Next to go on.':''));d.querySelector('.btn').focus();
+  $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}
+
+function route(){stopTimers();A.hush();const [n,step,arg]=location.hash.slice(1).split('-');const L=F.LEVELS.find(x=>String(x.n)===n&&isOpen(x));
+  if(!L){lv=null;mode='';$('#vLevel').hidden=true;$('#vLevels').hidden=false;levels()}
+  else{lv=L;$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').textContent=`Level ${L.n}: ${L.name}`;
+    if(step==='practice')startPractice();else if(step==='play')startPlay();else learn(arg)}
+  if(lv&&(step==='practice'||step==='play'))$('#stage').scrollIntoView({block:'start'});else scrollTo({top:0})}
+addEventListener('hashchange',route);paintBand();route();
+}
+</script>
+</body>
+</html>
