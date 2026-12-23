@@ -43,7 +43,7 @@ function ghost(x,y,w,k){if(k<=0)return;g.save();g.globalAlpha=k;g.fillStyle='rgb
 const yA0=440,yB0=535,yA=262,yB=372,yC=482,GAP=12;
 function scene(t){set();
  const side=step(t,E.line-.25,.7),end=step(t,E.end,.6);          /* lining up: friends step to the sides */
- const px=mix(290,112,side),hx=mix(990,1168,side),ps=mix(3.5,2.5,side),hs=mix(4.4,3,side),cy=mix(425,418,side);
+ const px=mix(290,104,side),hx=mix(990,1168,side),ps=mix(3.5,2.5,side),hs=mix(4.4,3,side),cy=mix(425,418,side);
  const pm=talk('pip',t),hm=talk('hop',t);
  let P={mouth:pm,lx:.9,ly:.5,blink:blink(t,0),r:Math.sin(t*2.1)*.015+(pm>.1?Math.sin(t*9)*.02:0)};
  if(during(t,C.open.a,C.want.a)){P.ly=.9;P.wing=pm>.05?.6:.2}
@@ -80,7 +80,7 @@ function scene(t){set();
    if(s.f===0&&t>=E.cA1){
     const gx=mix(X,X-140,step(t,E.grabP,.5)),x=mix(gx,X,lined),y=mix(yA0,yA,lined);
     const eat=cl((t-E.munch)/1.15),bites=Math.floor(eat*3+(t>=E.munch?1e-6:0)),lift=step(t,E.munch-.35,.4);
-    if(bites<3){const w=Math.round(280-bites*280/3);piece(mix(x,150,lift),mix(y,300,lift),w,280-w)}
+    if(bites<3){const w=Math.round(280-bites*280/3);piece(mix(x,178,lift),mix(y,268,lift),w,280-w)}
    }else if(t<E.line+.7)piece(X+s.f+s.dx,yA0+away*away*420,s.w,s.f)}
   /* the cake in four: Hoppy's piece is the last */
   for(const s of pieces(L,cutsB,t,GAP)){
@@ -91,8 +91,9 @@ function scene(t){set();
    for(const s of pieces(L,cuts8,t,8)){
     if(s.f===0&&t>=E.chop8){if(t<E.gulp+.35){const k=step(t,E.gulp,.35);at(mix(x0+52,hx,k),mix(yC+40,cy-56,k),1-k,0,()=>piece(-52,-40,105,2*L))}}
     else if(t<E.e8+.7)piece(x0+s.f+s.dx+step(t,E.e8,.6)*1000,yC,s.w,s.f+2*L)}}}
- chop(t,E.cA1,X+cutAt(cutsA,280,t,GAP),yA0);chop(t,E.cA2,X+cutAt(cutsA,560,t,GAP),yA0);
- for(const[p,a]of cutsB)chop(t,a,X+cutAt(cutsB,p,t,GAP),yB0);
+ /* one knife per cake, moving along it, so only one knife is ever in the air */
+ const run=(cuts,y)=>chopRun(t,cuts[0][1],cuts[1][1]-cuts[0][1],cuts.map(([p,a])=>X+cutAt(cuts,p,a-.01,GAP)),y);
+ run(cutsA,yA0);run(cutsB,yB0);
  if(t>=E.cake8)chopRun(t,E.chop8,.17,cuts8.map(([p])=>X+cutAt(cuts8,p,E.chop8+((p/105)-1)*.17-.01,8)),yC);
 
  /* the whole cake, dotted behind each piece, counted out: four quarters, then three thirds */
@@ -101,11 +102,13 @@ function scene(t){set();
   for(let i=1;i<4;i++)ghost(X+i*210,yB,210,cl((t-E.ghostH-i*.3)/.25)*fade);
   for(let i=1;i<3;i++)ghost(X+i*280,yA,280,cl((t-E.ghostP-i*.3)/.25)*fade);
   const cnt=fade*(1-step(t,E.tP-.3,.3));
-  for(let i=0;i<4;i++)at(X+105+i*210,yB+CH+16,popk(t,E.ghostH+i*.3)*cnt,0,()=>text(String(i+1),0,0,30,'#2f8a3d'));
-  if(t>=E.ghostP)for(let i=0;i<3;i++)at(X+140+i*280,yA-4,popk(t,E.ghostP+i*.3)*cnt,0,()=>text(String(i+1),0,0,30,'#6c3fc4'))}
+  /* each count sits on a paper disc in the middle of its piece, where the fraction tag goes next */
+  const num=(x,y,n,k,col)=>at(x,y,k,0,()=>{cut(blob(0,0,25,25,n+x),'#fffdf6',{sh:6});text(String(n),0,2,36,col)});
+  for(let i=0;i<4;i++)num(X+105+i*210,yB+44,i+1,popk(t,E.ghostH+i*.3)*cnt,'#2f8a3d');
+  if(t>=E.ghostP)for(let i=0;i<3;i++)num(X+140+i*280,yA+44,i+1,popk(t,E.ghostP+i*.3)*cnt,'#6c3fc4')}
 
  /* lined up: a red string where both start, and a dashed line where each one ends */
- if(t>=E.mark&&t<E.munch-.3){const k=step(t,E.mark,.45),y0=236,y1=236+k*250+step(t,E.t8,.4)*106;g.save();g.lineCap='round';g.strokeStyle='rgba(60,20,20,.3)';g.lineWidth=6;g.beginPath();g.moveTo(X+3,y0+3);g.lineTo(X+3,y1+3);g.stroke();g.strokeStyle='#d8362a';g.lineWidth=5;g.beginPath();g.moveTo(X,y0);g.lineTo(X,y1);g.stroke();g.restore();cut(blob(X,y0,9,9,X),'#d8362a',{sh:4})}
+ if(t>=E.mark&&t<E.munch-.3){const k=step(t,E.mark,.45),y0=236,y1=236+k*250+step(t,E.t8,.4)*92;g.save();g.lineCap='round';g.strokeStyle='rgba(60,20,20,.3)';g.lineWidth=6;g.beginPath();g.moveTo(X+3,y0+3);g.lineTo(X+3,y1+3);g.stroke();g.strokeStyle='#d8362a';g.lineWidth=5;g.beginPath();g.moveTo(X,y0);g.lineTo(X,y1);g.stroke();g.restore();cut(blob(X,y0,9,9,X),'#d8362a',{sh:4})}
  if(t<E.munch-.3){edge(X+280,yA-12,yB+CH+12,step(t,E.endP,.4),'#6c3fc4');edge(X+210,yA-12,yB+CH+12,step(t,E.endH,.4),'#2f8a3d')}
  if(t<E.gulp)edge(X+105,yB-12,yC+CH+12,step(t,E.t8,.4),'#2f8a3d');
 
@@ -133,6 +136,6 @@ function over(t){
   if(t>=E.t8){at(cx+300,122,popk(t,E.t8),0,()=>text('bigger than',0,0,32));tag('1','8',cx+450,122,popk(t,E.t8+.1),'#d8f3c4',46)}}
  const m=1-step(t,E.end-.05,.25);if(t>=C.moral.a-.1&&m>0){sign([['More pieces,',54]],640,92,popk(t,C.moral.a)*m,-.02);sign([['smaller pieces.',54]],640,190,popk(t,C.moral.a+.7)*m,.012,'#ffcf3d')}
  if(t>=E.end)sign([['Your turn!',42,'#d8362a'],['Two cakes the same size. Which is more cake?',34]],640,mix(-120,124,step(t,E.end,.6)),1)}
-window.SCENE={scene,over,cam:[[C.four.a-.3,940,400,1.4],[C.mine.a-.3,640,360,1],[C.but.a-.4,1000,340,1.45],[C.whole.a-.3,640,360,1],[E.munch-.25,330,340,1.5],[C.moral.a-.5,640,360,1]]};
+window.SCENE={scene,over,cam:[[C.four.a-.3,940,400,1.4],[C.mine.a-.3,640,360,1],[C.but.a-.4,1060,370,2],[C.whole.a-.3,640,360,1],[E.munch-.25,330,340,1.5],[C.moral.a-.5,640,360,1]]};
 start();
 </script>

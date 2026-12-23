@@ -5,7 +5,7 @@ can be checked before any voice is made. ../shared/sound.py replaces it with the
 P,H='pip','hop'
 LINES=[
 ('open',P,"Two cakes, the same size. This one's cut in three, this one in four.","tˈu kˈAks, ðə sˈAm sˈIz. ðˈɪs wˌʌnz kˈʌt ɪn θɹˈi, ðˈɪs wˌʌn ɪn fˈɔɹ."),
-('want',H,"Ooh! Can I have a piece?","ˈu! kˈæn ˌI hæv ɐ pˈis?"),
+('want',H,"Ooh! Can I have a piece?","ˈuː! kˈæn ˈI hæv ɐ pˈis?"),
 ('pick',P,"One piece. You pick the cake.","wˈʌn pˈis. jˈu pˈɪk ðə kˈAk."),
 ('four',H,"That one! Four is more than three, so I get more!","ðˈæt wˌʌn! fˈɔɹ ɪz mˈɔɹ ðən θɹˈi, sˌO ˌI ɡɛt mˈɔɹ!"),
 ('mine',P,"Then I'll take one from the three.","ðˈɛn ˌIl tˈAk wˈʌn fɹʌm ðə θɹˈi."),
@@ -24,7 +24,7 @@ LINES=[
 ('turn',P,"Your turn! Which is more cake: two thirds, or two quarters?","jˈʊɹ tˈɜɹn! wˈɪʧ ɪz mˈɔɹ kˈAk: tˈu θˈɜɹdz, ɔɹ tˈu kwˈɔɹɾəɹz?"),
 ]
 NOCAP={'moral'}            # the words are already on two cards
-SLOW=dict(think=.92,moral=.9)   # below 1 is slower
+SLOW=dict(think=.92,moral=.9,want=.72,line=.9,four=.86,mine=.92,but=.88,again=.88)   # below 1 is slower; Hoppy's quick lines brought under 185 words a minute
 LEAD=2.0                   # the title, before anyone speaks
 GAP=dict(open=.8,want=.6,pick=.6,four=.9,mine=.5,think=5.2,line=1.5,ends=1.0,but=.6,whole=1.0,third=.6,bigger=1.4,again=1.8,eighth=.6,nibble=2.0,yum=.9,moral=1.7,turn=4.0)
 BEAT=.46
