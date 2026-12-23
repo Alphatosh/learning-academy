@@ -5,16 +5,16 @@
 
    What we teach (ages 4 to 8; NGSS K-ESS2-1 and K-ESS3-2 weather, Ontario Grade 1 "Daily and Seasonal Changes"):
    - Five kinds of weather: sunny, cloudy, rainy, snowy and windy. Rain and snow fall from clouds; snow is frozen water and
-     falls when it's very cold; wind is moving air, which you see by what it moves; sunshine warms things and makes shadows.
+     falls when it's cold enough for water to freeze; wind is moving air, which you see by what it moves; sunshine warms things and makes shadows.
    - What to wear: things that keep you cool and safe in the sun, dry in the rain, and warm in the snow.
    - The four seasons always come in the same order: spring, summer, fall, winter, then spring again. A maple tree in each:
-     buds, blossoms and new leaves in spring; full green leaves in summer; red, orange and yellow leaves that fall in fall;
+     buds, tiny flowers and new leaves in spring; full green leaves in summer; red, orange and yellow leaves that fall in fall;
      bare branches in winter. Evergreens keep their needles all year.
    Seasons differ from place to place. The game shows a place with four seasons, like most of Canada (a note for grown-ups says so).
 
    Pictures can show more than one weather: a rainy, snowy or windy sky is cloudy too. Each picture lists those in `maybe`, and
    a `maybe` weather is never a wrong choice for it. The same goes for clothes (an umbrella can shade you from the sun) and fun.
-   Skill IDs: sci.weather.sunny|cloudy|rainy|snowy|windy (level 1), sci.weather.wear and sci.weather.fun (level 2),
+   Skill IDs: sci.weather.sunny|cloudy|rainy|snowy|windy (level 1), sci.weather.hot|wet|cold (what to wear) and sci.weather.fun (level 2),
    sci.weather.order and sci.weather.trees (level 3). Level 4 mixes them. */
 (function(W){
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -37,12 +37,12 @@ const WEATHERS=[
   sceneWhy:'Drops of water are falling from the clouds. It is a rainy day.'},
  {id:'snowy', e:'🌨️',w:'snowy',
   tip:'Put on a winter coat, mittens, a toque and snow boots, then build a snowman!',
-  learn:'When it is very cold, snowflakes fall from the clouds instead of rain. Snow is frozen water. Most snowflakes have six points.',
+  learn:'When it is cold enough for water to freeze, snowflakes fall from the clouds instead of rain. Snow is frozen water. Many snowflakes have six points.',
   sceneWhy:'White snowflakes are falling from the clouds. It is a snowy day.'},
  {id:'windy', e:'🌬️',w:'windy',
   tip:'Hold on to your hat, and fly a kite!',
   learn:'Wind is moving air. You can\'t see the wind, but you can see what it moves: kites, leaves, flags and your hair!',
-  sceneWhy:'The wind is pushing the leaves, the flag and the tree. It is a windy day.'}];
+  sceneWhy:'Wind is moving air, and you can see it pushing things along. It is a windy day.'}];
 const WEATHER=Object.fromEntries(WEATHERS.map(x=>[x.id,x]));
 
 /* ---------- The weather pictures ----------
@@ -90,6 +90,7 @@ const WEAR=[
  WR('toque','svg:toque','a toque','snowy','A toque is a warm knitted hat. It keeps your head and ears warm.',['rainy']),
  WR('snowboots','svg:snowboots','snow boots','snowy','Snow boots keep your feet warm and dry in the snow.',['rainy'])];
 const WEARS=Object.fromEntries(WEAR.map(x=>[x.id,x]));
+const WEAR_SKILL={sunny:'sci.weather.hot',rainy:'sci.weather.wet',snowy:'sci.weather.cold'};
 const WEAR_ASK={sunny:'It is hot and sunny. What helps you stay cool and safe in the sun?',
   rainy:'It is raining. What will keep you dry?',snowy:'It is cold and snowy. What will keep you warm outside?'};
 
@@ -102,15 +103,15 @@ const FUN=[
  FN('tongue','❄️','snowflakes on your tongue','Which weather lets you catch snowflakes on your tongue?','snowy','Snowflakes fall on snowy days. Catch one and it melts on your tongue!'),
  FN('puddles','💦','splashing in puddles','Which weather fills the puddles for splashing?','rainy','Rain falls and fills the puddles.'),
  FN('drops','☂️','drops tapping on an umbrella','Which weather makes drops tap on your umbrella?','rainy','Rain falls in drops. You hear them tap, tap, tap!'),
- FN('shadow','👤','a dark, sharp shadow','Which weather makes a dark, sharp shadow?','sunny','Bright sunshine makes dark, sharp shadows. Clouds hide the sun, so shadows fade.',['windy']),
- FN('squint','🕶️','wanting sunglasses','Which weather makes you want sunglasses?','sunny','Bright sunshine makes you squint, so sunglasses help.',['snowy'])];
+ FN('shadow','svg:shadow','a dark, sharp shadow','Which weather makes a dark, sharp shadow?','sunny','Bright sunshine makes dark, sharp shadows. Clouds hide the sun, so shadows fade.',['windy']),
+];
 const FUNS=Object.fromEntries(FUN.map(x=>[x.id,x]));
 
 /* ---------- The four seasons and the maple tree ---------- */
 const SEASONS=[
  {id:'spring',e:'🌱',w:'spring',
-  learn:'In spring, the days get warmer. Buds open, blossoms bloom, and small new leaves grow on the maple tree.',
-  tree:'A tree with pink blossoms and small new leaves.',treeWhy:'In spring, the maple tree has blossoms and small new leaves.'},
+  learn:'In spring, the days get warmer. Buds open, tiny red flowers bloom, and small new leaves grow on the maple tree.',
+  tree:'A tree with tiny red flowers and small new leaves.',treeWhy:'In spring, the maple tree has tiny red flowers and small new leaves.'},
  {id:'summer',e:'🌻',w:'summer',
   learn:'Summer is the hottest season. The maple tree is full of big green leaves that make lots of shade.',
   tree:'A tree full of big green leaves.',treeWhy:'In summer, the maple tree is full of big green leaves.'},
@@ -137,7 +138,8 @@ const SKILLS={
  'sci.weather.sunny':{name:'sunny days',be:'were',level:1,card:'sunny'},'sci.weather.cloudy':{name:'cloudy days',be:'were',level:1,card:'cloudy'},
  'sci.weather.rainy':{name:'rainy days',be:'were',level:1,card:'rainy'},'sci.weather.snowy':{name:'snowy days',be:'were',level:1,card:'snowy'},
  'sci.weather.windy':{name:'windy days',be:'were',level:1,card:'windy'},
- 'sci.weather.wear':{name:'what to wear',be:'was',level:2,card:'hot'},'sci.weather.fun':{name:'weather fun',be:'was',level:2,card:'fun'},
+ 'sci.weather.hot':{name:'what to wear in the sun',be:'was',level:2,card:'hot'},'sci.weather.wet':{name:'what to wear in the rain',be:'was',level:2,card:'wet'},
+ 'sci.weather.cold':{name:'what to wear in the snow',be:'was',level:2,card:'cold'},'sci.weather.fun':{name:'weather fun',be:'was',level:2,card:'fun'},
  'sci.weather.order':{name:'the order of the seasons',be:'was',level:3,card:'circle'},'sci.weather.trees':{name:'the seasons',be:'were',level:3,card:'spring'}};
 
 /* ---------- Levels and their Learn cards ----------
@@ -186,13 +188,13 @@ function question(o){const n=o.n||4,type=o.type||'scene';let q;
     const picks=[],used=new Set();for(const x of shuffle(wrong.slice())){if(picks.length>=n-1)break;if(used.has(x.for))continue;used.add(x.for);picks.push(x)}
     for(const x of shuffle(wrong.slice())){if(picks.length>=n-1)break;if(!picks.includes(x))picks.push(x)}
     q={type,key:k,ask:WEAR_ASK[k],choices:shuffle([right,...picks]).map(x=>({id:x.id,pic:x.pic,w:x.short,say:x.short})),ans:right.id,
-      skill:'sci.weather.wear',explain:right.why,show:[{pic:right.pic,w:right.short}]}}
+      skill:WEAR_SKILL[k],explain:right.why,show:[{pic:right.pic,w:right.short}]}}
   else if(type==='do'){const f=pick(FUN.filter(x=>x.id!==o.last)),k=WEATHER[f.ans];
     const pool=WEATHERS.filter(x=>x.id!==f.ans&&!f.maybe.includes(x.id)).map(wChoice);
     q={type,key:f.id,ask:f.ask,T:{pic:f.pic,w:f.w,say:cap(f.w)+'.'},choices:withAns(wChoice(k),pool,n),ans:k.id,
       skill:'sci.weather.fun',explain:f.why,show:[{pic:f.pic,w:f.w},{pic:k.e,w:k.w}]}}
   else if(type==='order'){const s=pick(ORDER.filter(x=>x!==o.last)),dir=pick(['after','before']),a=SEASON[dir==='after'?after(s):before(s)];
-    q={type,key:s,ask:`Which season comes ${dir} ${s}?`,choices:withAns(sChoice(a),SEASONS.map(sChoice),n),ans:a.id,
+    q={type,key:s,ask:`Which season comes right ${dir} ${s}?`,choices:withAns(sChoice(a),SEASONS.map(sChoice),n),ans:a.id,
       skill:'sci.weather.order',explain:`${ORDER_SAY} ${cap(dir)} ${s} comes ${a.w}.`,show:[{pic:SEASON[s].e,w:s},{pic:a.e,w:a.w}]}}
   else if(type==='tree'){const s=pick(SEASONS.filter(x=>x.id!==o.last));
     const ch=withAns(s,SEASONS,n);
@@ -216,7 +218,7 @@ const GRASS='#7cc76a',GRASS2='#5fae4e',SNOWG='#f6f9fc',TRUNK='#8a5a2b',LEAF='#4f
 const sun=`<g><circle cx="132" cy="24" r="14" fill="#ffcf3d"/>${[0,45,90,135,180,225,270,315].map(a=>{const r=a*Math.PI/180,c=Math.cos(r),s=Math.sin(r);return`<path d="M${(132+19*c).toFixed(1)} ${(24+19*s).toFixed(1)} L${(132+25*c).toFixed(1)} ${(24+25*s).toFixed(1)}" stroke="#ffb400" stroke-width="3" stroke-linecap="round"/>`}).join('')}</g>`;
 const puff=(x,y,s,c)=>`<g fill="${c}"><circle cx="${x}" cy="${y}" r="${9*s}"/><circle cx="${x+11*s}" cy="${y-5*s}" r="${11*s}"/><circle cx="${x+24*s}" cy="${y}" r="${9*s}"/><rect x="${x}" y="${y}" width="${24*s}" height="${8*s}" rx="${4*s}"/></g>`;
 const clouds=c=>puff(14,22,1.1,c)+puff(62,16,1.3,c)+puff(116,24,1.1,c);
-const rain=[[20,40],[38,52],[56,38],[74,56],[92,42],[110,54],[128,40],[146,50],[30,66],[66,72],[102,68],[138,70]].map(([x,y])=>`<path d="M${x} ${y} l-3 8" stroke="#2f78c4" stroke-width="2.6" stroke-linecap="round"/>`).join('');
+const rain=[[20,40],[38,52],[56,38],[74,56],[92,42],[110,54],[128,40],[146,50],[30,66],[66,72],[102,68],[138,70]].map(([x,y])=>`<path d="M${x} ${y} v8" stroke="#2f78c4" stroke-width="2.6" stroke-linecap="round"/>`).join('');
 const flake=(x,y)=>`<g stroke="#ffffff" stroke-width="2" stroke-linecap="round"><path d="M${x-4.5} ${y} h9 M${x-2.3} ${y-3.9} l4.6 7.8 M${x+2.3} ${y-3.9} l-4.6 7.8"/></g>`;
 const snow=[[20,40],[40,54],[58,36],[76,58],[94,44],[112,56],[130,40],[148,52],[28,70],[64,74],[100,70],[138,72]].map(([x,y])=>flake(x,y)).join('');
 const gusts=`<g fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".95"><path d="M8 46 q30 -8 52 0 q10 4 4 10"/><path d="M40 62 q34 -6 60 0"/><path d="M96 40 q26 -6 48 2 q8 4 2 9"/></g>`;
@@ -250,7 +252,7 @@ const branches=`<path d="M48 100 L50 62 M50 76 L26 50 M50 72 L74 44 M50 62 L42 2
 const dots=(cols,pts,r)=>pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${cols[i%cols.length]}"/>`).join('');
 const CROWN=[[28,50],[38,42],[50,34],[62,36],[72,44],[78,54],[66,54],[56,46],[44,50],[34,58],[50,56],[60,24],[42,26],[24,40],[76,34],[50,16],[34,32],[66,28],[20,52],[82,46],[56,58],[42,62],[30,22],[70,18]];
 const TREES={
- spring:branches+dots(['#f28ab2','#9bd67c','#f7b6cf'],CROWN,5),
+ spring:branches+dots(['#b5302a','#9bd67c','#c7e9a8'],CROWN,4.6),
  summer:branches+`<g fill="${LEAF}"><circle cx="50" cy="38" r="30"/><circle cx="26" cy="50" r="18"/><circle cx="74" cy="48" r="19"/><circle cx="50" cy="18" r="17"/></g><g fill="${LEAF2}"><circle cx="40" cy="30" r="9"/><circle cx="64" cy="38" r="8"/></g><path d="M44 100 L47 64 L53 64 L56 100Z" fill="${TRUNK}"/>`,
  fall:branches+dots(['#e8412c','#f28c28','#ffcf3d','#c4301d'],CROWN,6)+[[20,80,'#f28c28',30],[76,86,'#e8412c',-20],[64,70,'#ffcf3d',50]].map(([x,y,c,r])=>`<ellipse cx="${x}" cy="${y}" rx="4.5" ry="2.4" fill="${c}" transform="rotate(${r} ${x} ${y})"/>`).join('')+`<g fill="#e07a1f"><ellipse cx="30" cy="102" rx="8" ry="2"/><ellipse cx="70" cy="103" rx="9" ry="2"/></g>`,
  winter:branches+`<path d="M26 50 l-3 -3 M74 44 l3 -3 M42 24 l-2 -4 M60 18 l2 -4 M18 46 l-3 -2 M84 40 l3 -2 M32 30 l-3 -2 M70 28 l3 -2" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/><path d="M0 102 Q50 96 100 102 V110 H0Z" fill="${SNOWG}" stroke="#d3dde8"/>`};
@@ -259,9 +261,10 @@ const SVGS={
  sandals:S('0 0 100 100','<g fill="#e07a1f" stroke="#a85512" stroke-width="3"><ellipse cx="32" cy="58" rx="14" ry="30"/><ellipse cx="68" cy="58" rx="14" ry="30"/></g><g fill="none" stroke="#7a3b0c" stroke-width="5" stroke-linecap="round"><path d="M22 44 Q32 52 42 44 M58 44 Q68 52 78 44 M24 66 H40 M60 66 H76"/></g>','sandals'),
  raincoat:S('0 0 100 100','<path d="M36 18 Q50 6 64 18 L80 30 L88 72 L74 76 L72 50 L72 92 H28 L28 50 L26 76 L12 72 L20 30Z" fill="#ffd23f" stroke="#c99a00" stroke-width="3" stroke-linejoin="round"/><path d="M50 26 V92" stroke="#c99a00" stroke-width="2.5"/><circle cx="56" cy="44" r="2.6" fill="#c99a00"/><circle cx="56" cy="60" r="2.6" fill="#c99a00"/><circle cx="56" cy="76" r="2.6" fill="#c99a00"/>','a raincoat'),
  rainboots:S('0 0 100 100','<g fill="#ffd23f" stroke="#c99a00" stroke-width="3" stroke-linejoin="round"><path d="M14 14 H38 V70 H48 Q52 70 52 78 V86 H14Z"/><path d="M52 14 H76 V70 H86 Q90 70 90 78 V86 H52Z" transform="translate(0 0)"/></g><path d="M14 80 H52 M52 80 H90" stroke="#8a6a00" stroke-width="4"/>','rubber boots'),
- mittens:S('0 0 100 100','<g fill="#e8412c" stroke="#a32a1a" stroke-width="3" stroke-linejoin="round"><path d="M14 78 V40 Q14 20 30 20 Q44 20 44 40 V78Z"/><path d="M14 52 Q4 48 6 38 Q10 30 16 38Z"/><path d="M56 78 V40 Q56 20 72 20 Q86 20 86 40 V78Z"/><path d="M86 52 Q96 48 94 38 Q90 30 84 38Z"/></g><g fill="#ffffff"><rect x="12" y="74" width="34" height="12" rx="3"/><rect x="54" y="74" width="34" height="12" rx="3"/></g>','mittens'),
- toque:S('0 0 100 100','<circle cx="50" cy="18" r="10" fill="#ffffff" stroke="#c9d0d8" stroke-width="2"/><path d="M18 70 Q18 26 50 26 Q82 26 82 70Z" fill="#1f6fc0" stroke="#174f8a" stroke-width="3"/><path d="M30 40 L38 52 L46 40 L54 52 L62 40 L70 52" stroke="#ffffff" stroke-width="3" fill="none"/><rect x="14" y="66" width="72" height="18" rx="6" fill="#174f8a"/>','a toque'),
+ mittens:S('0 0 100 100','<g fill="#e8412c" stroke="#a32a1a" stroke-width="3" stroke-linejoin="round"><path d="M14 78 V40 Q14 20 30 20 Q44 20 44 40 V78Z"/><path d="M14 52 Q4 48 6 38 Q10 30 16 38Z"/><path d="M56 78 V40 Q56 20 72 20 Q86 20 86 40 V78Z"/><path d="M86 52 Q96 48 94 38 Q90 30 84 38Z"/></g><g fill="#ffffff" stroke="#a32a1a" stroke-width="2.5"><rect x="12" y="74" width="34" height="12" rx="3"/><rect x="54" y="74" width="34" height="12" rx="3"/></g>','mittens'),
+ toque:S('0 0 100 100','<path d="M18 70 Q18 26 50 26 Q82 26 82 70Z" fill="#1f6fc0" stroke="#174f8a" stroke-width="3"/><path d="M30 40 L38 52 L46 40 L54 52 L62 40 L70 52" stroke="#ffffff" stroke-width="3" fill="none"/><rect x="14" y="66" width="72" height="18" rx="6" fill="#174f8a"/><circle cx="50" cy="22" r="10" fill="#ffffff" stroke="#9aa6b3" stroke-width="2"/>','a toque'),
  snowboots:S('0 0 100 100','<g fill="#8a5a2b" stroke="#5e3a17" stroke-width="3" stroke-linejoin="round"><path d="M12 24 H38 V66 H48 Q54 66 54 76 V86 H12Z"/><path d="M52 24 H78 V66 H88 Q94 66 94 76 V86 H52Z"/></g><g fill="#f4efe6" stroke="#cfc4b0" stroke-width="2"><rect x="8" y="16" width="34" height="14" rx="7"/><rect x="48" y="16" width="34" height="14" rx="7"/></g><path d="M12 80 H54 M52 80 H94" stroke="#3d2610" stroke-width="5"/>','snow boots'),
+ shadow:S('0 0 100 100','<path d="M38 82 L92 94 L98 86 L46 76Z" fill="#3a3f45" opacity=".8"/><circle cx="40" cy="22" r="9" fill="#f2c79b" stroke="#a8794a" stroke-width="2"/><path d="M40 31 V58 M40 40 L28 50 M40 40 L52 50 M40 58 L32 80 M40 58 L48 80" stroke="#1f6fc0" stroke-width="6" stroke-linecap="round"/><path d="M10 80 H96" stroke="#5fae4e" stroke-width="4"/>','a child and a dark shadow'),
  kite:S('0 0 100 100','<path d="M50 6 L74 36 L50 70 L26 36Z" fill="#e8412c" stroke="#a32a1a" stroke-width="3" stroke-linejoin="round"/><path d="M50 6 V70 M26 36 H74" stroke="#a32a1a" stroke-width="2"/><path d="M50 70 q-10 8 0 14 q10 6 -2 12" fill="none" stroke="#6f6f6f" stroke-width="2"/><g fill="#ffcf3d"><path d="M44 78 l6 -3 l0 6Z"/><path d="M56 88 l-6 -3 l0 6Z"/></g>','a kite'),
  spruce:S('0 0 100 110','<rect x="45" y="88" width="10" height="14" fill="'+TRUNK+'"/><path d="M50 8 L80 50 H64 L86 88 H14 L36 50 H20Z" fill="#2f7a3a"/><path d="M50 8 L60 22 Q50 18 40 22Z M30 48 Q50 42 70 48 L72 52 Q50 46 28 52Z M22 84 Q50 76 78 84 L82 88 H18Z" fill="#ffffff"/><path d="M0 102 Q50 96 100 102 V110 H0Z" fill="'+SNOWG+'" stroke="#d3dde8"/>','a spruce tree')};
 for(const s of SEASONS)SVGS['tree-'+s.id]=S('0 0 100 110',`<rect width="100" height="110" rx="10" fill="${s.id==='winter'?'#dfe7ef':'#e6f4ff'}"/>`+TREES[s.id],s.tree);
@@ -271,6 +274,6 @@ function pic(p,label){if(String(p).startsWith('svg:')){const s=svg(p.slice(4));
     return label?s.replace(/aria-label="[^"]*"/,`aria-label="${String(label).replace(/"/g,'&quot;')}"`):s.replace(/role="img" aria-label="[^"]*"/,'aria-hidden="true"')}
   return label?`<span class="emo" role="img" aria-label="${String(label).replace(/"/g,'&quot;')}">${p}</span>`:`<span class="emo" aria-hidden="true">${p}</span>`}
 
-Object.assign(W,{WEATHERS,WEATHER,SCENES,SCENE,WHICH,WEAR,WEARS,WEAR_ASK,FUN,FUNS,SEASONS,SEASON,ORDER,CLUES,CLUE,SKILLS,LEVELS,GOAL,STRIPES,
+Object.assign(W,{WEATHERS,WEATHER,SCENES,SCENE,WHICH,WEAR,WEARS,WEAR_ASK,WEAR_SKILL,FUN,FUNS,SEASONS,SEASON,ORDER,CLUES,CLUE,SKILLS,LEVELS,GOAL,STRIPES,
   after,before,levelOf,question,svg,pic,scene,SVGS});
 })(typeof window!=='undefined'?(window.Weather=window.Weather||{}):module.exports);

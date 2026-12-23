@@ -136,7 +136,7 @@ function speakQ(){const id=++sayId;if(!A.soundOn()||!q)return;const btns=[...$('
   const parts=[[q.say,null],...q.choices.map((o,i)=>o.say?[o.say,btns[i]]:null).filter(Boolean)];let i=0;
   const nx=()=>{btns.forEach(b=>b.classList.remove('saying'));if(id!==sayId||i>=parts.length)return;const [t,b]=parts[i++];if(b)b.classList.add('saying');
     let gone=false;const go=()=>{if(gone)return;gone=true;if(id===sayId)setTimeout(nx,150)};
-    if(!A.say(t,{onend:go}))go();else setTimeout(go,5000)};nx()}
+    if(!A.say(t,{onend:go}))go();else setTimeout(go,3000+t.length*90)};nx()}
 const quiet=()=>{sayId++;document.querySelectorAll('.saying').forEach(b=>b.classList.remove('saying'))};
 const band=()=>A.get('band','sprout')==='rookie'?'rookie':'sprout',nCh=()=>band()==='sprout'?3:4;
 const tokenId=()=>'sci.sun.weather.'+lv.n;
@@ -182,7 +182,7 @@ function windowView(){let k='sunny',v='tree';const places=['tree','house','garde
       <div><div class="prompt" style="justify-content:start"><button class="spk" id="wSay" aria-label="Hear Bea">🔊</button><p class="lsay" id="wText"></p></div>
         <div class="wear" id="wWear"></div></div></div>
     <div class="wbtns" role="group" aria-label="Pick a weather">${X.WEATHERS.map(x=>`<button data-k="${x.id}" aria-pressed="false"><span class="emo" aria-hidden="true">${x.e}</span>${x.w}</button>`).join('')}
-      <button id="wPlace" aria-pressed="false"><span class="emo" aria-hidden="true">🏡</span>Another place</button></div>
+      <button id="wPlace"><span class="emo" aria-hidden="true">🏡</span>Another place</button></div>
     <div class="row lnext"><a class="btn" href="#4-practice">Start practice &rarr;</a></div></div>`;
   const line=()=>{const x=X.WEATHER[k];return`${x.w[0].toUpperCase()+x.w.slice(1)}! ${x.learn} ${x.tip}`};
   const paint=speak=>{$('#wView').innerHTML=P('svg:'+k+'-'+v,X.SCENE[k+'-'+v].w);$('#wText').textContent=line();
@@ -218,7 +218,7 @@ function paintRainbow(){const t=$('#rb');if(!t)return;const n=X.STRIPES.length;
   const b=t.querySelector('.bea'),i=Math.min(painted,n)-1;
   if(painted>n){b.style.left='76%';b.style.top='22%'}else if(i<0){b.style.left='6%';b.style.top='80%'}else{b.style.left=((150-R(i))/3)+'%';b.style.top='78%'}}
 
-function startPractice(){mode='practice';steps('practice');done=0;res=[];pr={};qi=0;last=null;frame();paintDots();nextQ()}
+function startPractice(){mode='practice';steps('practice');done=0;res=[];pr={};qi=Math.floor(Math.random()*lv.types.length);last=null;frame();paintDots();nextQ()}
 function startPlay(){mode='play';steps('play');painted=0;misses=0;qi=0;last=null;frame();
   /* Sunshine is only used up when the rainbow is finished, so leaving or reloading never wastes it. */
   sunny=(A.tokens()[tokenId()]||0)>0;if(sunny){painted=HEAD;$('#note').textContent=`☀️ Sunshine: ${HEAD} stripes are already painted!`}
@@ -241,7 +241,7 @@ function answer(e){const b=e.target.closest('button');if(!b||b.disabled||busy)re
   const ok=b.dataset.v===q.ans,right=all.find(x=>x.dataset.v===q.ans);right.classList.add('good');
   if(ok){const p=A.pick(['Yes!','Great job!','You got it!','Super!']);$('#fb').innerHTML=`<p class="yes">${p}</p>`;A.say(p);
     if(mode==='practice'){res[done]=1;done++;if(pr[q.skill]!=='miss')pr[q.skill]='ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1200)}
-    else{painted++;paintRainbow();later(painted>X.STRIPES.length?finishPlay:nextQ,A.reduce?900:1500)}}
+    else{painted++;paintRainbow();later(painted>=X.GOAL?finishPlay:nextQ,A.reduce?900:1500)}}
   else{A.shake(b);A.miss(q.skill);
     if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
     $('#fb').innerHTML=`<div class="exp">${q.show.map(o=>P(o.pic,o.w)).join('')}<p class="explain">Not quite. ${esc(q.explain)}</p></div><button class="btn acc" id="go">Next &rarr;</button>`;

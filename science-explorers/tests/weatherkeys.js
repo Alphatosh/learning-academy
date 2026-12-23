@@ -5,7 +5,7 @@
    - every piece of clothing and every bit of weather fun matches the tables below, and the seasons go spring, summer, fall,
      winter, with the maple tree drawn right for each (blossoms in spring, green in summer, red and orange in fall, bare in winter);
    - thousands of questions for every level and both bands (3 and 4 choices) have exactly one right answer, the right one by the
-     tables, and no wrong choice that is also true (a rainy picture is cloudy too, so "cloudy" is never wrong for it);
+     tables (read from the question's own words where it can be), and no wrong choice that is also true (a rainy picture is cloudy too, so "cloudy" is never wrong for it);
    - every Learn card, picture and skill is complete, the coach's pick leads to a real Learn card, Bea's Rainbow has 7 stripes
      and needs 8 right answers, every emoji is from Emoji 11 or older, and the words use Canadian spelling.
    Exits with code 1 if anything fails. */
@@ -24,14 +24,14 @@ const WEAR_TRUTH={sunhat:['sunny','rainy'],sunglasses:['sunny','snowy'],sunscree
 /* What each question about clothes asks for: cool and safe in the sun, dry in the rain, warm in the snow. */
 const WEAR_WORD={sunny:/cool and safe/,rainy:/dry/,snowy:/warm/};
 /* Weather fun: the weather that makes it happen, and any that can be there too. */
-const FUN_TRUTH={kite:['windy'],chime:['windy'],snowman:['snowy'],tongue:['snowy'],puddles:['rainy'],drops:['rainy'],shadow:['sunny','windy'],squint:['sunny','snowy']};
+const FUN_TRUTH={kite:['windy'],chime:['windy'],snowman:['snowy'],tongue:['snowy'],puddles:['rainy'],drops:['rainy'],shadow:['sunny','windy']};
 const ORDER='spring summer fall winter';
 const AFTER={spring:'summer',summer:'fall',fall:'winter',winter:'spring'},BEFORE={summer:'spring',fall:'summer',winter:'fall',spring:'winter'};
 const CLUE_TRUTH={tulips:'spring',hottest:'summer',pumpkins:'fall',coldest:'winter'};
 /* Words that name a weather; a picture's line must not use them (the picture is the clue). */
 const NAMES=/sun|rain|snow|wind|cloud|storm/i;
 /* Emoji from Emoji 11.0 (2018) or older, so they show on older tablets. */
-const EMOJI='☀️ ☁️ 🌧️ 🌨️ 🌬️ 👒 🕶️ 🧴 👕 ☔ ☂️ 🧥 🧣 🎐 ⛄ ❄️ 💦 👤 🌱 🌻 🍂 🌷 🏖️ 🎃 🥶 🌡️ 💧 🔄 🌲 🐝 🔊 ⭐ 🏡 ★ ☆ 🔒'.split(' ');
+const EMOJI='☀️ ☁️ 🌧️ 🌨️ 🌬️ 👒 🕶️ 🧴 👕 ☔ ☂️ 🧥 🧣 🎐 ⛄ ❄️ 💦 🌱 🌻 🍂 🌷 🏖️ 🎃 🥶 🌡️ 💧 🔄 🌲 🐝 🔊 ⭐ 🏡 ★ ☆ 🔒'.split(' ');
 const strip=e=>e.replace(/\uFE0F/g,'');const OKEMO=new Set(EMOJI.map(strip));
 
 /* ---------- Weathers and pictures ---------- */
@@ -51,6 +51,9 @@ for(const s of X.SCENES){const t=SCENE_TRUTH[s.id],w=`picture ${s.id}`;ok(t,`${w
   ok(has.flakes===(t.k==='snowy'),`${w}: flakes should show only on a snowy day`);
   ok(has.gusts===(t.k==='windy'),`${w}: gusts should show only on a windy day`);
   if(s.v==='house')ok(g.includes(t.k==='windy'?'q8 -4 16 0':'h7 v20 h-7Z'),`${w}: the flag should ${t.k==='windy'?'fly straight out':'hang still'}`)}
+for(const k of KINDS)ok(!/\b(flag|tree|house|roof|kite|flower|garden|fence)/i.test(X.WEATHER[k].sceneWhy),`weather ${k}: its reason names something not in every picture`);
+/* each clothes skill leads to the card for that weather's clothes */
+ok(X.SKILLS['sci.weather.hot'].card==='hot'&&X.SKILLS['sci.weather.wet'].card==='wet'&&X.SKILLS['sci.weather.cold'].card==='cold','clothes misses should lead to that weather\'s clothes card');
 ok(X.WHICH.join()==='sunny,rainy,snowy,windy','"Which picture?" asks about sunny, rainy, snowy and windy (not cloudy, which the others share)');
 
 /* ---------- Clothes, fun, seasons, trees ---------- */
@@ -71,11 +74,11 @@ ok(X.ORDER.join(' ')===ORDER,`the seasons should go ${ORDER}`);
 for(const s of X.ORDER){ok(X.after(s)===AFTER[s],`after ${s} comes ${AFTER[s]}`);ok(X.before(s)===BEFORE[s],`before ${s} comes ${BEFORE[s]}`)}
 for(const s of X.SEASONS){const w=`season ${s.id}`;for(const k of['e','w','learn','tree','treeWhy'])ok(s[k],`${w} has no ${k}`);
   ok(!new RegExp(s.id+'|autumn','i').test(s.tree),`${w}: the tree's line names the season`);
-  const g=X.svg('tree-'+s.id),leafy=/fill="#(4f9e3f|6dbb55)"/.test(g),pink=/#f28ab2/.test(g),warm=/#(e8412c|f28c28)/.test(g),snowy=/fill="#f6f9fc"/.test(g);
+  const g=X.svg('tree-'+s.id),leafy=/fill="#(4f9e3f|6dbb55)"/.test(g),pink=/#b5302a/.test(g),warm=/#(e8412c|f28c28)/.test(g),snowy=/fill="#f6f9fc"/.test(g);
   ok(/^<svg viewBox="0 0 100 110" role="img" aria-label="[^"]+">/.test(g),`${w}: no tree picture`);
-  ok(pink===(s.id==='spring'),`${w}: blossoms only in spring`);ok(leafy===(s.id==='summer'),`${w}: full green leaves only in summer`);
+  ok(pink===(s.id==='spring'),`${w}: tiny red flowers only in spring`);ok(s.id!=='winter'||!/<circle/.test(g),`${w}: the winter tree should be bare (no leaves or flowers)`);ok(leafy===(s.id==='summer'),`${w}: full green leaves only in summer`);
   ok(warm===(s.id==='fall'),`${w}: red and orange leaves only in fall`);ok(snowy===(s.id==='winter'),`${w}: snow on the ground only in winter`)}
-ok(/hottest/.test(X.SEASON.summer.learn)&&/coldest/.test(X.SEASON.winter.learn)&&/red, orange and yellow/.test(X.SEASON.fall.learn)&&/blossoms/.test(X.SEASON.spring.learn),'the Learn lines should say summer is hottest, winter coldest, fall leaves change colour, spring has blossoms');
+ok(/hottest/.test(X.SEASON.summer.learn)&&/coldest/.test(X.SEASON.winter.learn)&&/red, orange and yellow/.test(X.SEASON.fall.learn)&&/tiny red flowers/.test(X.SEASON.spring.learn)&&!/pink|blossom/i.test(JSON.stringify(X.SEASONS)),'the Learn lines should say summer is hottest, winter coldest, fall leaves change colour, spring has tiny red flowers (a maple has no pink blossoms)');
 for(const c of X.CLUES){ok(CLUE_TRUTH[c.id]===c.s,`clue ${c.id} should be ${CLUE_TRUTH[c.id]}`);ok(!/spring|summer|fall|winter|autumn/i.test(c.w),`clue ${c.id} names a season`)}
 ok(Object.keys(CLUE_TRUTH).length===X.CLUES.length,'clues and the table differ');
 
@@ -101,17 +104,17 @@ for(const[id,k]of Object.entries(X.SKILLS)){ok(learnIds(k.level).includes(k.card
 ok(X.STRIPES.length===7&&X.GOAL===8,"Bea's Rainbow: 7 stripes and 8 right answers");
 
 /* ---------- Questions ---------- */
-const seen=new Set();
+const seen=new Set(),lastKey={};
 const truthAns=q=>{switch(q.type){
   case'scene':return SCENE_TRUTH[q.key].k;
   case'which':return q.choices.find(c=>SCENE_TRUTH[c.id].k===q.key).id;
   case'wear':return null; /* checked below: any one thing for that weather */
-  case'do':return FUN_TRUTH[q.key][0];
-  case'order':{const m=/comes (after|before) (\w+)\?$/.exec(q.ask);return m&&(m[1]==='after'?AFTER:BEFORE)[m[2]]}
-  case'tree':return q.key;
+  case'do':return X.FUNS[q.key]&&q.ask===X.FUNS[q.key].ask?FUN_TRUTH[q.key][0]:'(question and key differ)';
+  case'order':{const m=/comes right (after|before) (\w+)\?$/.exec(q.ask);return m&&(m[1]==='after'?AFTER:BEFORE)[m[2]]}
+  case'tree':{const m=/look like in (\w+)\?$/.exec(q.ask);return m&&m[1]}
   case'season':{const[kind,id]=q.key.split(':');return kind==='tree'?id:CLUE_TRUTH[id]}}};
 for(const L of X.LEVELS)for(const n of[3,4])for(const type of L.types)for(let i=0;i<2500;i++){
-  const q=X.question({type,n,last:i%7?null:undefined});made++;seen.add(type+':'+q.key);const w=`level ${L.n} ${type} ${q.key} (${n} choices)`;
+  const q=X.question({type,n,last:i%5?null:lastKey[type]});lastKey[type]=q.key;made++;seen.add(type+':'+q.key);const w=`level ${L.n} ${type} ${q.key} (${n} choices)`;
   ok(q.type===type&&q.ask&&q.say&&q.explain&&q.explainSay&&q.show&&q.show.length,`${w}: missing words`);
   ok(q.choices.length===n,`${w}: should have ${n} choices, not ${q.choices.length}`);
   ok(new Set(q.choices.map(c=>c.id)).size===n&&new Set(q.choices.map(c=>c.w)).size===n,`${w}: two choices are the same`);
@@ -121,7 +124,7 @@ for(const L of X.LEVELS)for(const n of[3,4])for(const type of L.types)for(let i=
   const t=truthAns(q);
   if(type==='wear'){const k=q.key;ok(WEAR_TRUTH[q.ans]&&WEAR_TRUTH[q.ans][0]===k,`${w}: ${q.ans} isn't for ${k}`);
     for(const c of q.choices)if(c.id!==q.ans)ok(!WEAR_TRUTH[c.id].includes(k),`${w}: ${c.id} is also fine on a ${k} day`);
-    ok(q.ask===X.WEAR_ASK[k]&&q.skill==='sci.weather.wear',`${w}: wrong question or skill`)}
+    ok(q.ask===X.WEAR_ASK[k]&&q.skill===({sunny:'sci.weather.hot',rainy:'sci.weather.wet',snowy:'sci.weather.cold'})[k],`${w}: wrong question or skill`)}
   else ok(q.ans===t,`${w}: the answer is ${q.ans}, should be ${t}`);
   if(type==='scene'){const tr=SCENE_TRUTH[q.key];for(const c of q.choices)if(c.id!==q.ans)ok(!tr.also.includes(c.id),`${w}: "${c.id}" is also true of this picture`);
     ok(q.T&&q.T.pic==='svg:'+q.key&&q.skill==='sci.weather.'+tr.k,`${w}: wrong picture or skill`)}

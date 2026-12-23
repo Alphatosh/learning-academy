@@ -70,7 +70,7 @@ for(const v of VIEWS){console.log(`\n${v.name}`);const W=v.name;
       const nb=await page.locator('#qCh button').count();if(nb!==v.n)bad(W,`${where} practice: ${nb} choices, want ${v.n}`);
       if(first){first=false;const w=await wrongButton(page);await w.click();
         if(!await page.locator('.explain').count())bad(W,`${where}: no reason shown after a wrong answer`);await page.locator('#go').click()}
-      else{await answerRight(page);await page.waitForTimeout(1300)}
+      else{await answerRight(page);await page.waitForTimeout(1700)}
       await wide(where+' practice');await page.waitForTimeout(50)}
     if(!await page.locator('#done').isVisible()){bad(W,`${where}: practice never finished`);continue}
     const ptxt=await page.locator('#done').textContent();if(!/Sunshine/.test(ptxt))bad(W,`${where}: no Sunshine given`);
@@ -79,7 +79,7 @@ for(const v of VIEWS){console.log(`\n${v.name}`);const W=v.name;
     ticks=0;let wrongOnce=true;
     while(!(await page.locator('#done').isVisible())&&ticks++<30){
       if(wrongOnce){wrongOnce=false;const w=await wrongButton(page);if(w){await w.click();await page.locator('#go').click()}}
-      await answerRight(page);await page.waitForTimeout(v.motion==='reduce'?1000:1600)}
+      await answerRight(page);await page.waitForTimeout(v.motion==='reduce'?1400:2000)}
     if(!await page.locator('#done').isVisible()){bad(W,`${where}: rainbow never finished`);continue}
     if(!/sun is out/.test(await page.locator('#rb').getAttribute('aria-label')))bad(W,`${where}: the sun didn't come out`);
     const st=await page.evaluate(()=>Academy.get('weather-best',{}));if(!(st[L.n]>=1))bad(W,`${where}: best stars not saved`);
@@ -104,7 +104,7 @@ async function rightId(page){return page.evaluate(()=>{const X=Weather,t=documen
   if((m=t.match(/^Which picture shows a (\w+) day\?/)))return ids.find(id=>X.SCENE[id].k===m[1]);
   const wk=Object.keys(X.WEAR_ASK).find(k=>X.WEAR_ASK[k]===t);if(wk)return ids.find(id=>X.WEARS[id].for===wk);
   const f=X.FUN.find(x=>x.ask===t);if(f)return f.ans;
-  if((m=t.match(/^Which season comes (after|before) (\w+)\?/)))return m[1]==='after'?X.after(m[2]):X.before(m[2]);
+  if((m=t.match(/^Which season comes right (after|before) (\w+)\?/)))return m[1]==='after'?X.after(m[2]):X.before(m[2]);
   if((m=t.match(/^What does the maple tree look like in (\w+)\?/)))return m[1];
   const s=X.SEASONS.find(x=>x.tree===lbl());return s?s.id:X.CLUES.find(c=>c.w===lbl()).s})}
 async function answerRight(page){const id=await rightId(page);
