@@ -1,6 +1,7 @@
 /* Reading Town content: letters, their sounds, picture words, question makers and explanations.
    Uses the shared core in academy.js. Skill IDs: read.letter.<l>, read.rhyme.<family>, read.build.<a|i|o|u|e|sh|ch|th|ck>,
-   read.sight.<word>, read.story.<story> (missed); tokens read.sounds.<level>, read.wind.<level>, read.crane.<level>, read.fuel.<level>,
+   read.blend.<st|sp|sl|sw|l|r|_st|_nd|_mp|_nk|_lt|_ft|a_e|i_e|o_e|u_e>,
+   read.sight.<word>, read.story.<story> (missed); tokens read.sounds.<level>, read.wind.<level>, read.crane.<level>, read.canoe.<level>, read.fuel.<level>,
    read.mark.<book>. */
 window.Reading=(()=>{
 const A=Academy;
@@ -289,6 +290,213 @@ function yardLearn(f){const ws=YARD.filter(o=>o.fam===f).map(o=>o.w),F=YFAMS[f];
   return{text:`<b>${a}</b> and <b>${b}</b> together make one sound, <b>${f}</b>, so they go in one block. ${F.end?'It comes at the end':'Listen for it'}: ${list(ws)}.`,
     say:`${list(ws)}. The letters ${F.nm} make one sound together.`}}
 
+/* ===================== 🌉 Blend Bridge ===================== */
+/* The next step after Builder's Yard (ages 5–7): consonant blends, then magic e. A blend is two letters that each keep
+   their own sound, said fast (s + t in stop), so each letter is its OWN block, unlike a digraph (sh, ch, th, ck), which
+   makes one sound and stays one block. Magic e is a quiet e at the end that makes the vowel say its name (cap → cape).
+   Levels: 1 s blends at the start (st sp sl sw), 2 l and r blends (cl fl pl / br cr dr fr gr tr), 3 blends at the end
+   (-st -nd -mp -nk -lt -ft), 4 magic e, 5 Review.
+   A word: w, picture (emoji or a drawing), tiles = its blocks in order, fam = the skill it practises (read.blend.<fam>):
+   a start blend (st), a group of start blends (l, r), an end blend (_st) or a magic-e vowel (a_e).
+   hard:1 = a child may not know the picture's name, or could name it another way (🛷 sled or toboggan, 🏠 home or
+   house). With the sound on, every word is spoken, so any picture works. With the sound off, a hard picture shows its
+   word written under it in a frame, so the child reads it and builds it; a plain picture shows no word.
+   Pictures are emoji from Emoji 11 or older (on older tablets) or drawings below. s blends with no clear picture
+   (sn, sm, sk) are taught on the Learn card but not asked; sk and sn come back in skunk, skate and snake.
+   Two question kinds: build (put the blocks in the slots, like Builder's Yard) and change (magic e only): the slots
+   hold a real word, and the child changes ONE block to make the picture's word: add the magic e (cap → cape) or take
+   it away (cape → cap). Only one block may change at a time, and what's left must start at the first slot.
+   Extra blocks never let the child build another real word (KNOWN below, with the Yard's words), never sound like a
+   block of the word (c, k, ck), and are never one of its letters; in a change question, no single change with the
+   blocks given makes any real word but the picture's. The answer-key check (tests/blendkeys.js) tests all of this. */
+Object.assign(DRAW,{
+ step:'<svg viewBox="0 0 100 100"><path d="M8 90 H32 V70 H52 V50 H72 V30 H92 V90Z" fill="#d9a066" stroke="#8a5a2b" stroke-width="3" stroke-linejoin="round"/><path d="M8 90 H32 V70 H52 V50 H72 V30 H92" fill="none" stroke="#b5833a" stroke-width="6" stroke-linejoin="round"/><path d="M58 22 Q66 14 76 20" stroke="#7b4fd6" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M70 14 L77 20 L69 25" stroke="#7b4fd6" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ spin:'<svg viewBox="0 0 100 100"><ellipse cx="50" cy="88" rx="16" ry="4" fill="#c9ced6"/><path d="M50 84 L24 52 Q50 36 76 52Z" fill="#e8412c"/><path d="M24 52 Q50 36 76 52 Q50 64 24 52Z" fill="#ffcf3d"/><path d="M50 40 V24" stroke="#7a4f28" stroke-width="6" stroke-linecap="round"/><g stroke="#7b4fd6" stroke-width="4" fill="none" stroke-linecap="round"><path d="M14 38 Q8 52 16 66"/><path d="M86 38 Q92 52 84 66"/><path d="M20 28 Q14 34 12 42"/><path d="M80 28 Q86 34 88 42"/></g></svg>',
+ slug:'<svg viewBox="0 0 100 100"><path d="M8 78 Q40 84 70 76" stroke="#bfe3f5" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M14 74 Q30 54 56 58 Q70 52 80 40 Q90 44 88 58 Q84 74 60 76 Z" fill="#c58b4a" stroke="#8a5a2b" stroke-width="2.5"/><path d="M80 42 L76 24 M86 44 L90 26" stroke="#8a5a2b" stroke-width="3" stroke-linecap="round"/><circle cx="76" cy="23" r="3.5" fill="#3b2f2f"/><circle cx="90" cy="25" r="3.5" fill="#3b2f2f"/><path d="M30 66 Q44 62 58 66" stroke="#a06e36" stroke-width="2.5" fill="none"/></svg>',
+ stamp:'<svg viewBox="0 0 100 100"><rect x="18" y="12" width="64" height="76" fill="#fff8ec" stroke="#fff" stroke-width="7" stroke-dasharray=".1 9" stroke-linecap="round"/><rect x="18" y="12" width="64" height="76" fill="none" stroke="#c9ced6" stroke-width="1.5"/><rect x="28" y="22" width="44" height="56" fill="#1f6fc0"/><circle cx="50" cy="44" r="10" fill="#ffcf3d"/><path d="M28 78 L42 58 L52 68 L62 54 L72 78Z" fill="#55a447"/></svg>',
+ skunk:'<svg viewBox="0 0 100 100"><path d="M60 62 Q92 60 90 30 Q88 10 70 14 Q86 22 76 40 Q68 52 58 54Z" fill="#2b2b2b"/><path d="M72 18 Q82 24 76 38" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="44" cy="62" rx="26" ry="16" fill="#2b2b2b"/><path d="M22 54 Q42 44 66 56" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="20" cy="60" r="11" fill="#2b2b2b"/><path d="M14 52 L20 58" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="61" r="2" fill="#fff"/><circle cx="10" cy="64" r="2.5" fill="#ff8fb1"/><path d="M32 76 V86 M54 76 V86" stroke="#2b2b2b" stroke-width="6" stroke-linecap="round"/></svg>',
+ belt:'<svg viewBox="0 0 100 100"><rect x="6" y="40" width="88" height="20" rx="4" fill="#8a5a2b"/><g fill="#5a3a1a"><circle cx="72" cy="50" r="2.5"/><circle cx="80" cy="50" r="2.5"/><circle cx="88" cy="50" r="2.5"/></g><rect x="26" y="32" width="26" height="36" rx="5" fill="none" stroke="#ffcf3d" stroke-width="6"/><path d="M39 38 V62" stroke="#ffcf3d" stroke-width="4" stroke-linecap="round"/></svg>',
+ cape:'<svg viewBox="0 0 100 100"><path d="M36 16 Q50 26 64 16 L84 88 Q50 96 16 88Z" fill="#e8412c" stroke="#a82a1a" stroke-width="3" stroke-linejoin="round"/><path d="M40 18 Q50 28 60 18" stroke="#ffcf3d" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="50" cy="25" r="5" fill="#ffcf3d"/><path d="M36 30 L30 84 M64 30 L70 84" stroke="#c4301d" stroke-width="2.5" fill="none"/></svg>',
+ kite:'<svg viewBox="0 0 100 100"><path d="M50 6 L78 34 L50 70 L22 34Z" fill="#ff8fb1" stroke="#c94f7c" stroke-width="3" stroke-linejoin="round"/><path d="M50 6 V70 M22 34 H78" stroke="#c94f7c" stroke-width="2.5"/><path d="M50 70 Q42 80 52 86 Q62 92 54 98" stroke="#5b626d" stroke-width="2.5" fill="none"/><path d="M44 80 L52 84 L44 88Z M54 90 L62 92 L56 97Z" fill="#ffcf3d"/></svg>',
+ cube:'<svg viewBox="0 0 100 100"><path d="M50 10 L86 28 L50 46 L14 28Z" fill="#a8dcf5" stroke="#3a7fb0" stroke-width="3" stroke-linejoin="round"/><path d="M14 28 L50 46 V90 L14 72Z" fill="#5fa8d8" stroke="#3a7fb0" stroke-width="3" stroke-linejoin="round"/><path d="M86 28 L50 46 V90 L86 72Z" fill="#1f6fc0" stroke="#3a7fb0" stroke-width="3" stroke-linejoin="round"/></svg>'});
+const BW=(w,pic,tiles,fam,o={})=>({w,...(pic.startsWith('d:')?{d:pic.slice(2)}:{e:pic}),tiles,fam,hard:o.hard?1:0});
+const BRIDGE=[
+ BW('stop','🛑',sp('stop'),'st'),BW('stick','🏒',['s','t','i','ck'],'st',{hard:1}),BW('step','d:step',sp('step'),'st',{hard:1}),
+ BW('stack','📚',['s','t','a','ck'],'st',{hard:1}),BW('spin','d:spin',sp('spin'),'sp',{hard:1}),
+ BW('sled','🛷',sp('sled'),'sl',{hard:1}),BW('slug','d:slug',sp('slug'),'sl',{hard:1}),BW('swim','🏊',sp('swim'),'sw',{hard:1}),
+ BW('clock','⏰',['c','l','o','ck'],'l'),BW('clap','👏',sp('clap'),'l',{hard:1}),BW('clip','📎',sp('clip'),'l',{hard:1}),
+ BW('flag','🚩',sp('flag'),'l'),BW('plug','🔌',sp('plug'),'l',{hard:1}),BW('plus','➕',sp('plus'),'l'),
+ BW('brick','🧱',['b','r','i','ck'],'r',{hard:1}),BW('crab','🦀',sp('crab'),'r'),BW('drum','🥁',sp('drum'),'r'),
+ BW('drop','💧',sp('drop'),'r',{hard:1}),BW('frog','🐸',sp('frog'),'r'),BW('grin','😁',sp('grin'),'r',{hard:1}),
+ BW('truck','🚚',['t','r','u','ck'],'r'),BW('track','🛤️',['t','r','a','ck'],'r',{hard:1}),
+ BW('nest','d:nest',sp('nest'),'_st',{hard:1}),BW('fist','✊',sp('fist'),'_st',{hard:1}),BW('hand','✋',sp('hand'),'_nd'),
+ BW('camp','🏕️',sp('camp'),'_mp',{hard:1}),BW('stamp','d:stamp',sp('stamp'),'_mp',{hard:1}),BW('pump','⛽',sp('pump'),'_mp',{hard:1}),
+ BW('skunk','d:skunk',sp('skunk'),'_nk',{hard:1}),BW('wink','😉',sp('wink'),'_nk',{hard:1}),BW('drink','🥤',sp('drink'),'_nk',{hard:1}),
+ BW('think','🤔',['th','i','n','k'],'_nk',{hard:1}),BW('quilt','d:quilt',['qu','i','l','t'],'_lt',{hard:1}),BW('belt','d:belt',sp('belt'),'_lt',{hard:1}),
+ BW('gift','🎁',sp('gift'),'_ft',{hard:1}),
+ BW('cape','d:cape',sp('cape'),'a_e',{hard:1}),BW('cake','🎂',sp('cake'),'a_e'),BW('plane','✈️',sp('plane'),'a_e',{hard:1}),
+ BW('plate','🍽️',sp('plate'),'a_e',{hard:1}),BW('snake','🐍',sp('snake'),'a_e'),BW('skate','⛸️',sp('skate'),'a_e',{hard:1}),
+ BW('kite','d:kite',sp('kite'),'i_e'),BW('pine','🌲',sp('pine'),'i_e',{hard:1}),BW('bike','🚲',sp('bike'),'i_e'),
+ BW('nine','9️⃣',sp('nine'),'i_e'),BW('five','5️⃣',sp('five'),'i_e'),
+ BW('note','🎵',sp('note'),'o_e',{hard:1}),BW('bone','🦴',sp('bone'),'o_e'),BW('home','🏠',sp('home'),'o_e',{hard:1}),
+ BW('globe','🌍',sp('globe'),'o_e',{hard:1}),BW('cube','d:cube',sp('cube'),'u_e',{hard:1})];
+/* Short words that a change question can end on (take the magic e away). pin, can, pan and rat are Yard pictures. */
+const CPICS=Object.fromEntries([...BRIDGE,...YARD,BW('cap','🧢',sp('cap'),'a_e',{hard:1}),BW('tap','🚰',sp('tap'),'a_e',{hard:1})].map(o=>[o.w,o]));
+/* Magic-e pairs: [the word in the slots, the picture's word]. Both are real words; they differ only by the final e.
+   Pairs where the e block could go in the wrong slot and still make a real word are left out (not → net, pin → pen,
+   cub → cue), so the only real word one change can make is the picture's. */
+const CHANGES=[['cap','cape'],['kit','kite'],['plan','plane'],['glob','globe'],
+ ['cape','cap'],['pine','pin'],['cane','can'],['tape','tap'],['pane','pan'],['rate','rat']].map(([from,to])=>{
+  const magic=from.length>to.length?from:to,v=magic[magic.length-3];return{from,to,fam:v+'_e',add:to.length>from.length}});
+const BFAMS={
+ st:{label:'st',kind:'start',bls:['st']},sp:{label:'sp',kind:'start',bls:['sp']},sl:{label:'sl',kind:'start',bls:['sl']},sw:{label:'sw',kind:'start',bls:['sw']},
+ l:{label:'cl fl pl',kind:'start',bls:['cl','fl','pl'],join:'l'},r:{label:'br cr dr fr gr tr',kind:'start',bls:['br','cr','dr','fr','gr','tr'],join:'r'},
+ _st:{label:'-st',kind:'end',bls:['st']},_nd:{label:'-nd',kind:'end',bls:['nd']},_mp:{label:'-mp',kind:'end',bls:['mp']},
+ _nk:{label:'-nk',kind:'end',bls:['nk']},_lt:{label:'-lt',kind:'end',bls:['lt']},_ft:{label:'-ft',kind:'end',bls:['ft']},
+ a_e:{label:'a_e',kind:'magic',v:'a'},i_e:{label:'i_e',kind:'magic',v:'i'},o_e:{label:'o_e',kind:'magic',v:'o'},u_e:{label:'u_e',kind:'magic',v:'u'}};
+const BLEVELS=[{n:1,fams:['st','sp','sl','sw'],name:'S blends'},{n:2,fams:['l','r'],name:'L and R blends'},
+ {n:3,fams:['_st','_nd','_mp','_nk','_lt','_ft'],name:'Blends at the end'},{n:4,fams:['a_e','i_e','o_e','u_e'],name:'Magic e',magic:1},
+ {n:5,fams:['st','sp','sl','sw','l','r','_st','_nd','_mp','_nk','_lt','_ft','a_e','i_e','o_e','u_e'],name:'Review',mixed:1,magic:1}];
+/* Real 2- to 5-letter words a child could make by mistake (with the Yard's KNOWN and every word + s). Rude words are
+   here only so extra blocks never spell them; they are never shown or spoken. */
+const RUDE=new Set('shit piss crap damn fuck cunt dick cock twat slut tits arse butt fart puke porn smut turd boob dope hell bint clit git rape spic skank twink frig gimp chav prick barf'.split(' '));
+const BKNOWN=new Set();
+for(const w of [...KNOWN,...RUDE,...BRIDGE.map(o=>o.w),...CHANGES.flatMap(c=>[c.from,c.to]),...(
+ 'able ache acid acne acre aged aide aids ails aims airs ajar akin ally alms also alps amid amps anew ants apes aped apex arch area arid arms army arts auto avid away awed axed axes axle '+
+ 'baby back bade bail bait bake bald bale ball band bane bang bank bans bard bare bark barn bars base bash bask bass bath bats bays bead beak beam bean bear beat beds beef been beep beer bees beet begs bell belt bend bent best bets bias bibs bide bids bike bile bilk bill bind bins bird bite bits blab blah bled blew blip blob bloc blot blow blue blur boar boat bobs body bogs boil bold bolt bomb bond bone bony book boom boon boot bops bore born boss both bout bowl bows boxy brad brag bran brat bred brew brie brim brow buck buds buff bugs bulb bulk bull bump bums bunk buns bunt buoy burn burp bury bush bust busy buys buzz byte '+
+ 'cabs cafe cage cake calf call calm came camp cane cans cant cape caps card care carp cars cart case cash cask cast cats cave cell cent chap char chat chef chew chic chin chip chit chop chow chub chug chum cite city clad clam clan clap claw clay clip clod clog clop clot club clue coal coat coax cobs code cods coed cogs coil coin coke cola cold colt coma comb come cone cook cool coop cope cops copy cord core cork corn cost cosy cots cove cows cozy crab crag cram crib crop crow crud crux cube cubs cuds cued cues cuff cull cult cups curb curd cure curl curt cusp cute cuts cyst '+
+ 'dabs dads daft dais dame damp dams dank dare dark darn dart dash data date daub dawn days daze dead deaf deal dean dear debt deck deed deem deep deer deft defy deli dell demo dens dent deny desk dial dice died dies diet digs dill dime dims dine ding dins dint dips dire dirt disc dish disk diva dive dock docs does doff doge dogs dole doll dolt dome done dong doom door dork dorm dose dote dots dove down doze dozy drab drag dram drat draw drew drip drop drub drug drum dual dubs duck duct dude duds duel dues duet duff dugs duke dull duly dumb dump dune dung dunk duns dupe dusk dust duty '+
+ 'each earl earn ears ease east easy eats ebbs echo eddy edge edgy edit eels eggs egos elks ells elms else emit emus ends envy epic even ever evil ewes exam exit expo eyed eyes '+
+ 'face fact fade fads fail fair fake fall fame fang fans fare farm fast fate fats faun fawn faze fear feat feds feed feel fees feet fell felt fend fern fest feta feud fibs fife figs file fill film find fine fink fins fire firm fish fist fits five fizz flab flag flak flan flap flat flaw flax flay flea fled flee flew flex flip flit floe flog flop flow flub flue flux foal foam fobs foes fogs foil fold folk fond font food fool foot fops ford fore fork form fort foul four fowl foxy fret frog from fuel full fume fumy fund funk furs fury fuse fuss fuzz '+
+ 'gabs gads gaga gags gain gait gala gale gall gals game gamy gang gape gaps garb gash gasp gate gave gawk gaze gear geek gels gems gene gent germ gets gibe gift gigs gild gill gilt gins gist give glad glam glee glen glib glob glop glow glue glum glut gnat gnaw goad goal goat gobs gods goes gold golf gone gong good goof gore gory gosh gout gown grab grad gram gray grew grey grid grim grin grip grit grog grow grub guff gulf gull gulp gums gunk guns guru gush gust guts guys gyms '+
+ 'hack hail hair hale half hall halo halt hams hand hang hank hard hare harm harp hash hasp hate hats haul have hawk haze hazy head heal heap hear heat heck heed heel heft heir held helm help hems hens herb herd here hero hers hewn hick hide high hike hill hilt hind hint hips hire hiss hits hive hoax hobo hock hods hoes hogs hold hole holy home hone honk hood hoof hook hoop hoot hope hops horn hose host hour howl hubs hued hues huff huge hugs hula hulk hull hump hums hung hunk hunt hurl hurt hush husk huts hymn '+
+ 'ibex icon idea idle idly idol iffy inch info inks inky inns into ions iris iron isle itch item '+
+ 'jabs jack jade jags jail jamb jams jars jaws jays jazz jeep jeer jell jerk jest jets jibe jigs jilt jinx jive jobs jock jogs join joke jolt josh jots jowl joys judo jugs juke jump junk jury just jute '+
+ 'kale keel keen keep kegs kelp kelt kept keys kick kids kill kiln kilt kind king kink kips kiss kite kits kiwi knee knew knit knob knot know '+
+ 'labs lace lack lacy lads lady lags laid lain lair lake lamb lame lamp land lane lank laps lard lark lash lass last late lath lava lawn laws lays laze lazy lead leaf leak lean leap lede leek leer left legs lend lens lent less lest lets levy liar lice lick lids lied lien lies lieu life lift like lilt lily limb lime limp line link lint lion lips lisp list live load loaf loam loan lobe lobs lock lode loft logo logs loin lone long look loom loon loop loot lope lops lord lore lose loss lost lots loud lout love lows luck luge lull lump lung lure lurk lush lust lute '+
+ 'mace made maid mail maim main make male mall malt mama mane many maps mare mark mars mash mask mass mast mate math mats maul maze mead meal mean meat meek meet meld melt memo mend menu meow mesh mess mews mica mice mike mild mile milk mill mime mind mine mink mint mire miss mist mite mitt moan moat mobs mock mode mold mole molt moms monk mood moon moor moot mope mops more moss most moth move mows much muck muds muff mugs mule mull mums murk muse mush musk must mute mutt myth '+
+ 'nabs nags nail name nape naps navy near neat neck need neon nerd nest nets news newt next nice nick nigh nine nips node nods none nook noon nope norm nose nosy note noun nubs nude nuke null numb nuns nuts '+
+ 'oafs oaks oars oath oats obey odds odes odor ogle ogre oils oily okay omen omit once ones only onto onus ooze opal open opts opus oral orbs ores ours oust outs oval oven over owed owes owls owns oxen '+
+ 'pace pack pact pads page paid pail pain pair pale palm pals pane pang pans pant papa pare park part pass past pate path pats pave pawn paws pays peak peal pear peas peat peck peek peel peep peer pegs pelt pend pens pent peon perk perm pert pest pets pick pied pier pies pigs pike pile pill pimp pine ping pink pins pint pipe pips pita pith pits pity plan play plea pleb plod plop plot plow ploy plug plum plus pock pods poem poet poke pole poll polo pomp pond pong pony pooh pool poop poor pope pops pore pork port pose posh post pots pout pram pray prep prey prig prim prod prom prop pros prow pubs puck puds puff pugs puke pull pulp puma pump punk puns punt puny pups pure purr push puts putt pyre '+
+ 'quad quay quid quip quit quiz '+
+ 'race rack racy raft rage rags raid rail rain rake ramp rams rang rank rant raps rapt rare rash rasp rate rats rave rays raze read real ream reap rear reds reed reef reek reel rein rely rend rent rest ribs rice rich ride rids rife riff rift rigs rile rill rims rind ring rink riot ripe rips rise risk rite road roam roar robe robs rock rode rods roes role roll romp roof rook room root rope rose rosy rote rots rove rows rube rubs ruby rude rued rues ruff rugs ruin rule rump rums rune rung runs runt ruse rush rusk rust ruts '+
+ 'sack safe saga sage sags sago said sail sake sale salt same sand sane sang sank saps sari sash sass save saws says scab scam scan scar scat seal seam sear seas seat sect seed seek seem seen seep seer sees self sell semi send sent sets sewn sews shad shag sham shed shim shin ship shiv shod shoe shoo shop shot show shun shut sick side sift sigh sign silk sill silo silt sine sing sink sins sips sire site sits size skew skid skim skin skip skis skit slab slag slam slap slat slaw slay sled slew slid slim slip slit slob slog slop slot slow slug slum slur smog smug snag snap snip snit snob snot snow snub snug soak soap soar sobs sock soda sods sofa soft soil sold sole solo some song sons soon soot sore sort sots soul soup sour sown sows soya spam span spar spat spay spec sped spin spit spot spry spud spun spur stab stag star stay stem step stew stir stop stow stub stud stun such suck suds sued sues suet suit sulk sums sung sunk suns sups sure surf swab swag swam swan swap swat sway swig swim swum '+
+ 'tabs tack taco tact tads tags tail take tale talk tall tame tamp tang tank tans tape taps tarn taro tarp tars tart task taut taxi teak teal team tear teas teat teed teem teen tees tell temp tend tens tent term tern test text than that thaw thee them then thew they thin this thud thug thus tick tics tide tidy tied tier ties tiff tike tile till tilt time tine tins tint tiny tipi tips tire toad toed toes toff tofu toga togs toil toke told tole toll tomb tome tone tong tons took tool toot tops tore torn tort toss tote tots tour tout town tows toys tram trap tray tree trek trim trio trip trod trot true tsar tuba tube tubs tuck tuft tugs tuna tune turf turn tusk tutu twig twin twit type typo '+
+ 'ugly undo unit unto upon urge urns used user uses '+
+ 'vain vale vamp vane vans vary vase vast vats veal veep veer veil vein vend vent verb very vest veto vets vial vibe vice view vile vine visa void vole volt vote vows '+
+ 'wade wads waft wage wags waif wail wait wake walk wall wand wane want ward ware warm warn warp wars wart wary wash wasp watt wave wavy waxy ways weak wean wear webs weds weed week weep weld well welt went wept were west wets wham what when whet whig whim whip whit whiz whom wick wide wife wigs wild wile will wilt wily wimp wind wine wing wink wins wipe wire wiry wise wish wisp with wits woke wolf womb wont wood woof wool word wore work worm worn wove wrap wren writ '+
+ 'bate bing bloke brig brio broil chad chock cloze coif coir cole cuke dour etch fave fiord frag frond girl gloat goth gruel hart jape jean kith kine lech ling loch mung oink pour purl stave swank tare thine tweak vape whir wrack trig trug bard pled plie puce pule nite skint thunk zonk wack '+
+ 'yaks yams yank yaps yard yarn yawn yeah year yell yelp yens yeti yips yoga yoke yolk your yuck yule yups zany zaps zeal zero zest zinc zing zips zone zoom zoos '+
+ 'about above acted adapt adept admit adopt adult after again agent agree ahead alarm album alert alike alive allow alone along alter among ample angel anger angle angry ankle apart apple apply apron arena argue arise armed arrow aside asked awake award aware awful '+
+ 'bacon badge badly baked baker bakes bands bangs banks barns based bases basic basil basin batch bathe baths beach beads beams beans beard beast began begin begun being belch bells belly below belts bench bends bento berry bikes bills binds birds birth black blade blame bland blank blare blast blaze bleak bleat bleed blend bless blimp blind blink blips bliss blitz bloat blobs block blocs blond blood bloom blots blown blows blues bluff blunt blurb blurt blush board boast boats bolts bombs bonds bones bonus books boost booth boots bored bores bossy bound boxed boxer boxes brace brags braid brain brake brand brash brass brats brave bread break breed brick bride brief brine bring brink brisk broad broke brood brook broom broth brown brunt brush brute buddy build built bulbs bulky bully bumps bumpy bunch bunks bunts burnt burst buyer '+
+ 'cabin cable cadet camel camps candy canes canoe capes cards cared cargo carry carts carve cases caste catch cause caves cents chain chair chalk champ chant chaos chaps charm chart chase chasm chats cheap cheat check cheek cheer chess chest chews chick chide chief child chili chill chime chimp china chink chins chips chirp chomp chops chord chore chose chuck chugs chump chums chunk cider cigar cinch civic claim clamp clams clang clank clans claps clash clasp class claws clean clear cleat clerk click cliff climb cling clink clips cloak clock clods clogs clomp clone close cloth clots cloud clout clown clubs cluck clued clues clump clung clunk coach coals coast coats cobra cocoa coins colds colts comet comic comps cones coral corny couch cough could count coupe court cover crabs crack craft cramp crams crane crank craps crash crass crate crave crawl craze crazy creak cream creed creek creep crepe crept crest crews cribs cried cries crime crimp crisp croak crock crone crony crook crops cross crowd crown crude cruel crumb crush crust crypt cubed cubes cubic cuffs cults cupid curbs curds cured cures curly curse curve cycle '+
+ 'daily dairy daisy dance dared dares darts dated dates deals dealt death debts debut decks decal delta dense dents depth desks diary dices dimes diner dines dingy dirty disks ditch dived diver dives dizzy docks dodge doing dolls donut doors dopes dough doubt dozen draft drags drain drake drama drank drape drawn draws dread dream dregs dress dried drift drill drink drips drive drone drool droop drops drove drown drugs drums drunk dryer ducks ducts dudes duels duets dukes dumps dunes dunks dusky dusty dwarf '+
+ 'eager eagle early earth eaten eight elbow elder elect elfin empty ended enemy enjoy enter entry equal error event every exact exist extra '+
+ 'fable faced faces facts fades fails faint fairy faith faked fakes false fames fancy fangs farms fault feast fence ferns ferry fetch fever field fiend fifth fifty fight filed files filth final finch finds fined fines first fists fixed flags flail flake flame flank flaps flare flash flask flats flaws fleas fleck fleet flesh flick flies fling flint flips flirt float flock flood floor flops flour flown flows fluff fluid fluke flung flunk flush flute foams focus folds folks fonts force forms forty found frame frank fraud freak fresh fried fries frill frisk frock frogs front frost frown froze fruit fudge fully fumes funds funny '+
+ 'gains games gates gauge geese ghost giant gifts given glade gland glare glass glaze gleam glide glint globe globs gloom glory gloss glove glows glued glues gnome goats going golds goods goose grace grade grain grand grant grape graph grasp grass grate grave gravy graze great greed green greet grief grill grime grimy grind grins gripe grips grits groan groom gross group grove growl grown grows grubs gruff grump grunt guard guess guest guide guilt gulps gumbo gusts '+
+ 'habit hands handy happy hardy harsh hasty hatch hated hates haunt haven heads heard heart heavy hedge heels hello helps hence herbs herds hikes hilly hints hippo hitch hives hobby hoist holds holes homes honey honks hooks hoped hopes horns horse hosts hotel hound hours house hover human humid humps hunch hunks hunts hurry hurts husky hutch '+
+ 'ideal idiot igloo image inbox index inner input issue items ivory '+
+ 'jeans jelly jewel joint joked jokes jolly judge juice juicy jumbo jumps jumpy '+
+ 'kayak kicks kills kinds kings kinks kites kitty knack knead kneel knelt knife knits knobs knock knots known '+
+ 'label lambs lamps lance lands lanes lapse large laser lasts latch later laugh layer leads leafy leaks learn lease least leave ledge legal lemon level lever licks lifts light liked likes limbs limes limit limps lined lines links lions lisps lists liver lives llama loads loafs loans lobby local locks lodge lofty logic looks loops loose lords loser loses lotus loved lover loves lower loyal lucky lumps lumpy lunch lungs lying '+
+ 'magic major maker makes males mango maple march marks masks match mates maybe mayor meals means meant meats medal melon melts mends menus mercy merry messy metal meter midst might milky mills mimic minds mines minor minus mints misty mixed mixer mocks model molds moles money month moody moose moral motel moths motor mount mouse mouth moved mover movie mucky muddy mules mumps munch music musty '+
+ 'nails naked named names nasty naval necks needs nerve nests never newer newly nicer niece night nines ninja noble noise noisy north noses notch noted notes novel nurse nutty '+
+ 'ocean offer often olive onion opens opera orbit order other otter ought ounce outer owned owner '+
+ 'paced packs paddy pages pains paint pairs palms panda panel panes panic pants paper parks party pasta paste patch paths pause peace peach pearl pedal peels penny perch perks pesky pests petal phone photo piano picks piece piggy pilot pinch pines pinks pinky pints pipes pitch pizza place plaid plain plait plane plank plans plant plate plays plaza plead pleat plods plonk plops plots plows pluck plugs plumb plume plump plums plunk poems point poked poker polar poles polka ponds pools porch posts potty pouch pound power press price pride prime print prize probe prods promo prone proof props proud prove prowl prune pucks puffs puffy pulls pulse pumps punch punks pupil puppy purse '+
+ 'quack quail quake qualm query quest quick quiet quilt quirk quite quits quota quote '+
+ 'races racks radio rafts rails rains rainy raise rakes rally ranch range ranks rapid rated rates reach react ready realm rebel refer relax relay remit renew reply rider rides ridge rifle right rigid rings rinse ripen risky rival river roads roast robes robin robot rocks rocky rodeo roles roofs rooms roots ropes roses rough round route royal rugby ruins ruled ruler rules rumps runny rural rusty '+
+ 'sadly safer sails saint salad sales salty sands sandy sauce saved saves scale scalp scamp scams scare scarf scary scene scent scold scone scoop scope score scout scrap screw scrub seals seats seeds sells sends sense serve seven shack shade shake shaky shall shame shape share shark sharp shave shawl sheep sheet shelf shell shift shine shiny ships shirt shock shoes shone shook shoot shops shore short shots shout shove shown shows shrub shrug shuck shunt sides sight signs silks silly since sixth sixty sized sizes skate skids skier skill skimp skims skins skips skirt skits skull skunk slabs slack slain slams slang slant slaps slash slate slats slave sleds sleek sleep sleet slept slice slick slide slime slimy sling slink slips slits slobs slope slops slosh sloth slots slows slugs slump slung slunk slurp slush small smart smash smear smell smelt smile smirk smite smock smoke snack snags snail snake snaps snare snarl sneak sneer sniff snipe snips snobs snore snort snout snowy snubs snuck sober socks softy soggy solid solve songs sorry sorts sound soups south space spade spank spans spare spark spasm spats spawn speak spear speck speed spell spelt spend spent spice spicy spied spike spill spilt spine spins spite splat split spoil spoke spool spoon sport spots spout spray spree sprig spuds spunk squid stack staff stage stain stair stake stale stalk stall stamp stand stank stare stark stars start stash state stays steak steal steam steel steep steer stems steps stern stews stick stiff still sting stink stint stirs stock stoke stomp stone stood stool stoop stops store stork storm story stout stove strap straw stray strip stuck studs study stuff stump stung stunk stuns style sugar suite suits sulks sunny super surfs swamp swans swaps swarm sways swear sweat sweep sweet swell swept swift swigs swims swine swing swipe swirl swish swoop sword swore sworn swung '+
+ 'table tacks tails taken takes tales talks tamed tamer tames tanks taped tapes tarts taste tasty taxes teach teams tears teens teeth tells temps tempt tends tenth tents terms tests thank theft their theme there these thick thief thigh thing think third those three threw throb throw thuds thumb thump tides tiger tight tilde tiles tilts timer times tints tired title toads toast today token tones tongs tooth topic torch total totem touch tough tours towel tower towns toxic trace track tract trade trail train trait tramp trams traps trash tread treat trees trend trial tribe trick tried tries trims trips trite troll troop trots trout truck truly trump trunk trust truth tubes tucks tulip tummy tunes tusks tutor twice twigs twins twist '+
+ 'udder uncle under unfit unite unity until upper upset urban usual '+
+ 'vague valid value vents verse video views vines visit vital vivid vocal voice votes '+
+ 'wafts wages wagon waist waits waken walks walls wands wants warns waste watch water waved waves wears weary weeds weeks weird wells welts whale wheat wheel where which while whine whips whirl white whole whose widen wider width wield winds windy wings winks wiped wipes wired wires wiser wisps witch woken woman women woods words works world worms worry worse worst worth would wound woven wrath wreck wrist write wrong wrote '+
+ 'yacht yards yarns yawns years yeast yells yelps young yours youth yummy zebra zesty zones').split(' ')].filter(Boolean)){BKNOWN.add(w);if(w.length<=4)BKNOWN.add(w+'s')}
+/* Short words (no + s added: thes, hes): two- and three-letter words beyond the Yard's. */
+for(const w of ('am an as at be by do go he hi if in is it me my no of oh ok on or ox pa pi so to up us we '+
+ 'ace ado ads aft age ago aid ail aim air ale all alp amp ape apt arc are ark ash ate awe awl axe aye bah bay bee bow boy bra bro bye '+
+ 'cod cow coy cry cue cub dew die doe dot dry due dye ebb eel eke elk elm emu end eon era eve ewe eye fee few fey flu fly foe for fro fry '+
+ 'gee gel gin gnu goo guy hay hey hoe how hue ice icy ilk ill imp inn ion ire irk ivy jaw jay joy key law lay lee lie low lye may mow '+
+ 'nay new nil nor now nun oaf oak oar oat odd ode off oft ohm oil old one opt orb ore our out owe owl own pal paw pay pea pee pew pie ply '+
+ 'pro pry psi pus raw ray roe row rue rye saw say sea see sew shy sky sly soy spa spy sty sue tea tee the thy tie toe too tow toy try two '+
+ 'urn use vow way wee who why woe woo wow yaw yay yea yew you zoo '+
+ 'imps awls gnus hoes hues jays keys pews toys urns cues dews dyes ties lies boys cows bays days pies rays sues vows wows yews zoos ').split(' '))if(w)BKNOWN.add(w);
+/* Can this word be made from exactly n of these blocks (a block may be two letters: ck, th, qu)? */
+function makes(word,tiles,n){const left=tiles.slice();
+  const go=(pos,used)=>{if(pos===word.length)return used===n;if(used>=n)return false;
+    for(let i=0;i<left.length;i++){const t=left[i];if(t&&word.startsWith(t,pos)){left[i]=null;const ok=go(pos+t.length,used+1);left[i]=t;if(ok)return true}}return false};
+  return go(0,0)}
+const BYLEN={};for(const w of BKNOWN)(BYLEN[w.length]=BYLEN[w.length]||[]).push(w);
+const bbMemo=new Map();
+/* Every real word that n of these blocks can build. */
+function bridgeBuildable(tiles,n){const key=tiles.slice().sort().join(',')+'|'+n;if(bbMemo.has(key))return bbMemo.get(key);
+  const out=new Set(),longest=tiles.slice().sort((a,b)=>b.length-a.length).slice(0,n).join('').length,bag=tiles.join('');
+  for(let L=n;L<=longest;L++)for(const w of BYLEN[L]||[]){let ok=true;for(const ch of w){const c=w.split(ch).length,h=bag.split(ch).length;if(c>h){ok=false;break}}if(ok&&makes(w,tiles,n))out.add(w)}
+  if(bbMemo.size>5000)bbMemo.clear();bbMemo.set(key,out);return out}
+/* Can block t sit beside word W as an extra? (Like the Yard's rule, with the bigger word list.) */
+function bridgeOkExtra(t,W,have){if(W.tiles.some(x=>sameSound(x,t)||x===t||x.includes(t)))return false;if(have.includes(t))return false;
+  const n=W.tiles.length,before=bridgeBuildable([...W.tiles,...have],n),after=bridgeBuildable([...W.tiles,...have,t],n);
+  for(const s of after)if(!before.has(s))return false;return true}
+/* The words one change can make in a change question: one slot changed (a block taken out, or a pile block put in or
+   swapped in), the rest as they were, and no gap before a block. */
+function oneChange(start,pile){const out=new Set();
+  const word=a=>{const k=a.findIndex(x=>x==null);if(k>=0&&a.slice(k).some(x=>x!=null))return null;return a.filter(x=>x!=null).join('')};
+  start.forEach((x,i)=>{if(x!=null){const a=start.slice();a[i]=null;const w=word(a);if(w)out.add(w)}
+    for(const t of pile){const a=start.slice();a[i]=t;const w=word(a);if(w)out.add(w)}});
+  return out}
+/* Can block t be an extra in change question C (start blocks, pile so far)? It isn't a letter of either word, doesn't
+   sound like one, and no single change with it makes a real word other than the picture's. */
+function changeOkExtra(t,C,start,have){const ws=[...C.from,...C.to];if(ws.some(x=>sameSound(x,t)||x===t))return false;if(have.includes(t))return false;
+  for(const w of oneChange(start,[...have,t]))if(w!==C.to&&BKNOWN.has(w))return false;return true}
+function bridgeWords(fams){return BRIDGE.filter(o=>fams.includes(o.fam))}
+const BCONS='b c d f g h j k l m n p r s t v w z'.split(' '),BVOWS='a e i o u'.split(' ');
+/* kind = 'build' or 'change' (change only where the level has magic e). With the sound off, a hard picture's word is
+   written under it (showWord). extra = 0, 1 or 2 extra blocks. */
+function bridgeQ({lv,extra=0,last,plain=false,focus=[],kind}){
+  const chs=lv.magic?CHANGES.filter(c=>lv.fams.includes(c.fam)):[];
+  if(!kind)kind=chs.length&&Math.random()<(lv.mixed?.25:.4)?'change':'build';if(!chs.length)kind='build';
+  let q;
+  if(kind==='change'){const fc=chs.filter(c=>focus.includes(c.fam));let C,tries=0;
+    do{C=fc.length&&Math.random()<.5?A.pick(fc):A.pick(chs);tries++}while((C.to===last||C.from===last)&&tries<20);
+    const W=CPICS[C.to],slots=Math.max(C.from.length,C.to.length),start=Array.from({length:slots},(_,i)=>C.from[i]||null);
+    const need=C.add?['e']:[],ex=[];
+    for(const t of A.shuffle([...BCONS,...BVOWS])){if(ex.length>=extra)break;if(changeOkExtra(t,C,start,[...need,...ex]))ex.push(t)}
+    q={kind,C,W,from:C.from,fam:C.fam,skill:'read.blend.'+C.fam,slots,start,tiles:A.shuffle([...need,...ex]),extra:ex,
+      speak:`This says ${C.from}. Change one block to make ${C.to}. ${C.to}.`};
+    const v=C.fam[0],x=LETTERS[v];
+    q.explain=C.add?`Add a magic <b>e</b> to the end: <b>${C.from}</b> becomes <b>${C.to}</b>. The e is quiet, and it makes the <b>${v}</b> say its name.`
+      :`Take the magic <b>e</b> away: <b>${C.from}</b> becomes <b>${C.to}</b>. Now the <b>${v}</b> says <b>${x.show}</b>, as in ${x.ex}.`;
+    q.explainSay=C.add?`Add a magic E. ${C.from} becomes ${C.to}.`:`Take the magic E away. ${C.from} becomes ${C.to}.`}
+  else{const ws=bridgeWords(lv.fams),fw=ws.filter(o=>focus.includes(o.fam));let W,tries=0;
+    do{W=fw.length&&Math.random()<.5?A.pick(fw):A.pick(ws);tries++}while(W.w===last&&ws.length>1&&tries<20);
+    const ex=[];for(const t of A.shuffle([...BCONS,...BVOWS])){if(ex.length>=extra)break;if(bridgeOkExtra(t,W,ex))ex.push(t)}
+    q={kind,W,fam:W.fam,skill:'read.blend.'+W.fam,slots:W.tiles.length,start:null,tiles:A.shuffle([...W.tiles,...ex]),extra:ex,
+      speak:`Build the word ${W.w}. ${W.w}.`};
+    q.explain=`<b>${cap(W.w)}</b> is built ${W.tiles.map(t=>`<b>${t}</b>`).join(' · ')}.${blendTip(W)}`;
+    q.explainSay=`This is ${W.w}. ${W.w}.`}
+  q.showWord=plain&&!!q.W.hard;q.text=kind==='change'?'Change one block.':'Build the word.';
+  return q}
+/* The blend or magic e in a word, for the explanation after a slip. */
+function blendTip(W){const F=BFAMS[W.fam];
+  if(F.kind==='magic')return` The quiet <b>e</b> at the end makes the <b>${F.v}</b> say its name.`;
+  const bl=F.kind==='end'?F.bls[0]:F.bls.find(b=>W.w.startsWith(b));
+  return bl?` Say <b>${bl[0]}</b> and <b>${bl[1]}</b> fast, together.`:''}
+/* What tapping a block says. Like the Yard, but where magic e is taught, e says that it can be quiet. */
+function bridgeTileSay(t,lv){if(t==='e'&&lv&&lv.magic)return'E, as in egg. At the end of a word, E is quiet.';return tileSay(t)}
+function bridgeLearn(f){const F=BFAMS[f],ws=BRIDGE.filter(o=>o.fam===f).map(o=>o.w);
+  if(F.kind==='magic'){const x=LETTERS[F.v],pairs=CHANGES.filter(c=>c.fam===f&&c.add);
+    const p=pairs.length?pairs[0]:null,eg=p?`<b>${p.from}</b> → <b>${p.to}</b>`:'';
+    return{text:`Put a quiet <b>e</b> at the end, and the <b>${F.v}</b> says its name instead of <b>${x.show}</b>${eg?': '+eg:''}. More words: ${list(ws)}.`,
+      say:`${p?`${p.from}, ${p.to}. `:''}${list(ws)}. The E at the end makes no sound. It makes the ${x.nm} say its name.`}}
+  if(F.kind==='end'){const b=F.bls[0];
+    return{text:`Two letters at the end, <b>${b[0]}</b> and <b>${b[1]}</b>, each keep their sound. Say them fast, together: ${list(ws)}.`,
+      say:`${list(ws)}. The letters ${b[0].toUpperCase()} and ${b[1].toUpperCase()} at the end. Say both sounds, fast.`}}
+  if(F.join){const j=F.join;
+    return{text:`<b>${j}</b> joins the letter in front of it: ${F.bls.map(b=>`<b>${b}</b>`).join(', ')}. You hear both sounds, said fast: ${list(ws)}.`,
+      say:`${list(ws)}. The letter ${j.toUpperCase()} joins the letter in front of it. You hear both sounds.`}}
+  const b=F.bls[0],more=f==='st'?' The letter <b>s</b> makes blends with other letters too: sp, sl, sw, sk, sn and sm.':'';
+  return{text:`<b>${b[0]}</b> and <b>${b[1]}</b> are two blocks, and you hear both sounds. Say them fast, together: ${list(ws)}.${more}`,
+    say:`${list(ws)}. The letters ${b[0].toUpperCase()} and ${b[1].toUpperCase()} sit side by side. Say both sounds, fast.`}}
+
 /* ===================== 🏁 Sight-Word Speedway ===================== */
 /* Very common words read on sight (plan §4). With the sound on, the word is spoken (alone, then in its short
    sentence) and the child taps it from 3 (Sprouts) or 4 (Rookies) written words. With the sound off, the word is
@@ -572,5 +780,7 @@ return{LETTERS,LEVELS,ORDER,DRAW,pic,question,soundLine,learnLine,learnText,styl
   rhyme:{FAMS,POOL,LEVELS:RLEVELS,question:rhymeQ,learn:rhymeLearn,rhymeAny,shareName,shareVowel,names,vowels,famWords,rimeLabel},
   library:{STORIES,BOOKS,LIBWORDS,QWORDS,ANIMALS,PLACES,LOOKALIKE,WEAK,PICW,norm,storyText,proofLine,tokens,question:libQ,
     find:findStory,isOpen:bookOpen,shelfOf,pro:{STORIES:PRO_STORIES,BOOKS:PRO_BOOKS,TYPES:PRO_TYPES,question:proQ}},
-  yard:{WORDS:YARD,FAMS:YFAMS,LEVELS:YLEVELS,KNOWN,question:yardQ,learn:yardLearn,words:yardWords,buildable,okExtra,sameSound,tileSay,tileSound}};
+  yard:{WORDS:YARD,FAMS:YFAMS,LEVELS:YLEVELS,KNOWN,question:yardQ,learn:yardLearn,words:yardWords,buildable,okExtra,sameSound,tileSay,tileSound},
+  bridge:{WORDS:BRIDGE,FAMS:BFAMS,LEVELS:BLEVELS,CHANGES,CPICS,KNOWN:BKNOWN,RUDE,question:bridgeQ,learn:bridgeLearn,words:bridgeWords,
+    buildable:bridgeBuildable,makes,okExtra:bridgeOkExtra,oneChange,changeOkExtra,tileSay:bridgeTileSay,tileSound}};
 })();
