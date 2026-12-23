@@ -40,10 +40,11 @@ function edge(x,y0,y1,k,col){if(k<=0)return;g.save();g.setLineDash([12,9]);g.lin
 function ghost(x,y,w,k){if(k<=0)return;g.save();g.globalAlpha=k;g.fillStyle='rgba(255,253,246,.62)';g.fillRect(x+4,y+4,w-8,CH-6);g.setLineDash([13,9]);g.lineWidth=4;g.strokeStyle=INK;g.strokeRect(x+4,y+4,w-8,CH-6);g.restore()}
 
 /* where things sit: two cakes on the table, then the pieces lined up in rows on the board */
-const yA0=424,yB0=512,yA=262,yB=372,yC=482,GAP=12;
+const yA0=414,yB0=512,yA=262,yB=372,yC=482,GAP=12,G8=3;   /* small gaps in the cake in eight, so it stays on the board */
 function scene(t){set();
- const side=step(t,E.line-.25,.7),end=step(t,E.end,.6);          /* lining up: friends step to the sides */
- const px=mix(290,104,side),hx=mix(990,1168,side),ps=mix(3.5,2.5,side),hs=mix(4.4,3,side),cy=mix(425,418,side);
+ const side=step(t,E.line-.6,.7),end=step(t,E.end,.6);          /* lining up: friends step to the sides */
+ const lean=step(t,C.but.a-.45,.4)*(1-step(t,C.whole.a-.3,.45));
+ const px=mix(290,104,side),hx=mix(990,1168,side)-lean*110,ps=mix(3.5,2.5,side),hs=mix(4.4,3,side),cy=mix(425,418,side);
  const pm=talk('pip',t),hm=talk('hop',t);
  let P={mouth:pm,lx:.9,ly:.5,blink:blink(t,0),r:Math.sin(t*2.1)*.015+(pm>.1?Math.sin(t*9)*.02:0)};
  if(during(t,C.open.a,C.want.a)){P.ly=.9;P.wing=pm>.05?.6:.2}
@@ -68,9 +69,9 @@ function scene(t){set();
  if(during(t,E.gulp+.75,C.moral.a)){F.lx=-1;F.ly=-.1;F.smile=-.4;F.blink=false;F.brow=0}
  if(during(t,C.moral.a,E.end)){F.smile=-.3;F.brow=.9;F.lx=0;F.ly=.3;F.r+=.05}
  if(t>=E.end){F.lx=-.6;F.ly=.5;F.arm=.7;F.smile=1}
- pip(px,cy,ps,P);hop(hx,cy-jump,hs,F);
-
+ pip(px,cy,ps,P);
  board(205,240,880,340,popk(t,E.line+.1,.5));
+ hop(hx,cy-jump,hs,F);   /* after the board, so he can step up to it */
  const lined=step(t,E.line,.7),away=step(t,E.line,.6),o=end*420;
  const cutsA=[[280,E.cA1],[560,E.cA2]],cutsB=[[210,E.cB1],[420,E.cB2],[630,E.cB3]];
  const cuts8=[1,2,3,4,5,6,7].map(i=>[105*i,E.chop8+(i-1)*.17]);
@@ -80,7 +81,7 @@ function scene(t){set();
    if(s.f===0&&t>=E.cA1){
     const gx=mix(X,X-140,step(t,E.grabP,.5)),x=mix(gx,X,lined),y=mix(yA0,yA,lined);
     const eat=cl((t-E.munch)/1.15),bites=Math.floor(eat*3+(t>=E.munch?1e-6:0)),lift=step(t,E.munch-.35,.4);
-    if(bites<3){const w=Math.round(280-bites*280/3);piece(mix(x,178,lift),mix(y,268,lift),w,280-w)}
+    if(bites<3){const w=Math.round(280-bites*280/3);piece(mix(x,178,lift),mix(y,268,lift),w,280-w)}   /* what is left is drawn from the far end, held at the same place by Pip's face */
    }else if(t<E.line+.7)piece(X+s.f+s.dx,yA0+away*away*420,s.w,s.f)}
   /* the cake in four: Hoppy's piece is the last */
   for(const s of pieces(L,cutsB,t,GAP)){
@@ -88,13 +89,13 @@ function scene(t){set();
    else if(t<E.line+.7)piece(X+s.f+s.dx,yB0+away*away*420,s.w,s.f+L)}
   /* the cake in eight slides in, is chopped, and all but one piece slide away; Hoppy gulps that one */
   if(t>=E.cake8){const x0=mix(1330,X,step(t,E.cake8,.6));
-   for(const s of pieces(L,cuts8,t,8)){
+   for(const s of pieces(L,cuts8,t,G8)){
     if(s.f===0&&t>=E.chop8){if(t<E.gulp+.35){const k=step(t,E.gulp,.35);at(mix(x0+52,hx,k),mix(yC+40,cy-56,k),1-k,0,()=>piece(-52,-40,105,2*L))}}
     else if(t<E.e8+.7)piece(x0+s.f+s.dx+step(t,E.e8,.6)*1000,yC,s.w,s.f+2*L)}}}
  /* one knife per cake, moving along it, so only one knife is ever in the air */
  const run=(cuts,y)=>chopRun(t,cuts[0][1],cuts[1][1]-cuts[0][1],cuts.map(([p,a])=>X+cutAt(cuts,p,a-.01,GAP)),y);
  run(cutsA,yA0);run(cutsB,yB0);
- if(t>=E.cake8)chopRun(t,E.chop8,.17,cuts8.map(([p])=>X+cutAt(cuts8,p,E.chop8+((p/105)-1)*.17-.01,8)),yC);
+ if(t>=E.cake8)chopRun(t,E.chop8,.17,cuts8.map(([p])=>X+cutAt(cuts8,p,E.chop8+((p/105)-1)*.17-.01,G8)),yC);
 
  /* the whole cake, dotted behind each piece, counted out: four quarters, then three thirds */
  const fade=1-step(t,E.cake8-.4,.4);
@@ -113,9 +114,9 @@ function scene(t){set();
  if(t<E.gulp)edge(X+105,yB-12,yC+CH+12,step(t,E.t8,.4),'#2f8a3d');
 
  /* names on the pieces */
- if(t<E.munch-.35)tag('1','3',X+140,yA+40,popk(t,E.tP),'#e7dcff',30);
- if(end<1)tag('1','4',X+105,yB+40+o,popk(t,E.tH),'#d8f3c4',30);
- if(t<E.gulp)tag('1','8',X+52,yC+40,popk(t,E.t8+.1),'#d8f3c4',30);
+ if(t<E.munch-.35)tag('1','3',X+140,yA+40,popk(t,E.tP),'#e7dcff',36);
+ if(end<1)tag('1','4',X+105,yB+40+o,popk(t,E.tH),'#d8f3c4',36);
+ if(t<E.gulp)tag('1','8',X+52,yC+40,popk(t,E.t8+.1),'#d8f3c4',32);
 
  /* your turn: two cakes the same size, cut in 3 and in 4; the two pieces asked about stay bright */
  if(t>=E.end){const y3=mix(760,330,end),y4=mix(860,440,step(t,E.end+.15,.6));piece(340,y3,600,0);piece(340,y4,600,L);
@@ -131,9 +132,9 @@ function over(t){
   sign([['Pip’s',32]],472,200,popk(t,E.ask+.5)*o,-.05,'#ffcf3d');sign([['Hoppy’s',32]],650,286,popk(t,E.ask+.8)*o,.03,'#ffcf3d');sign([['The same',32]],848,200,popk(t,E.ask+1.1)*o,-.02,'#ffcf3d')}
  /* the comparison, along the top */
  if(t>=E.tP&&t<C.moral.a-.3){const cx=mix(640,490,step(t,E.t8,.4));
-  tag('1','3',cx-150,122,popk(t,E.tP),'#e7dcff',46);tag('1','4',cx+150,122,popk(t,E.tH),'#d8f3c4',46);
+  tag('1','3',cx-150,122,popk(t,E.tP),'#e7dcff',50);tag('1','4',cx+150,122,popk(t,E.tH),'#d8f3c4',50);
   at(cx,122,popk(t,E.big),0,()=>text('bigger than',0,0,32));
-  if(t>=E.t8){at(cx+300,122,popk(t,E.t8),0,()=>text('bigger than',0,0,32));tag('1','8',cx+450,122,popk(t,E.t8+.1),'#d8f3c4',46)}}
+  if(t>=E.t8){at(cx+300,122,popk(t,E.t8),0,()=>text('bigger than',0,0,32));tag('1','8',cx+450,122,popk(t,E.t8+.1),'#d8f3c4',50)}}
  const m=1-step(t,E.end-.05,.25);if(t>=C.moral.a-.1&&m>0){sign([['More pieces,',54]],640,92,popk(t,C.moral.a)*m,-.02);sign([['smaller pieces.',54]],640,190,popk(t,C.moral.a+.7)*m,.012,'#ffcf3d')}
  if(t>=E.end)sign([['Your turn!',42,'#d8362a'],['Two cakes the same size. Which is more cake?',34]],640,mix(-120,124,step(t,E.end,.6)),1)}
 window.SCENE={scene,over,cam:[[C.four.a-.3,940,400,1.4],[C.mine.a-.3,640,360,1],[C.but.a-.4,1060,370,2],[C.whole.a-.3,640,360,1],[E.munch-.25,330,340,1.5],[C.moral.a-.5,640,360,1]]};

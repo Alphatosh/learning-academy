@@ -36,5 +36,5 @@ window.VIDEOS=[
    ['2⁄4','4 is the bigger number, but it means the cake is cut into more pieces, so each quarter is smaller. Which pieces are bigger?'],
    ['The same','Both have 2 pieces, but the pieces aren’t the same size. Line them up: which one reaches further?']]},
  lesson:{href:'../math-arcade/lab/index.html#bars-compare',label:'Now try it: Which is bigger? Line them up'},
- talk:'Ask at the next snack: “Would you rather have one piece of a muffin cut in 3, or one piece of the same muffin cut in 4?” Then ask how they know.'}
+ talk:'Ask at the next snack: “Would you rather have one piece of a muffin cut into 3 equal pieces, or one piece of a muffin the same size cut into 4?” Then ask how they know.'}
 ];
