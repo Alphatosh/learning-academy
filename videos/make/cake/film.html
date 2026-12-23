@@ -3,7 +3,7 @@
 /* The Cake Problem. scene(t) paints any moment. */
 /* ---------- the set: the same picnic as The Sandwich Problem ---------- */
 function set(){g.fillStyle='#f3c977';g.fillRect(0,0,W,H);
- cut(blob(1050,120,62,62,3),'#fff0b8');
+ cut(blob(1165,112,58,58,3),'#fff0b8');
  cut(poly([[-20,330],[160,235],[330,300],[520,215],[760,305],[960,225],[1130,290],[1300,240],[1300,560],[-20,560]],5,2),'#e99a62');
  cut(poly([[-20,390],[240,320],[470,372],[700,318],[930,380],[1300,322],[1300,560],[-20,560]],6,2),'#8fb36a');
  const T=poly([[-20,412],[640,406],[1300,412],[1300,740],[-20,740]],7,2);cut(T,'#fdf3e3',{sh:16});
@@ -40,7 +40,7 @@ function edge(x,y0,y1,k,col){if(k<=0)return;g.save();g.setLineDash([12,9]);g.lin
 function ghost(x,y,w,k){if(k<=0)return;g.save();g.globalAlpha=k;g.fillStyle='rgba(255,253,246,.62)';g.fillRect(x+4,y+4,w-8,CH-6);g.setLineDash([13,9]);g.lineWidth=4;g.strokeStyle=INK;g.strokeRect(x+4,y+4,w-8,CH-6);g.restore()}
 
 /* where things sit: two cakes on the table, then the pieces lined up in rows on the board */
-const yA0=440,yB0=535,yA=262,yB=372,yC=482,GAP=12;
+const yA0=424,yB0=512,yA=262,yB=372,yC=482,GAP=12;
 function scene(t){set();
  const side=step(t,E.line-.25,.7),end=step(t,E.end,.6);          /* lining up: friends step to the sides */
  const px=mix(290,104,side),hx=mix(990,1168,side),ps=mix(3.5,2.5,side),hs=mix(4.4,3,side),cy=mix(425,418,side);
@@ -56,17 +56,17 @@ function scene(t){set();
  if(t>=C.turn.a-.3){P.lx=0;P.ly=0;P.wing=.7}
  let F={mouth:hm,lx:-.8,ly:.6,blink:blink(t,1.6),r:Math.sin(t*2.6+1)*.02,arm:.1},jump=0;
  if(during(t,C.want.a,C.pick.a)){F.arm=.8;F.ly=.9;jump=Math.abs(Math.sin((t-C.want.a)*6))*18}
- if(during(t,C.pick.a,C.four.a)){F.lx=-1;F.ly=.3;F.brow=-.8}
+ if(during(t,C.pick.a,C.four.a)){F.lx=-1;F.ly=.7;F.brow=.5}
  if(during(t,C.four.a,C.mine.a)){F.arm=1;F.lx=-.4;F.ly=1;jump=Math.abs(Math.sin((t-C.four.a)*6))*24}
  if(during(t,C.mine.a,C.think.a)){F.lx=-1;F.ly=.4;F.arm=.3;F.smile=1.4}
  if(during(t,C.think.a,E.askEnd)){F.lx=Math.floor(t*1.2)%2?-.9:.5;F.ly=1;F.arm=.4}
  if(during(t,C.ends.b,C.whole.a)){F.brow=-1.1;F.smile=-.6;F.lx=-.9;F.ly=.4;F.arm=.6;F.blink=false}
  if(during(t,C.whole.a,C.again.a)){F.lx=-1;F.ly=.4;F.smile=.1}
- if(during(t,C.again.a,C.eighth.a)){F.brow=1.2;F.arm=.8;F.lx=-1;F.smile=.2;jump=t>E.chop8?Math.abs(Math.sin((t-E.chop8)*8))*14:0}
- if(during(t,C.eighth.a,E.gulp)){F.smile=-.7;F.brow=-1;F.lx=-1;F.ly=.9;F.arm=.1}
+ if(during(t,C.again.a,C.eighth.a)){F.brow=-1;F.arm=.8;F.lx=-1;F.smile=.2;jump=t>E.chop8?Math.abs(Math.sin((t-E.chop8)*8))*14:0}
+ if(during(t,C.eighth.a,E.gulp)){F.smile=-.7;F.brow=1;F.lx=-1;F.ly=.9;F.arm=.1}
  if(during(t,E.gulp,E.gulp+.75)){F.mouth=t<E.gulp+.35?1:(Math.floor(t*12)%3<1?.6:.1);F.lx=-.6;F.ly=.8;F.arm=.5}
  if(during(t,E.gulp+.75,C.moral.a)){F.lx=-1;F.ly=-.1;F.smile=-.4;F.blink=false;F.brow=0}
- if(during(t,C.moral.a,E.end)){F.smile=-.8;F.brow=-1;F.lx=0;F.ly=.3;F.r+=.05}
+ if(during(t,C.moral.a,E.end)){F.smile=-.3;F.brow=.9;F.lx=0;F.ly=.3;F.r+=.05}
  if(t>=E.end){F.lx=-.6;F.ly=.5;F.arm=.7;F.smile=1}
  pip(px,cy,ps,P);hop(hx,cy-jump,hs,F);
 
@@ -122,7 +122,7 @@ function scene(t){set();
   const k=step(t,E.q,.4);
   if(k>0)for(const[y,n]of[[y3,3],[y4,4]]){const x2=340+600*2/n;g.save();g.globalAlpha=k;g.fillStyle='rgba(253,243,227,.6)';g.fillRect(x2+3,y+3,940-x2-6,CH-3);g.restore();
    g.save();g.setLineDash([12,9]);g.lineWidth=6;g.strokeStyle='#d8362a';g.lineCap='round';for(let i=1;i<n;i++){const x=340+600*i/n;g.beginPath();g.moveTo(x,y-10);g.lineTo(x,y-10+k*(CH+20));g.stroke()}g.restore()}
-  tag('2','3',280,y3+40,popk(t,E.q+.3),'#e7dcff',30);tag('2','4',280,y4+40,popk(t,E.q+.5),'#d8f3c4',30)}}
+  tag('2','3',282,y3+40,popk(t,E.q+.3),'#e7dcff',38);tag('2','4',282,y4+40,popk(t,E.q+.5),'#d8f3c4',38)}}
 
 /* signs stay put while the camera moves */
 function over(t){

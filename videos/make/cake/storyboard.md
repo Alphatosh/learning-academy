@@ -27,10 +27,10 @@ Times are from the **voiced** timeline (`voice.py` then `sound.py`, Dec 23, 2026
 
 | Time (s) | On screen | Who says what | Sound |
 |---|---|---|---|
-| 0.0–2.0 | Red title sign "The Cake Problem". Pip (left) and Hoppy (right) behind a picnic table. Two identical long cakes (pink icing, sprinkles, cream and jam layers) lie one above the other on the table. | | Plucked strings start |
+| 0.0–2.0 | Red title sign "The Cake Problem". Pip (left) and Hoppy (right) behind a picnic table. Two identical long cakes (pink icing, sprinkles, cream and jam layers) lie one above the other on the table, high enough that a two-line caption never covers them. | | Plucked strings start |
 | 2.0–7.2 | One knife chops the top cake into 3 equal pieces (4.6 and 4.9), then moves to the bottom cake and chops it into 4 (6.4, 6.7, 7.0). Only one knife is ever in the air. Small gaps open at each cut. Pip looks down at the cakes. | **Pip:** Two cakes, the same size. This one's cut in three, this one in four. | 5 chops |
 | 8.0–10.0 | Hoppy bounces, arms up. | **Hoppy:** Ooh! Can I have a piece? | |
-| 10.6–13.0 | Hoppy eyes the cakes, frowning in thought. | **Pip:** One piece. You pick the cake. | |
+| 10.6–13.0 | Hoppy eyes the cakes, brows up, puzzled. | **Pip:** One piece. You pick the cake. | |
 | 13.6–17.3 | The camera moves in on Hoppy. He points and jumps. At 14.2 the last quarter of the bottom cake slides out toward him. Pip raises a brow. | **Hoppy:** That one! Four is more than three, so I get more! | Slide |
 | 18.2–20.5 | Back out. At 18.9 the first third of the top cake slides out toward Pip. Hoppy grins. The two pieces now sit apart, on different rows. | **Pip:** Then I'll take one from the three. | Slide |
 | 21.0–24.0 | Pip turns to the viewer. | **Pip:** Whose piece is bigger? What do you think? | |
@@ -44,7 +44,7 @@ Times are from the **voiced** timeline (`voice.py` then `sound.py`, Dec 23, 2026
 | 51.7–54.5 | Hoppy, arms up, cross. A third identical cake slides in from the right into a third row (52.2). The dotted outlines fade. | **Hoppy:** Fine! Then cut one into eight for me! | Slide |
 | 54.6–55.6 | Rat-a-tat: the knife chops it into 8 equal pieces, one after another. Hoppy bounces with each chop. | | 7 quick chops |
 | 56.3–58.4 | All but the first eighth slide away (56.5). Its green dashed end line and a **1⁄8** tag appear (56.9); the comparison along the top slides over and grows: **1⁄3 bigger than 1⁄4 bigger than 1⁄8**. The red string stretches down to the new row. | **Pip:** One eighth. Even smaller! | Slide, pop |
-| 59.0–60.5 | Hoppy, disappointed, looks down at the tiny piece. | **Hoppy:** That's just a nibble! | |
+| 59.0–60.5 | Hoppy, disappointed (brows up in the middle), looks down at the tiny piece. | **Hoppy:** That's just a nibble! | |
 | 60.6–62.4 | Hoppy gulps the eighth in one go (60.6). The camera moves in on Pip, who lifts the third up beside Pip’s own face (clear of the eyes) and eats it in three bites (from 61.2). Dashed lines and Pip's tag go. | | 1 gulp, 3 munches |
 | 62.5–64.6 | Pip, eyes closed, happy. Hoppy watches, a bit glum. | **Pip:** Yum. Mine was lovely. | |
 | 65.5–67.7 | Back out. **The line to remember**, on two big paper signs: "More pieces," (white) and "smaller pieces." (yellow). Hoppy, sheepish. No caption strip for this line, as in the other films. | **Hoppy:** More pieces, smaller pieces. | |
@@ -106,6 +106,14 @@ The poster is the moment just before the guess (24.0 s), with the two pieces apa
 - The close-up on "But four is more than three!" is a real close-up on Hoppy (zoom 2), not a wide shot of the empty board.
 - The counting numbers sit on paper discs in the middle of each piece, larger (36 px), instead of small numbers on the board's edge.
 - Pip stands a little further left once the board is down, so the board doesn’t cover a wing; the red string stops at the board's edge.
+
+### Second pass (Dec 23, 2026), pictures only
+A review against *The Sandwich Problem* and *The Cookie Trade* found these, all fixed in `film.html`. No line, pause or timing changed, so the sound track is the draft's, copied unchanged.
+- The two-line caption of the opening line covered the bottom cake while it was cut into four. Both cakes now sit higher on the table (424 and 512), so every cut shows above the caption, as the objects do in *The Cookie Trade*.
+- Hoppy's sad moments looked cross (brows down in the middle). "That's just a nibble!" and "More pieces, smaller pieces." now have raised, worried brows, he looks puzzled at the cakes before he picks, and he looks cross only where he is cross ("But four is more than three!", "Fine!").
+- The end question's 2⁄3 and 2⁄4 tags were the small size (30); they are now 38, easier to read on a phone.
+- The sun peeked out from behind the "Your turn!" sign like a torn corner; it now sits further right (1165, 112), clear of every sign.
+- Redrawn with a browser-free stand-in again (the same canvas code run by Skia through `@napi-rs/canvas`, with Comic Relief Bold), and the poster taken again at 24.0 s.
 
 ### Checked
 - Faces never covered; guess cards readable and clear of faces; the line-up starts at one red string; the third is visibly a third longer than the quarter (280 vs 210), the eighth half the quarter (105); captions stay inside the frame; the end question shows both whole cakes.
