@@ -59,7 +59,9 @@ function drawn(where,el,S,st){const h=el.innerHTML;lines++;
     const mid=(xs[0]+xs[d])/2;if(!m||Math.abs(+m[1]-mid)>.5)bad(where,'the dashed ½ line isn’t in the middle of 0 and 1',st)}}
 /* Hoppy's bubble and the picture's label say where Hoppy is */
 function says(where,el,S,pos,st){const h=el.innerHTML,d=S.den;
-  const bub=h.match(/class="nl-bub"[^>]*>.*?<text[^>]*>([^<]*)<\/text>/s);
+  /* the bubble: a whole number, or a stacked fraction (top number, bar, bottom number) read as "3⁄4" */
+  const bf=h.match(/class="nl-bub"[^>]*>(?:(?!<\/g><\/g>).)*?class="nl-bf"><text[^>]*>(\d+)<\/text><line[^>]*\/><text[^>]*>(\d+)<\/text>/s);
+  const bub=bf?[0,`${bf[1]}⁄${bf[2]}`]:h.match(/class="nl-bub"[^>]*><rect[^>]*\/><text[^>]*>([^<]*)<\/text>/s);
   if(S.hideCounts){if(bub)bad(where,'a "what number?" line shows Hoppy’s bubble',st);
     if(d&&/class="nl-lab nl-fl on"|class="nl-lab on"/.test(h))bad(where,'a "what fraction?" line marks the number under Hoppy',st);return}
   const want=d?fracText(pos,d):String(pos);

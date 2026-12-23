@@ -68,7 +68,9 @@ function line(el,setup,api={}){
     if(den){for(let k=1;k<den;k++)if(den%k===0&&k*u>=30)return k;return den}
     for(const c of[1,2,5,10,20,50].map(k=>k*base))if(c*u>=24&&c%base===0)return c;return(hi-lo)}
   /* a stacked fraction under a tick: the top number, a short bar, the bottom number */
-  const fracLab=(x,v,on)=>`<g class="nl-lab nl-fl${on?' on':''}"><text x="${x}" y="${Y+30}" text-anchor="middle">${v}</text><line x1="${x-9}" y1="${Y+35}" x2="${x+9}" y2="${Y+35}"/><text x="${x}" y="${Y+52}" text-anchor="middle">${den}</text></g>`;
+  /* a stacked fraction in the picture: the top number on baseline y, a short bar, the bottom number under it */
+  const stack=(x,y,n)=>`<text x="${x}" y="${y}" text-anchor="middle">${n}</text><line x1="${x-9}" y1="${y+5}" x2="${x+9}" y2="${y+5}"/><text x="${x}" y="${y+22}" text-anchor="middle">${den}</text>`;
+  const fracLab=(x,v,on)=>`<g class="nl-lab nl-fl${on?' on':''}">${stack(x,Y+30,v)}</g>`;
   function svg(dragAt){const u=unit(),ls=labelStep(),p=dragAt??pos(),J=jumps();let s='';
     s+=`<rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
     s+=`<line x1="${PAD-10}" y1="${Y}" x2="${W-PAD+10}" y2="${Y}" class="nl-line"/>`;
@@ -86,7 +88,8 @@ function line(el,setup,api={}){
     /* the jumps as arcs */
     let from=S.start;J.forEach((d,k)=>{const a=X(from),b=X(from+d),m=(a+b)/2,span=Math.abs(b-a),h=Math.max(18,Math.min(90,span*.55+10));
       s+=`<path class="nl-arc${d<0?' back':''}" d="M${a} ${Y-3} Q${m} ${Y-3-2*h} ${b} ${Y-3}"/>`;
-      if(span>=(den?42:26))s+=`<text x="${m}" y="${Y-h-12}" class="nl-al${d<0?' back':''}" text-anchor="middle">${sgnF(d)}</text>`;
+      if(span>=(den?42:26))s+=den&&!whole(d)?`<g class="nl-al nl-af${d<0?' back':''}"><text x="${m-11}" y="${Y-h-19}" text-anchor="middle">${d<0?'−':'+'}</text>${stack(m+5,Y-h-32,Math.abs(d))}</g>`
+        :`<text x="${m}" y="${Y-h-12}" class="nl-al${d<0?' back':''}" text-anchor="middle">${sgnF(d)}</text>`;
       /* on a narrow line the hop numbers take turns between two rows so they don't cover each other */
       const n=marks&&marks.jump&&marks.jump[k],tight=span<32;if(n!=null)s+=badge(m,Y-h-24-(tight&&k%2?30:0),n,tight?13:15);
       const L=marks&&marks.land&&marks.land[k];if(L!=null)s+=badge(b,Y+60,L);
@@ -94,7 +97,8 @@ function line(el,setup,api={}){
     /* Hoppy, and the number bubble in its own lane at the top so it never covers a jump */
     const bx=X(p);
     s+=`<g class="nl-hop${drag&&drag.on?' nl-grab':''}" transform="translate(${bx} ${Y})"><rect x="-24" y="-46" width="48" height="56" fill="transparent"/>${FROG}
-      ${setup.hideCounts?'':`<g class="nl-bub" transform="translate(0 ${20-Y})"><rect x="${whole(p)?-19:-27}" y="-15" width="${whole(p)?38:54}" height="28" rx="14"/><text y="6" text-anchor="middle">${txt(p)}</text></g>`}</g>`;
+      ${setup.hideCounts?'':`<g class="nl-bub" transform="translate(0 ${20-Y})">${whole(p)?`<rect x="-19" y="-15" width="38" height="28" rx="14"/><text y="6" text-anchor="middle">${txt(p)}</text>`
+        :`<rect x="-19" y="-18" width="38" height="46" rx="14"/><g class="nl-bf">${stack(0,-1,p)}</g>`}</g>`}</g>`;
     return`<svg class="nl-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${label(p)}">${s}</svg>`}
   const sgnF=d=>den?(d>0?'+':'−')+txt(Math.abs(d)):sgn(d);
   const badge=(x,y,n,r=15)=>`<g class="nl-badge"><circle cx="${x}" cy="${y}" r="${r}"/><text x="${x}" y="${y+6}" text-anchor="middle">${n}</text></g>`;
