@@ -17,6 +17,7 @@
        den       a fraction line: it counts in parts of 1⁄den, so from, to, start, steps, jumps and every goal's n and by
                  are numbers of parts (den:4, to:4 is the line from 0 to 1 cut into quarters). Wholes are labelled 0, 1, 2,
                  the other ticks as fractions (2⁄4, not ½), and Hoppy's bubble, the jumps and the buttons say fractions too.
+       labels    'wholes': on a fraction line, label only 0, 1 (and 2), so a child counts the parts instead of reading them
        half      draw a dashed line at ½ (the middle of 0 to 1 on a fraction line), labelled ½
        bar       draw a fraction bar lying along the line from 0 to 1, cut into den parts with `bar` of them coloured
                  (bar:0 for none), and dashed lines from its cuts down to the ticks
@@ -65,10 +66,9 @@ function line(el,setup,api={}){
   /* label as many numbers as fit, keeping at least ~24px between them; prefer multiples of `every` */
   function labelStep(){const u=unit(),base=setup.every||1;
     /* a fraction line labels every part if they fit, else every 2nd part …, and at least the wholes */
-    if(den){for(let k=1;k<den;k++)if(den%k===0&&k*u>=30)return k;return den}
+    if(den){if(setup.labels==='wholes')return den;for(let k=1;k<den;k++)if(den%k===0&&k*u>=30)return k;return den}
     for(const c of[1,2,5,10,20,50].map(k=>k*base))if(c*u>=24&&c%base===0)return c;return(hi-lo)}
-  /* a stacked fraction under a tick: the top number, a short bar, the bottom number */
-  /* a stacked fraction in the picture: the top number on baseline y, a short bar, the bottom number under it */
+    /* a stacked fraction in the picture: the top number on baseline y, a short bar, the bottom number under it */
   const stack=(x,y,n,d=den)=>`<text x="${x}" y="${y}" text-anchor="middle">${n}</text><line x1="${x-9}" y1="${y+5}" x2="${x+9}" y2="${y+5}"/><text x="${x}" y="${y+22}" text-anchor="middle">${d}</text>`;
   const fracLab=(x,v,on)=>`<g class="nl-lab nl-fl${on?' on':''}">${stack(x,Y+30,v)}</g>`;
   function svg(dragAt){const u=unit(),ls=labelStep(),p=dragAt??pos(),J=jumps();let s='';
@@ -83,7 +83,7 @@ function line(el,setup,api={}){
       s+=`<rect x="${x0}" y="${top}" width="${x1-x0}" height="${bh}" rx="5" class="fb-po"/>`;
       for(let k=0;k<=den;k++)s+=`<line x1="${X(k)}" y1="${top+bh+3}" x2="${X(k)}" y2="${Y-16}" class="nl-cut"/>`}
     /* the middle of 0 to 1 on a fraction line, as a dashed line labelled ½ */
-    if(den&&setup.half){const hx=X(den/2);s+=`<line x1="${hx}" y1="${Y-74}" x2="${hx}" y2="${Y+6}" class="nl-half"/><g class="nl-hl">${stack(hx,Y-104,1,2)}</g>`}
+    if(den&&setup.half){const hx=X(den/2);s+=`<line x1="${hx}" y1="${Y-54}" x2="${hx}" y2="${Y+6}" class="nl-half"/><g class="nl-hl">${stack(hx,Y-82,1,2)}</g>`}
     if(!place)s+=`<circle cx="${X(S.start)}" cy="${Y}" r="7" class="st"/>`;
     /* the jumps as arcs */
     let from=S.start;J.forEach((d,k)=>{const a=X(from),b=X(from+d),m=(a+b)/2,span=Math.abs(b-a),h=Math.max(18,Math.min(90,span*.55+10));

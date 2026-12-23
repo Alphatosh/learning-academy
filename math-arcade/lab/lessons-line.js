@@ -1,6 +1,6 @@
-/* Number Line Lab lessons (Hands-on Lab, Phase 3): the drag number line, ages about 5 to 9.
+/* Number Line Lab lessons (Hands-on Lab, Phase 3): the drag number line, ages about 5 to 10.
    Hoppy the frog hops along a number line: hops forward to add, hops back to take away, big jumps to skip count,
-   and jumps of 5 that match rings of 5. See ../shared/lab.js for the step format and ../shared/tools/line.js for the tool.
+   jumps of 5 that match rings of 5, and fractions on the line from 0 to 1. See ../shared/lab.js for the step format and ../shared/tools/line.js for the tool.
    To add a lesson: copy one of these, change the words and numbers, and give it a skill ID from Arcade.CONCEPTS. */
 (()=>{
 const {lesson,near,count,skip}=Lab,{rnd,shuffle}=Arcade,D=(a,b,op)=>LabTools.dots(a,b,op),G=(g,s)=>LabTools.groups(g,s),J=(t,s)=>LabTools.jumps(t,s);
@@ -127,8 +127,8 @@ function fopts(ans,mistakes){const [an,ad]=ans,out=[F(an,ad)],seen=new Set([an+'
 const barOf=(n,d)=>({say:`Here is ${F(n,d)} as a bar: ${partsW(d)}, ${n} coloured. Lay it along the line from 0 to 1, and Hoppy goes as far as the colour.`,pic:P([{n,d}],{labels:false})});
 /* hop from 0, one part at a time, to n⁄d */
 const hopTo=(n,d,quick,lead)=>({quick,say:lead||`Hoppy is on <b>0</b>. Hop <b>one ${pn(d)}</b> at a time until Hoppy lands on <b>${F(n,d)}</b>.`,
-  tool:'line',setup:FL(d,{steps:[1],dir:'fwd'}),goal:{kind:'move',by:n},done:`${hopW(n)} of ${F(1,d)} from 0 lands on ${F(n,d)}.`,
-  hints:[`Each hop is ${F(1,d)}. The top number, ${n}, says how many hops to make.`,`Count the hops as you go: ${count(n)}. Stop on ${F(n,d)}.`],switchTo:barOf(n,d)});
+  tool:'line',setup:FL(d,{steps:[1],dir:'fwd'}),goal:{kind:'move',by:n},done:`${hopW(n)} of ${F(1,d)} from 0 ${n===1?'lands':'land'} on ${F(n,d)}.`,
+  hints:[`Each hop is ${F(1,d)}. Count the hops as you go: ${count(n)}. Stop on ${F(n,d)}.`,`Tap <b>Hop +${F(1,d)}</b> ${n===1?'once':n+' times'} and watch the yellow bubble.`],switchTo:barOf(n,d)});
 /* put Hoppy straight on n⁄d */
 const placeAt=(n,d,quick)=>({quick,say:`Put Hoppy on <b>${F(n,d)}</b>. Drag Hoppy, tap the line, or tap <b>Hop +${F(1,d)}</b>.`,
   tool:'line',setup:FL(d,{place:true}),goal:{kind:'at',n},done:`Hoppy is on ${F(n,d)}.`,
@@ -136,7 +136,7 @@ const placeAt=(n,d,quick)=>({quick,say:`Put Hoppy on <b>${F(n,d)}</b>. Drag Hopp
     `Tap <b>Hop +${F(1,d)}</b> ${n===1?'once':n+' times'} and watch the yellow bubble.`],switchTo:barOf(n,d)});
 /* a line with the hops already made: what fraction is Hoppy on? */
 const readFrac=(n,d,quick)=>({quick,say:`Hoppy started on <b>0</b> and made these hops. What fraction is Hoppy on?`,
-  tool:'line',setup:FL(d,{jumps:Array(n).fill(1),hideCounts:true}),
+  tool:'line',setup:FL(d,{jumps:Array(n).fill(1),hideCounts:true,labels:'wholes'}),
   ask:{ans:F(n,d),choices:fopts([n,d],[[n+1,d],[n,d+1],[n-1,d],[d-n,d],[n,d-1]])},
   hints:[`Count the equal parts from 0 to 1. That’s the bottom number.`,`Now count the hops from 0. That’s the top number.`],
   watch:{say:`Let’s count the hops: ${count(n)}. The line from 0 to 1 has ${partsW(d)}, so Hoppy is on ${F(n,d)}.`,show:'hops'},
@@ -151,7 +151,7 @@ lesson({id:'line-fractions',group:'line',later:true,title:'Fractions on a number
     return[
       {say:[`Fractions live on the number line too!`,`This bar is <b>one whole</b>, cut into 4 equal parts. Lay it along the number line, and it fits from <b>0</b> to <b>1</b>. Its cuts land on the ticks.`,
         `So the line from 0 to 1 is cut into 4 equal parts too: <b>quarters</b>.`],tool:'line',setup:FL(4,{bar:0})},
-      hopTo(3,4,null,`Hoppy is on <b>0</b>. Each hop is <b>one quarter</b>, ${F(1,4)}. Hop until Hoppy lands on <b>${F(3,4)}</b>.`),
+      hopTo(3,4,null,`Hoppy is on <b>0</b>. Each hop is <b>one quarter</b>. Hop until Hoppy lands on <b>${F(3,4)}</b>.`),
       {say:[`Hoppy made 3 hops of ${F(1,4)} and landed on <b>${F(3,4)}</b>.`,
         `On a number line, the <b>bottom</b> number says how many equal parts there are from 0 to 1. The <b>top</b> number counts the parts from 0.`]},
       {say:`Hoppy kept hopping, all the way to 1. How many hops of ${F(1,4)} make <b>one whole</b>?`,

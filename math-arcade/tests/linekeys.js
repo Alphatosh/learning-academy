@@ -9,6 +9,8 @@
    - fraction lines (setup.den): every tick from 0 to 1 is labelled, the parts as stacked fractions (2 over 4, not ½) and
      the wholes as 0 and 1; Hoppy's bubble, the hop buttons and the picture's label say the fraction Hoppy is on;
      the dashed ½ line is in the middle, a bar laid along the line has the right parts; and a "what fraction?" line shows no bubble and no fraction under Hoppy
+   - whole-number lines label their left end, evenly, and their right end when the spacing reaches it; the ½ label stays
+     clear of Hoppy's bubble; a phone-sized eighths line labels every eighth
    - "watch me" counting on a line with hops made numbers every hop, and no drawing or message has undefined or NaN
    Exits with code 1 and a list of problems if anything is wrong. */
 const fs=require('fs'),path=require('path'),vm=require('vm');
@@ -44,11 +46,11 @@ const fracText=(v,d)=>v%d?`${v}⁄${d}`:String(v/d);
 /* what the tool drew is right for this line */
 function drawn(where,el,S,st){const h=el.innerHTML;lines++;
   if(/undefined|NaN|\[object/.test(h))bad(where,'the tool drew undefined/NaN',st);
-  if(!S.den)return;const d=S.den,lo=S.from??0,hi=S.to??20;
+  if(!S.den){wholeLabels(where,h,S,st);return}const d=S.den,lo=S.from??0,hi=S.to??20;
   /* the tick labels: the wholes as plain numbers, the parts as stacked fractions with the right bottom number */
   const stacked=[...h.matchAll(/<g class="nl-lab nl-fl[^"]*"><text[^>]*>(\d+)<\/text><line[^>]*\/><text[^>]*>(\d+)<\/text><\/g>/g)].map(m=>[+m[1],+m[2]]);
   if(stacked.some(([n,b])=>b!==d||n%d===0))bad(where,`a tick is labelled with the wrong fraction: ${JSON.stringify(stacked)}`,st);
-  const want=[];for(let v=lo;v<=hi;v++)if(v%d)want.push(v);
+  const want=[];if(S.labels!=='wholes')for(let v=lo;v<=hi;v++)if(v%d)want.push(v);
   if(stacked.map(x=>x[0]).join()!==want.join())bad(where,`on a 600-wide line every part should be labelled: ${stacked.map(x=>x[0]).join()} vs ${want.join()}`,st);
   const wholes=[...h.matchAll(/<text [^>]*class="nl-lab(?: on)?"[^>]*>(\d+)<\/text>/g)].map(m=>+m[1]),wantW=[];for(let v=lo;v<=hi;v++)if(v%d===0)wantW.push(v/d);
   if(wholes.join()!==wantW.join())bad(where,`the wholes should be labelled ${wantW.join(', ')}, not ${wholes.join(', ')}`,st);
@@ -57,7 +59,16 @@ function drawn(where,el,S,st){const h=el.innerHTML;lines++;
     if(parts!==d||on!==S.bar)bad(where,`the bar along the line has ${parts} parts and ${on} coloured, it should have ${d} and ${S.bar}`,st)}
   if(S.half){const m=h.match(/<line x1="([\d.]+)"[^>]*class="nl-half"/),xs=[...h.matchAll(/<line x1="([\d.]+)" y1="[\d.]+" x2="[\d.]+" y2="[\d.]+" class="nl-tick"/g)].map(x=>+x[1]);
     const mid=(xs[0]+xs[d])/2;if(!m||Math.abs(+m[1]-mid)>.5)bad(where,'the dashed ½ line isn’t in the middle of 0 and 1',st);
+    /* the ½ label sits below Hoppy's bubble lane (the bubble reaches y 48), so a bubble right above ½ never covers it */
+    const hy=+((h.match(/<g class="nl-hl"><text x="[\d.]+" y="([\d.]+)"/)||[])[1]||0);if(hy-15<50)bad(where,`the ½ label (top at y ${hy-15}) runs into Hoppy’s bubble`,st);
     if(!/<g class="nl-hl"><text[^>]*>1<\/text><line[^>]*\/><text[^>]*>2<\/text><\/g>/.test(h))bad(where,'the dashed line isn’t labelled 1 over 2',st)}}
+/* a whole-number line: the labels are whole numbers on the line, evenly spaced, starting at the left end, and the right
+   end is labelled whenever the spacing reaches it */
+function wholeLabels(where,h,S,st){const lo=S.from??0,hi=S.to??20;
+  const L=[...h.matchAll(/<text [^>]*class="nl-lab(?: on)?"[^>]*>(-?\d+)<\/text>/g)].map(m=>+m[1]);
+  if(!L.length||L[0]!==lo){bad(where,`the line from ${lo} doesn’t label ${lo}: ${L.join(',')}`,st);return}
+  const g=L.length>1?L[1]-L[0]:hi-lo;if(L.some((v,i)=>v!==lo+i*g)||L[L.length-1]>hi)bad(where,`the labels aren’t evenly spaced: ${L.join(',')}`,st);
+  if((hi-lo)%g===0&&L[L.length-1]!==hi)bad(where,`the right end, ${hi}, isn’t labelled: ${L.join(',')}`,st)}
 /* Hoppy's bubble and the picture's label say where Hoppy is */
 function says(where,el,S,pos,st,jumps){const h=el.innerHTML,d=S.den;
   /* the bubble: a whole number, or a stacked fraction (top number, bar, bottom number) read as "3⁄4" */
@@ -122,6 +133,9 @@ async function question(where,S,st){asks++;const d=S.den;
         if(st.goal&&typeof st.goal==='object')await build(where,cur,st.goal,st);
         else if(st.ask)await question(where,cur,st);
         else if(st.tool){const {el}=makeTool(cur,()=>null);drawn(where,el,cur,st)}}}}
+  /* a phone (340 px across): a 0 to 1 line in eighths still labels every eighth */
+  {const {el}=makeTool({from:0,to:8,den:8,start:0},()=>null,340);const n=(el.innerHTML.match(/class="nl-lab nl-fl/g)||[]).length;
+    if(n!==7)bad('phone',`a 340-wide eighths line labels ${n} of the 7 eighths`)}
   /* a narrow phone: a 0 to 1 line in eighths still labels 0, 1 and the parts that fit, all with the right bottom number */
   {const {el}=makeTool({from:0,to:8,den:8,start:0},()=>null,300);const h=el.innerHTML;
     const st=[...h.matchAll(/<g class="nl-lab nl-fl[^"]*"><text[^>]*>(\d+)<\/text><line[^>]*\/><text[^>]*>(\d+)<\/text><\/g>/g)].map(m=>[+m[1],+m[2]]);
