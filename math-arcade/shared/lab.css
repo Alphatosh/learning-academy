@@ -128,7 +128,7 @@
 .nl-lab{font:800 18px 'Baloo 2',sans-serif;fill:var(--ink)}.nl-lab.on{fill:var(--red2);font-size:21px}
 /* fraction lines: stacked fractions under the ticks, and the dashed line at ½ */
 .nl-fl{font-size:16px}.nl-fl line{stroke:var(--ink);stroke-width:2;stroke-linecap:round}.nl-fl.on{font-size:17px}.nl-fl.on line{stroke:var(--red2)}
-.nl-half{stroke:light-dark(#6c3fc4,#b79bf0);stroke-width:3;stroke-dasharray:6 6}.nl-hl{font:800 22px 'Baloo 2',sans-serif;fill:light-dark(#6c3fc4,#b79bf0)}
+.nl-half{stroke:light-dark(#6c3fc4,#b79bf0);stroke-width:3;stroke-dasharray:6 6}.nl-hl{font:800 17px 'Baloo 2',sans-serif;fill:light-dark(#6c3fc4,#b79bf0)}.nl-hl line{stroke:light-dark(#6c3fc4,#b79bf0);stroke-width:2}
 .nl-b .fr{font-size:.8em}
 .nl-af{font-size:15px}.nl-af line{stroke:var(--blue);stroke-width:2}.nl-af.back line{stroke:var(--red2)}
 .nl-bub .nl-bf text{font-size:16px}.nl-bf line{stroke:#2e2300;stroke-width:2}

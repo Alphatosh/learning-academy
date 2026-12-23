@@ -52,11 +52,12 @@ function drawn(where,el,S,st){const h=el.innerHTML;lines++;
   if(stacked.map(x=>x[0]).join()!==want.join())bad(where,`on a 600-wide line every part should be labelled: ${stacked.map(x=>x[0]).join()} vs ${want.join()}`,st);
   const wholes=[...h.matchAll(/<text [^>]*class="nl-lab(?: on)?"[^>]*>(\d+)<\/text>/g)].map(m=>+m[1]),wantW=[];for(let v=lo;v<=hi;v++)if(v%d===0)wantW.push(v/d);
   if(wholes.join()!==wantW.join())bad(where,`the wholes should be labelled ${wantW.join(', ')}, not ${wholes.join(', ')}`,st);
-  if(/½|¼|¾|⅓/.test(h.replace(/class="nl-hl"[^>]*>½/,'')))bad(where,'a tick label uses a short fraction like ½ (the line names parts: 2⁄4)',st);
+  if(/½|¼|¾|⅓/.test(h))bad(where,'a tick label uses a short fraction like ½ (the line names parts: 2⁄4)',st);
   if(S.bar!=null){const parts=(h.match(/class="fb-pr/g)||[]).length,on=(h.match(/class="fb-pr on/g)||[]).length;
     if(parts!==d||on!==S.bar)bad(where,`the bar along the line has ${parts} parts and ${on} coloured, it should have ${d} and ${S.bar}`,st)}
   if(S.half){const m=h.match(/<line x1="([\d.]+)"[^>]*class="nl-half"/),xs=[...h.matchAll(/<line x1="([\d.]+)" y1="[\d.]+" x2="[\d.]+" y2="[\d.]+" class="nl-tick"/g)].map(x=>+x[1]);
-    const mid=(xs[0]+xs[d])/2;if(!m||Math.abs(+m[1]-mid)>.5)bad(where,'the dashed ½ line isn’t in the middle of 0 and 1',st)}}
+    const mid=(xs[0]+xs[d])/2;if(!m||Math.abs(+m[1]-mid)>.5)bad(where,'the dashed ½ line isn’t in the middle of 0 and 1',st);
+    if(!/<g class="nl-hl"><text[^>]*>1<\/text><line[^>]*\/><text[^>]*>2<\/text><\/g>/.test(h))bad(where,'the dashed line isn’t labelled 1 over 2',st)}}
 /* Hoppy's bubble and the picture's label say where Hoppy is */
 function says(where,el,S,pos,st,jumps){const h=el.innerHTML,d=S.den;
   /* the bubble: a whole number, or a stacked fraction (top number, bar, bottom number) read as "3⁄4" */
