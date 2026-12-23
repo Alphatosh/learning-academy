@@ -127,6 +127,15 @@ GAMES.scale={id:'scale',title:'Pumpkin Weigh-In',icon:'🎃',item:'🎃',intro:'
     const pk=()=>{for(;;){const p=rnd(2,8),q=rnd(2,8),r=rnd(2,p+q-1);if(p+q<=14)return[[p,q],[r]]}};
     return[fill([rnd(2,6),rnd(2,6)],[]),isTrue(...tf()),box(rnd(4,9),rnd(2,8),false),fill(...pk()),isTrue(...tf()),box(rnd(5,10),rnd(3,9),true),
       fill([rnd(5,9),rnd(5,9)],[rnd(3,6)]),box(rnd(6,12),rnd(4,9),rnd(0,1)===1)]}};
+
+/* ---------- Coin Shop Lab: Pay Exactly (the rounds use the lessons' step makers in lessons-coins.js) ---------- */
+GAMES.coins={id:'coins',title:'Pay Exactly',icon:'🪙',item:'🪙',intro:'Help Remy the raccoon run the toy stall! Every round you get right first time puts a shiny coin in the money box.',
+  rounds(){const K=Lab.coinSteps,CM=LabTools.coinMath,M=CM.money,toys=shuffle(K.TOYS.slice()),SMALL=[5,10,25],ALL=[5,10,25,100,200];
+    const pay=(n,purse,toy)=>K.buildAmt(n,purse,null,`A customer wants the <b>${toy}</b>. It costs <b>${M(n)}</b>. Pay exactly: put ${M(n)} on the tray.`,{price:n});
+    const [d1,d2]=many(2,K.deal),[h1,h2]=[K.handful(false),K.handful(true)];
+    return[pay(rnd(5,19)*5,SMALL,toys[0]),K.countQ(h1,null,`Remy found these coins. How much money is it?`),pay(rnd(21,59)*5,ALL,toys[1]),
+      K.buildFew(rnd(6,19)*5,SMALL),K.countQ(h2,null,`How much is in Remy’s money box?`),K.buildChange(...d1,toys[2]),K.waysQ(rnd(6,19)*5),
+      K.askChange(...d2,null,`The <b>${toys[3]}</b> costs <b>${M(d2[0])}</b>. You pay with <b>${CM.payName(d2[1])}</b>. How much change does Remy give you?`,toys[3])]}};
 Lab.GAMES=GAMES;
 
 /* ---------- the game player ---------- */

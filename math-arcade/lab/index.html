@@ -15,6 +15,7 @@
 <script src="../shared/tools/bars.js"></script>
 <script src="../shared/tools/array.js"></script>
 <script src="../shared/tools/scale.js"></script>
+<script src="../shared/tools/coins.js"></script>
 <script src="../shared/lab.js"></script>
 <script src="lessons.js"></script>
 <script src="lessons-tens.js"></script>
@@ -22,6 +23,7 @@
 <script src="lessons-bars.js"></script>
 <script src="lessons-array.js"></script>
 <script src="lessons-scale.js"></script>
+<script src="lessons-coins.js"></script>
 <script src="labs.js"></script>
 <script src="game.js"></script>
 <style>
@@ -32,6 +34,7 @@
          Then fraction bars: split a bar into equal parts, line bars up to compare, find equal fractions.
          Then arrays of dots: build rows × columns, turn an array, break a big times fact apart.
          Then a balance scale: = means both sides are the same amount; balance both sides; find the number in a mystery box.
+         Then Canadian coins on a counter tray: know them, count a handful, the fewest coins, and change at Remy's toy stall.
          STORY: Pip is getting the Forest Fair ready; each Lab helps a friend (labs.js), with a short mini-game per Lab (game.js).
    PICTURE: orange fish in a blue pond, dropped into blue rings.
    COLOUR and TYPE: arcade palette, pond blue for the Lab; Baloo 2 + Nunito.
@@ -50,7 +53,7 @@
 <main class="band"><div class="wrap">
   <section id="list">
     <h1>Do the math with your hands</h1>
-    <p class="muted intro">Move fish into rings to make groups, hop Hoppy the frog along a number line, build numbers with ten rods and one cubes, cut fraction bars into equal parts, build arrays of dots in rows and columns, or balance a scale to find a missing number. Pip the owl talks you through each step, and helps when you’re stuck. Finish a lesson to earn a star, plus a <b>Turbo Token</b> for skills you can race.</p>
+    <p class="muted intro">Move fish into rings to make groups, hop Hoppy the frog along a number line, build numbers with ten rods and one cubes, cut fraction bars into equal parts, build arrays of dots in rows and columns, balance a scale to find a missing number, or count Canadian coins and give change at the toy stall. Pip the owl talks you through each step, and helps when you’re stuck. Finish a lesson to earn a star, plus a <b>Turbo Token</b> for skills you can race.</p>
     <div class="fair" id="fair"></div>
     <div id="groups"></div>
     <section class="grown">
@@ -58,7 +61,7 @@
       <p><a class="btn alt" href="progress.html">📊 See progress: lessons done, skills practised and how much help Pip gave</a></p>
       <ul>
         <li><b>Pip’s story:</b> after each lesson Pip tells the next bit of a short story about getting the Forest Fair ready, one chapter per Lab. The chapters so far are under “📖 Story” in each Lab.</li>
-        <li><b>Mini-games:</b> each Lab has a short game of 8 rounds with the same tools (for example, Fish Parade for the Grouping Lab). There’s no timer. A round right the first time wins a prize; otherwise Pip gives a hint, then shows the answer and why. Finishing earns 1 to 3 stars.</li>
+        <li><b>Mini-games:</b> each Lab has a short game of 8 rounds with the same tools (for example, Fish Parade for the Grouping Lab, or Pay Exactly at the toy stall for the Coin Shop Lab). There’s no timer. A round right the first time wins a prize; otherwise Pip gives a hint, then shows the answer and why. Finishing earns 1 to 3 stars.</li>
         <li>The tutor checks what your child <b>builds</b>, not just the answer they tap. A wrong move gets a gentle nudge right away.</li>
         <li>When your child is stuck, Pip gives a hint, then a smaller step, then shows one step (“watch me”), then shows the same idea as jumps on a number line. A lesson never moves on while the answer is still wrong.</li>
         <li>Every message can be read aloud with the 🔊 button, at a slow, normal or fast speed. Read-aloud can be turned off; everything is also on screen.</li>
@@ -68,6 +71,7 @@
         <li><b>Fraction Bars Lab:</b> a bar is one whole. Your child splits it into equal parts by tapping a number (2 to 8), and colours parts by tapping them (colour always fills from the left) or with ＋ Colour one / − One less. <b>Split a bar into equal parts</b> names halves to eighths and what the top and bottom numbers mean. <b>Which is bigger? Line them up</b> slides bars so their left ends match, then compares where the colour ends (½ and ¼, 3⁄8 and 5⁄8, 2⁄3 and 2⁄5). <b>Equal fractions</b> splits ½ into quarters and eighths and the colour stays the same: ½ = 2⁄4 = 4⁄8. Each fraction lesson gives a star and a Turbo Token for Fraction Falls, the fraction race in the Pro Circuit.</li>
         <li><b>Array Lab:</b> an array is dots in rows (across) and columns (down). Your child builds one with ＋ and − next to Rows and Columns, or by tapping or dragging to a dot to make it the corner. <b>Build rows × columns</b> links 3 rows of 4 to 3 × 4 and counting by the row. <b>Turn an array</b> turns it on its side to show 3 × 4 = 4 × 3. <b>The break-apart trick</b> cuts a big array under row 5 (tap a dot in that row, or use ▲ / ▼): 7 × 6 = 5 × 6 + 2 × 6. When stuck, Pip counts the rows on screen or shows the rows as jumps on a number line.</li>
         <li><b>Balance Lab:</b> a balance scale tips to the heavier side and sits level when both sides are the same amount, which is what the = sign means. Your child puts weights on a side with the ＋ buttons (or drags them onto the pan), and taps a weight they added to take it off. <b>What “=” means</b> asks “is it true?” about sums like 6 + 2 = 9, both ways round (7 = 3 + 4). <b>Balance both sides</b> finds the number that makes 4 + 5 = 6 + ? balance. <b>Missing numbers</b> finds what’s in a mystery box (8 + ? = 13) by counting on or taking away. Each lesson gives a star and a Turbo Token for Mystery Box Meadow, the missing-number race in the Rookie Cup.</li>
+        <li><b>Coin Shop Lab:</b> Canadian coins (nickel 5¢, dime 10¢, quarter 25¢, loonie $1, toonie $2), drawn as simple pictures with their value on them. Your child taps a coin, or drags it, to put it on the counter tray, and taps a coin on the tray to take it off; the tray shows its total, except when the question is how much it holds. Trade buttons swap coins for others worth the same (2 nickels for a dime, 4 quarters for a loonie). <b>Meet the coins</b> names them and their values (the dime is smaller than the nickel but worth more). <b>Count a handful</b> starts with the biggest coin and counts on. <b>Two ways and the fewest coins</b> makes an amount a different way from Pip, then with the fewest coins (start with the biggest coin that fits). <b>The toy stall</b> pays exactly for a toy up to $5, then pays with a loonie, toonie or $5 bill and counts up from the price to find the change. One step explains that Canada no longer makes pennies, so cash totals are rounded to the nearest 5¢. Money lives only in the Lab for now, so its lessons give a star but no Turbo Token.</li>
         <li><b>Build a number</b> and <b>Trade 10 ones for a ten</b> build place value. <b>Carrying</b> and <b>Borrowing</b> build 2-digit adding and taking away (27 + 15, 42 − 15).</li>
         <li><b>Make equal groups</b> builds times facts. <b>How many groups?</b>, <b>Leftovers</b> and <b>Share fairly</b> build division, including remainders (17 ÷ 5 = 3 r 2).</li>
       </ul>
@@ -110,8 +114,8 @@ function open(l){if(run)run.stop();$('#list').hidden=true;$('#player').hidden=fa
   run=Lab.play(l,$('#player'),{next:nextOf,after,onNext:n=>{location.hash=n.id},onGame:G=>{location.hash='game-'+G.id},onExit:()=>{location.hash=''}})}
 function openGame(G){if(run)run.stop();$('#list').hidden=true;$('#player').hidden=false;
   run=Lab.playGame(G,$('#player'),{onExit:()=>{location.hash=''}})}
-/* #equal-groups opens a lesson; #times, #share, #place-value, #count-on, #count-back, #fractions or #equals (a skill ID) opens the first lesson for that skill.
-   #game-groups (or #game-line, #game-tens, #game-bars, #game-array, #game-scale) opens a Lab's mini-game. */
+/* #equal-groups opens a lesson; #times, #share, #place-value, #count-on, #count-back, #fractions, #equals or #money (a skill ID) opens the first lesson for that skill.
+   #game-groups (or #game-line, #game-tens, #game-bars, #game-array, #game-scale, #game-coins) opens a Lab's mini-game. #money opens the first coin lesson. */
 function route(){const h=decodeURIComponent(location.hash.slice(1)),l=L.find(x=>x.id===h)||L.find(x=>x.concept===h),G=h.startsWith('game-')&&GAMES[h.slice(5)];
   if(l)open(l);else if(G)openGame(G);else{if(run){run.stop();run=null}$('#player').hidden=true;$('#player').innerHTML='';$('#list').hidden=false;list()}scrollTo({top:0})}
 addEventListener('hashchange',route);route();

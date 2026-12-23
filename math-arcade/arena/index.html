@@ -121,7 +121,7 @@ $('#pHint').onclick=()=>{$('#pVis').innerHTML=A.visual(pq);$('#pHint').hidden=tr
 $('#exNew').onclick=newEx;
 $('#again').onclick=()=>open(cur);
 function route(){const h=location.hash.slice(1);
-  /* a Lab-only skill (cup 'lab', none right now) has no bay here: open it in the Lab */
+  /* a Lab-only skill (cup 'lab': money, from the Coin Shop Lab) has no bay here: open it in the Lab */
   if(C[h]&&C[h].cup==='lab'){location.replace('../lab/index.html#'+h);return}
   if(C[h]){$('#list').hidden=true;$('#lesson').hidden=false;open(h)}else{$('#lesson').hidden=true;$('#list').hidden=false;list()}scrollTo({top:0})}
 addEventListener('hashchange',route);route();

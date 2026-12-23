@@ -26,7 +26,10 @@ const canSpeak=()=>!!synth&&typeof SpeechSynthesisUtterance!=='undefined'&&!noVo
 const RATES={slow:.7,normal:.9,fast:1.1};
 const voiceCfg=()=>Object.assign({on:true,rate:'normal'},A.get('lab-voice',{}));
 const setVoice=o=>A.set('lab-voice',Object.assign(voiceCfg(),o));
+const pl=(n,w)=>`${n} ${w}${+n===1?'':'s'}`;
 function spoken(t){return String(t).replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ')
+  /* money: $2.35 is "2 dollars and 35 cents", $1 is "1 dollar", 25¢ is "25 cents" (the Coin Shop Lab) */
+  .replace(/\$(\d+)\.(\d\d)/g,(m,d,c)=>`${pl(d,'dollar')} and ${pl(+c,'cent')}`).replace(/\$(\d+)/g,(m,d)=>pl(d,'dollar')).replace(/(\d+)¢/g,(m,c)=>pl(c,'cent')).replace(/¢/g,'cent')
   .replace(/(\d+)\u2044(\d+)/g,(m,n,d)=>window.LabTools&&LabTools.fracWords?LabTools.fracWords(+n,+d):n+' over '+d)
   .replace(/÷ sign/g,'divide sign').replace(/× sign/g,'times sign').replace(/(\d)\/(\d)/g,'$1 of $2').replace(/ones → 1 ten/g,'ones for 1 ten').replace(/→/g,' into ').replace(/✕/g,' x ').replace(/＋/g,' plus ')
   .replace(/([+−=]\s*)\?(?!\s*[+−=])/g,'$1 what number?').replace(/([+−=]\s*)\?/g,'$1 what number ').replace(/\?(\s*[+−=])/g,' what number $1').replace(/≠/g,' is not equal to ').replace(/(\d)\s*r\s*(\d)/g,'$1 remainder $2').replace(/÷/g,' divided by ').replace(/×/g,' times ').replace(/=/g,' equals ')
@@ -126,7 +129,7 @@ function play(L,mount,opts={}){
     post(H[H.length-1]||'Try again.','nudge')}
 
   function finish(){hush();tool&&tool.lock(true);setBar();$('i',$('.lp-bar',mount)).style.width='100%';
-    /* a skill with cup 'lab' (none right now) has no race: a star, but no Turbo Token and no "Race with it" */
+    /* a skill with cup 'lab' (money, from the Coin Shop Lab) has no race: a star, but no Turbo Token and no "Race with it" */
     const c=A.CONCEPTS[L.concept],race=!c||c.cup!=='lab';A.addStars(1);if(race)A.trained(L.concept);markDone(L.id,helped);A.confetti();
     msgs.innerHTML='';post([race?`<b>Lesson done!</b> You earned a star ⭐ and a Turbo Token for ${c?c.skill:'this skill'}.`:`<b>Lesson done!</b> You earned a star ⭐.`],'good');
     /* between lessons: the next bit of Pip's story, and the Lab's mini-game (see ../lab/labs.js and ../lab/game.js) */

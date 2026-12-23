@@ -267,3 +267,40 @@ details.story p{margin:6px 0 10px}
 .lg-slot.help{border:2px solid var(--line);border-style:solid;color:var(--good)}
 .lg-end{font-size:48px;letter-spacing:4px;line-height:1}
 .lg-end .lg-off{color:var(--soft)}
+
+/* Phase 7: the Coin Shop Lab's coins and counter tray (tools/coins.js). The coins are fixed silver and gold in light and dark. */
+:root{--tray:light-dark(#f4efe4,#2a2620);--tray2:light-dark(#d9cdb2,#4a4234)}
+.cn{display:grid;gap:12px}
+.cn-shop{display:flex;flex-wrap:wrap;gap:8px 12px}
+.cn-tag{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 14px;border-radius:12px 999px 999px 12px;background:light-dark(#fff0b3,#4a3d10);border:2px solid var(--sun);font:800 19px 'Baloo 2',sans-serif}
+.cn-tag.cn-paid{border-radius:999px;background:var(--card);border-color:var(--line)}
+.cn-cap{font:800 20px/1.35 'Baloo 2',sans-serif;min-height:28px}
+.cn-up{display:block;font-size:18px;color:var(--soft)}.cn-up b{color:var(--ink)}
+.cn-tray{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;min-height:104px;padding:14px;border-radius:22px;background:var(--tray);border:3px solid var(--tray2);transition:box-shadow .15s}
+.cn-tray.cn-over{box-shadow:0 0 0 5px var(--sun)}
+.cn-empty{color:var(--soft);font-style:italic}
+.cn-c{position:relative;display:inline-grid;place-items:center;flex:none;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;-webkit-user-select:none;user-select:none;touch-action:none}
+.cn-c .cn-svg{width:100%;height:100%;display:block;pointer-events:none;filter:drop-shadow(0 2px 1px rgba(0,0,0,.25))}
+.cn-5{width:58px;height:58px}.cn-10{width:48px;height:48px}.cn-25{width:66px;height:66px}.cn-100{width:68px;height:68px}.cn-200{width:74px;height:74px}
+button.cn-c{cursor:pointer}button.cn-c:hover{filter:brightness(1.06)}
+.cn-c:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+.cn-new{animation:pop .5s}
+.cn-lift{opacity:.25}
+.cn-m{position:absolute;top:-10px;right:-14px;min-width:30px;height:28px;padding:0 6px;border-radius:14px;background:var(--red);color:#fff;font:800 15px/28px 'Baloo 2',sans-serif;text-align:center;white-space:nowrap;z-index:1}
+.cn-slot{display:inline-grid;justify-items:center;gap:2px}
+.cn-nm{font:800 16px 'Baloo 2',sans-serif}
+.cn-purse{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cn-l{font:800 18px 'Baloo 2',sans-serif;margin-right:2px}
+.cn-get{display:inline-flex;align-items:center;gap:6px;min-height:56px;padding:4px 14px 4px 6px;border-radius:999px;border:3px dashed var(--tray2);background:var(--card);color:var(--ink);font:800 19px 'Baloo 2',sans-serif;cursor:pointer;touch-action:none}
+.cn-get .cn-sm{width:42px;height:42px;pointer-events:none}
+.cn-get:hover:not(:disabled){background:var(--bg)}.cn-get:disabled{opacity:.45;cursor:default}
+.cn-trades{display:flex;flex-wrap:wrap;gap:10px}
+.cn-tr{min-height:52px;padding:6px 18px;border-radius:999px;border:2px solid var(--blue);background:var(--card);color:var(--ink);font:800 18px 'Baloo 2',sans-serif;cursor:pointer}
+.cn-tr:disabled{opacity:.45;cursor:default}.cn-tr:hover:not(:disabled){background:var(--bg)}
+.cn-ways{display:grid;gap:10px}
+.cn-way{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px;border-radius:18px;background:var(--tray);border:2px solid var(--tray2)}
+.cn-wl{font:800 20px 'Baloo 2',sans-serif;min-width:72px}
+.cn-wc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cn-ghost{position:fixed;left:0;top:0;z-index:70;pointer-events:none;filter:drop-shadow(0 6px 6px rgba(0,0,0,.3))}
+.cn-row{width:100%}
+@media(max-width:420px){.cn-5{width:52px;height:52px}.cn-10{width:46px;height:46px}.cn-25{width:58px;height:58px}.cn-100{width:60px;height:60px}.cn-200{width:64px;height:64px}}
