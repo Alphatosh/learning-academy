@@ -104,7 +104,7 @@ const started=d=>!!(d&&(Object.keys(d.picks).length||Object.keys(d.words).length
 /* ---------- speech. Typed words are only read with a voice built into this device (localService), because
    online voices send the text away to be spoken. Rookie stories hold only our own words. ---------- */
 function localVoice(){const vs=A.voices().filter(v=>v.localService),want=A.get('voice','');
-  return vs.find(v=>v.name===want)||vs.find(v=>/en[-_]US/i.test(v.lang))||vs[0]||null}
+  return vs.find(v=>v.name===want)||vs.find(v=>/en[-_]CA/i.test(v.lang))||vs.find(v=>/en[-_]US/i.test(v.lang))||vs[0]||null}
 try{speechSynthesis.getVoices()}catch(e){}
 function speak(text,o={}){if(!o.typed)return A.say(text,o);
   if(!A.soundOn()||!A.canSpeak())return false;const v=localVoice();

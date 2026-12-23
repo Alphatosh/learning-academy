@@ -26,7 +26,7 @@ const server=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent
 const VIEWS=[{name:'phone',width:390,height:844,scheme:'light',motion:'no-preference',band:'rookie'},{name:'computer',width:1100,height:800,scheme:'dark',motion:'reduce',band:'pro'}];
 
 /* Runs in the page before its scripts: no real voice, and a piano in place of the microphone. */
-function fakes(){const fake={speaking:false,speak(u){setTimeout(()=>u.onend&&u.onend(),5)},cancel(){},getVoices:()=>[]};
+function fakes(){const fake={speaking:false,speak(u){setTimeout(()=>u.onend&&u.onend(),5)},cancel(){},getVoices:()=>[{name:'Test voice',lang:'en-CA',localService:true}]};
   Object.defineProperty(window,'speechSynthesis',{value:fake,configurable:true});window.SpeechSynthesisUtterance=function(t){this.text=t};
   window.__late=.09;let c=null,d=null;
   navigator.mediaDevices.getUserMedia=async()=>{c=new AudioContext();await c.resume();d=c.createMediaStreamDestination();return d.stream};

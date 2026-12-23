@@ -26,7 +26,7 @@ const VIEWS=[{name:'phone',width:390,height:844,scheme:'light',motion:'no-prefer
   {name:'computer',width:1100,height:800,scheme:'dark',motion:'reduce',band:'pro',practice:[2,4,5],play:[4,5]}];
 
 /* Runs in the page before its scripts: no real voice, and a singer in place of the microphone. */
-function fakes(){const fake={speaking:false,speak(u){setTimeout(()=>u.onend&&u.onend(),5)},cancel(){},getVoices:()=>[]};
+function fakes(){const fake={speaking:false,speak(u){setTimeout(()=>u.onend&&u.onend(),5)},cancel(){},getVoices:()=>[{name:'Test voice',lang:'en-CA',localService:true}]};
   Object.defineProperty(window,'speechSynthesis',{value:fake,configurable:true});window.SpeechSynthesisUtterance=function(t){this.text=t};
   window.__sing='good';window.__J=null;
   navigator.mediaDevices.getUserMedia=async()=>{const c=new AudioContext();await c.resume();const d=c.createMediaStreamDestination(),g=c.createGain();g.gain.value=0;g.connect(d);

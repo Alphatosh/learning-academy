@@ -34,16 +34,25 @@ function weakest(prefix=''){const e=Object.entries(get('miss',{})).filter(([k])=
 
 /* Speech: the browser's built-in voice. Always optional: games work with the sound off. */
 const synth=window.speechSynthesis||null;
-const canSpeak=()=>!!synth&&typeof SpeechSynthesisUtterance!=='undefined';
+/* A browser can have speechSynthesis but no voices at all, and then it says nothing. Voices can arrive late,
+   so wait for voiceschanged or about a second before deciding; if voices come later, speech comes back. */
+let noVoices=false;
+function voiceCheck(){const was=noVoices,on=soundOn();noVoices=!synth.getVoices().length;
+  if(noVoices!==was){paintSound();if(soundOn()!==on)document.dispatchEvent(new CustomEvent('academy-sound',{detail:soundOn()}))}}
+if(synth&&synth.getVoices&&!synth.getVoices().length){setTimeout(voiceCheck,1000);if(synth.addEventListener)synth.addEventListener('voiceschanged',voiceCheck)}
+const canSpeak=()=>!!synth&&typeof SpeechSynthesisUtterance!=='undefined'&&!noVoices;
 const canPlay=()=>!!(window.AudioContext||window.webkitAudioContext);
 const canSound=()=>canSpeak()||canPlay();
 const soundOn=()=>canSound()&&get('sound',true);
 function voices(){return canSpeak()?synth.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang)):[]}
 function voice(){const vs=voices(),want=get('voice','');
-  return vs.find(v=>v.name===want)||vs.find(v=>/en[-_]US/i.test(v.lang)&&v.localService)||vs.find(v=>/en[-_]US/i.test(v.lang))||vs[0]||null}
+  return vs.find(v=>v.name===want)||best(vs)}
+/* a Canadian voice first, then American, then any English one, built-in before online */
+function best(vs){const f=re=>vs.find(v=>re.test(v.lang)&&v.localService)||vs.find(v=>re.test(v.lang));
+  return f(/en[-_]CA/i)||f(/en[-_]US/i)||vs.find(v=>v.localService)||vs[0]||null}
 function say(text,o={}){if(!soundOn()&&!o.force)return false;if(!canSpeak())return false;
   synth.cancel();const u=new SpeechSynthesisUtterance(text),v=voice();
-  if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';
+  if(v){u.voice=v;u.lang=v.lang}else u.lang='en-CA';
   u.rate=o.rate||get('rate',0.9);u.pitch=1.05;
   if(o.onend){u.onend=o.onend;u.onerror=o.onend}
   synth.speak(u);return true}
