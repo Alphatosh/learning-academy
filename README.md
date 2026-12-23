@@ -1,6 +1,6 @@
 # Learning Academy
 
-Free, interactive learning games for kids, built as plain web pages. Each subject is a **world** with the same loop: **Learn → Practice → Play → Stars**. There are no timers, ads or accounts, and progress is saved in the player's own browser.
+Free, interactive learning games for kids, built as plain web pages. Each subject is a **world** with the same loop: **Learn → Practice → Play → Stars**. There are no ads or accounts, nothing is timed except the Math Arcade's optional Kart Cup races, and progress is saved in the player's own browser.
 
 **Live site (once GitHub Pages is on):** https://alphatosh.github.io/learning-academy/
 
