@@ -28,7 +28,7 @@ Each world keeps its own shared files in its `shared/` folder:
 - `code-quest/shared/academy.css`, `academy.js`, `code.css`, `code.js`, `bolt.js`, `runner.js`: the Academy look and core (with kid profiles), the room engine, Bolt the robot, and the command runner every Code Quest stage uses (arrow tiles, Blockly blocks and typed Python all become the same command list).
 - `physics-lab/shared/academy.css`, `academy.js`, `physics.css`, `physics.js`, `sim.js`, `lab.js`: the Academy look and core (with kid profiles), the room engine and Professor Newt, the simulation clock, and the Predict → Test → Explain experiment engine every module uses. Each module keeps its models (plain functions that also run in Node) apart from its pictures.
 
-The root `shared/` folder holds what every world uses: `profiles.js` (kid profiles, used by the Math Arcade, Reading Town, Music Studio, Writing Workshop, Code Quest, Science Explorers and the Physics Lab).
+The root `shared/` folder holds what every world uses: `profiles.js` (kid profiles, used by the Math Arcade, Reading Town, Music Studio, Writing Workshop, Code Quest, Science Explorers and the Physics Lab) and `fonts/` (the two fonts, `fonts.css` and their licence, `OFL.txt`).
 
 Every page uses **relative links only**, so the same files work on GitHub Pages, from a local web server, and straight from a folder on a computer.
 
@@ -44,7 +44,7 @@ python3 -m http.server 8000
 npx serve -l 8000
 ```
 
-Fonts load from Google Fonts when there's an internet connection; without one, the pages fall back to the system font and still work. Reading Town speaks words with the device's built-in voice (best in Chrome, Edge or Safari).
+The fonts (Baloo 2 and Nunito, under the SIL Open Font License) are kept in `shared/fonts/`, so no page asks another site for them; a browser that won't load them from a folder falls back to the system font and the page still works. Reading Town speaks words with the device's built-in voice (best in Chrome, Edge or Safari).
 
 ## Checks
 
