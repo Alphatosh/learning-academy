@@ -358,8 +358,8 @@ const BLEVELS=[{n:1,fams:['st','sp','sl','sw'],name:'S blends'},{n:2,fams:['l','
  {n:3,fams:['_st','_nd','_mp','_nk','_lt','_ft'],name:'Blends at the end'},{n:4,fams:['a_e','i_e','o_e','u_e'],name:'Magic e',magic:1},
  {n:5,fams:['st','sp','sl','sw','l','r','_st','_nd','_mp','_nk','_lt','_ft','a_e','i_e','o_e','u_e'],name:'Review',mixed:1,magic:1}];
 /* Real 2- to 5-letter words a child could make by mistake (with the Yard's KNOWN and every word + s). Rude words are
-   here only so extra blocks never spell them; they are never shown or spoken. */
-const RUDE=new Set('shit piss crap damn fuck cunt dick cock twat slut tits arse butt fart puke porn smut turd boob dope hell bint clit git rape spic skank twink frig gimp chav prick barf'.split(' '));
+   here only so extra blocks never spell them; they are never shown or spoken, and are stored encoded so they don't appear in the page source. */
+const RUDE=new Set(atob('c2hpdCBwaXNzIGNyYXAgZGFtbiBmdWNrIGN1bnQgZGljayBjb2NrIHR3YXQgc2x1dCB0aXRzIGFyc2UgYnV0dCBmYXJ0IHB1a2UgcG9ybiBzbXV0IHR1cmQgYm9vYiBkb3BlIGhlbGwgYmludCBjbGl0IGdpdCByYXBlIHNwaWMgc2thbmsgdHdpbmsgZnJpZyBnaW1wIGNoYXYgcHJpY2sgYmFyZg==').split(' '));
 const BKNOWN=new Set();
 for(const w of [...KNOWN,...RUDE,...BRIDGE.map(o=>o.w),...CHANGES.flatMap(c=>[c.from,c.to]),...(
  'able ache acid acne acre aged aide aids ails aims airs ajar akin ally alms also alps amid amps anew ants apes aped apex arch area arid arms army arts auto avid away awed axed axes axle '+
