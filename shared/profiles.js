@@ -31,6 +31,9 @@ const smem={};
 const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return k in smem?smem[k]:null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){smem[k]=v}}};
 /* Can this browser keep saves at all? (Private modes and some embedded views can't.) */
 const canSave=(()=>{try{const k='academy-test';localStorage.setItem(k,'1');const ok=localStorage.getItem(k)==='1';localStorage.removeItem(k);return ok}catch(e){return false}})();
+/* Ask the browser, once on this device, to keep these saves: Safari and others may otherwise clear them after
+   some weeks without a visit. Most browsers decide quietly; Firefox may ask once. */
+if(canSave&&!ls.get('academy-persist'))try{if(navigator.storage&&navigator.storage.persist){ls.set('academy-persist','1');navigator.storage.persist().catch(()=>{})}}catch(e){}
 
 function load(){let s=null;try{s=JSON.parse(ls.get(STORE))}catch(e){}
   if(!s||!Array.isArray(s.list))s={v:1,list:[],current:null,next:1,adopted:{}};
@@ -60,7 +63,7 @@ const OWN=/^p\d+\./;
 /* Move a world's old saves (from before profiles) into the first profile. Runs once per world.
    keep: keys that stay device-wide (like sound settings). An existing profile save is never overwritten. */
 function adopt(world,o={}){S=load();ensure();if(S.adopted[world])return;
-  const keep=new Set(['profiles','player-picked',...(o.keep||[])]),first=S.list[0].id;
+  const keep=new Set(['profiles','player-picked','persist',...(o.keep||[])]),first=S.list[0].id;
   if(!canSave)return;
   try{for(const k of Object.keys(localStorage)){if(!k.startsWith(world))continue;const rest=k.slice(world.length);
       if(!rest||keep.has(rest)||OWN.test(rest))continue;
