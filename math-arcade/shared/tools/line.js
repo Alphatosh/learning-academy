@@ -18,6 +18,8 @@
                  are numbers of parts (den:4, to:4 is the line from 0 to 1 cut into quarters). Wholes are labelled 0, 1, 2,
                  the other ticks as fractions (2⁄4, not ½), and Hoppy's bubble, the jumps and the buttons say fractions too.
        half      draw a dashed line at ½ (the middle of 0 to 1 on a fraction line), labelled ½
+       bar       draw a fraction bar lying along the line from 0 to 1, cut into den parts with `bar` of them coloured
+                 (bar:0 for none), and dashed lines from its cuts down to the ticks
      api.nudge(text, el)  called right away when a move isn't allowed;  api.goal()  the current step's goal
    tool.check(goal) -> {ok, msg}   goal: {kind:'at', n}            Hoppy is on n
                                          {kind:'move', by}         from the start, hop `by` (+ forward, − back)
@@ -73,6 +75,11 @@ function line(el,setup,api={}){
     for(let v=lo;v<=hi;v++){const lab=den?v%ls===0:(v-lo)%ls===0||v===hi&&(hi-lo)%ls===0,on=v===p&&!setup.hideCounts,big=den&&whole(v)?13:lab?9:5;
       if(u>=5||lab)s+=`<line x1="${X(v)}" y1="${Y-big}" x2="${X(v)}" y2="${Y+big}" class="nl-tick"/>`;
       if(lab)s+=den&&!whole(v)?fracLab(X(v),v,on):`<text x="${X(v)}" y="${Y+32}" class="nl-lab${on?' on':''}" text-anchor="middle">${txt(v)}</text>`}
+    /* a fraction bar lying along 0 to 1, so the bar's cuts line up with the ticks */
+    if(den&&setup.bar!=null){const top=Y-112,bh=44,x0=X(0),x1=X(den);
+      for(let k=0;k<den;k++)s+=`<rect x="${X(k)}" y="${top}" width="${X(k+1)-X(k)}" height="${bh}" class="fb-pr${k<setup.bar?' on fb-c0':''}"/>`;
+      s+=`<rect x="${x0}" y="${top}" width="${x1-x0}" height="${bh}" rx="5" class="fb-po"/>`;
+      for(let k=0;k<=den;k++)s+=`<line x1="${X(k)}" y1="${top+bh+3}" x2="${X(k)}" y2="${Y-16}" class="nl-cut"/>`}
     /* the middle of 0 to 1 on a fraction line, as a dashed line labelled ½ */
     if(den&&setup.half){const hx=X(den/2);s+=`<line x1="${hx}" y1="${Y-74}" x2="${hx}" y2="${Y+6}" class="nl-half"/><text x="${hx}" y="${Y-80}" class="nl-hl" text-anchor="middle">½</text>`}
     if(!place)s+=`<circle cx="${X(S.start)}" cy="${Y}" r="7" class="st"/>`;
@@ -94,6 +101,7 @@ function line(el,setup,api={}){
   function label(p){const J=jumps(),hops=J.every(d=>Math.abs(d)===1);
     let t=`Number line from ${words(lo)} to ${words(hi)}${den?`, cut into ${LabTools.partName(den,true)}`:''}.${setup.hideCounts?'':` Hoppy is on ${words(p)}.`}`;
     if(den&&setup.half)t+=' A dashed line shows one half.';
+    if(den&&setup.bar!=null)t+=` A fraction bar cut into ${LabTools.partName(den,true)} lies along it from 0 to 1${setup.bar?`, with ${setup.bar} coloured`:''}.`;
     if(J.length)t+=hops?` Hoppy started on ${words(S.start)} and made ${J.length===1?'1 hop':J.length+' hops'}${den?` of 1 ${LabTools.partName(den)}`:''} ${J[0]>0?'forward':'back'}.`
       :` Hoppy started on ${words(S.start)} and made these jumps: ${J.map(sgnF).join(', ')}.`;
     return t}

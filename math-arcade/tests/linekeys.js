@@ -8,7 +8,7 @@
      says where Hoppy is (on a fraction line)
    - fraction lines (setup.den): every tick from 0 to 1 is labelled, the parts as stacked fractions (2 over 4, not ½) and
      the wholes as 0 and 1; Hoppy's bubble, the hop buttons and the picture's label say the fraction Hoppy is on;
-     the dashed ½ line is in the middle; and a "what fraction?" line shows no bubble and no fraction under Hoppy
+     the dashed ½ line is in the middle, a bar laid along the line has the right parts; and a "what fraction?" line shows no bubble and no fraction under Hoppy
    - "watch me" counting on a line with hops made numbers every hop, and no drawing or message has undefined or NaN
    Exits with code 1 and a list of problems if anything is wrong. */
 const fs=require('fs'),path=require('path'),vm=require('vm');
@@ -53,6 +53,8 @@ function drawn(where,el,S,st){const h=el.innerHTML;lines++;
   const wholes=[...h.matchAll(/<text [^>]*class="nl-lab(?: on)?"[^>]*>(\d+)<\/text>/g)].map(m=>+m[1]),wantW=[];for(let v=lo;v<=hi;v++)if(v%d===0)wantW.push(v/d);
   if(wholes.join()!==wantW.join())bad(where,`the wholes should be labelled ${wantW.join(', ')}, not ${wholes.join(', ')}`,st);
   if(/½|¼|¾|⅓/.test(h.replace(/class="nl-hl"[^>]*>½/,'')))bad(where,'a tick label uses a short fraction like ½ (the line names parts: 2⁄4)',st);
+  if(S.bar!=null){const parts=(h.match(/class="fb-pr/g)||[]).length,on=(h.match(/class="fb-pr on/g)||[]).length;
+    if(parts!==d||on!==S.bar)bad(where,`the bar along the line has ${parts} parts and ${on} coloured, it should have ${d} and ${S.bar}`,st)}
   if(S.half){const m=h.match(/<line x1="([\d.]+)"[^>]*class="nl-half"/),xs=[...h.matchAll(/<line x1="([\d.]+)" y1="[\d.]+" x2="[\d.]+" y2="[\d.]+" class="nl-tick"/g)].map(x=>+x[1]);
     const mid=(xs[0]+xs[d])/2;if(!m||Math.abs(+m[1]-mid)>.5)bad(where,'the dashed ½ line isn’t in the middle of 0 and 1',st)}}
 /* Hoppy's bubble and the picture's label say where Hoppy is */

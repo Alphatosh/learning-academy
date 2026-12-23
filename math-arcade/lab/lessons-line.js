@@ -148,8 +148,8 @@ lesson({id:'line-fractions',group:'line',later:true,title:'Fractions on a number
     const [[n1,d1],[n2,d2],[n3,d3]]=many(3,()=>{const d=rnd(3,8);return[rnd(1,d-1),d]});
     const dh=pick([6,8]),[nc,dc]=(()=>{for(;;){const d=rnd(5,8),n=rnd(1,d-1);if(2*n!==d)return[n,d]}})(),near0=2*nc<dc;
     return[
-      {say:[`Fractions live on the number line too!`,`This bar is <b>one whole</b>, cut into 4 equal parts. Lay it along the number line, and it fits from <b>0</b> to <b>1</b>.`,
-        `So the line from 0 to 1 is cut into 4 equal parts too: <b>quarters</b>.`],pic:P([{d:4}],{labels:false}),tool:'line',setup:FL(4)},
+      {say:[`Fractions live on the number line too!`,`This bar is <b>one whole</b>, cut into 4 equal parts. Lay it along the number line, and it fits from <b>0</b> to <b>1</b>. Its cuts land on the ticks.`,
+        `So the line from 0 to 1 is cut into 4 equal parts too: <b>quarters</b>.`],tool:'line',setup:FL(4,{bar:0})},
       hopTo(3,4,null,`Hoppy is on <b>0</b>. Each hop is <b>one quarter</b>, ${F(1,4)}. Hop until Hoppy lands on <b>${F(3,4)}</b>.`),
       {say:[`Hoppy made 3 hops of ${F(1,4)} and landed on <b>${F(3,4)}</b>.`,
         `On a number line, the <b>bottom</b> number says how many equal parts there are from 0 to 1. The <b>top</b> number counts the parts from 0.`]},
