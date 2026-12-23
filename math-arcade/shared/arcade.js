@@ -31,7 +31,7 @@ function trained(c){const m=get('miss',{});delete m[c];set('miss',m);const t=get
 function learned(c){return!!get('learned',{})[c]}
 function tokens(){return get('tokens',{})}
 function useToken(cs){const t=get('tokens',{}),c=cs.find(x=>t[x]>0);if(!c)return null;t[c]--;set('tokens',t);return c}
-/* a skill only in the Lab (cup 'lab') would have no Arena bay, so it's never the coach's pick (none are left, Dec 2026) */
+/* a skill only in the Lab (cup 'lab') would have no Arena bay, so it's never the coach's pick (money, from the Coin Shop Lab) */
 function weakest(){const e=Object.entries(get('miss',{})).filter(([c])=>!CONCEPTS[c]||CONCEPTS[c].cup!=='lab').sort((a,b)=>b[1]-a[1])[0];return e&&e[1]>0?e[0]:null}
 
 const CONCEPTS={
@@ -47,7 +47,9 @@ const CONCEPTS={
  /* these two started in the Hands-on Lab (Balance and Fraction Bars) and got a race and an Arena bay in Dec 2026.
     A new skill that lives only in the Lab gets cup:'lab': a star but no Turbo Token, no bay and no "Race with it". */
  'equals':{name:'Equals and missing numbers',skill:'Finding what makes both sides equal',cup:'rookie'},
- 'fractions':{name:'Fractions',skill:'Comparing and equal fractions',cup:'pro'}};
+ 'fractions':{name:'Fractions',skill:'Comparing and equal fractions',cup:'pro'},
+ /* the Coin Shop Lab (Dec 2026) lives only in the Lab for now: a star for each lesson, but no race, bay or Turbo Token */
+ 'money':{name:'Money',skill:'Counting Canadian coins and making change',cup:'lab'}};
 const OF={add5:'count-on',add10:'count-on',sub10:'count-back',add20:'make-ten',sub20:'make-ten',negR:'negatives',
   add100:'place-value',sub100:'place-value',mul:'times',div:'share',int:'integers',order:'order',
   miss:'equals',frcmp:'fractions',freq:'fractions'};

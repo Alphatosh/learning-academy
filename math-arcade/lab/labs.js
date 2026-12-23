@@ -43,7 +43,14 @@ Lab.GROUPS=[
    beats:{'scale-equals':'The scale sits level when both sides weigh the same. That’s what = means.',
      'scale-balance':'Farmer Moss put pumpkins on both sides. You made the scale balance.',
      'scale-missing':'One pumpkin came in a mystery box. You worked out how heavy it was without opening it.'},
-   end:'The pumpkins are weighed! Thank you for helping.'}}];
+   end:'The pumpkins are weighed! Thank you for helping.'}},
+ {id:'coins',title:'Coin Shop Lab',sub:'Canadian coins: nickels, dimes, quarters, loonies and toonies. Know them, count them, make amounts the fewest-coins way, and count up to give change. About ages 6 to 9.',game:'coins',
+  story:{title:'The Toy Stall',icon:'🦝',intro:'Remy the raccoon is opening a toy stall at the Forest Fair, and needs help with the money.',
+   beats:{'coins-meet':'You met all five coins. Now Remy knows a dime from a nickel, even though the dime is the smaller coin!',
+     'coins-count':'Remy’s money box was full of coins. You counted them, biggest coin first, and now Remy knows how much is in it.',
+     'coins-ways':'Remy ran short of quarters, so you made the same amounts with other coins, and with the fewest coins too.',
+     'coins-shop':'The first customers came! You helped them pay, and counted up to give the right change.'},
+   end:'The toy stall is open for business! Thank you for helping.'}}];
 /* the last words, once every Lab's story is finished */
-Lab.FINALE='Everything is ready for the Forest Fair: the parade, the race, the stage, the cake, the garden and the pumpkins. Thank you for helping, friend! 🎉';
+Lab.FINALE='Everything is ready for the Forest Fair: the parade, the race, the stage, the cake, the garden, the pumpkins and the toy stall. Thank you for helping, friend! 🎉';
 Lab.groupOf=l=>Lab.GROUPS.find(g=>g.id===(l.group||'groups'));

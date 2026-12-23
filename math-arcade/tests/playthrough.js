@@ -1,6 +1,6 @@
 /* Play-through check for the Hands-on Lab. Run from the repo root:
      node math-arcade/tests/playthrough.js              every lesson, on a phone (390 px, light) and a computer (1100 px, dark)
-     node math-arcade/tests/playthrough.js array-turn   only lessons whose id has this in it
+     node math-arcade/tests/playthrough.js array-turn   only lessons whose id has this in it (coins- plays the Coin Shop Lab)
    Needs Playwright with Chromium (npm i -D playwright && npx playwright install chromium, or a global install).
    It opens lab/index.html straight from the folder, picks the first player, and finishes every lesson the hard way:
    on a build it presses "I'm done" before building, so Pip goes hint → smaller step → "watch me" and builds it;
@@ -115,7 +115,7 @@ async function checkScreen(page,w,where){
     const {ctx,page,errors}=await newPage(browser,v);
     await page.goto(LAB);await pickPlayer(page);
     const ids=await page.evaluate(()=>Lab.LESSONS.map(l=>l.id));
-    if(ids.length<21)bad(v.name,`only ${ids.length} lessons on the list`);
+    if(ids.length<25)bad(v.name,`only ${ids.length} lessons on the list`);
     await checkScreen(page,v.name,'lesson list');
     for(const id of ids.filter(x=>x.includes(only))){const w=`${v.name} · ${id}`,before=await stars(page),t=Date.now();
       const ok=await playLesson(page,id,w);
@@ -147,7 +147,7 @@ async function checkScreen(page,w,where){
     /* the grown-ups' page */
     if(!only){await page.goto(LAB.replace('index.html','progress.html'));await page.waitForSelector('.tiles');
       const t=await page.locator('main').innerText();
-      if(!/21 of 21\s*lessons done/i.test(t))bad(v.name,'progress page doesn’t show 21 of 21 lessons done');
+      if(!new RegExp(`${ids.length} of ${ids.length}\\s*lessons done`,'i').test(t))bad(v.name,`progress page doesn’t show ${ids.length} of ${ids.length} lessons done`);
       if(/Not done yet|Not played yet/.test(t))bad(v.name,'progress page shows something as not done');
       await checkScreen(page,v.name,'progress page');
       if(errors.length)bad(v.name+' · progress page','script errors: '+errors.splice(0).join(' | '));

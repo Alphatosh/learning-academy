@@ -7,6 +7,8 @@
    - every sum written in the words is right: a × b = n, a + b = c + d, ½ = 2⁄4, 17 ÷ 5 = 3 r 2 (both in what Pip says
      and in hints, "watch me" and "why"), and every question like "8 + ? = 13" or "What is 27 + 15?" is right with the answer
    - Yes/No questions match the scale, mystery boxes balance, and "which is bigger?" matches the fractions
+   - coins: money is read as cents ($1.35 + 65¢ = $2), "how much money?" is the tray's total, change is what was paid take
+     away the price, and the fewest coins are found again by trying every way (tests/coinkeys.js runs the coin tool itself)
    - every build can be done with that tool's setup (sizes, limits and goals fit), and every ask has hints and a "why"
    - quick checks are numbered 1 … n in order, and no text has undefined, NaN or [object in it
    - the same for every mini-game's 8 rounds (game.js), and every Lab has a story bit after each of its lessons (labs.js)
@@ -58,7 +60,9 @@ const TERM='(?:\\d+⁄\\d+|\\d+|[½⅓⅔¼¾])',EXPR=`${TERM}(?: [+−×÷] ${T
 const EQN=new RegExp(`${EXPR}(?: = ${EXPR})+`,'g');
 const IS=new RegExp(`(?<![\\d⁄] ?[+−×÷]? ?)(${TERM}(?: [+−×÷] ${TERM})+) is (${TERM})(?![\\d⁄]| [+−×÷])`,'g');
 /* every "a op b = c" in the text must be right */
-function checkSums(where,text,st){let t=plain(text)
+/* money as cents, so sums with coins can be read: $2.35 -> 235, $1 -> 100, 25¢ -> 25 */
+const cents=t=>t.replace(/\$(\d+)\.(\d\d)(?!\d)/g,(m,d,c)=>String(+d*100+ +c)).replace(/\$(\d+)/g,(m,d)=>String(+d*100)).replace(/(\d+)¢/g,'$1');
+function checkSums(where,text,st){let t=cents(plain(text))
     /* "4 parts × 2 = 8 parts", "2 coloured × 2 = 4 coloured": drop the unit words so the sum can be read */
     .replace(/(\d) (?:parts?|coloured) (?=[+−×÷=] )/g,'$1 ').replace(/(= \d+) (?:parts?|coloured)\b/g,'$1');
   /* remainders: 17 ÷ 5 = 3 r 2 */
@@ -117,7 +121,27 @@ function checkBuild(where,tool,setup,goal,st){builds++;const S=setup||{};
             need(mine.length+gap<=max||!ones,'more than '+max+' weights')}}
         else if(g.kind==='side')need(g.n>=0,'side goal');else need(false,'unknown scale goal')};
       goal.kind==='all'?goal.goals.forEach(one):one(goal);break}
+    case'coins':{const M=LabTools.coinMath,purse=S.purse||[],start=S.tray||[],t0=start.reduce((a,v)=>a+v,0);
+      if(goal.kind==='amount'||goal.kind==='fewest'){need(goal.n>0&&goal.n%5===0,'an amount that isn’t a multiple of 5¢ (Canada has no 1¢ coin)');
+        need(purse.length>0,'no coins to put on the tray');
+        /* coins fixed on the tray can't come off, so they must fit in the amount */
+        if(S.fixed)need(t0<=goal.n&&M.fewest(goal.n-t0,purse)!=null,'fixed coins don’t fit the amount');
+        const f=M.fewest(goal.n,purse);need(f&&f.length<=20,'needs more than 20 coins');
+        if(S.paid!=null)need(goal.n===S.paid-S.price,`the change should be ${S.paid}−${S.price}, not ${goal.n}`);
+        if(goal.not)need(goal.not.every(w=>w.reduce((a,v)=>a+v,0)===goal.n)&&M.otherWay(goal.n,purse,goal.not)!=null,'no other way to make it')}
+      else if(goal.kind==='shape'){const T=S.trade===true?M.UP:(S.trade||[]);need(T.length>0,'nothing to trade with');
+        /* the coins wanted are worth the same as the coins there (trading never changes the total) */
+        const have=M.countsOf(start),want={...have,...goal.c},tot=c=>Object.entries(c).reduce((a,[v,n])=>a+v*n,0);
+        need(tot(want)===t0&&Object.values(want).every(n=>n>=0),'the coins wanted aren’t worth the same as the tray')}
+      else need(false,'unknown coins goal');break}
     default:need(false,'no tool for this build ('+tool+')')}}
+
+/* the fewest Canadian coins (5¢, 10¢, 25¢, $1, $2) that make n¢, by trying every way: no shortcuts */
+const FB={};
+function fewestBrute(n){if(n in FB)return FB[n];let best=Infinity;
+  for(let t=0;t*200<=n;t++)for(let l=0;t*200+l*100<=n;l++)for(let q=0;t*200+l*100+q*25<=n;q++)for(let d=0;t*200+l*100+q*25+d*10<=n;d++){
+    const r=n-t*200-l*100-q*25-d*10;if(r%5===0)best=Math.min(best,t+l+q+d+r/5)}
+  return FB[n]=best}
 
 /* ---------- one step ---------- */
 const YES='Yes, it’s true',NO='No, it’s not true',SAMEF='They’re the same';
@@ -131,6 +155,9 @@ function checkSetup(where,tool,S,st){S=S||{};const need=(c,m)=>{if(!c)bad(where,
     if(S.box!=null&&L.concat(R).includes('?')){const v=a=>a.reduce((x,y)=>x+(y==='?'?S.box:y),0);need(v(L)===v(R),'the mystery box doesn’t balance the scale')}}
   if(tool==='blocks'){need((S.tens||0)<=9&&(S.tens||0)>=0&&(S.ones||0)>=0,'blocks')}
   if(tool==='rings'){need(S.fish>=0&&(S.rings||0)<=(S.maxRings||6),'rings');if(S.filled)need(S.fish===S.size*S.rings,'filled rings need fish = size × rings')}
+  if(tool==='coins'){const V=[5,10,25,100,200];need((S.tray||[]).every(v=>V.includes(v))&&(S.purse||[]).every(v=>V.includes(v))&&(S.tray||[]).length<=20,'coins: '+JSON.stringify(S.tray));
+    if(S.paid!=null)need(S.price>0&&S.price<S.paid&&S.paid<=500&&S.price%5===0,`price ${S.price} paid ${S.paid}`);
+    if(S.ways)need(S.ways.length>=2&&S.ways.length<=4&&S.ways.every(w=>w.every(v=>V.includes(v))),'ways')}
   if(tool==='bars'){for(const b of S.bars||[])need(b.d>=1&&b.d<=8&&(b.n||0)<=b.d&&(b.n||0)>=0,`bar ${b.n}/${b.d}`)}}
 function checkStep(where,st,cur){steps++;if(st.tool)checkSetup(where,st.tool,st.setup,st);
   const all=[...texts(st.say),...texts(st.hints),...texts(st.done),...texts(st.why),st.watch&&st.watch.say,st.switchTo&&st.switchTo.say,st.pic,st.switchTo&&st.switchTo.pic].filter(x=>x!=null);
@@ -168,6 +195,16 @@ function checkStep(where,st,cur){steps++;if(st.tool)checkSetup(where,st.tool,st.
     if(T==='array'&&/[×+]/.test(ans)&&av&&!same(av,[(S.rows||0)*(S.cols||0),1]))bad(where,`the array has ${S.rows*S.cols} dots, the answer ${ans} doesn’t`,st);
     if(T==='line'&&S.jumps&&S.hideCounts&&typeof q.ans==='number'){const end=(S.start||0)+S.jumps.reduce((a,b)=>a+b,0);
       if(q.ans!==end&&q.ans!==S.jumps.length)bad(where,`Hoppy lands on ${end} after ${S.jumps.length} jumps, the answer is ${q.ans}`,st)}
+    /* coins: "how much money?" is the tray's total, change is what was paid take away the price, and the fewest coins
+       are worked out here again by trying every way (the Coin Shop Lab; tests/coinkeys.js checks more) */
+    if(T==='coins'){const M=LabTools.coinMath,say=plain(texts(st.say).join(' ')),tray=S.tray||[],tot=tray.reduce((a,v)=>a+v,0);
+      if(S.hideTotal&&S.paid==null&&/how much/i.test(say)&&ans!==M.money(tot))bad(where,`the tray has ${M.money(tot)}, the answer is ${ans}`,st);
+      if(S.paid!=null&&/change/i.test(say)&&ans!==M.money(S.paid-S.price))bad(where,`${M.money(S.paid)} − ${M.money(S.price)} is ${M.money(S.paid-S.price)}, the answer is ${ans}`,st);
+      if(/fewest coins that make/i.test(say)){const n=+cents(say.match(/make (\$\d+(?:\.\d\d)?|\d+¢)\?/)[1]);if(q.ans!==fewestBrute(n))bad(where,`the fewest coins for ${n}¢ is ${fewestBrute(n)}, the answer is ${q.ans}`,st)}
+      if(S.ways){const n=S.ways[0].reduce((a,v)=>a+v,0),lens=S.ways.map(w=>w.length),min=Math.min(...lens),k=ch.indexOf(ans);
+        if(S.ways.some(w=>w.reduce((a,v)=>a+v,0)!==n))bad(where,'the ways don’t all make the same amount',st);
+        if(lens.filter(x=>x===min).length!==1)bad(where,'two ways tie for the fewest coins',st);
+        if(lens[k]!==min||min!==fewestBrute(n))bad(where,`${ans} has ${lens[k]} coins, the fewest for ${n}¢ is ${fewestBrute(n)}`,st)}}
     /* which is bigger? */
     if(ch.includes(SAMEF)){const fr=ch.filter(c=>c!==SAMEF).map(c=>num(plain(c)));
       if(fr.length===2&&fr.every(Boolean)){const [a,b]=fr,cmp=a[0]*b[1]-b[0]*a[1],want=cmp===0?SAMEF:cmp>0?ch.find(c=>c!==SAMEF&&same(num(plain(c)),a)):ch.find(c=>c!==SAMEF&&same(num(plain(c)),b));
@@ -187,7 +224,7 @@ function checkRun(where,list,fresh){if(!Array.isArray(list)||!list.length){bad(w
 
 /* ---------- run everything ---------- */
 const L=Lab.LESSONS,ids=new Set();
-if(L.length<21)bad('lessons',`only ${L.length} lessons loaded`);
+if(L.length<25)bad('lessons',`only ${L.length} lessons loaded`);
 for(const l of L){if(ids.has(l.id))bad(l.id,'two lessons have this id');ids.add(l.id);
   if(!Arcade.CONCEPTS[l.concept])bad(l.id,'unknown skill '+l.concept);
   for(const f of ['title','icon','ages','blurb'])if(!l[f])bad(l.id,'no '+f);
