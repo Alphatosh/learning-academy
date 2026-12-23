@@ -10,6 +10,7 @@
 <script src="shared/academy.js"></script>
 <script src="shared/science.js"></script>
 <script src="float/float.js"></script>
+<script src="weather/weather.js"></script>
 <style>
 /* VOICE: a curious, sunny garden: look, listen, touch and wonder. No clock.
    IDEA: four corners of the garden in teaching order: senses, weather, plants, sink or float.
@@ -49,7 +50,7 @@ a.rm:hover{border-color:var(--accent)}
   <div>
     <a class="up" href="../index.html">&larr; Learning Academy</a>
     <h1>Science Explorers</h1>
-    <p>Look, listen, touch and wonder with Bea the bee. Find out how your senses work, then explore the weather, plants and what sinks or floats.</p>
+    <p>Look, listen, touch and wonder with Bea the bee. Find out how your senses work, then explore the weather, the seasons, plants and what sinks or floats.</p>
     <div class="row"><button data-player></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars collected</span><button class="sound" data-sound></button></div>
   </div>
   <svg class="scene" viewBox="0 0 480 280" role="img" aria-label="A sunny garden with a cloud, a pink flower, and a bee looking through a magnifying glass">
@@ -85,11 +86,13 @@ a.rm:hover{border-color:var(--accent)}
     <li><b>Sprouts</b> (about ages 4 to 5) get 3 big picture choices and everything read aloud. <b>Rookies</b> (about ages 5 to 8) get 4 choices. There are no timers, and a wrong answer shows the right one with a one-sentence reason.</li>
     <li><b>The facts:</b> we see with our eyes, hear with our ears, smell with our nose, taste with our tongue (and the nose helps), and feel with our skin all over the body. Each "Which sense?" question names something only one sense can tell you, like "a lemon tasting sour" rather than just "a lemon".</li>
     <li><b>🛁 Sink or Float</b> has four levels: float or sink (20 everyday things, like a cork, an apple, a coin and a key); the same size but different stuff (a wooden ball and a steel ball); changing the shape (a lump of clay sinks, a clay boat floats, and a boat full of water sinks); and a mix with a Free tub to try anything. Each level is Learn, then 5 experiments (predict, drop it in the tub, then pick the reason), then Bath-time Sort (put 8 things in Floats or Sinks). Sprouts pick the reason from 2, Rookies from 3.</li>
+    <li><b>☀️ Weather &amp; Seasons</b> has four levels: what's the weather (sunny, cloudy, rainy, snowy or windy, from little pictures of a tree, a house and a garden); getting ready for the weather (what keeps you cool in the sun, dry in the rain and warm in the snow, and which weather makes a kite fly or fills the puddles); the four seasons (their order, and a maple tree in each); and a mix with a Weather window to try. Each level is Learn, then 5 practice questions, then Bea's Rainbow (8 right answers paint the 7 stripes and bring out the sun).</li>
+    <li><b>The facts:</b> rain and snow fall from clouds, and snow falls when it's very cold; wind is moving air, which we see by what it moves; sunshine warms things and makes shadows. The seasons go spring, summer, fall, winter. A maple tree has blossoms and new leaves in spring, full green leaves in summer, red, orange and yellow leaves that fall in fall, and bare branches in winter; evergreens like spruces stay green. <b>Seasons differ from place to place:</b> the room shows a place with four seasons, like most of Canada, so near the equator or in the far north it will look different. A toque is a warm knitted hat.</li>
     <li><b>The facts:</b> things that are light for their size float and things that are heavy for their size sink. Wood, cork and things full of air float; metal, stone and glass sink. It's the stuff, not the size, and the shape matters too. Every thing behaves the same way in your own sink in plain tap water. We left out things that can go either way, like grapes, eggs, crayons, plastic toys, cans and foil balls.</li>
-    <li><b>Try it for real:</b> after a Five Senses level, find something soft, something loud and something that smells nice around the house, and ask which sense tells you. After a Sink or Float level, fill the sink and test a few things together: guess first, then drop them in. A lump of play clay and a clay boat is a lovely one to try.</li>
+    <li><b>Try it for real:</b> after a Five Senses level, find something soft, something loud and something that smells nice around the house, and ask which sense tells you. After a Weather &amp; Seasons level, look out the window together each morning: what's the weather, and what should we wear? Find a tree near home and visit it in each season. After a Sink or Float level, fill the sink and test a few things together: guess first, then drop them in. A lump of play clay and a clay boat is a lovely one to try.</li>
     <li><b>Players:</b> each child taps their own animal on the "Who's playing?" screen and keeps their own stars and progress. The players are shared with the rest of the Academy.</li>
     <li><b>Safety with water:</b> stay with children whenever they test things in water, even a little in the sink, and keep small things like marbles, coins and nuts away from younger brothers and sisters.</li>
-    <li><b>Safety:</b> Sense detective teaches that fire is hot with the line "Never touch it! Your skin feels its heat even from far away."</li>
+    <li><b>Safety:</b> Sense detective teaches that fire is hot with the line "Never touch it! Your skin feels its heat even from far away." Weather &amp; Seasons says never to look right at the sun.</li>
     <li>Words are read with the device's built-in voice, and the 🔊 button turns it off. Stars and progress are saved only in this browser on this device. No names or accounts are collected.</li>
   </ul>
   <label class="unlock"><input type="checkbox" id="unlock"> Unlock every level (skip the order)</label>
@@ -99,10 +102,9 @@ a.rm:hover{border-color:var(--accent)}
 /* Ask "Who's playing?" once each time the world is opened (not on every page). */
 if(window.Profiles&&Profiles.canSave&&!Profiles.picked())Profiles.picker({required:true,reload:true});
 {
-const A=Academy,S=Science,FL=Float,$=s=>document.querySelector(s);
+const A=Academy,S=Science,FL=Float,WX=Weather,$=s=>document.querySelector(s);
 const band=()=>A.get('band','sprout')==='rookie'?'rookie':'sprout';
 const LATER=[
- {icon:'☀️',name:'Weather & Seasons',skill:'Sunny, rainy, windy and snowy days, and the four seasons'},
  {icon:'🌱',name:'How Plants Grow',skill:'What a plant needs, and seed to flower'}];
 /* An open room's card: its stars are the best game stars of each level. */
 const room=(href,icon,name,skill,levels,key)=>{const b=A.get(key,{}),got=levels.reduce((s,L)=>s+(b[L.n]||0),0),max=levels.length*3;
@@ -111,9 +113,12 @@ const room=(href,icon,name,skill,levels,key)=>{const b=A.get(key,{}),got=levels.
       <span class="stars" aria-label="${got} of ${max} game stars">${got?'★'.repeat(got):''}</span><span class="go">Go in &rarr;</span></div></a>`};
 function rooms(){
   $('#rooms').innerHTML=room('senses/index.html','👀','Five Senses','See, hear, smell, taste and touch.',S.LEVELS,'senses-best')
+   +room('weather/index.html','☀️','Weather &amp; Seasons','Sunny, rainy, snowy or windy, what to wear, and the four seasons.',WX.LEVELS,'weather-best')
    +room('float/index.html','🛁','Sink or Float','Guess, then drop it in the tub and see.',FL.LEVELS,'float-best')
    +LATER.map(r=>`<div class="rm shut"><div class="art" aria-hidden="true">${r.icon}</div><div class="txt"><span class="chip">🚧 Being built</span><h3>${r.name}</h3><p class="muted" style="margin:0">${r.skill}.</p></div></div>`).join('')}
-function coach(){const w=A.weakest('sci.'),s=w&&w.startsWith('sci.senses.')&&S.SENSE[w.split('.')[2]],t=w&&w.startsWith('sci.float.')&&FL.TOPIC[w.split('.')[2]];
+function coach(){const w=A.weakest('sci.'),s=w&&w.startsWith('sci.senses.')&&S.SENSE[w.split('.')[2]],t=w&&w.startsWith('sci.float.')&&FL.TOPIC[w.split('.')[2]],x=w&&WX.SKILLS[w];
+  if(x){$('#coach').innerHTML=`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Coach's pick:</b> <b>${x.name}</b> ${x.be} tricky last time. A quick look in ☀️ Weather &amp; Seasons helps.</p><a class="btn" href="weather/index.html#${x.level}-learn-${x.card}">Learn it again</a>`;
+    $('#coachSay').onclick=()=>A.say(`Coach's pick: ${x.name} ${x.be} tricky last time. Learn it again in Weather and Seasons.`);return}
   if(t){$('#coach').innerHTML=`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Coach's pick:</b> <b>${t.name}</b> was tricky last time. A quick look in 🛁 Sink or Float helps.</p><a class="btn" href="float/index.html#${t.n}">Learn it again</a>`;
     $('#coachSay').onclick=()=>A.say(`Coach's pick: ${t.name} was tricky last time. Learn it again in Sink or Float.`);return}
   $('#coach').innerHTML=s?`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Coach's pick:</b> ${s.e} <b>${s.id}</b> was tricky last time. A quick look in 👀 Five Senses helps.</p><a class="btn" href="senses/index.html#1-learn-${s.id}">Learn it again</a>`
