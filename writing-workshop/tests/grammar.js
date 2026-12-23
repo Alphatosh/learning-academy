@@ -29,7 +29,7 @@ const DOLCH=('a and away big blue can come down find for funny go help here I in
   'too under want was well went what white who will with yes').split(' ');
 const NAMES=['Sam','Pam'];                                   /* Sentence Builder */
 const FIX_NAMES=['Sam','Pam','Ben','Meg','Kim','Jen'];       /* people: none is also an ordinary word (no Rose, Bill, Pat) */
-const PLACES=['Ohio','Texas','Utah','Spain','Rome'];         /* places: none is also an ordinary word */
+const PLACES=['Ontario','Regina','Manitoba','Spain','Rome'];       /* places: none is also an ordinary word */
 const SHOUTS=['ouch','wow','oh','yay','hooray','stop','asked'];   /* shout words, plus "asked" for talking */
 /* short forms: what they stand for (the first word keeps the capital) */
 const SHORTFORM={"can't":['can'],"don't":['do'],"isn't":['is'],"it's":['it','is'],"i'm":['I','am']};

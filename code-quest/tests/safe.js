@@ -21,7 +21,7 @@ const easy=p=>/^(.)\1+$/.test(p)?'one key again and again':'1234567890'.startsWi
 /* ---------- Private and fine things ---------- */
 const PRIVATE=[['address',/\baddress\b|\bstreet\b|where Bolt lives|\bI live\b|front door/i],['phone',/phone number|\bcall me\b/i],['school',/\bschool\b|BoltAtGear/i],['photo',/\bphoto\b/i],
   ['full name',/full name|first and last name|Cogwell/i],['password',/\bpassword\b/i]];
-const FINE=/favorite (color|animal|number|food)|likes best|best score|\bjoke\b|drawing of|made-up player name/i;
+const FINE=/favou?rite (colou?r|animal|number|food)|likes best|best score|\bjoke\b|drawing of|made-up player name/i;
 const priv=t=>PRIVATE.filter(([,r])=>r.test(t)).map(([k])=>k).join(' + ');
 
 /* ---------- What Bolt does or says. Each wrong thing has a name. ---------- */

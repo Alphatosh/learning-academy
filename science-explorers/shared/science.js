@@ -18,7 +18,7 @@ const SENSES=[
  {id:'smell',verb:'smell',part:'nose',  partOne:'your nose',  pe:'👃',e:'👃',
   learn:'You smell with your nose. It tells you if something smells fresh, lovely or stinky.'},
  {id:'taste',verb:'taste',part:'tongue',partOne:'your tongue',pe:'👅',e:'👅',
-  learn:'You taste with your tongue. Tiny taste buds tell you sweet, sour, salty and bitter. Your nose helps you taste too!'},
+  learn:'You taste with your tongue. Tiny taste buds tell you sweet, sour, salty, bitter and savoury (umami). Your nose helps you taste too!'},
  {id:'touch',verb:'feel', part:'skin',  partOne:'your skin',  pe:'✋',e:'✋',
   learn:'You feel with your skin, all over your body. Your fingertips can feel even tiny bumps. Touch tells you soft or hard, hot or cold.'}];
 const SENSE=Object.fromEntries(SENSES.map(s=>[s.id,s]));

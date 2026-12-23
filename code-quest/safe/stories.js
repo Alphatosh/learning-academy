@@ -73,7 +73,7 @@ const LEVELS=[
    ['📞','Your phone number',null,'Yours, and your family’s too.'],
    ['📷','Photos of you',null,'Always ask your grown-up before you share any photo.']],note:'We never need to know yours. If a page needs one, your grown-up can help.'},
   {id:'fine',title:'Private, or fine to share?',kind:'tap',text:'Lots of things are fine to share in a game. Tap each one to see.',yes:'Fine to share',no:'Private',cards:[
-   ['🎨','Bolt’s favorite color',true,'Lots of people like blue! It doesn’t say who Bolt is.'],
+   ['🎨','Bolt’s favourite colour',true,'Lots of people like blue! It doesn’t say who Bolt is.'],
    ['🏠','Bolt’s address',false,'It says where Bolt lives.'],
    ['😂','A joke',true,'Jokes are great to share.'],
    ['📷','A photo of Bolt',false,'It shows who Bolt is. Bolt asks Ms. Cog first.'],
@@ -83,12 +83,12 @@ const LEVELS=[
    s('do','Bolt is playing Star Garden with a new player.',['💬','Comet','Hi! Where do you live?'],'What can Bolt say?',
     ['“That’s private. Let’s play!”','“On Cog Street.”','“Near the big park. I’ll send a photo!”'],'You can say “That’s private” any time. Then tell your grown-up.')}],
  practice:[
-  q('private','S2-1','Which one should Bolt keep private?',['The street where Bolt lives','Bolt’s favorite color','The game Bolt likes best'],'Your street is part of your address. Keep it private.'),
-  q('private','S2-2','Which one should Bolt keep private?',['Bolt’s phone number','Bolt’s favorite number','Bolt’s best score'],'A phone number is private. A favorite number is just for fun.'),
-  q('private','S2-3','Which one should Bolt keep private?',['The name of Bolt’s school','Bolt’s favorite animal','A joke about a banana'],'Your school’s name tells people where you are each day.'),
+  q('private','S2-1','Which one should Bolt keep private?',['The street where Bolt lives','Bolt’s favourite colour','The game Bolt likes best'],'Your street is part of your address. Keep it private.'),
+  q('private','S2-2','Which one should Bolt keep private?',['Bolt’s phone number','Bolt’s favourite number','Bolt’s best score'],'A phone number is private. A favourite number is just for fun.'),
+  q('private','S2-3','Which one should Bolt keep private?',['The name of Bolt’s school','Bolt’s favourite animal','A joke about a banana'],'Your school’s name tells people where you are each day.'),
   q('private','S2-4','Which one should Bolt keep private?',['A photo of Bolt','A drawing of a dragon','A drawing of the Moon'],'Photos show who you are. Ask your grown-up first.'),
-  q('private','S2-5','Which one should Bolt keep private?',['Bolt’s first and last name','Bolt’s made-up player name','Bolt’s favorite food'],'Your full name is private. A made-up name is fine.'),
-  q('fine','S2-6','Which one is fine to tell a new player?',['Bolt’s favorite color','The name of Bolt’s school','Bolt’s address'],'A favorite color doesn’t say who you are or where you live.'),
+  q('private','S2-5','Which one should Bolt keep private?',['Bolt’s first and last name','Bolt’s made-up player name','Bolt’s favourite food'],'Your full name is private. A made-up name is fine.'),
+  q('fine','S2-6','Which one is fine to tell a new player?',['Bolt’s favourite colour','The name of Bolt’s school','Bolt’s address'],'A favourite colour doesn’t say who you are or where you live.'),
   q('fine','S2-7','Which one is fine to tell a new player?',['A joke about a banana','Bolt’s phone number','Bolt’s first and last name'],'Jokes are fine to share. Phone numbers and full names are private.'),
   q('fine','S2-8','Which one is fine to tell a new player?',['Bolt’s made-up player name','Bolt’s password','The street where Bolt lives'],'A made-up name is what other players can call you.'),
   q('do','S2-9','A quiz asks for Bolt’s phone number. What should Bolt do?',['Stop, and ask Ms. Cog','Stop the quiz, and send the number','Type in Zip’s phone number'],'Phone numbers are private. Stop, and ask your grown-up.'),
@@ -97,8 +97,8 @@ const LEVELS=[
   q('do','S2-12','A new player asks, “Which school do you go to?” What can Bolt say?',['“That’s private. Want to race?”','“Gear School!”','“I’ll send a photo of my school.”'],'Your school is private. You can say so, and keep playing.')],
  play:[
   {id:'S2-p1',title:'The new player',icon:'☄️',scenes:[
-   s('do','Bolt meets a new player in Star Garden.',['☄️','Comet','Hi! What’s your favorite color?'],'Which answer is best?',
-    ['“Blue! What’s yours?”','“Blue, like my house at 12 Cog Street.”','“Blue! I’ll send you my phone number.”'],'A favorite color is fine. An address and a phone number are private.','Comet likes green. They plant a blue and green garden.'),
+   s('do','Bolt meets a new player in Star Garden.',['☄️','Comet','Hi! What’s your favourite colour?'],'Which answer is best?',
+    ['“Blue! What’s yours?”','“Blue, like my house at 12 Cog Street.”','“Blue! I’ll send you my phone number.”'],'A favourite colour is fine. An address and a phone number are private.','Comet likes green. They plant a blue and green garden.'),
    s('do','The garden is growing. Comet asks something else.',['☄️','Comet','Which school do you go to?'],'What can Bolt say?',
     ['“That’s private. Let’s plant more stars!”','“Gear School. Do you go there too?”','“I’ll send a photo in my school T-shirt.”'],'Your school is private, even if someone is fun to play with.','Bolt plants a gold star, and will tell Ms. Cog about it later.'),
    s('do','Comet asks again.',['☄️','Comet','Go on, tell me! I won’t tell anyone.'],'What should Bolt do?',

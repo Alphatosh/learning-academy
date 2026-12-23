@@ -125,8 +125,8 @@ function question({letters,type,n=3,last,focus=[]}){
   q.explainSay=!useSound(x)?`${cap(W.w)} ${se} with the letter ${x.nm}.`:`${cap(W.w)} ${se} with ${x.nm}. ${x.nm} says ${x.say}, ${asIn(x)} ${W.w}.`;
   return q}
 
-/* ===================== ⛵ Rhyme Harbor ===================== */
-/* Rhymes are heard, so Rhyme Harbor only ever speaks whole words, never word parts like "uck".
+/* ===================== ⛵ Rhyme Harbour ===================== */
+/* Rhymes are heard, so Rhyme Harbour only ever speaks whole words, never word parts like "uck".
    Each picture word has rime (the end that rhymes) and v (its vowel sound). Two words rhyme when their rimes match.
    alt = other names a child might give the picture, each with its rime; a picture with any alt is "two-name" (amb).
    Two-name pictures are used ONLY where every picture's name is written under it (Rookies, or sound off), because
@@ -542,11 +542,11 @@ const PRO_STORIES={
   ['next','What will the coach most likely do next?','Give Kai a ribbon','the coach held up ribbons for the first three swimmers','Ribbons are for the first three swimmers. Kai came third, and the coach is calling his name.',
    'Give Kai a gold cup for winning | Kai came third, not first.','Ask Kai to swim the race again | The race is over.','Send Kai home without a ribbon | Ribbons are for the first three, and Kai came third.']]),
  play:PS('play','Ava the Lion',[
-  ['Ava had the part of the lion in the class play.','For weeks, she practiced her lines at home in front of the mirror.','She knew every word by heart.'],
+  ['Ava had the part of the lion in the class play.','For weeks, she practised her lines at home in front of the mirror.','She knew every word by heart.'],
   ['On the night of the play, Ava peeked out from behind the curtain.','The hall was packed with parents.','Suddenly her mind went blank, and she could not remember her first line.'],
   ['Her friend Sam whispered, "Roar first, and then the words will come."','Ava took a deep breath and stepped onto the stage.']],[
-  ['find','Where did Ava practice her lines?','At home, by a mirror','for weeks she practiced her lines at home in front of the mirror','',
-   'Behind the curtain | That is where she peeked out on the night of the play.','In the school hall | The hall is where the play was.','At Sam\'s house | The story says she practiced at home.'],
+  ['find','Where did Ava practise her lines?','At home, by a mirror','for weeks she practised her lines at home in front of the mirror','',
+   'Behind the curtain | That is where she peeked out on the night of the play.','In the school hall | The hall is where the play was.','At Sam\'s house | The story says she practised at home.'],
   ['word','In the story, what does "packed" mean?','Very full','the hall was packed with parents','Packed means so full that there is hardly any room left.',
    'Empty | Her mind went blank because so many people were there.','Put in a suitcase | That is another meaning. Here it means full of people.','Very dark | The story says nothing about the hall being dark.'],
   ['why','Why did Ava forget her first line?','Seeing the crowd made her nervous.','the hall was packed with parents','She knew her lines, but seeing the hall packed with people made her nervous, and her mind went blank.',

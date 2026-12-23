@@ -102,7 +102,7 @@
 {
 const A=Academy,C=Code,TU=Turtle,LV=TurtleLevels,$=s=>document.querySelector(s),esc=C.esc;
 const MAXB=24,MAXDEPTH=3; /* the workspace holds 24 blocks (tests/turtle.js uses the same number); repeats go 3 deep at most */
-/* Maths corner link: dividing 360 into equal turns is sharing, so it links to the Math Arcade's sharing lesson. When the
+/* Math corner link: dividing 360 into equal turns is sharing, so it links to the Math Arcade's sharing lesson. When the
    Math Arcade gets an angles and shapes lesson, change this one link. */
 const MATH={href:'../../math-arcade/lab/index.html#fair-share',label:'🧮 Practise sharing in the Math Arcade'};
 $('#introSay').onclick=()=>A.say('Bolt has a pen! Tell Bolt how far to walk and how far to turn, and it draws. Copy the faint pictures, then type real code. Then pick a level.');
@@ -419,8 +419,8 @@ function puzzle(el,p,lv,opt={}){
 /* ---------- Learn ---------- */
 let learnP=null,cur=null;
 function stopLearn(){if(learnP)learnP.stop();learnP=null;if(cur)cur.stop();cur=null}
-function mathBox(t){if(/144/.test(t.text))return`<div class="mathbox"><h3>📐 Maths corner</h3><p>5 points × 144 degrees = 720 degrees = 2 × 360. Bolt turns all the way round twice.</p><p>Bolt’s rule: each turn = all the turning ÷ the number of points. A pentagon goes round once: 360 ÷ 5 = 72. This star goes round twice: 720 ÷ 5 = 144.</p><a class="btn alt" href="${MATH.href}">${MATH.label}</a></div>`;
-  return`<div class="mathbox"><h3>📐 Maths corner: 360 ÷ corners</h3><table><thead><tr><th>Shape</th><th>Corners</th><th>Each turn</th></tr></thead><tbody>
+function mathBox(t){if(/144/.test(t.text))return`<div class="mathbox"><h3>📐 Math corner</h3><p>5 points × 144 degrees = 720 degrees = 2 × 360. Bolt turns all the way round twice.</p><p>Bolt’s rule: each turn = all the turning ÷ the number of points. A pentagon goes round once: 360 ÷ 5 = 72. This star goes round twice: 720 ÷ 5 = 144.</p><a class="btn alt" href="${MATH.href}">${MATH.label}</a></div>`;
+  return`<div class="mathbox"><h3>📐 Math corner: 360 ÷ corners</h3><table><thead><tr><th>Shape</th><th>Corners</th><th>Each turn</th></tr></thead><tbody>
     ${[['Triangle',3],['Square',4],['Pentagon',5],['Hexagon',6],['Octagon',8]].map(([n,k])=>`<tr><td>${n}</td><td>${k}</td><td>360 ÷ ${k} = <b>${360/k}</b></td></tr>`).join('')}</tbody></table>
     <p>Sharing 360 degrees equally between the corners is a division. The turn is the <i>outside</i> angle; the angle inside a square’s corner is 90 too, but a hexagon’s inside corner is 180 − 60 = 120.</p><a class="btn alt" href="${MATH.href}">${MATH.label}</a></div>`}
 function learn(lv,id){stopLearn();const t=lv.learn.find(x=>x.id===id),body=$('#lbody');
