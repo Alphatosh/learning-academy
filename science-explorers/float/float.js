@@ -176,14 +176,15 @@ function sortGame(n){const g={level:n,heap:heapFor(n),placed:[],right:0,misses:0
 /* Pictures: an emoji (all from Emoji 11 or older, so they show on older tablets) or a small SVG drawn here. */
 const W='#c98b4a',WT='#e3ab6b',WS='#a46a31',ST='#9aa3ad',STT='#c9d0d8',STS='#727b85',CL='#d0684a',CLD='#a94c32',WA='#7cc4f0';
 const S=(b,label)=>`<svg viewBox="0 0 100 100" role="img" aria-label="${label}">${b}</svg>`;
-const cube=(t,f,s)=>`<path d="M20 38 L50 24 L80 38 L50 52Z" fill="${t}"/><path d="M20 38 L50 52 L50 86 L20 72Z" fill="${f}"/><path d="M80 38 L50 52 L50 86 L80 72Z" fill="${s}"/>`;
+/* The cube is drawn 1.3 times bigger about its middle so it fills its picture box like the emoji beside it (Dec 23). */
+const cube=(t,f,s,extra='')=>`<g transform="matrix(1.3 0 0 1.3 -15 -16.5)"><path d="M20 38 L50 24 L80 38 L50 52Z" fill="${t}"/><path d="M20 38 L50 52 L50 86 L20 72Z" fill="${f}"/><path d="M80 38 L50 52 L50 86 L80 72Z" fill="${s}"/>${extra}</g>`;
 const spoonP=(c,d)=>`<g transform="rotate(-35 50 50)"><ellipse cx="50" cy="26" rx="13" ry="18" fill="${c}" stroke="${d}" stroke-width="3"/><rect x="46" y="42" width="8" height="48" rx="4" fill="${c}" stroke="${d}" stroke-width="3"/></g>`;
 const ruler=(c,d)=>`<g transform="rotate(-20 50 50)"><rect x="6" y="40" width="88" height="20" rx="3" fill="${c}" stroke="${d}" stroke-width="3"/>${[16,26,36,46,56,66,76,86].map((x,i)=>`<path d="M${x} 41 v${i%2?6:10}" stroke="${d}" stroke-width="2.5"/>`).join('')}</g>`;
 const ballP=(c,d,extra='')=>`<circle cx="50" cy="52" r="30" fill="${c}" stroke="${d}" stroke-width="3"/>${extra}<ellipse cx="40" cy="40" rx="9" ry="6" fill="#fff" opacity=".45"/>`;
 const boat=(c,d)=>`<path d="M12 44 H88 L76 76 H24Z" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>`;
 const bowlP=`<path d="M10 42 H90 Q88 82 50 84 Q12 82 10 42Z" fill="${STT}" stroke="${STS}" stroke-width="3"/><ellipse cx="50" cy="42" rx="40" ry="7" fill="${ST}" stroke="${STS}" stroke-width="3"/>`;
 const PICS={
- block:S(cube(WT,W,WS)+'<path d="M26 50 q8 4 18 4 M26 62 q8 4 18 4" stroke="#8a5523" stroke-width="2" fill="none"/>','a wooden block'),
+ block:S(cube(WT,W,WS,'<path d="M26 50 q8 4 18 4 M26 62 q8 4 18 4" stroke="#8a5523" stroke-width="2" fill="none"/>'),'a wooden block'),
  cork:S(`<rect x="30" y="26" width="40" height="56" rx="6" fill="#c9a06a" stroke="#8c6a3c" stroke-width="3"/><ellipse cx="50" cy="26" rx="20" ry="6" fill="#ddb985" stroke="#8c6a3c" stroke-width="3"/>${[[40,44],[58,52],[44,64],[60,72],[50,36]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.6" fill="#8c6a3c"/>`).join('')}`,'a cork'),
  duck:S('<ellipse cx="48" cy="66" rx="34" ry="20" fill="#ffd23f" stroke="#c99a00" stroke-width="3"/><circle cx="66" cy="38" r="17" fill="#ffd23f" stroke="#c99a00" stroke-width="3"/><path d="M80 38 l14 4 l-14 6z" fill="#f07c22"/><circle cx="70" cy="33" r="3.5" fill="#222"/><path d="M28 60 q14 -8 24 4" stroke="#c99a00" stroke-width="3" fill="none"/>','a rubber duck'),
  bottle:S('<rect x="40" y="8" width="20" height="12" rx="3" fill="#1f6fc0"/><path d="M42 20 h16 v8 q14 6 14 20 v38 q0 6 -6 6 h-32 q-6 0 -6 -6 v-38 q0 -14 14 -20z" fill="#d6efff" stroke="#5b9fd6" stroke-width="3"/><path d="M34 54 h32" stroke="#5b9fd6" stroke-width="2"/>','an empty bottle with its lid on'),

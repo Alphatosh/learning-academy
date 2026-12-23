@@ -23,6 +23,7 @@
 a.lvl:hover{border-color:var(--accent)}
 .lvl b{font:800 24px/1.1 'Baloo 2',sans-serif}
 .lvl .lets{font:800 22px/1.25 'Baloo 2',sans-serif;color:var(--accent2)}
+.nw{white-space:nowrap}
 .lvl.off{opacity:.6}.lvl.off .lets{color:var(--soft)}
 .lvl .stars{font-size:26px;color:light-dark(#a36f00,#ffcf3d);letter-spacing:2px}
 .tag{justify-self:start;font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--sun);color:#2e2300}
@@ -133,7 +134,9 @@ function stopTimers(){timers.forEach(clearTimeout);timers=[];sayId++}
 const band=()=>A.get('read-band','sprout');
 const tokenId=()=>'read.canoe.'+lv.n;
 const levelName=L=>L.name||'Level '+L.n;
-const famText=L=>L.mixed?'blends and magic e, mixed':L.n===2?'cl fl pl · br cr dr fr gr tr':L.fams.map(f=>B.FAMS[f].label).join(' ');
+/* nw keeps a blend label like -ft on one line: browsers may break a line right after a hyphen. */
+const nw=t=>`<span class="nw">${t}</span>`;
+const famText=(L,w=t=>t)=>L.mixed?'blends and magic e, mixed':L.n===2?'cl fl pl · br cr dr fr gr tr':L.fams.map(f=>w(B.FAMS[f].label)).join(' ');
 /* Rookies start with one extra block, then two. Sprouts get just the blocks they need. */
 function extras(){if(band()==='sprout')return 0;
   if(mode==='practice')return[0,1,1,2,2][Math.min(done,4)];
@@ -146,11 +149,11 @@ const isOpen=L=>L.n===1||A.get('read-unlock',false)||(A.get('read-bridge-best',{
 const levelOfFam=f=>B.LEVELS.find(x=>!x.mixed&&x.fams.includes(f));
 function levels(){const best=A.get('read-bridge-best',{}),tk=A.tokens();
   $('#levels').innerHTML=B.LEVELS.map(L=>{
-    if(!isOpen(L))return`<div class="lvl off"><span class="tag soon">🔒 Cross the level ${L.n-1} river first</span><b>${levelName(L)}</b><span class="lets">${famText(L)}</span></div>`;
+    if(!isOpen(L))return`<div class="lvl off"><span class="tag soon">🔒 Cross the level ${L.n-1} river first</span><b>${levelName(L)}</b><span class="lets">${famText(L,nw)}</span></div>`;
     const b=best[L.n]||0,t=tk['read.canoe.'+L.n]||0;
-    return`<a class="lvl" href="#${L.n}">${t?`<span class="tag tk">🛶 ${t} Canoe${t>1?'s':''}</span>`:''}<b>${levelName(L)}</b><span class="lets">${famText(L)}</span><span class="stars" aria-label="Best: ${b} of 3 stars">${'★'.repeat(b)}${'☆'.repeat(3-b)}</span></a>`}).join('');
+    return`<a class="lvl" href="#${L.n}">${t?`<span class="tag tk">🛶 ${t} Canoe${t>1?'s':''}</span>`:''}<b>${levelName(L)}</b><span class="lets">${famText(L,nw)}</span><span class="stars" aria-label="Best: ${b} of 3 stars">${'★'.repeat(b)}${'☆'.repeat(3-b)}</span></a>`}).join('');
   const w=A.weakest('read.blend.'),f=w&&w.split('.')[2],L=f&&levelOfFam(f);
-  $('#pick').innerHTML=L&&isOpen(L)?`<p style="margin:0"><b>Coach's pick:</b> words with <b>${B.FAMS[f].label}</b> were tricky last time.</p><a class="btn" href="#${L.n}-learn-${f}">Look at ${B.FAMS[f].label} words again</a>`:''}
+  $('#pick').innerHTML=L&&isOpen(L)?`<p style="margin:0"><b>Coach's pick:</b> words with <b>${nw(B.FAMS[f].label)}</b> were tricky last time.</p><a class="btn" href="#${L.n}-learn-${f}">Look at ${nw(B.FAMS[f].label)} words again</a>`:''}
 
 function steps(cur){const n=lv.n,s=[['learn','Learn','#'+n],['practice','Practice','#'+n+'-practice'],['play','Cross the river','#'+n+'-play']];
   $('#steps').innerHTML=s.map(([k,t,h],i)=>`<a href="${h}"${k===cur?' aria-current="step"':''}><i>${i+1}</i>${t}</a>`).join('')}
@@ -182,7 +185,7 @@ function learn(f){mode='learn';steps('learn');
     ${pairs.length?`<p class="muted" style="margin:12px 0 0">Tap to see the magic e change a word, and change it back.</p><div class="pairs">${pairs.map((c,k)=>`<button class="pair" data-p="${k}" aria-label="${c.from} becomes ${c.to}">${pm(c.from)} → ${pm(c.to)}</button>`).join('')}</div>`:''}
     <p class="muted" style="margin:10px 0 0">Tap a picture to see its word blended, block by block.</p>
     <div class="wcards">${ws.map((o,k)=>`<button class="wcard" data-k="${k}" aria-label="Blend ${o.w}">${R.pic(o)}${mini(o)}</button>`).join('')}</div>
-    <div class="row lnext">${i>0?`<a class="btn alt" href="#${lv.n}-learn-${fs[i-1]}">&larr; ${B.FAMS[fs[i-1]].label}</a>`:''}${i<fs.length-1?`<a class="btn acc" href="#${lv.n}-learn-${fs[i+1]}">Next: ${B.FAMS[fs[i+1]].label} &rarr;</a>`:`<a class="btn" href="#${lv.n}-practice">Start practice &rarr;</a>`}</div></div>`;
+    <div class="row lnext">${i>0?`<a class="btn alt" href="#${lv.n}-learn-${fs[i-1]}">&larr; ${nw(B.FAMS[fs[i-1]].label)}</a>`:''}${i<fs.length-1?`<a class="btn acc" href="#${lv.n}-learn-${fs[i+1]}">Next: ${nw(B.FAMS[fs[i+1]].label)} &rarr;</a>`:`<a class="btn" href="#${lv.n}-practice">Start practice &rarr;</a>`}</div></div>`;
   $('#lSay').onclick=()=>{sayId++;A.say(t.say)};
   wireCards(ws);
   $('#stage').querySelectorAll('.pair').forEach(b=>b.onclick=()=>{const c=pairs[+b.dataset.p],[m1,m2]=b.querySelectorAll('.mini');
@@ -337,7 +340,7 @@ document.addEventListener('academy-sound',()=>{if((mode==='practice'||mode==='pl
 
 function route(){stopTimers();A.hush();busy=false;q=null;const [n,step,...rest]=location.hash.slice(1).split('-'),arg=rest.join('-');const L=B.LEVELS.find(x=>String(x.n)===n&&isOpen(x));
   if(!L){lv=null;mode='';$('#vLevel').hidden=true;$('#vLevels').hidden=false;levels()}
-  else{lv=L;$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').textContent=`${L.name}: ${famText(L)}`;
+  else{lv=L;$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').innerHTML=`${L.name}: ${famText(L,nw)}`;
     if(step==='practice')startPractice();else if(step==='play')startPlay();else learn(arg)}
   if(lv&&(step==='practice'||step==='play'))$('#stage').scrollIntoView({block:'start'});else scrollTo({top:0})}
 addEventListener('hashchange',route);paintBand();route();
