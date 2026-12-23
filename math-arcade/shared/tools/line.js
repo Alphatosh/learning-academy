@@ -185,11 +185,12 @@ function line(el,setup,api={}){
       return{ok:false,msg:p<g.n?`Hoppy is on ${fr(p)}. ${fr(g.n)} is further along, toward the bigger numbers.`:`Hoppy is on ${fr(p)}. ${fr(g.n)} is further back, toward the smaller numbers.`}}
     if(g.kind==='move'){const t=S.start+g.by,n=Math.abs(g.by),verb=g.by>0?'Adding':'Taking away';
       if(p===t)return{ok:true};
-      /* on a fraction line, every hop is one part: "Adding 3⁄8 needs 3 hops" */
       if(!J.length)return{ok:false,msg:`Hoppy hasn’t hopped yet. Start on ${fr(S.start)} and make ${hopW(n)} ${g.by>0?'forward':'back'}.`};
       const on=den?`Hoppy is on ${fr(p)}, after ${hopW(Math.abs(moved))}.`:`Hoppy made ${hopW(Math.abs(moved))}.`;
-      if(Math.sign(t-p)===Math.sign(g.by))return{ok:false,msg:`${on} ${verb} ${fr(n)} needs ${hopW(n)}.`};
-      return{ok:false,msg:`${on} That’s too many: ${verb.toLowerCase()} ${fr(n)} needs ${hopW(n)}. Tap Undo.`}}
+      /* a fraction line says where Hoppy is, and how many hops of one part the goal is: "¾ is 3 hops from 0" */
+      const need=den?`${fr(t)} is ${hopW(n)} from ${fr(S.start)}.`:`${verb} ${fr(n)} needs ${hopW(n)}.`;
+      if(Math.sign(t-p)===Math.sign(g.by))return{ok:false,msg:`${on} ${need}`};
+      return{ok:false,msg:den?`${on} That’s too far: ${need} Tap Undo.`:`${on} That’s too many: ${verb.toLowerCase()} ${n} needs ${hopW(n)}. Tap Undo.`}}
     if(g.kind==='skip'){if(p===g.n&&J.every(d=>d===g.size))return{ok:true};
       if(!J.length)return{ok:false,msg:`Hoppy hasn’t jumped yet. The first jump of ${fr(g.size)} lands on ${fr(S.start+g.size)}.`};
       if(p<g.n)return{ok:false,msg:`Hoppy is on ${fr(p)}. Keep jumping by ${fr(g.size)} until Hoppy reaches ${fr(g.n)}.`};
