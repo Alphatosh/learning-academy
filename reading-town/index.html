@@ -51,7 +51,7 @@ a.bld:hover{border-color:var(--accent)}
   <div>
     <a class="up" href="../index.html">&larr; Learning Academy</a>
     <h1>Reading Town</h1>
-    <p>Visit each building to learn letter sounds, rhymes, word building, sight words and stories. Every right answer helps the town grow.</p>
+    <p>Visit each building to learn letter sounds, rhymes, word building, blends and magic e, sight words and stories. Every right answer helps the town grow.</p>
     <div class="row"><button data-player></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars collected</span><button class="sound" data-sound></button></div>
   </div>
   <svg class="scene" viewBox="0 0 520 260" role="img" aria-label="A small town with houses, a big sunflower and an open book on green hills under a sunny sky">
@@ -80,9 +80,10 @@ a.bld:hover{border-color:var(--accent)}
 <section class="band grown"><div class="wrap">
   <h3>For grown-ups</h3>
   <ul>
-    <li><b>The teaching order:</b> letter sounds, then rhymes, then blending sounds into words, then sight words, then stories. Buildings open in that order.</li>
+    <li><b>The teaching order:</b> letter sounds, then rhymes, then blending sounds into words, then blends and magic e alongside sight words, then stories. Buildings open in that order; Blend Bridge and the Speedway both open after Builder's Yard.</li>
     <li><b>Ten minutes a day</b> is plenty. Say the sounds along with your child, and point at the words when you read together.</li>
     <li><b>Builder's Yard</b> is for Rookies: hear a word, put letter blocks in order to build it, then <b>Blend it!</b> Sprouts can try it with only the blocks they need. Letter sounds aren't spoken one by one (this device's voice says most of them wrongly); the blocks light up in order and the whole word is said.</li>
+    <li><b>Blend Bridge</b> is the next step after Builder's Yard, for Rookies (about ages 5 to 7): words that start or end with a blend, two letters that each keep their sound (<b>st</b>op, <b>fr</b>og, ne<b>st</b>, ha<b>nd</b>), then <b>magic e</b>, the quiet e that makes the vowel say its name (cap → cape, kit → kite). Some questions ask your child to change just one block of a word: add the magic e, or take it away. With the sound off, pictures that could have two names show their word underneath.</li>
     <li><b>Sight-Word Speedway</b> is for Rookies: hear a very common word (the, was, said, where) in a short sentence and tap it from written words. Some wrong choices look alike on purpose (was and saw, on and no), so your child reads every letter. There's no clock; the other karts only move when your child answers.</li>
     <li><b>Story Library</b> (Rookie shelf) uses only words from Builder's Yard and the Speedway, so every word is one your child has met. Each story is read aloud with the words lighting up, then your child answers who, what and where by tapping a picture. After a slip, the sentence with the answer lights up: show your child how to look back. The <b>Pro shelf</b> (ages 8–11) has longer stories of 2 or 3 short paragraphs that your child reads alone, tapping any word to hear it. Its questions add what a word means, why something happened and what will most likely happen next, answered by tapping one of 4 written answers. After a slip, your child sees why their pick doesn't fit and where to look back.</li>
     <li><b>Sprouts</b> (about ages 3 to 5) get 3 big choices and every prompt read aloud. <b>Rookies</b> (about ages 5 to 7) get 4 choices and a 🔊 button on every prompt. Choose on each building's page; each player's choice is kept for every building.</li>
@@ -97,20 +98,22 @@ a.bld:hover{border-color:var(--accent)}
 <script>
 {
 const A=Academy,R=Reading,$=s=>document.querySelector(s);
-const ROOF=['#e8412c','#1f6fc0','#e07a1f','#2f8a3d','#7b4fd6'];
-/* done = the key a finished building sets in academy-read-done; the next building opens after it. */
+const ROOF=['#e8412c','#1f6fc0','#e07a1f','#14958f','#2f8a3d','#7b4fd6'];
+/* done = the key a finished building sets in academy-read-done; a building opens after the one before it, or after the
+   one named in `after` (Blend Bridge and the Speedway both open once Builder's Yard is done). */
 const B=[
  {id:'garden',icon:'🌻',name:'Sound Garden',skill:'Which sound each letter makes',band:'Sprouts and Rookies',href:'garden/index.html',built:true},
  {id:'harbor',icon:'⛵',name:'Rhyme Harbour',skill:'Hearing words that rhyme',band:'Sprouts and Rookies',href:'harbor/index.html',built:true},
  {id:'yard',icon:'🧱',name:"Builder's Yard",skill:'Blending sounds into short words',band:'Rookies',href:'yard/index.html',built:true},
- {id:'speedway',icon:'🏁',name:'Sight-Word Speedway',skill:'Reading common words on sight',band:'Rookies',href:'speedway/index.html',built:true},
+ {id:'bridge',icon:'🌉',name:'Blend Bridge',skill:'Blends (stop, frog, nest) and magic e (cap, cape)',band:'Rookies',href:'bridge/index.html',built:true,after:'yard'},
+ {id:'speedway',icon:'🏁',name:'Sight-Word Speedway',skill:'Reading common words on sight',band:'Rookies',href:'speedway/index.html',built:true,after:'yard'},
  {id:'library',icon:'📚',name:'Story Library',skill:'Understanding what you read',band:'Rookies and Pros',href:'library/index.html',built:true}];
 const art=(b,i)=>`<svg viewBox="0 0 120 112" aria-hidden="true"><rect x="18" y="44" width="84" height="64" rx="4" fill="#fff4dc" stroke="#d9c7a0" stroke-width="2"/><path d="M8 48 L60 8 L112 48Z" fill="${ROOF[i]}"/><rect x="48" y="74" width="24" height="34" rx="3" fill="${ROOF[i]}" opacity=".85"/><circle cx="60" cy="58" r="15" fill="#fff"/><text x="60" y="66" font-size="22" text-anchor="middle">${b.icon}</text></svg>`;
 function town(){const dn=A.get('read-done',{}),all=A.get('read-unlock',false);
-  $('#town').innerHTML=B.map((b,i)=>{const open=all||i===0||dn[B[i-1].id];
+  $('#town').innerHTML=B.map((b,i)=>{const prev=b.after?B.find(x=>x.id===b.after):B[i-1],open=all||i===0||dn[prev.id];
     const head=`<div class="art" style="background:${ROOF[i]}22">${art(b,i)}</div>`,info=`<h3>${b.name}</h3><p class="muted" style="margin:0">${b.skill}. For ${b.band}.</p>`;
     if(!b.built)return`<div class="bld shut">${head}<div class="txt"><span class="chip">🚧 Being built</span>${info}</div></div>`;
-    if(!open)return`<div class="bld shut">${head}<div class="txt"><span class="chip">🔒 Finish ${B[i-1].name} first</span>${info}</div></div>`;
+    if(!open)return`<div class="bld shut">${head}<div class="txt"><span class="chip">🔒 Finish ${prev.name} first</span>${info}</div></div>`;
     return`<a class="bld" href="${b.href}">${head}<div class="txt"><span class="chip open">Open</span>${info}<span class="go">Go in &rarr;</span></div></a>`}).join('')}
 function coach(){const w=A.weakest('read.'),p=w&&w.split('.');let html='<p class="muted" style="margin:0">New here? Start in the 🌻 Sound Garden.</p>';
   if(p&&p[1]==='letter'){const l=p[2],L=R.LEVELS.find(x=>x.n<5&&x.letters.includes(l));
@@ -122,6 +125,9 @@ function coach(){const w=A.weakest('read.'),p=w&&w.split('.');let html='<p class
   if(p&&p[1]==='build'){const f=p[2],L=R.yard.LEVELS.find(x=>x.n!==6&&x.fams.includes(f));
     const ok=L&&(L.n===1||A.get('read-unlock',false)||(A.get('read-yard-best',{})[L.n-1]||0)>0);
     if(ok)html=`<p style="margin:0"><b>Coach's pick:</b> building words with <b>${f}</b> was tricky. A look in Builder's Yard helps.</p><a class="btn" href="yard/index.html#${L.n}-learn-${f}">Build ${f} words</a>`}
+  if(p&&p[1]==='blend'){const f=p[2],F=R.bridge.FAMS[f],L=F&&R.bridge.LEVELS.find(x=>!x.mixed&&x.fams.includes(f));
+    const ok=L&&(L.n===1||A.get('read-unlock',false)||(A.get('read-bridge-best',{})[L.n-1]||0)>0);
+    if(ok)html=`<p style="margin:0"><b>Coach's pick:</b> words with <b>${F.label}</b> were tricky. A look on Blend Bridge helps.</p><a class="btn" href="bridge/index.html#${L.n}-learn-${f}">Build ${F.label} words</a>`}
   if(p&&p[1]==='sight'){const w=p[2],L=R.sight.LEVELS.find(x=>!x.mixed&&x.words.includes(w));
     const ok=L&&(L.n===1||A.get('read-unlock',false)||(A.get('read-speed-best',{})[L.n-1]||0)>0);
     if(ok)html=`<p style="margin:0"><b>Coach's pick:</b> the word <b>${w}</b> was tricky. A quick look on the Sight-Word Speedway helps.</p><a class="btn" href="speedway/index.html#${L.n}-learn-${w}">Look at ${w}</a>`}
