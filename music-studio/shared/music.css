@@ -122,6 +122,7 @@ a.lvl:hover{border-color:var(--accent)}
 .micbar .lvl{position:relative;width:90px;height:12px;border-radius:6px;background:var(--line);overflow:hidden;flex:none}
 .micbar .lvl i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--good)}
 .micbar .msg{flex-basis:100%;margin:0}
+.micbar .michelp{flex-basis:100%;font-size:15px;line-height:1.45}.micbar .michelp ul{margin:4px 0 0;padding-left:1.2em}.micbar .michelp li{margin:4px 0}
 .micbar .btn{min-height:44px;padding:4px 16px;font-size:17px}
 .song{display:grid;gap:4px;width:100%;justify-items:center}
 .song .staff{width:min(100%,420px)}
