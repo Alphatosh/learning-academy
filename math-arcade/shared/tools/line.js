@@ -14,6 +14,10 @@
        place     just put Hoppy on a number: moves don't draw jumps
        hideCounts  don't show where Hoppy is or how many jumps (for "what number?" questions)
        jumps     jumps already made when the tool appears, e.g. [5,5,5] (they can't be undone)
+       den       a fraction line: it counts in parts of 1⁄den, so from, to, start, steps, jumps and every goal's n and by
+                 are numbers of parts (den:4, to:4 is the line from 0 to 1 cut into quarters). Wholes are labelled 0, 1, 2,
+                 the other ticks as fractions (2⁄4, not ½), and Hoppy's bubble, the jumps and the buttons say fractions too.
+       half      draw a dashed line at ½ (the middle of 0 to 1 on a fraction line), labelled ½
      api.nudge(text, el)  called right away when a move isn't allowed;  api.goal()  the current step's goal
    tool.check(goal) -> {ok, msg}   goal: {kind:'at', n}            Hoppy is on n
                                          {kind:'move', by}         from the start, hop `by` (+ forward, − back)
@@ -37,6 +41,11 @@ const FROG=`<ellipse cx="0" cy="-3" rx="17" ry="4" class="nl-shadow"/><ellipse c
 
 function line(el,setup,api={}){
   const lo=setup.from??0,hi=setup.to??20,place=!!setup.place,snap=setup.snap||1,dir=setup.dir||'both',steps=setup.steps||[1];
+  /* a fraction line (den): numbers are counts of parts, written as fractions (LabTools.frac comes from bars.js) */
+  const den=setup.den||0,whole=v=>!den||v%den===0;
+  const fr=v=>whole(v)?String(den?v/den:v):LabTools.frac(v,den);                       /* HTML: the caption, buttons, nudges */
+  const txt=v=>whole(v)?String(den?v/den:v):`${v}⁄${den}`;                               /* SVG text: the bubble, the jumps */
+  const words=v=>whole(v)?String(den?v/den:v):LabTools.fracWords(v,den);                /* the picture's label for screen readers */
   const S={start:setup.start??lo,path:[]};
   for(const j of setup.jumps||[])S.path.push((S.path.length?S.path[S.path.length-1]:S.start)+j);
   const fixed=S.path.length;
@@ -52,18 +61,25 @@ function line(el,setup,api={}){
   const unit=()=>(W-2*PAD)/(hi-lo);
   const X=v=>PAD+(v-lo)*unit();
   /* label as many numbers as fit, keeping at least ~24px between them; prefer multiples of `every` */
-  function labelStep(){const u=unit(),base=setup.every||1;for(const c of[1,2,5,10,20,50].map(k=>k*base))if(c*u>=24&&c%base===0)return c;return(hi-lo)}
+  function labelStep(){const u=unit(),base=setup.every||1;
+    /* a fraction line labels every part if they fit, else every 2nd part …, and at least the wholes */
+    if(den){for(let k=1;k<den;k++)if(den%k===0&&k*u>=30)return k;return den}
+    for(const c of[1,2,5,10,20,50].map(k=>k*base))if(c*u>=24&&c%base===0)return c;return(hi-lo)}
+  /* a stacked fraction under a tick: the top number, a short bar, the bottom number */
+  const fracLab=(x,v,on)=>`<g class="nl-lab nl-fl${on?' on':''}"><text x="${x}" y="${Y+30}" text-anchor="middle">${v}</text><line x1="${x-9}" y1="${Y+35}" x2="${x+9}" y2="${Y+35}"/><text x="${x}" y="${Y+52}" text-anchor="middle">${den}</text></g>`;
   function svg(dragAt){const u=unit(),ls=labelStep(),p=dragAt??pos(),J=jumps();let s='';
     s+=`<rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
     s+=`<line x1="${PAD-10}" y1="${Y}" x2="${W-PAD+10}" y2="${Y}" class="nl-line"/>`;
-    for(let v=lo;v<=hi;v++){const lab=(v-lo)%ls===0||v===hi&&(hi-lo)%ls===0,on=v===p&&!setup.hideCounts;
-      if(u>=5||lab)s+=`<line x1="${X(v)}" y1="${Y-(lab?9:5)}" x2="${X(v)}" y2="${Y+(lab?9:5)}" class="nl-tick"/>`;
-      if(lab)s+=`<text x="${X(v)}" y="${Y+32}" class="nl-lab${on?' on':''}" text-anchor="middle">${v}</text>`}
+    for(let v=lo;v<=hi;v++){const lab=den?v%ls===0:(v-lo)%ls===0||v===hi&&(hi-lo)%ls===0,on=v===p&&!setup.hideCounts,big=den&&whole(v)?13:lab?9:5;
+      if(u>=5||lab)s+=`<line x1="${X(v)}" y1="${Y-big}" x2="${X(v)}" y2="${Y+big}" class="nl-tick"/>`;
+      if(lab)s+=den&&!whole(v)?fracLab(X(v),v,on):`<text x="${X(v)}" y="${Y+32}" class="nl-lab${on?' on':''}" text-anchor="middle">${txt(v)}</text>`}
+    /* the middle of 0 to 1 on a fraction line, as a dashed line labelled ½ */
+    if(den&&setup.half){const hx=X(den/2);s+=`<line x1="${hx}" y1="${Y-74}" x2="${hx}" y2="${Y+6}" class="nl-half"/><text x="${hx}" y="${Y-80}" class="nl-hl" text-anchor="middle">½</text>`}
     if(!place)s+=`<circle cx="${X(S.start)}" cy="${Y}" r="7" class="st"/>`;
     /* the jumps as arcs */
     let from=S.start;J.forEach((d,k)=>{const a=X(from),b=X(from+d),m=(a+b)/2,span=Math.abs(b-a),h=Math.max(18,Math.min(90,span*.55+10));
       s+=`<path class="nl-arc${d<0?' back':''}" d="M${a} ${Y-3} Q${m} ${Y-3-2*h} ${b} ${Y-3}"/>`;
-      if(span>=26)s+=`<text x="${m}" y="${Y-h-12}" class="nl-al${d<0?' back':''}" text-anchor="middle">${sgn(d)}</text>`;
+      if(span>=(den?42:26))s+=`<text x="${m}" y="${Y-h-12}" class="nl-al${d<0?' back':''}" text-anchor="middle">${sgnF(d)}</text>`;
       /* on a narrow line the hop numbers take turns between two rows so they don't cover each other */
       const n=marks&&marks.jump&&marks.jump[k],tight=span<32;if(n!=null)s+=badge(m,Y-h-24-(tight&&k%2?30:0),n,tight?13:15);
       const L=marks&&marks.land&&marks.land[k];if(L!=null)s+=badge(b,Y+60,L);
@@ -71,25 +87,27 @@ function line(el,setup,api={}){
     /* Hoppy, and the number bubble in its own lane at the top so it never covers a jump */
     const bx=X(p);
     s+=`<g class="nl-hop${drag&&drag.on?' nl-grab':''}" transform="translate(${bx} ${Y})"><rect x="-24" y="-46" width="48" height="56" fill="transparent"/>${FROG}
-      ${setup.hideCounts?'':`<g class="nl-bub" transform="translate(0 ${20-Y})"><rect x="-19" y="-15" width="38" height="28" rx="14"/><text y="6" text-anchor="middle">${p}</text></g>`}</g>`;
+      ${setup.hideCounts?'':`<g class="nl-bub" transform="translate(0 ${20-Y})"><rect x="${whole(p)?-19:-27}" y="-15" width="${whole(p)?38:54}" height="28" rx="14"/><text y="6" text-anchor="middle">${txt(p)}</text></g>`}</g>`;
     return`<svg class="nl-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${label(p)}">${s}</svg>`}
+  const sgnF=d=>den?(d>0?'+':'−')+txt(Math.abs(d)):sgn(d);
   const badge=(x,y,n,r=15)=>`<g class="nl-badge"><circle cx="${x}" cy="${y}" r="${r}"/><text x="${x}" y="${y+6}" text-anchor="middle">${n}</text></g>`;
   function label(p){const J=jumps(),hops=J.every(d=>Math.abs(d)===1);
-    let t=`Number line from ${lo} to ${hi}.${setup.hideCounts?'':` Hoppy is on ${p}.`}`;
-    if(J.length)t+=hops?` Hoppy started on ${S.start} and made ${J.length===1?'1 hop':J.length+' hops'} ${J[0]>0?'forward':'back'}.`
-      :` Hoppy started on ${S.start} and made these jumps: ${J.map(sgn).join(', ')}.`;
+    let t=`Number line from ${words(lo)} to ${words(hi)}${den?`, cut into ${LabTools.partName(den,true)}`:''}.${setup.hideCounts?'':` Hoppy is on ${words(p)}.`}`;
+    if(den&&setup.half)t+=' A dashed line shows one half.';
+    if(J.length)t+=hops?` Hoppy started on ${words(S.start)} and made ${J.length===1?'1 hop':J.length+' hops'}${den?` of 1 ${LabTools.partName(den)}`:''} ${J[0]>0?'forward':'back'}.`
+      :` Hoppy started on ${words(S.start)} and made these jumps: ${J.map(sgnF).join(', ')}.`;
     return t}
   function caption(){const J=jumps(),p=pos();
-    if(setup.hideCounts)return`Hoppy started on <b>${S.start}</b>`;
-    if(place||!J.length)return`Hoppy is on <b>${p}</b>`;
+    if(setup.hideCounts)return`Hoppy started on <b>${fr(S.start)}</b>`;
+    if(place||!J.length)return`Hoppy is on <b>${fr(p)}</b>`;
     const same=J.every(d=>d===J[0]);
-    return`Hoppy is on <b>${p}</b> · ${same&&Math.abs(J[0])===1?`${hopW(J.length)} ${J[0]>0?'forward':'back'}`:same?`${jumpW(J.length)} of ${Math.abs(J[0])}`:jumpW(J.length)}`}
+    return`Hoppy is on <b>${fr(p)}</b> · ${same&&Math.abs(J[0])===1?`${hopW(J.length)}${den?` of ${fr(1)}`:''} ${J[0]>0?'forward':'back'}`:same?`${jumpW(J.length)} of ${fr(Math.abs(J[0]))}`:jumpW(J.length)}`}
 
   function buttons(){if(locked)return'';const p=pos();let b='';
     const back=dir==='back'||dir==='both',fwd=dir==='fwd'||dir==='both';
     for(const k of steps){const w=k===1?'Hop':'Jump';
-      if(back)b+=`<button class="nl-b back" data-j="${-k}"${p-k<lo?' disabled':''} aria-label="${w} back ${k}">← ${w} −${k}</button>`;
-      if(fwd)b+=`<button class="nl-b" data-j="${k}"${p+k>hi?' disabled':''} aria-label="${w} forward ${k}">${w} +${k} →</button>`}
+      if(back)b+=`<button class="nl-b back" data-j="${-k}"${p-k<lo?' disabled':''} aria-label="${w} back ${words(k)}">← ${w} −${fr(k)}</button>`;
+      if(fwd)b+=`<button class="nl-b" data-j="${k}"${p+k>hi?' disabled':''} aria-label="${w} forward ${words(k)}">${w} +${fr(k)} →</button>`}
     if(!place)b+=`<button class="nl-b undo" data-undo${S.path.length>fixed?'':' disabled'}>↶ Undo</button>`;
     return`<div class="nl-btns">${b}</div>`}
 
@@ -116,7 +134,7 @@ function line(el,setup,api={}){
       nudge(g.by>0?'To add, Hoppy hops forward, to the bigger numbers.':'To take away, Hoppy hops back, to the smaller numbers.',el.querySelector('.nl-box'));return false}
     if(g&&g.kind==='skip'){
       if(d<0){nudge(`Jump forward, to the bigger numbers. Every jump is ${g.size}.`,el.querySelector('.nl-box'));return false}
-      if(d!==g.size){nudge(d%g.size===0?`One jump at a time! From ${p}, one jump of ${g.size} lands on ${p+g.size}.`:`Every jump is ${g.size}. From ${p}, a jump of ${g.size} lands on ${p+g.size}.`,el.querySelector('.nl-box'));return false}}
+      if(d!==g.size){nudge(d%g.size===0?`One jump at a time! From ${fr(p)}, one jump of ${fr(g.size)} lands on ${fr(p+g.size)}.`:`Every jump is ${fr(g.size)}. From ${fr(p)}, a jump of ${fr(g.size)} lands on ${fr(p+g.size)}.`,el.querySelector('.nl-box'));return false}}
     /* with hop buttons of 1, a drag or tap of several numbers is made as single hops, so every hop can be counted */
     if(steps.length===1&&steps[0]===1&&Math.abs(d)>1){const s1=Math.sign(d);for(let v=p+s1;v!==dst+s1;v+=s1)S.path.push(v)}
     else S.path.push(dst);
@@ -152,16 +170,18 @@ function line(el,setup,api={}){
   /* ---- checking what was built ---- */
   function check(g){const p=pos(),J=jumps(),moved=p-S.start;
     if(g.kind==='at'){if(p===g.n)return{ok:true};
-      return{ok:false,msg:p<g.n?`Hoppy is on ${p}. ${g.n} is further along, toward the bigger numbers.`:`Hoppy is on ${p}. ${g.n} is further back, toward the smaller numbers.`}}
+      return{ok:false,msg:p<g.n?`Hoppy is on ${fr(p)}. ${fr(g.n)} is further along, toward the bigger numbers.`:`Hoppy is on ${fr(p)}. ${fr(g.n)} is further back, toward the smaller numbers.`}}
     if(g.kind==='move'){const t=S.start+g.by,n=Math.abs(g.by),verb=g.by>0?'Adding':'Taking away';
       if(p===t)return{ok:true};
-      if(!J.length)return{ok:false,msg:`Hoppy hasn’t hopped yet. Start on ${S.start} and make ${hopW(n)} ${g.by>0?'forward':'back'}.`};
-      if(Math.sign(t-p)===Math.sign(g.by))return{ok:false,msg:`Hoppy made ${hopW(Math.abs(moved))}. ${verb} ${n} needs ${hopW(n)}.`};
-      return{ok:false,msg:`Hoppy made ${hopW(Math.abs(moved))}. That’s too many: ${verb.toLowerCase()} ${n} needs ${hopW(n)}. Tap Undo.`}}
+      /* on a fraction line, every hop is one part: "Adding 3⁄8 needs 3 hops" */
+      if(!J.length)return{ok:false,msg:`Hoppy hasn’t hopped yet. Start on ${fr(S.start)} and make ${hopW(n)} ${g.by>0?'forward':'back'}.`};
+      const on=den?`Hoppy is on ${fr(p)}, after ${hopW(Math.abs(moved))}.`:`Hoppy made ${hopW(Math.abs(moved))}.`;
+      if(Math.sign(t-p)===Math.sign(g.by))return{ok:false,msg:`${on} ${verb} ${fr(n)} needs ${hopW(n)}.`};
+      return{ok:false,msg:`${on} That’s too many: ${verb.toLowerCase()} ${fr(n)} needs ${hopW(n)}. Tap Undo.`}}
     if(g.kind==='skip'){if(p===g.n&&J.every(d=>d===g.size))return{ok:true};
-      if(!J.length)return{ok:false,msg:`Hoppy hasn’t jumped yet. The first jump of ${g.size} lands on ${S.start+g.size}.`};
-      if(p<g.n)return{ok:false,msg:`Hoppy is on ${p}. Keep jumping by ${g.size} until Hoppy reaches ${g.n}.`};
-      return{ok:false,msg:`Hoppy went past ${g.n}. Tap Undo.`}}
+      if(!J.length)return{ok:false,msg:`Hoppy hasn’t jumped yet. The first jump of ${fr(g.size)} lands on ${fr(S.start+g.size)}.`};
+      if(p<g.n)return{ok:false,msg:`Hoppy is on ${fr(p)}. Keep jumping by ${fr(g.size)} until Hoppy reaches ${fr(g.n)}.`};
+      return{ok:false,msg:`Hoppy went past ${fr(g.n)}. Tap Undo.`}}
     return{ok:false,msg:''}}
 
   /* ---- "watch me": one helpful step, shown slowly ---- */

@@ -112,4 +112,64 @@ lesson({id:'groups-jumps',group:'line',title:'Groups of 5 are jumps of 5',icon:'
         watch:{say:`Let’s count the jumps: ${count(R3)}. That’s <b>${R3}</b> rings of 5.`,show:'hops'},
         switchTo:{say:`Here are the rings. Count them.`,pic:G(R3,5)},
         why:`${R3} jumps of 5 is ${R3} rings of 5: ${R3} × 5 = ${R3*5}.`}]}});
+
+/* ---- fractions on a line (ages about 7 to 10, after the Fraction Bars Lab) ----
+   The line from 0 to 1 is cut into equal parts, like a fraction bar laid along it. The tool counts in parts (den):
+   to:d is 1, and n parts from 0 is n⁄d. Hoppy hops one part at a time, so the top number counts the hops. */
+const F=(n,d)=>LabTools.frac(n,d),P=(items,o)=>LabTools.barsPic(items,o),pn=(d,pl)=>LabTools.partName(d,pl);
+const {pick}=Arcade,partsW=n=>n===1?'1 part':n+' parts';
+const FL=(d,x={})=>({from:0,to:d,den:d,start:0,...x});
+const CLOSE0='Closer to 0',CLOSE1='Closer to 1';
+/* fraction answer choices: the answer plus likely mistakes, never the same amount as the answer */
+function fopts(ans,mistakes){const [an,ad]=ans,out=[F(an,ad)],seen=new Set([an+'/'+ad]);
+  for(const [n,d] of mistakes){if(out.length>=4)break;if(!(n>=1&&d>=2&&n<d&&d<=12)||seen.has(n+'/'+d)||n*ad===an*d)continue;seen.add(n+'/'+d);out.push(F(n,d))}
+  return shuffle(out)}
+const barOf=(n,d)=>({say:`Here is ${F(n,d)} as a bar: ${partsW(d)}, ${n} coloured. Lay it along the line from 0 to 1, and Hoppy goes as far as the colour.`,pic:P([{n,d}],{labels:false})});
+/* hop from 0, one part at a time, to n⁄d */
+const hopTo=(n,d,quick,lead)=>({quick,say:lead||`Hoppy is on <b>0</b>. Hop <b>one ${pn(d)}</b> at a time until Hoppy lands on <b>${F(n,d)}</b>.`,
+  tool:'line',setup:FL(d,{steps:[1],dir:'fwd'}),goal:{kind:'move',by:n},done:`${hopW(n)} of ${F(1,d)} from 0 lands on ${F(n,d)}.`,
+  hints:[`Each hop is ${F(1,d)}. The top number, ${n}, says how many hops to make.`,`Count the hops as you go: ${count(n)}. Stop on ${F(n,d)}.`],switchTo:barOf(n,d)});
+/* put Hoppy straight on n⁄d */
+const placeAt=(n,d,quick)=>({quick,say:`Put Hoppy on <b>${F(n,d)}</b>. Drag Hoppy, tap the line, or tap <b>Hop +${F(1,d)}</b>.`,
+  tool:'line',setup:FL(d,{place:true}),goal:{kind:'at',n},done:`Hoppy is on ${F(n,d)}.`,
+  hints:[`The bottom number is ${d}, so the line from 0 to 1 is cut into ${d} equal parts. The top number is ${n}: count ${partsW(n)} from 0.`,
+    `Tap <b>Hop +${F(1,d)}</b> ${n===1?'once':n+' times'} and watch the yellow bubble.`],switchTo:barOf(n,d)});
+/* a line with the hops already made: what fraction is Hoppy on? */
+const readFrac=(n,d,quick)=>({quick,say:`Hoppy started on <b>0</b> and made these hops. What fraction is Hoppy on?`,
+  tool:'line',setup:FL(d,{jumps:Array(n).fill(1),hideCounts:true}),
+  ask:{ans:F(n,d),choices:fopts([n,d],[[n+1,d],[n,d+1],[n-1,d],[d-n,d],[n,d-1]])},
+  hints:[`Count the equal parts from 0 to 1. That’s the bottom number.`,`Now count the hops from 0. That’s the top number.`],
+  watch:{say:`Let’s count the hops: ${count(n)}. The line from 0 to 1 has ${partsW(d)}, so Hoppy is on ${F(n,d)}.`,show:'hops'},
+  switchTo:barOf(n,d),why:`${hopW(n)} of ${F(1,d)} from 0 is ${F(n,d)}: ${n} of the ${d} equal parts.`});
+
+lesson({id:'line-fractions',group:'line',later:true,title:'Fractions on a number line',icon:'📍',concept:'fractions',ages:'7–10',
+  blurb:'The line from 0 to 1 cut into equal parts, like a fraction bar. 3 hops of ¼ land on ¾!',
+  make(){
+    const [[n1,d1],[n2,d2],[n3,d3]]=many(3,()=>{const d=rnd(3,8);return[rnd(1,d-1),d]});
+    const dh=pick([6,8]),[nc,dc]=(()=>{for(;;){const d=rnd(5,8),n=rnd(1,d-1);if(2*n!==d)return[n,d]}})(),near0=2*nc<dc;
+    return[
+      {say:[`Fractions live on the number line too!`,`This bar is <b>one whole</b>, cut into 4 equal parts. Lay it along the number line, and it fits from <b>0</b> to <b>1</b>.`,
+        `So the line from 0 to 1 is cut into 4 equal parts too: <b>quarters</b>.`],pic:P([{d:4}],{labels:false}),tool:'line',setup:FL(4)},
+      hopTo(3,4,null,`Hoppy is on <b>0</b>. Each hop is <b>one quarter</b>, ${F(1,4)}. Hop until Hoppy lands on <b>${F(3,4)}</b>.`),
+      {say:[`Hoppy made 3 hops of ${F(1,4)} and landed on <b>${F(3,4)}</b>.`,
+        `On a number line, the <b>bottom</b> number says how many equal parts there are from 0 to 1. The <b>top</b> number counts the parts from 0.`]},
+      {say:`Hoppy kept hopping, all the way to 1. How many hops of ${F(1,4)} make <b>one whole</b>?`,
+        tool:'line',setup:FL(4,{jumps:[1,1,1,1],hideCounts:true}),ask:{ans:4,choices:opts(4,[3,5,1],1)},
+        hints:[`Count the hops from 0 to 1.`,`The line from 0 to 1 is cut into 4 equal parts, and there’s one hop for each part.`],
+        watch:{say:`Let’s count the hops: 1, 2, 3, 4. 4 quarters make one whole: ${F(4,4)} = 1.`,show:'hops'},
+        why:`4 quarters make one whole: ${F(4,4)} = 1.`},
+      {say:[`${F(4,4)} is the same as <b>1</b>: all 4 parts make one whole.`,`Now let’s try other fractions. The bottom number tells you how many parts to cut the line into.`]},
+      placeAt(n1,d1),
+      {say:`This line is cut into ${dh} equal parts. Put Hoppy <b>halfway</b> between 0 and 1.`,tool:'line',setup:FL(dh,{place:true}),goal:{kind:'at',n:dh/2},
+        done:`Halfway is ${F(dh/2,dh)}: half of the ${dh} parts. ${F(dh/2,dh)} = ${F(1,2)}.`,
+        hints:[`Halfway is just as far from 0 as it is from 1.`,`The line has ${dh} equal parts. Half of ${dh} is ${dh/2}, so count ${dh/2} parts from 0.`],
+        switchTo:{say:`Here is ${F(1,2)} as a bar, and the same bar cut into ${dh} parts. Halfway is where the colour ends.`,pic:P([{n:1,d:2},{n:dh/2,d:dh}],{edges:true,labels:false})}},
+      {say:[`Halfway between 0 and 1 is ${F(1,2)}. A fraction <b>before</b> ${F(1,2)} is closer to 0. A fraction <b>past</b> ${F(1,2)} is closer to 1.`,
+        `Hoppy is on <b>${F(nc,dc)}</b>. Is that closer to <b>0</b> or to <b>1</b>?`],
+        tool:'line',setup:FL(dc,{place:true,start:nc,half:true}),ask:{ans:near0?CLOSE0:CLOSE1,choices:[CLOSE0,CLOSE1]},
+        hints:[`Look at the dashed line at ${F(1,2)}, halfway between 0 and 1.`,`Is Hoppy before the dashed line, or past it?`],
+        watch:{say:`Hoppy is ${near0?'before':'past'} the dashed line at ${F(1,2)}, so ${F(nc,dc)} is closer to ${near0?0:1}.`},
+        why:`${F(nc,dc)} is ${near0?'less':'more'} than ${F(1,2)}, so it’s closer to ${near0?0:1}.`},
+      hopTo(n2,d2,[1,2]),
+      readFrac(n3,d3,[2,2])]}});
 })();
