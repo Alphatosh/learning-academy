@@ -8,6 +8,7 @@
      Profiles.prefix('arcade-')           the prefix for the current player ('arcade-p1.')
      <button data-player></button>         becomes a "who's playing" chip that opens the picker
      Profiles.picker()                     shows the "Who's playing?" screen
+     Profiles.grownUp({title,why,yes})     asks a grown-up to type a sum first; resolves true if they did
    A world that hasn't called adopt() keeps its old, shared keys, so adding profiles never loses progress. */
 window.Profiles=(()=>{
 const STORE='academy-profiles', TAB='academy-player', MAX=6;
@@ -124,14 +125,15 @@ const CSS=`
 .pf-nick{display:grid;gap:6px;margin-bottom:18px;font:800 20px 'Baloo 2',Nunito,sans-serif}
 .pf-nick input{font:700 20px Nunito,sans-serif;min-height:50px;padding:6px 14px;border-radius:14px;border:2px solid var(--line,#dde1e8);background:var(--bg,#f3f4f6);color:inherit;max-width:320px}
 .pf-note{font:400 15px/1.45 Nunito,sans-serif;opacity:.8}
+.pf-gate .pf-nick input{max-width:9em}
 .pf-box :focus-visible{outline:3px solid var(--sun,#ffcf3d);outline-offset:3px}
 @media(prefers-reduced-motion:no-preference){.pf-box{animation:pfIn .25s ease-out}@keyframes pfIn{from{transform:translateY(16px) scale(.97);opacity:0}}}`;
 function style(){if(document.getElementById('pf-css'))return;const s=document.createElement('style');s.id='pf-css';s.textContent=CSS;document.head.appendChild(s)}
 
-let ov=null,back=null,optsNow={};
+let ov=null,back=null,optsNow={},closing=null;
 /* The picker can be closed unless a player must be chosen first (first visit, or the player was removed). */
 const mustPick=()=>optsNow.required&&!picked();
-function close(){if(!ov)return;ov.remove();ov=null;window.removeEventListener('keydown',onKey,true);document.removeEventListener('focusin',onFocus);if(back&&back.focus)back.focus()}
+function close(){if(!ov)return;const f=closing;closing=null;ov.remove();ov=null;window.removeEventListener('keydown',onKey,true);document.removeEventListener('focusin',onFocus);if(back&&back.focus)back.focus();if(f)f()}
 /* While the picker is open, keys belong to it: the game page behind it never sees them. */
 function onKey(e){if(!ov)return;e.stopPropagation();
   if(e.key==='Escape'){e.preventDefault();if(!mustPick())close();return}
@@ -140,9 +142,10 @@ function onKey(e){if(!ov)return;e.stopPropagation();
 function onFocus(e){if(ov&&!ov.contains(e.target)){const t=ov.querySelector('button,input');if(t)t.focus()}}
 /* opts.required: no closing until a player is picked.  opts.reload (default true): reload after switching,
    so nothing half-loaded mixes two players' saves (skipped when this browser can't save anyway). */
-function picker(opts={}){style();optsNow=opts;if(!ov){back=document.activeElement;ov=document.createElement('div');ov.className='pf-ov';
-    ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-labelledby','pfT');
-    document.body.appendChild(ov);window.addEventListener('keydown',onKey,true);document.addEventListener('focusin',onFocus)}
+function openBox(){back=document.activeElement;ov=document.createElement('div');ov.className='pf-ov';
+  ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-labelledby','pfT');
+  document.body.appendChild(ov);window.addEventListener('keydown',onKey,true);document.addEventListener('focusin',onFocus)}
+function picker(opts={}){style();optsNow=opts;if(!ov)openBox();
   showPick(false)}
 function done(id){const changed=select(id);if(changed&&optsNow.reload!==false&&canSave){location.reload();return}close()}
 function head(t,canClose){return`<div class="pf-head"><h2 id="pfT">${t}</h2>${canClose?'<button class="pf-x" data-a="close" aria-label="Close">✕</button>':''}</div>`}
@@ -165,12 +168,9 @@ function act(a,id,b){
   if(a==='manage')return showPick(true);
   if(a==='back')return showPick(false);
   if(a==='edit')return showForm(id);
-  if(a==='ask'){const p=S.list.find(x=>x.id===id),card=b.closest('.pf-card');
-    card.innerHTML=`${face(p)}<b>Remove ${esc(label(p))}?</b><span class="pf-note">All of ${esc(label(p))}’s stars and progress will be deleted.</span>
-      <div class="pf-row" style="justify-content:center"><button class="pf-btn" data-a="keep">Keep</button><button class="pf-btn no" data-a="del" data-id="${id}">Remove</button></div>`;
-    card.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>act(x.dataset.a,x.dataset.id,x));card.querySelector('[data-a=keep]').focus();return}
-  if(a==='keep')return showPick(true);
-  if(a==='del'){const wasCurrent=remove(id);if(wasCurrent){optsNow.required=true;return showPick(false)}return showPick(true)}}
+  if(a==='ask'){const p=S.list.find(x=>x.id===id);
+    return grownUp({title:`Remove ${label(p)}?`,why:`All of ${label(p)}’s stars and progress will be deleted.`,yes:'Remove',no:'Keep',danger:true})
+      .then(ok=>{if(!ov)return;if(!ok)return showPick(true);const wasCurrent=remove(id);if(wasCurrent){optsNow.required=true;return showPick(false)}showPick(true)})}}
 function showForm(id){const p=id?S.list.find(x=>x.id===id):null,taken=new Set(S.list.filter(x=>x!==p).map(x=>x.avatar)),
     sel=p?p.avatar:freeAvatar();
   ov.innerHTML=`<div class="pf-box"><form>${head(p?'Change player':'New player',false)}
@@ -185,6 +185,25 @@ function showForm(id){const p=id?S.list.find(x=>x.id===id):null,taken=new Set(S.
     if(p){update(p.id,{avatar:av,name:nick.value});showPick(true)}else{const np=add(av,nick.value);if(np)done(np.id);else showPick(false)}};
   (f.querySelector('input[name=av]:checked')||f.querySelector('input')).focus()}
 
+/* ---------- Grown-up check ----------
+   A few steps are for grown-ups: unlocking every level, and removing a player (which deletes their saves).
+   Before one takes effect, a grown-up types the answer to a sum that young players can't do yet. It stops taps
+   by accident, not a determined older child. Shows in the open picker, or in a box of its own.
+   o: title, why (one line), yes and no (button words), danger (a red yes). Resolves true only for the right answer. */
+const sum=()=>{const a=12+Math.floor(Math.random()*8),b=6+Math.floor(Math.random()*4);return{a,b,ans:a*b}};
+function grownUp(o={}){style();return new Promise(res=>{const own=!ov;if(own){optsNow={};openBox()}
+  let q=sum();const end=ok=>{closing=null;if(own)close();res(ok)};closing=()=>res(false);
+  const paint=msg=>{ov.innerHTML=`<div class="pf-box"><form class="pf-gate" autocomplete="off">${head(esc(o.title||'For grown-ups'),false)}
+    ${o.why?`<p>${esc(o.why)}</p>`:''}
+    <label class="pf-nick">Grown-ups: what is ${q.a} × ${q.b}?<input name="ans" inputmode="numeric" maxlength="4" aria-describedby="pfGm"></label>
+    <p class="pf-note" id="pfGm" aria-live="polite">${msg||'This check keeps the change from happening by accident.'}</p>
+    <div class="pf-row"><button class="pf-btn" type="button" data-a="no">${esc(o.no||'Back')}</button><button class="pf-btn ${o.danger?'no':'go'}" type="submit">${esc(o.yes||'OK')}</button></div></form></div>`;
+    const f=ov.querySelector('form');f.querySelector('[data-a=no]').onclick=()=>end(false);
+    f.onsubmit=e=>{e.preventDefault();const v=f.ans.value.replace(/\D/g,'');if(!v)return paint('Type the answer in the box first.');
+      if(+v===q.ans)return end(true);q=sum();paint('That isn’t it, so nothing changed. Here’s a new sum.')};
+    f.ans.focus()};
+  paint()})}
+
 function init(){style();paintChips();document.querySelectorAll('[data-player]').forEach(b=>b.addEventListener('click',()=>picker({reload:true})));
   /* this tab's player was removed (in another tab): ask again before anything is saved */
   const t=ss.get(TAB);if(t&&!find(t))picker({required:true,reload:true})}
@@ -194,5 +213,5 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 window.addEventListener('storage',e=>{if(e.key!==STORE)return;const mine=current().id;S=load();
   if(!find(mine)){location.reload();return}paintChips()});
 
-return{canSave,AVATARS,list,current,select,add,update,remove,adopt,isAdopted,prefix,key,label,avatar,face,picker,picked,paintChips,MAX};
+return{canSave,AVATARS,list,current,select,add,update,remove,adopt,isAdopted,prefix,key,label,avatar,face,picker,picked,paintChips,grownUp,MAX};
 })();
