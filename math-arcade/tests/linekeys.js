@@ -58,7 +58,7 @@ function drawn(where,el,S,st){const h=el.innerHTML;lines++;
   if(S.half){const m=h.match(/<line x1="([\d.]+)"[^>]*class="nl-half"/),xs=[...h.matchAll(/<line x1="([\d.]+)" y1="[\d.]+" x2="[\d.]+" y2="[\d.]+" class="nl-tick"/g)].map(x=>+x[1]);
     const mid=(xs[0]+xs[d])/2;if(!m||Math.abs(+m[1]-mid)>.5)bad(where,'the dashed ½ line isn’t in the middle of 0 and 1',st)}}
 /* Hoppy's bubble and the picture's label say where Hoppy is */
-function says(where,el,S,pos,st){const h=el.innerHTML,d=S.den;
+function says(where,el,S,pos,st,jumps){const h=el.innerHTML,d=S.den;
   /* the bubble: a whole number, or a stacked fraction (top number, bar, bottom number) read as "3⁄4" */
   const bf=h.match(/class="nl-bub"[^>]*>(?:(?!<\/g><\/g>).)*?class="nl-bf"><text[^>]*>(\d+)<\/text><line[^>]*\/><text[^>]*>(\d+)<\/text>/s);
   const bub=bf?[0,`${bf[1]}⁄${bf[2]}`]:h.match(/class="nl-bub"[^>]*><rect[^>]*\/><text[^>]*>([^<]*)<\/text>/s);
@@ -66,6 +66,9 @@ function says(where,el,S,pos,st){const h=el.innerHTML,d=S.den;
     if(d&&/class="nl-lab nl-fl on"|class="nl-lab on"/.test(h))bad(where,'a "what fraction?" line marks the number under Hoppy',st);return}
   const want=d?fracText(pos,d):String(pos);
   if(!bub||bub[1]!==want)bad(where,`the bubble says ${bub&&bub[1]}, Hoppy is on ${want}`,st);
+  /* on a 600-wide fraction line every jump is labelled with its size, as a stacked fraction (+1⁄4) */
+  if(d&&jumps){const al=[...h.matchAll(/class="nl-al nl-af[^"]*"><text[^>]*>([+−])<\/text><text[^>]*>(\d+)<\/text><line[^>]*\/><text[^>]*>(\d+)<\/text>/g)].map(m=>(m[1]==='+'?1:-1)*+m[2]+'/'+m[3]);
+    const want=jumps.filter(j=>j%d).map(j=>j+'/'+d);if(al.join()!==want.join())bad(where,`the jumps are labelled ${al.join(' ')}, Hoppy made ${want.join(' ')}`,st)}
   const lab=(h.match(/aria-label="([^"]*)"/)||[])[1]||'';
   const words=d?(pos%d?LabTools.fracWords(pos,d):String(pos/d)):String(pos);
   if(!lab.includes(`Hoppy is on ${words}.`))bad(where,`the picture’s label doesn’t say Hoppy is on ${words}: ${lab}`,st);
@@ -82,7 +85,7 @@ async function build(where,S,goal,st){builds++;
   if(s.pos!==t)bad(where,`Hoppy is on ${s.pos} after "watch me", the goal is ${t}`,st);
   if(goal.kind==='move'&&!s.jumps.every(j=>j===Math.sign(goal.by)))bad(where,'"watch me" made hops that aren’t single hops the right way',st);
   if(goal.kind==='skip'&&!s.jumps.every(j=>j===goal.size))bad(where,'"watch me" made jumps of the wrong size',st);
-  drawn(where,el,S,st);says(where,el,S,s.pos,st);
+  drawn(where,el,S,st);says(where,el,S,s.pos,st,s.jumps);
   if(S.den&&!S.hideCounts){const btn=[...el.innerHTML.matchAll(/aria-label="Hop (?:forward|back) ([^"]+)"/g)].map(m=>m[1]);
     for(const b of btn)if(b!==`1 ${LabTools.partName(S.den)}`)bad(where,`a hop button says ${b}, but each hop is 1 ${LabTools.partName(S.den)}`,st)}
   /* wrong builds: one short and one too far (the tool shows where Hoppy would be) */
@@ -99,7 +102,7 @@ async function build(where,S,goal,st){builds++;
 /* one question: the tool on screen fits the question */
 async function question(where,S,st){asks++;const d=S.den;
   const {tool,el}=makeTool(S,()=>null);tool.lock(true);drawn(where,el,S,st);
-  const s=tool.state();says(where,el,S,s.pos,st);
+  const s=tool.state();says(where,el,S,s.pos,st,s.jumps);
   if(st.watch&&st.watch.show==='hops'&&(S.jumps||[]).length){const n=S.jumps.length;el.frames.length=0;await tool.highlight('hops');
     const most=Math.max(0,...el.frames.map(f=>(f.match(/class="nl-badge"/g)||[]).length));
     if(most!==n)bad(where,`"watch me" numbered ${most} hops, Hoppy made ${n}`,st)}
