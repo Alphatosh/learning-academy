@@ -21,7 +21,7 @@
        bar       draw a fraction bar lying along the line from 0 to 1, cut into den parts with `bar` of them coloured
                  (bar:0 for none), and dashed lines from its cuts down to the ticks
      api.nudge(text, el)  called right away when a move isn't allowed;  api.goal()  the current step's goal
-   tool.check(goal) -> {ok, msg}   goal: {kind:'at', n}            Hoppy is on n
+   tool.check(goal) -> {ok, msg}   goal: {kind:'at', n, name}      Hoppy is on n (name: what the help calls it, e.g. 'Halfway')
                                          {kind:'move', by}         from the start, hop `by` (+ forward, − back)
                                          {kind:'skip', size, n}    jumps of `size` only, ending on n
    tool.auto(goal)  -> Promise     "watch me": does one helpful step
@@ -182,7 +182,9 @@ function line(el,setup,api={}){
   /* ---- checking what was built ---- */
   function check(g){const p=pos(),J=jumps(),moved=p-S.start;
     if(g.kind==='at'){if(p===g.n)return{ok:true};
-      return{ok:false,msg:p<g.n?`Hoppy is on ${fr(p)}. ${fr(g.n)} is further along, toward the bigger numbers.`:`Hoppy is on ${fr(p)}. ${fr(g.n)} is further back, toward the smaller numbers.`}}
+      /* g.name names the place when the step mustn't give the number away ("Halfway") */
+      const nm=g.name||fr(g.n);
+      return{ok:false,msg:p<g.n?`Hoppy is on ${fr(p)}. ${nm} is further along, toward the bigger numbers.`:`Hoppy is on ${fr(p)}. ${nm} is further back, toward the smaller numbers.`}}
     if(g.kind==='move'){const t=S.start+g.by,n=Math.abs(g.by),verb=g.by>0?'Adding':'Taking away';
       if(p===t)return{ok:true};
       if(!J.length)return{ok:false,msg:`Hoppy hasn’t hopped yet. Start on ${fr(S.start)} and make ${hopW(n)} ${g.by>0?'forward':'back'}.`};
