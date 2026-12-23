@@ -81,7 +81,7 @@ for(const v of VIEWS){console.log(`\n${v.name}`);const W=v.name;
   await page.goto(BASE+'senses/index.html');if(!await page.locator('#pick .btn').count())bad(W,'no coach\'s pick after a miss');
   else{await page.locator('#pick .btn').click();await page.waitForSelector('.ltabs a[aria-current]',{timeout:3000}).catch(()=>{});if(!await page.locator('.ltabs a[aria-current]').count())bad(W,'coach\'s pick did not open a Learn card')}
   await page.goto(BASE+'index.html');if(!await page.locator('#coach .btn').count())bad(W,'no coach\'s pick on the world page');
-  if(!/★/.test(await page.locator('a.rm .stars').textContent()))bad(W,'world page shows no stars');
+  if(!/★/.test(await page.locator('a.rm[href="senses/index.html"] .stars').textContent()))bad(W,'world page shows no stars');
   const stars=await page.evaluate(()=>Academy.get('stars',0));if(stars<S.LEVELS.length*2)bad(W,`only ${stars} stars saved`);
   if(errs.length)bad(W,'script errors: '+errs.slice(0,3).join(' | '));
   console.log(`  played ${S.LEVELS.length} levels, ${stars} stars`);await ctx.close()}
