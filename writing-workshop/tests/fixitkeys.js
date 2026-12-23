@@ -35,7 +35,7 @@ const rightFixes=text=>edits(text).filter(G.correct);
 /* ---------- 1. the checker checks itself ---------- */
 const MUST={
   right:['The cat naps.','Sam said, "I can run."','I see a cat, a dog and a pig.','I see a cat, a dog, and a pig.',"I can't run.","It's red.",
-    'Look out, Sam!','Wow, a big fox!','We go to Ohio.','Can Sam, Pam and Ben go?','The cup is hot!',"I'm in the mud.",'Meg asked, "Can I play?"'],
+    'Look out, Sam!','Wow, a big fox!','We go to Ontario.','Can Sam, Pam and Ben go?','The cup is hot!',"I'm in the mud.",'Meg asked, "Can I play?"'],
   wrong:['The cat naps','The cat naps?','The cat naps!','the cat naps.','Sam and i play.','I see sam.','Look out.','Look out?','Its red.',"I ca'nt run.",
     'I see a cat a dog and a pig.','I see a cat, a dog, a pig.','Sam said, "I can run".','Sam said, "I can" run.','Sam said "I can run."','Meg asked, "Can I play."',
     'Can the dog swim.','Can the dog swim!','I see a cat. A dog and a pig.','Is the cat wet?!','The Cat naps.',"im on the bed.","I dont like jam."],

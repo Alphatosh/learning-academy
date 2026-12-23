@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inside a Computer · Code Quest</title>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link href="../../shared/fonts/fonts.css" rel="stylesheet">
 <link rel="stylesheet" href="../shared/academy.css">
 <link rel="stylesheet" href="../shared/code.css">
 <script src="../../shared/profiles.js"></script>
@@ -176,7 +176,7 @@ function trip(el,t,o){const hops=t.hops,seq=hops.map(h=>h.a);let i=0,slips=0,bus
 function detective(el,c,o){const res=[];let slips=0,over=false,lit=[];
   el.innerHTML=`<div class="iw stick"><div id="pcx"></div><div class="side"><b>🕵️ ${esc(c.title)}</b>
     <div class="prompt"><button class="spk" id="tSay" aria-label="Hear what to do">🔊</button><p class="ask" tabindex="-1">One part isn’t working. Run tests, then tap that part in the picture.</p></div>
-    <p class="muted" style="margin:0">Memory is gray because it’s fine.</p><div class="tests" id="tests" role="group" aria-label="Tests to run"></div><p class="msg" id="msg" aria-live="polite"></p><div class="acts" id="tk"></div></div></div>`;
+    <p class="muted" style="margin:0">Memory is grey because it’s fine.</p><div class="tests" id="tests" role="group" aria-label="Tests to run"></div><p class="msg" id="msg" aria-live="polite"></p><div class="acts" id="tk"></div></div></div>`;
   const q=s=>el.querySelector(s),pc=pic(q('#pcx'),{parts:I.SEVEN,only:I.SUSPECTS,quiz:true,tap});
   const say=(s,c='',spoken=s)=>{q('#msg').textContent=s;q('#msg').className='msg '+c;if(innerWidth<761)q('#msg').scrollIntoView({block:'nearest',behavior:A.reduce?'auto':'smooth'});A.say(plain(spoken))};
   const left=()=>I.suspects(res,lit);
@@ -248,7 +248,7 @@ function practice(lv,api){const list=I.pickPractice(lv),N=list.length,res=[];let
     const el=api.$('#qz');let done=false;
     const text=x.ask==='case'?'Look at the tests. Which part isn’t working? Tap it.':x.q,ev=x.ask==='case'?I.evidence(x.fault):null,ans=x.a||x.fault,why=ev?I.explain(x.fault,ev):x.why;
     const spoken=ev?`${ev.map(r=>{const t=I.testOf(r.id);return`${t.name}. ${r.ok?t.yes:t.no}`}).join(' ')} Which part isn’t working?`:x.q;
-    el.innerHTML=`<div class="iw">${x.ask==='pick'?'':'<div id="pcx"></div>'}<div class="side"${x.ask==='pick'?' style="grid-column:1/-1;max-width:640px;width:100%;margin:0 auto"':''}>${ev?`<div class="tests">${ev.map(r=>testHTML(I.testOf(r.id),r,'div')).join('')}</div><p class="muted" style="margin:0">Memory is gray because it’s fine.</p>`:''}
+    el.innerHTML=`<div class="iw">${x.ask==='pick'?'':'<div id="pcx"></div>'}<div class="side"${x.ask==='pick'?' style="grid-column:1/-1;max-width:640px;width:100%;margin:0 auto"':''}>${ev?`<div class="tests">${ev.map(r=>testHTML(I.testOf(r.id),r,'div')).join('')}</div><p class="muted" style="margin:0">Memory is grey because it’s fine.</p>`:''}
       <div class="prompt"><button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p class="ask" id="ask" tabindex="-1">${esc(text)}</p></div>
       ${x.ask==='pick'?`<div class="picks" id="qp">${x.of.map(k=>`<button class="choice" data-v="${k}"><span class="em" aria-hidden="true">${ICON[k]}</span>${LABEL[k]}</button>`).join('')}</div>`:''}
       <div class="fb" id="fb" aria-live="polite" style="justify-items:start"></div></div></div>`;

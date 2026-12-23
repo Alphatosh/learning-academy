@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Science Explorers</title>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link href="../shared/fonts/fonts.css" rel="stylesheet">
 <link rel="stylesheet" href="shared/academy.css">
 <script src="../shared/profiles.js"></script>
 <script src="shared/academy.js"></script>
@@ -113,7 +113,10 @@ function coach(){const w=A.weakest('sci.senses.'),s=w&&S.SENSE[w.split('.')[2]];
 function paintBand(){document.querySelectorAll('#band button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===band()))}
 $('#band').onclick=e=>{const b=e.target.closest('button');if(!b)return;A.set('band',b.dataset.b);paintBand()};
 $('#unlock').checked=A.get('unlock',false);
-$('#unlock').onchange=e=>{A.set('unlock',e.target.checked);rooms()};
+/* Unlocking is for grown-ups: a sum to type first (shared/profiles.js). Locking again needs no check. */
+$('#unlock').onchange=async e=>{const on=e.target.checked;if(on){e.target.checked=false;
+  if(!await Profiles.grownUp({title:'Unlock every level?',why:'Every level opens for this player, so they can skip the order.',yes:'Unlock'}))return;e.target.checked=true}
+  A.set('unlock',on);rooms()};
 paintBand();rooms();coach();
 }
 </script>

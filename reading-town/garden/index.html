@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sound Garden · Reading Town</title>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link href="../../shared/fonts/fonts.css" rel="stylesheet">
 <link rel="stylesheet" href="../shared/academy.css">
 <script src="../../shared/profiles.js"></script>
 <script src="../shared/academy.js"></script>
@@ -212,14 +212,14 @@ function finish(html,speak){['#qPrompt','#qShow','#qCh','#fb','#note'].forEach(s
 function finishPractice(){const got=A.trained(tokenId(),Object.keys(pr).filter(k=>pr[k]==='ok'),1);A.addStars(1);
   const right=res.filter(x=>x===1).length;
   finish(`<h2>Practice done!</h2><p>You got ${right} of ${GOAL}. You earned a ⭐ star${got?' and a 🌱 <b>Seed Packet</b>.<br>A Seed Packet plants 2 flowers when your next garden starts.':'. You already have a 🌱 Seed Packet waiting for this garden.'}</p>
-    <div class="row" style="justify-content:center"><a class="btn acc" href="#${lv.n}-play">Plant the garden &rarr;</a><button class="btn alt" id="again">Practice again</button></div>`,
+    <div class="row" style="justify-content:center"><a class="btn acc" href="#${lv.n}-play">Plant the garden &rarr;</a><button class="btn alt" id="again">Practise again</button></div>`,
     got?'Practice done! You earned a star and a seed packet.':'Practice done! You earned a star.');
   $('#again').onclick=()=>{startPractice();$('#stage').scrollIntoView({block:'start'})}}
 function finishPlay(){if(seeded)A.useToken([tokenId()]);const s=misses<=1?3:misses<=3?2:1;A.addStars(s);
   const best=A.get('read-best',{});best[lv.n]=Math.max(best[lv.n]||0,s);A.set('read-best',best);
   const dn=A.get('read-done',{});dn.garden=true;A.set('read-done',dn);
   finish(`<h2>Your garden is full!</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>
-    <p>You grew 10 flowers and earned ${s} star${s>1?'s':''}.${s<3?' Practice the letters to grow a garden with fewer tries.':''}</p>
+    <p>You grew 10 flowers and earned ${s} star${s>1?'s':''}.${s<3?' Practise the letters to grow a garden with fewer tries.':''}</p>
     <div class="row" style="justify-content:center">${R.LEVELS[lv.n]?`<a class="btn acc" href="#${lv.n+1}">Next: ${R.LEVELS[lv.n].name||'Level '+(lv.n+1)} &rarr;</a>`:''}<button class="btn ${R.LEVELS[lv.n]?'alt':'acc'}" id="again">Plant again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Back to town</a></div>`,
     `Your garden is full! You earned ${s} star${s>1?'s':''}.`);
   $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}

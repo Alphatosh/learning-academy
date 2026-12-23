@@ -111,7 +111,7 @@ const U={
   q:{beats:1,on:[0],name:'ta',say:'ta',what:'ta is one clap that lasts one beat.'},
   r:{beats:1,on:[],name:'shh',say:'shh',what:'shh is a rest: one beat with no clap. Stay quiet for one beat.'},
   ee:{beats:1,on:[0,.5],name:'ti-ti',say:'ti ti',what:'ti-ti is two quick claps that fit into one beat.'},
-  h:{beats:2,on:[0],name:'ta-a',say:'taa ah',what:'ta-a is one clap held for two beats.'}};
+  h:{beats:2,on:[0],name:'ta-a',say:'taa ah',what:'ta-a is one sound held for two beats.'}};
 const claps=u=>U[u].on.length;
 /* A 4-beat bar using the units given. The newest unit (last in the list) is always in it. */
 function makeBar(units,o={}){const newest=units[units.length-1];
@@ -617,7 +617,7 @@ function room(R,hooks={}){
   function finishPractice(){const got1=A.trained(tokenId(),Object.keys(pr).filter(k=>pr[k]==='ok'),1);A.addStars(1);
     const n=res.filter(x=>x===1).length,T=R.token;
     finish(`<h2>Practice done!</h2><p>You got ${n} of ${GOAL}. You earned a ⭐ star${got1?` and a ${T.icon} <b>${T.name}</b>.<br>A ${T.name} ${T.gives}.`:`. You already have a ${T.icon} ${T.name} waiting.`}</p>
-      <div class="row" style="justify-content:center"><a class="btn acc" href="#${lv.n}-play">${R.play} &rarr;</a><button class="btn alt" id="again">Practice again</button></div>`,
+      <div class="row" style="justify-content:center"><a class="btn acc" href="#${lv.n}-play">${R.play} &rarr;</a><button class="btn alt" id="again">Practise again</button></div>`,
       got1?`Practice done! You earned a star and a ${T.name}.`:'Practice done! You earned a star.');
     $('#again').onclick=()=>{startPractice();$('#stage').scrollIntoView({block:'start'})}}
   function finishPlay(s,extra='',say=''){if(s==null)s=misses<=1?3:misses<=3?2:1;

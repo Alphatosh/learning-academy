@@ -80,7 +80,7 @@ const L={
  9:{v:[['A45 28 25 28 -10 -370 L70 100']],word:'nine'}
 };
 const NAME={a:'ay',b:'bee',c:'see',d:'dee',e:'ee',f:'eff',g:'jee',h:'aitch',i:'eye',j:'jay',k:'kay',l:'el',m:'em',n:'en',o:'oh',p:'pee',
-  q:'cue',r:'ar',s:'ess',t:'tee',u:'you',v:'vee',w:'double you',x:'ex',y:'why',z:'zee'};
+  q:'cue',r:'ar',s:'ess',t:'tee',u:'you',v:'vee',w:'double you',x:'ex',y:'why',z:'zed'};
 
 const LEVELS=[
  {n:1,name:'Straight lines',sub:'l i t',chars:'lit'},
@@ -457,17 +457,17 @@ const F=[
    {b:'Help, Sam.',s:'Help, Sam!'},
    {b:'Oh no, the bus.',s:'Oh no, the bus!'},
    {b:'Ouch, my leg.',s:'Ouch, my leg!'}]},
- {n:5,id:'names',kind:'cap',name:'Names of people and places',sub:'I see Sam. We go to Ohio.',pro:true,
+ {n:5,id:'names',kind:'cap',name:'Names of people and places',sub:'I see Sam. We go to Ontario.',pro:true,
   rule:'Names of people and places start with a capital letter, even in the middle of a sentence.',
-  learn:[{b:'I see sam.',s:'I see Sam.'},{b:'We go to ohio.',s:'We go to Ohio.'}],
+  learn:[{b:'I see sam.',s:'I see Sam.'},{b:'We go to ontario.',s:'We go to Ontario.'}],
   list:[
    {b:'I see sam.',s:'I see Sam.'},
-   {b:'We go to ohio.',s:'We go to Ohio.'},
+   {b:'We go to ontario.',s:'We go to Ontario.'},
    {b:'The cat and meg nap.',s:'The cat and Meg nap.'},
-   {b:'Pam is in utah.',s:'Pam is in Utah.'},
+   {b:'Pam is in manitoba.',s:'Pam is in Manitoba.'},
    {b:'I like ben.',s:'I like Ben.'},
    {b:'Can kim swim?',s:'Can Kim swim?'},
-   {b:'The bus can go to texas.',s:'The bus can go to Texas.'},
+   {b:'The bus can go to regina.',s:'The bus can go to Regina.'},
    {b:'Sam and jen sing.',s:'Sam and Jen sing.'},
    {b:'We see pam in Spain.',s:'We see Pam in Spain.'},
    {b:'Is ben in Rome?',s:'Is Ben in Rome?'}]},

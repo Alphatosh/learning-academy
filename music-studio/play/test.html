@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Listening check (grown-ups) · Music Studio</title>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link href="../../shared/fonts/fonts.css" rel="stylesheet">
 <link rel="stylesheet" href="../shared/academy.css">
 <link rel="stylesheet" href="../shared/music.css">
 <script src="../shared/listen.js"></script>
@@ -78,7 +78,7 @@ label{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:700}
 const L=Listen,mic=L.mic,$=s=>document.querySelector(s);let n=0,tuneOff=null;
 mic.opts={glide:false}; /* the same note rules as Play Along (key presses only), with the pitch shown every frame */
 const sel=$('#target');for(let m=48;m<=84;m++)sel.insertAdjacentHTML('beforeend',`<option value="${m}"${m===60?' selected':''}>${L.noteName(m)}${m===60?' (middle C)':''}</option>`);
-const PROBLEM={inuse:'Another app is using the microphone.',insecure:'Listening needs the live website (https). Open the link at the top of the Play Along page.',denied:'The microphone is blocked. Allow it from the 🔒 or ⓘ next to the web address, then reload.',
+const PROBLEM={inuse:'Another app is using the microphone.',insecure:'Listening needs the live website (https). Open the link at the top of the Play Along page.',denied:'The microphone is blocked. Allow it from the 🔒 or ⓘ next to the web address (on iPad or iPhone: the aA button, then Website Settings, then Microphone), then reload. On Android, Chrome itself may also need the microphone: Settings, Apps, Chrome, Permissions.',
   nomic:'No microphone was found.',noaudio:'This browser can\'t listen to sound.',failed:'Listening couldn\'t start.',ended:'The microphone was turned off.'};
 function status(){$('#go').hidden=mic.on;$('#stop').hidden=!mic.on;
   $('#status').textContent=mic.on?`Listening at ${mic.sampleRate} Hz${mic.label?' with '+mic.label:''}. Tuning: ${mic.tune?mic.tune+' cents':'standard (A = 440 Hz)'}.`:(mic.error||mic.problem()?PROBLEM[mic.error||mic.problem()]:'Not listening.');

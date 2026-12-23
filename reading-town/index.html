@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reading Town</title>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link href="../shared/fonts/fonts.css" rel="stylesheet">
 <link rel="stylesheet" href="shared/academy.css">
 <script src="../shared/profiles.js"></script>
 <script src="shared/academy.js"></script>
@@ -101,7 +101,7 @@ const ROOF=['#e8412c','#1f6fc0','#e07a1f','#2f8a3d','#7b4fd6'];
 /* done = the key a finished building sets in academy-read-done; the next building opens after it. */
 const B=[
  {id:'garden',icon:'🌻',name:'Sound Garden',skill:'Which sound each letter makes',band:'Sprouts and Rookies',href:'garden/index.html',built:true},
- {id:'harbor',icon:'⛵',name:'Rhyme Harbor',skill:'Hearing words that rhyme',band:'Sprouts and Rookies',href:'harbor/index.html',built:true},
+ {id:'harbor',icon:'⛵',name:'Rhyme Harbour',skill:'Hearing words that rhyme',band:'Sprouts and Rookies',href:'harbor/index.html',built:true},
  {id:'yard',icon:'🧱',name:"Builder's Yard",skill:'Blending sounds into short words',band:'Rookies',href:'yard/index.html',built:true},
  {id:'speedway',icon:'🏁',name:'Sight-Word Speedway',skill:'Reading common words on sight',band:'Rookies',href:'speedway/index.html',built:true},
  {id:'library',icon:'📚',name:'Story Library',skill:'Understanding what you read',band:'Rookies and Pros',href:'library/index.html',built:true}];
@@ -118,7 +118,7 @@ function coach(){const w=A.weakest('read.'),p=w&&w.split('.');let html='<p class
     if(ok)html=`<p style="margin:0"><b>Coach's pick:</b> the <b>${l}</b> sound was tricky. A quick look in the Sound Garden helps.</p><a class="btn" href="garden/index.html#${L.n}-learn-${l}">Learn the ${l} sound</a>`}
   if(p&&p[1]==='rhyme'){const f=p[2],L=R.rhyme.LEVELS.find(x=>x.n<5&&x.fams.includes(f));
     const ok=L&&(L.n===1||A.get('read-unlock',false)||(A.get('read-rhyme-best',{})[L.n-1]||0)>0);
-    if(ok)html=`<p style="margin:0"><b>Coach's pick:</b> the <b>-${f}</b> rhymes were tricky. Visit Rhyme Harbor to hear them again.</p><a class="btn" href="harbor/index.html#${L.n}-learn-${f}">Hear the -${f} rhymes</a>`}
+    if(ok)html=`<p style="margin:0"><b>Coach's pick:</b> the <b>-${f}</b> rhymes were tricky. Visit Rhyme Harbour to hear them again.</p><a class="btn" href="harbor/index.html#${L.n}-learn-${f}">Hear the -${f} rhymes</a>`}
   if(p&&p[1]==='build'){const f=p[2],L=R.yard.LEVELS.find(x=>x.n!==6&&x.fams.includes(f));
     const ok=L&&(L.n===1||A.get('read-unlock',false)||(A.get('read-yard-best',{})[L.n-1]||0)>0);
     if(ok)html=`<p style="margin:0"><b>Coach's pick:</b> building words with <b>${f}</b> was tricky. A look in Builder's Yard helps.</p><a class="btn" href="yard/index.html#${L.n}-learn-${f}">Build ${f} words</a>`}
@@ -129,7 +129,10 @@ function coach(){const w=A.weakest('read.'),p=w&&w.split('.');let html='<p class
     if(f&&R.library.isOpen(f.B))html=`<p style="margin:0"><b>Coach's pick:</b> the story <b>${f.S.title}</b> was tricky. ${f.B.pro?'Reading it again, and looking for the clues,':'Hearing it again in the Story Library'} helps.</p><a class="btn" href="library/index.html#${f.B.key}-learn-${p[2]}">Read ${f.S.title}</a>`}
   $('#coach').innerHTML=html}
 $('#unlock').checked=A.get('read-unlock',false);
-$('#unlock').onchange=e=>{A.set('read-unlock',e.target.checked);town()};
+/* Unlocking is for grown-ups: a sum to type first (shared/profiles.js). Locking again needs no check. */
+$('#unlock').onchange=async e=>{const on=e.target.checked;if(on){e.target.checked=false;
+  if(!await Profiles.grownUp({title:'Unlock every level?',why:'Every level opens for this player, so they can skip the order.',yes:'Unlock'}))return;e.target.checked=true}
+  A.set('read-unlock',on);town()};
 town();coach();
 }
 /* First visit in this tab: ask who's playing before anything is saved. */

@@ -30,8 +30,8 @@ const server=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent
 const browser=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{});
 for(const v of VIEWS){console.log(`\n${v.name}`);const W=v.name;
   const ctx=await browser.newContext({viewport:{width:v.width,height:v.height},colorScheme:v.scheme,reducedMotion:v.motion});
-  /* No real voice in the test browser: speechSynthesis is replaced by one that finishes at once. */
-  await ctx.addInitScript(()=>{const fake={speak(u){setTimeout(()=>u.onend&&u.onend(),5)},cancel(){},getVoices:()=>[]};
+  /* No real voice in the test browser: speechSynthesis is replaced by one with one pretend voice that finishes at once. */
+  await ctx.addInitScript(()=>{const fake={speak(u){setTimeout(()=>u.onend&&u.onend(),5)},cancel(){},getVoices:()=>[{name:'Test voice',lang:'en-CA',localService:true}]};
     Object.defineProperty(window,'speechSynthesis',{value:fake,configurable:true});
     window.SpeechSynthesisUtterance=function(t){this.text=t}});
   const page=await ctx.newPage(),errs=[];page.on('pageerror',e=>errs.push(e.message));

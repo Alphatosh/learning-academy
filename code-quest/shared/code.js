@@ -85,7 +85,7 @@ function room(R,hooks){
   function finishPractice(n,of,clear=[]){const got1=A.trained(tokenId(),clear,1);A.addStars(1);
     const d=A.get(R.id+'-done',{});d[lv.n]=true;A.set(R.id+'-done',d);const T=R.token;
     finish(`<h2>Practice done!</h2><p>${n!=null?`You got ${n} of ${of} right the first time. `:''}You earned a ⭐ star${got1?` and a ${T.icon} <b>${T.name}</b>.<br>A ${T.name} ${T.gives}.`:`. You already have a ${T.icon} ${T.name} waiting.`}</p>
-      <div class="row" style="justify-content:center"><a class="btn acc" href="#${lv.n}-play">${R.play} &rarr;</a><button class="btn alt" id="again">Practice again</button></div>`,
+      <div class="row" style="justify-content:center"><a class="btn acc" href="#${lv.n}-play">${R.play} &rarr;</a><button class="btn alt" id="again">Practise again</button></div>`,
       got1?`Practice done! You earned a star and a ${T.name}.`:'Practice done! You earned a star.');
     $('#again').onclick=()=>{route();$('#stage').scrollIntoView({block:'start'})}}
   /* s: stars for this round (shown), add: stars added to the total, extra: more html for the card. */

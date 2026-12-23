@@ -19,8 +19,9 @@ const VIEWS=[{name:'phone 390px, light',width:390,height:844,scheme:'light',moti
 const browser=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{});
 for(const v of VIEWS){console.log('\n'+v.name);const W=v.name,touch=v.width<500;
   const ctx=await browser.newContext({viewport:{width:v.width,height:v.height},colorScheme:v.scheme,reducedMotion:v.motion,hasTouch:touch});await ctx.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.abort());
-  /* Remember what is read aloud */
-  await ctx.addInitScript(()=>{window.__said=[];const s=window.speechSynthesis;if(s)s.speak=u=>window.__said.push(u.text)});
+  /* Remember what is read aloud (a pretend voice: the test browser may have none, and then the pages don't speak) */
+  await ctx.addInitScript(()=>{window.__said=[];const fake={speaking:false,speak:u=>window.__said.push(u.text),cancel(){},getVoices:()=>[{name:'Test voice',lang:'en-CA',localService:true}]};
+    Object.defineProperty(window,'speechSynthesis',{value:fake,configurable:true});window.SpeechSynthesisUtterance=function(t){this.text=t}});
   const p=await ctx.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));p.setDefaultTimeout(8000);
   const go=async h=>{await p.goto('about:blank');await p.goto(BASE+h);await p.waitForTimeout(100)};
   const press=async s=>{if(touch)await p.tap(s);else{await p.focus(s);await p.keyboard.press('Enter')}};

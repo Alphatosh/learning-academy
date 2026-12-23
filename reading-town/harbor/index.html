@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rhyme Harbor · Reading Town</title>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<title>Rhyme Harbour · Reading Town</title>
+<link href="../../shared/fonts/fonts.css" rel="stylesheet">
 <link rel="stylesheet" href="../shared/academy.css">
 <script src="../../shared/profiles.js"></script>
 <script src="../shared/academy.js"></script>
@@ -92,11 +92,11 @@ button.target{border:0;cursor:pointer;color:var(--ink);font:inherit}
 </style>
 </head>
 <body>
-<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Town</a><span class="ttl">⛵ Rhyme Harbor</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Town</a><span class="ttl">⛵ Rhyme Harbour</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
 
 <main class="band"><div class="wrap">
   <section id="vLevels">
-    <h1>Rhyme Harbor</h1>
+    <h1>Rhyme Harbour</h1>
     <p class="intro">Words that rhyme sound the same at the end, like cat and hat. Load each boat with the cargo that rhymes, and it sails away. Sail 8 boats to finish a level.</p>
     <div class="who row"><b>Play as:</b>
       <div class="seg" id="band"><button data-b="sprout">Sprouts (3–5): 3 choices</button><button data-b="rookie">Rookies (5–7): 4 choices, words shown</button></div></div>
@@ -226,7 +226,7 @@ function finish(html,speak){['#qPrompt','#qShow','#qCh','#fb','#note'].forEach(s
 function finishPractice(){const got=A.trained(tokenId(),Object.keys(pr).filter(k=>pr[k]==='ok'),1);A.addStars(1);
   const right=res.filter(x=>x===1).length;
   finish(`<h2>Practice done!</h2><p>You got ${right} of ${GOAL}. You earned a ⭐ star${got?' and a 🌬️ <b>Fair Wind</b>.<br>A Fair Wind sails 2 boats for you when your next trip starts.':'. You already have a 🌬️ Fair Wind waiting for this trip.'}</p>
-    <div class="row" style="justify-content:center"><a class="btn acc" href="#${lv.n}-play">Sail the boats &rarr;</a><button class="btn alt" id="again">Practice again</button></div>`,
+    <div class="row" style="justify-content:center"><a class="btn acc" href="#${lv.n}-play">Sail the boats &rarr;</a><button class="btn alt" id="again">Practise again</button></div>`,
     got?'Practice done! You earned a star and a fair wind.':'Practice done! You earned a star.');
   $('#again').onclick=()=>{startPractice();$('#stage').scrollIntoView({block:'start'})}}
 function finishPlay(){if(winded)A.useToken([tokenId()]);const s=misses<=1?3:misses<=3?2:1;A.addStars(s);
@@ -234,7 +234,7 @@ function finishPlay(){if(winded)A.useToken([tokenId()]);const s=misses<=1?3:miss
   const dn=A.get('read-done',{});dn.harbor=true;A.set('read-done',dn);
   const nx=H.LEVELS[lv.n];
   finish(`<h2>All 8 boats sailed!</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>
-    <p>You found the rhymes and earned ${s} star${s>1?'s':''}.${s<3?' Practice the rhymes to sail with fewer tries.':''}</p>
+    <p>You found the rhymes and earned ${s} star${s>1?'s':''}.${s<3?' Practise the rhymes to sail with fewer tries.':''}</p>
     <div class="row" style="justify-content:center">${nx?`<a class="btn acc" href="#${nx.n}">Next: ${levelName(nx)} &rarr;</a>`:''}<button class="btn ${nx?'alt':'acc'}" id="again">Sail again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Back to town</a></div>`,
     `All eight boats sailed! You earned ${s} star${s>1?'s':''}.`);
   $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}

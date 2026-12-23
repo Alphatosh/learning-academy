@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Play Along · Music Studio</title>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link href="../../shared/fonts/fonts.css" rel="stylesheet">
 <link rel="stylesheet" href="../shared/academy.css">
 <link rel="stylesheet" href="../shared/music.css">
 <script src="../../shared/profiles.js"></script>
@@ -82,9 +82,15 @@ const anyOct=()=>A.get('anyOct',A.get('band','rookie')==='rookie');
 let tuning=null,api=null,G=null;
 
 /* ---------- The listening bar ---------- */
+/* For grown-ups, shown only when the microphone is blocked: where each browser keeps the setting. */
+const MICHELP=`<div class="michelp"><b>For grown-ups: how to allow the microphone</b><ul>
+  <li><b>iPad or iPhone (Safari):</b> tap the <b>aA</b> button in the address bar, then <b>Website Settings</b>, and set <b>Microphone</b> to Allow. Then reload. If Safari never asks, open the <b>Settings</b> app, then <b>Apps</b>, <b>Safari</b>, <b>Microphone</b> (on older versions, Settings, Safari, Microphone) and choose Ask or Allow.</li>
+  <li><b>Chrome, Edge or Firefox:</b> tap the 🔒 or ⓘ next to the web address, allow the microphone, then reload.</li>
+  <li><b>Android, if the site is allowed and it still can't listen:</b> Chrome itself may not have the microphone. Open the <b>Settings</b> app, then <b>Apps</b>, <b>Chrome</b>, <b>Permissions</b>, and allow <b>Microphone</b>. Then reload.</li>
+  <li>If this page is open inside another app, open it in the device's own browser.</li></ul></div>`;
 const PROBLEM={
   insecure:'Listening needs the live website. Open this page from the link below.',
-  denied:'The microphone is blocked. Tap the 🔒 or ⓘ next to the web address, allow the microphone, then reload. If this page is inside another app, open it in your browser.',
+  denied:'The microphone is blocked. A grown-up can turn it on with the steps below.',
   nomic:'No microphone was found on this device, so the studio can\'t listen here.',
   noaudio:'This browser can\'t listen to sound.',
   failed:'Listening couldn\'t start. Try again, or reload the page.',
@@ -97,7 +103,7 @@ function paintMic(){const b=$('#micbar'),link=document.documentElement.dataset.l
     <p class="msg muted">${mic.tune?`Tuned to your piano (${tuneWords(mic.tune)}). `:''}I don't listen while I'm talking or playing a note. Nothing is recorded or saved.</p>${tuning?'<div class="tunebox" id="tuneBox"></div>':''}`;
   else{const e=mic.error||mic.problem();
     b.innerHTML=`<button class="btn acc" id="micOn"${e==='insecure'||e==='noaudio'?' disabled':''}>🎤 Turn on listening</button>
-      <p class="msg">${e?`<b>${PROBLEM[e]||PROBLEM.failed}</b> `:''}${e==='insecure'||e==='denied'?`<a href="${link}" target="_blank" rel="noopener">Open the live page</a>. `:''}<span class="muted">The studio listens to your piano. Nothing is recorded or saved. No microphone? Tap the keys on the screen.</span></p>`}
+      <p class="msg">${e?`<b>${PROBLEM[e]||PROBLEM.failed}</b> `:''}${e==='insecure'||e==='denied'?`<a href="${link}" target="_blank" rel="noopener">Open the live page</a>. `:''}<span class="muted">The studio listens to your piano. Nothing is recorded or saved. No microphone? Tap the keys on the screen.</span></p>${e==='denied'?MICHELP:''}`}
   const on=$('#micOn');if(on)on.onclick=async()=>{on.disabled=true;on.textContent='Starting…';await mic.start();paintMic()};
   const off=$('#micOff');if(off)off.onclick=()=>{tuning&&tuning();tuning=null;mic.stop();paintMic()};
   const tb=$('#tuneBtn');if(tb)tb.onclick=startTune;
