@@ -19,4 +19,5 @@ for(const size of['big','small'])for(const col of['red','blue','yellow'])for(con
 for(const t of['You count birds at your feeder','You read a chart in a library book','You measure your sunflower','You look at a weather website','You ask your class a question','Your teacher shows a graph from a newspaper'])add(t+'.');
 for(const s of['Mastered!','Progressing!','You finished!'])add(`You won the Graph Grand Prix! ${s}`,`You won the Graph Grand Prix! ${s} The next level is open.`);
 for(const k of Object.values(G.SKILLS))add(`Tally's pick: ${k.name} was tricky last time. Look again.`);
-console.log(JSON.stringify([...out].sort()));
+module.exports=[...out].sort();
+if(require.main===module)console.log(JSON.stringify(module.exports));
