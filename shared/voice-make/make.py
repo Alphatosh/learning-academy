@@ -12,7 +12,7 @@ You need: Node, ffmpeg, and Python with numpy and kokoro-onnx (pip install kokor
 KOKORO_DIR (default /tmp/voices) holding kokoro-v1.0.onnx and voices-v1.0.bin from the model-files-v1.0 release of
 github.com/thewh1teagle/kokoro-onnx (the same files the films use; see videos/make/README.md).
 """
-import sys, os, json, hashlib, subprocess, numpy as np
+import sys, os, re, json, hashlib, subprocess, numpy as np
 
 VOICE, SPEED = 'af_heart', 0.82          # calm for ages 4 to 8: about 150 words a minute
 LEAD, TAIL = 0.06, 0.30                  # seconds of quiet before and after a piece, so pieces join like sentences
@@ -48,6 +48,7 @@ if todo:
     for p in todo:
         t = p['t']
         for a, b in SAYAS.items(): t = t.replace(a, b)
+        t = re.sub('[\U0001F000-\U0001FFFF\u2190-\u21FF\u2600-\u27BF\u2B00-\u2BFF\uFE0F]', '', t).strip() or t   # emoji aren't said
         if t == 'or': t = 'or,'
         elif t[-1] not in '.!?': t += ','            # a choice in a list: say it like one ("The coin, ...")
         a, sr = K.create(t, voice=VOICE, speed=SPEED, lang='en-us')

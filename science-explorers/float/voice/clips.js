@@ -1,4 +1,4 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 277 clips, 3.5 MB. Do not edit by hand.
+/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 268 clips, 3.2 MB. Do not edit by hand.
    Each piece of a line (see shared/voice.js) → its recorded clip in this folder. */
 var VOICE_CLIPS={"a big log floats and a little pebble sinks":"9e1845cfb3.mp3",
 "a golf ball is solid inside so it sinks":"1d101e6c0f.mp3",
@@ -30,16 +30,7 @@ var VOICE_CLIPS={"a big log floats and a little pebble sinks":"9e1845cfb3.mp3",
 "glass marble":"fa1a245005.mp3",
 "golf ball":"66f8a866dd.mp3",
 "good prediction":"5cc4de0104.mp3",
-"here is the reason it has lots of tiny air spaces inside so it is light for its size":"96e2b1d312.mp3",
-"here is the reason it is full of air so it is light for its size":"5e1f8f9d69.mp3",
-"here is the reason it is made of glass and glass is heavy for its size":"29ca95b475.mp3",
-"here is the reason it is made of metal and metal is heavy for its size":"4435db8008.mp3",
-"here is the reason it is made of stone and stone is heavy for its size":"27d6081bd4.mp3",
-"here is the reason it is made of wood and wood is light for its size":"e1c5b7357a.mp3",
-"here is the reason it is solid all the way through with no air inside so it is heavy for its size":"1ec60e9d23.mp3",
-"here is the reason its boat shape holds lots of air so the whole boat is light for its size":"33a7c6c29f.mp3",
-"here is the reason squashed into a lump it has no air inside so it is heavy for its size":"d6592453b0.mp3",
-"here is the reason water filled up the air space inside so now it is heavy for its size":"3a29aee88c.mp3",
+"here is the reason":"ffcea75034.mp3",
 "it floats":"47941d212b.mp3",
 "it has lots of tiny air spaces inside so it is light for its size":"0d15477749.mp3",
 "it is bigger than the cork":"b9299d9a62.mp3",

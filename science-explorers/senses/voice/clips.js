@@ -1,4 +1,4 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 153 clips, 1.5 MB. Do not edit by hand.
+/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 154 clips, 1.5 MB. Do not edit by hand.
    Each piece of a line (see shared/voice.js) → its recorded clip in this folder. */
 var VOICE_CLIPS={"a bark is a sound":"e7fe55476e.mp3",
 "a bell ringing":"45b17f800d.mp3",
@@ -69,6 +69,7 @@ var VOICE_CLIPS={"a bark is a sound":"e7fe55476e.mp3",
 "lightning is the flash you see":"95e54e2f16.mp3",
 "lollipop":"b73e115dec.mp3",
 "look at it again":"1a4a1b07db.mp3",
+"loud":"95e6e6f2a6.mp3",
 "never touch it":"7e4669b012.mp3",
 "nose":"7496e77475.mp3",
 "not quite":"f51c508584.mp3",
