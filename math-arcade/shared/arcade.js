@@ -31,8 +31,9 @@ function trained(c){const m=get('miss',{});delete m[c];set('miss',m);const t=get
 function learned(c){return!!get('learned',{})[c]}
 function tokens(){return get('tokens',{})}
 function useToken(cs){const t=get('tokens',{}),c=cs.find(x=>t[x]>0);if(!c)return null;t[c]--;set('tokens',t);return c}
-/* a skill only in the Lab (cup 'lab') would have no Arena bay, so it's never the coach's pick (money, from the Coin Shop Lab) */
-function weakest(){const e=Object.entries(get('miss',{})).filter(([c])=>!CONCEPTS[c]||CONCEPTS[c].cup!=='lab').sort((a,b)=>b[1]-a[1])[0];return e&&e[1]>0?e[0]:null}
+/* a skill only in the Lab (cup 'lab') would have no Arena bay, so it's never the coach's pick (money, from the Coin Shop Lab).
+   Nor is a skill that isn't one of the CONCEPTS below: the Shape Lab saves its misses here too (shape.circle ...), and has its own pick. */
+function weakest(){const e=Object.entries(get('miss',{})).filter(([c])=>CONCEPTS[c]&&CONCEPTS[c].cup!=='lab').sort((a,b)=>b[1]-a[1])[0];return e&&e[1]>0?e[0]:null}
 
 const CONCEPTS={
  'count-on':{name:'Counting on',skill:'Adding up to 10',cup:'rookie'},
