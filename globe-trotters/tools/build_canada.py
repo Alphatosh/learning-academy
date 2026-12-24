@@ -13,7 +13,7 @@ def lcc(lon,lat):
     r=rho(math.radians(lat)); t=n*(math.radians(lon)-L0)
     return r*math.sin(t), R0-r*math.cos(t)
 # the view: all of Canada with a little room around it
-pts=[lcc(lo,la) for lo,la in [(-141,41.6),(-141,69.6),(-52.6,46.6),(-52.6,60),(-95,83.2),(-62,83.2),(-125,48),(-82.5,41.6),(-70,43)]]
+pts=[lcc(lo,la) for lo,la in [(-141,60),(-141,69.6),(-123.3,48.2),(-95,49),(-82.5,41.6),(-67,44.5),(-52.6,46.6),(-55.6,52),(-64.5,60.4),(-62,83.1),(-95,83.1),(-120,77),(-50,43)]]
 X0=min(p[0] for p in pts); X1=max(p[0] for p in pts); Y0=min(p[1] for p in pts); Y1=max(p[1] for p in pts)
 padx=(X1-X0)*0.03; pady=(Y1-Y0)*0.03; X0-=padx; X1+=padx; Y0-=pady; Y1+=pady
 W=1000.0; S=W/(X1-X0); H=round((Y1-Y0)*S,1)
@@ -60,8 +60,8 @@ for f in json.load(open(sys.argv[3]))['features']:
 LAB={'BC':(-124,54.5),'AB':(-114.5,55),'SK':(-105.8,54.5),'MB':(-97.5,55.5),'ON':(-86,50.5),'QC':(-72,52),
      'NB':(-66.2,46.6),'NS':(-63.3,45.1),'PE':(-63.2,46.4),'NL':(-60.5,53.5),'YT':(-135.5,63.5),'NT':(-119,65),'NU':(-92,67.5)}
 # where a name sits when the place is too small to hold it, and the water labels
-OUTSIDE={'NB':(-69.5,44.2),'NS':(-61,43.2),'PE':(-60.5,47.7)}
-WATER={'Pacific Ocean':(-136,51),'Arctic Ocean':(-128,74.5),'Atlantic Ocean':(-56,44),'Hudson Bay':(-86,59.5)}
+OUTSIDE={'NB':(-70.5,44.6),'NS':(-62.5,43.4),'PE':(-62.6,48.9)}
+WATER={'Pacific Ocean':(-129.5,49.2),'Arctic Ocean':(-128,74.5),'Atlantic Ocean':(-54,43),'Hudson Bay':(-86,59.5)}
 # capital cities (longitude, latitude), the same as `at` in canada/canada.js (the check script compares them)
 CAPS={'BC':(-123.37,48.43),'AB':(-113.49,53.55),'SK':(-104.62,50.45),'MB':(-97.14,49.9),'ON':(-79.38,43.65),'QC':(-71.21,46.81),
       'NB':(-66.64,45.96),'NS':(-63.57,44.65),'PE':(-63.13,46.24),'NL':(-52.71,47.56),'YT':(-135.06,60.72),'NT':(-114.37,62.45),'NU':(-68.52,63.75)}
