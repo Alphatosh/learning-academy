@@ -16,8 +16,10 @@ const SKYE='<g class="skye-bird"><path d="M-30 6 Q-34 -6 -18 -8 L8 -8 Q20 -8 22 
 const skye=(size=64,label='Skye the snow goose')=>`<svg viewBox="-44 -30 92 50" width="${size}" height="${Math.round(size*50/92)}" role="img" aria-label="${esc(label)}">${SKYE}</svg>`;
 const SEA='#4f8fcc',DIM='#c9ced6',DIMSEA='#9fb9d2';
 const fillOf=(id,places,hl,ocean)=>hl.size&&!hl.has(id)?(ocean?DIMSEA:DIM):places[id].col;
-/* a lit shape gets a dark outline on top, so it stands out even when it's small */
-const outlines=(M,hl)=>[...hl].filter(id=>M.cont[id]||M.ocean[id]).map(id=>`<path d="${M.cont[id]||M.ocean[id]}" fill="none" stroke="#1d1f24" stroke-width="${M.cont[id]?2.4:1.6}" stroke-linejoin="round" pointer-events="none"/>`).join('');
+/* a lit shape gets a dark outline, so it stands out even when it's small: a wide dark copy, with the shape drawn again on top,
+   so only its outer edge shows (not the borders of the countries inside it) */
+const outlines=(M,places,hl,sea)=>[...hl].filter(id=>sea?M.ocean[id]:M.cont[id]).map(id=>{const d=M.cont[id]||M.ocean[id],c=places[id].col,w=M.cont[id]?5:3.4;
+  return`<path d="${d}" fill="#1d1f24" stroke="#1d1f24" stroke-width="${w}" stroke-linejoin="round" pointer-events="none"/><path d="${d}" fill="${c}" stroke="${c}" stroke-width="0.8" stroke-linejoin="round" pointer-events="none"/>`}).join('');
 /* names, white-edged so they read on any colour; the Pacific is named on both edges of the map */
 const names=(M,places,ids,fs=26)=>ids.flatMap(id=>(id==='pacific'&&M.label.pacific2?[M.label.pacific,M.label.pacific2]:[M.label[id]]).map(pt=>[id,pt]))
   .map(([id,pt])=>!pt||!places[id]?'':`<text x="${pt[0]}" y="${pt[1]}" class="mlab" text-anchor="middle" dominant-baseline="middle" pointer-events="none" paint-order="stroke" stroke="#ffffff" stroke-width="6" stroke-linejoin="round" fill="#1d1f24" font-size="${fs}" font-weight="800" font-family="'Baloo 2',Nunito,sans-serif">${esc(places[id].w)}</text>`).join('');
@@ -26,16 +28,16 @@ function map(M,places,o={}){const hl=new Set(o.hl||[]),tap=!!o.tap;
     return`<path class="rg${ocean?' sea':' land'}${hl.has(id)?' on':''}" data-r="${id}" d="${d}" fill="${f}"${ocean?'':` stroke="${f}" stroke-width="0.8" stroke-linejoin="round"`}${a}/>`};
   return`<svg class="wmap" viewBox="0 0 ${M.w} ${M.h}" role="${tap?'group':'img'}" aria-label="${esc(o.label||'A map of the world')}">`
     +`<path class="base" d="${M.sphere}" fill="${hl.size?DIMSEA:SEA}"/>`
-    +Object.entries(M.ocean).map(([k,d])=>shape(k,d,true)).join('')
+    +Object.entries(M.ocean).map(([k,d])=>shape(k,d,true)).join('')+`<g class="hls">${outlines(M,places,hl,true)}</g>`
     +`<path class="base" d="${M.lake}" fill="${hl.size?DIMSEA:SEA}" pointer-events="none"/>`
     +Object.entries(M.cont).map(([k,d])=>shape(k,d,false)).join('')
-    +`<g class="hlg">${outlines(M,hl)}</g><path d="${M.sphere}" fill="none" stroke="#2c5f8f" stroke-width="2" pointer-events="none"/>`
+    +`<g class="hll">${outlines(M,places,hl,false)}</g><path d="${M.sphere}" fill="none" stroke="#2c5f8f" stroke-width="2" pointer-events="none"/>`
     +`<g class="labg">${names(M,places,o.labels||[],o.fs)}</g>`
     +(o.skye?`<g class="skye" style="transform:translate(${o.skye[0]}px,${o.skye[1]}px)" pointer-events="none">${SKYE}</g>`:'')+'</svg>'}
 function paint(svg,M,places,o={}){const hl=new Set(o.hl||[]);
   svg.querySelectorAll('.rg').forEach(e=>{const ocean=e.classList.contains('sea'),f=fillOf(e.dataset.r,places,hl,ocean);e.setAttribute('fill',f);if(!ocean)e.setAttribute('stroke',f);e.classList.toggle('on',hl.has(e.dataset.r))});
   svg.querySelectorAll('.base').forEach(e=>e.setAttribute('fill',hl.size?DIMSEA:SEA));
-  svg.querySelector('.hlg').innerHTML=outlines(M,hl);svg.querySelector('.labg').innerHTML=names(M,places,o.labels||[],o.fs);
+  svg.querySelector('.hls').innerHTML=outlines(M,places,hl,true);svg.querySelector('.hll').innerHTML=outlines(M,places,hl,false);svg.querySelector('.labg').innerHTML=names(M,places,o.labels||[],o.fs);
   let k=svg.querySelector('.skye');
   if(o.skye){const t=`translate(${o.skye[0]}px,${o.skye[1]}px)`;if(!k){svg.insertAdjacentHTML('beforeend',`<g class="skye" pointer-events="none" style="transform:${t}">${SKYE}</g>`)}else k.style.transform=t}
   else if(k)k.remove()}
