@@ -182,7 +182,7 @@ const LEVELS=[
    {id:'more',e:'⚖️',title:'How many more?',say:'To find how many more, line the columns up and count the extra pictures on the taller one.',w:'more'}]},
  {n:3,name:'Likely or not?',grade:'Grade 1 to Grade 2',blurb:'Impossible, unlikely, likely or certain? Peek in the marble bag.',
   types:['chanceword','chancebag'],learn:[
-   {id:'words',e:'🎒',title:'Four words',say:'Think about picking a red marble without looking. If there are no red marbles, it is impossible. If there are only a few, it is unlikely. If most are red, it is likely. If they are all red, it is certain. Change the marbles and watch the word change.',w:'bag'},
+   {id:'words',e:'💬',title:'Four words',say:'Think about picking a red marble without looking. If there are no red marbles, it is impossible. If there are only a few, it is unlikely. If most are red, it is likely. If they are all red, it is certain. Change the marbles and watch the word change.',w:'bag'},
    {id:'compare',e:'⚖️',title:'Which bag?',say:'Two bags, the same number of marbles. The bag with more red marbles makes red more likely.',w:'bags'}]},
  {n:4,name:'Bar graphs',grade:'Grade 3',blurb:'Read bar graphs, compare the bars, and build one from a tally chart.',
   types:['barread','barmore','bartotal','barbuild'],learn:[
