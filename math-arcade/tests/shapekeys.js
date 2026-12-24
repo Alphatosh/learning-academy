@@ -12,7 +12,7 @@ const ROLLS={ball:1,orange:1,can:1,hat:1,box:0,block:0,tent:0};
 const FLATTOP={ball:0,orange:0,can:1,hat:0,box:1,block:1,tent:0};
 const SHAPED={ball:'sphere',orange:'sphere',can:'cylinder',hat:'cone',block:'cube',tent:'pyramid',box:'box'};
 const FACES={cube:['square'],sphere:[],cone:['circle'],cylinder:['circle'],pyramid:['square','triangle'],box:['rectangle']};
-const THINGFACE={can:{bottom:'circle'},hat:{bottom:'circle'},box:{side:'rectangle'},block:{side:'square'},tent:{side:'triangle',bottom:'square'}};
+const THINGFACE={can:{bottom:'circle'},hat:{bottom:'circle'},box:{front:'rectangle'},block:{front:'square'},tent:{side:'triangle'}};
 const PARTS={house:'square triangle',icecream:'circle triangle',boat:'rectangle triangle',robot:'rectangle square',tree:'rectangle triangle',
   car:'circle circle rectangle',snowman:'circle circle triangle',rocket:'circle rectangle triangle'};
 const stands=ks=>ks.slice(0,-1).every(k=>FLATTOP[k]);
@@ -33,7 +33,11 @@ function right(q){const C=q.choices;switch(q.type){
   case'belongs':{const sr=sharedRules(q.group);if(families(q.group)!==1)bad(q,'the group shares more than one kind of thing');
     /* a choice belongs if it follows any rule the group follows (a rectangle would belong with squares under "all rectangles") */
     return C.filter(o=>sr.some(([f,v])=>f==='k'?IS(o.item.k,v):o.item[f]===v))}
-  case'copy':return C.filter(o=>o.ks.slice().sort().join(' ')===PARTS[q.T.id]);
+  /* a choice is right if it names the picture's shapes, a square named as a rectangle included (a square is a rectangle too) */
+  case'copy':{const cnt=a=>{const c={circle:0,triangle:0,square:0,rectangle:0};a.forEach(k=>c[k]++);return c},p=cnt(PARTS[q.T.id].split(' '));
+    return C.filter(o=>{const c=cnt(o.ks);return c.circle===p.circle&&c.triangle===p.triangle&&c.square<=p.square&&c.rectangle===p.rectangle+(p.square-c.square)})}
+  case'sort3d':return C.filter(o=>q.things.every(k=>(o.f.at==='rolls'?ROLLS:FLATTOP)[k]===(o.f.v?1:0)));
+  case'copytower':return C.filter(o=>o.ks.join()===q.model.join());
   case'face':{const want=THINGFACE[q.thing][q.part];if(!want)bad(q,'no such face');
     if(C.some(o=>o.item.k!==want&&IS(want,o.item.k)))bad(q,'a choice is also a right name for that face');
     return C.filter(o=>o.item.k===want)}

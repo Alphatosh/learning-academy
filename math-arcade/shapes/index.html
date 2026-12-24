@@ -64,6 +64,7 @@ a.lvl:hover{border-color:var(--pip)}
 @media(max-width:760px){.tool{grid-template-columns:minmax(0,1fr)}}
 .bench{position:relative;background:light-dark(#f6f1ff,#221a33);border:2px solid var(--line);border-radius:22px;padding:12px;display:grid;place-items:center;min-height:240px}
 .bench .big{width:min(100%,300px);aspect-ratio:1}
+@media(max-width:600px){.bench .big{width:min(100%,230px)}.bench{min-height:0}}
 .cdot{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;border:3px dashed var(--pip2);background:rgba(255,255,255,.55);font:800 22px 'Baloo 2',sans-serif;color:var(--ink);cursor:pointer;display:grid;place-items:center}
 .cdot.on{background:var(--sun);border-style:solid;border-color:#7a5a00}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
@@ -217,21 +218,21 @@ const TOOLS={
 
  /* Level 2: the test bench. Roll a thing down the ramp, or put a block on top of it. */
  bench(c,el){let k='ball';
-   el.innerHTML=`<div class="tool"><div class="bench"><svg class="ramp" viewBox="0 0 300 200" id="ramp" role="img" aria-label="A ramp"><path d="M10 70 L250 170 H10 Z" fill="#c9a77c" stroke="#8b6b4a" stroke-width="3"/><rect x="0" y="170" width="300" height="8" fill="#8b6b4a"/><g id="obj" class="obj"></g><g id="lid" class="lid"></g></svg></div>
+   el.innerHTML=`<div class="tool"><div class="bench"><svg class="ramp" viewBox="0 0 300 200" id="ramp" role="img" aria-label="A ramp"><path d="M10 70 H62 L250 170 H10 Z" fill="#c9a77c" stroke="#8b6b4a" stroke-width="3"/><rect x="0" y="170" width="300" height="8" fill="#8b6b4a"/><g id="obj" class="obj"></g><g id="lid" class="lid"></g></svg></div>
      <div><div class="btns" role="group" aria-label="Pick a thing">${X.TKINDS.map(t=>`<button class="pbtn" data-k="${t}" aria-pressed="false">${P({pic:'thing',k:t})}${esc(X.THING[t].w)}</button>`).join('')}</div>
      <div class="btns"><button class="btn" id="roll">🛝 Roll it</button><button class="btn alt" id="stack">🧱 Stack a block on it</button></div></div></div>`;
    const g=el.querySelector('#obj'),lid=el.querySelector('#lid'),reset=roll=>{g.style.transition='none';lid.style.transition='none';
-       g.setAttribute('transform','');g.style.transform=`translate(20px,40px)${roll?side():''}`;lid.style.transform='translate(29px,-80px)';lid.innerHTML='';void g.getBoundingClientRect();g.style.transition='';lid.style.transition=''};
+       g.setAttribute('transform','');g.style.transform=`translate(16px,${26+(roll&&side()?4:0)}px)${roll?side():''}`;lid.style.transform='translate(25px,-80px)';lid.innerHTML='';void g.getBoundingClientRect();g.style.transition='';lid.style.transition=''};
    /* a can rolls on its side, so it lies down on the ramp */
    const side=()=>X.THING[k].solid==='cylinder'?' rotate(90deg)':'';
    const paint=()=>{g.innerHTML=`<g transform="scale(.5)">${X.thing(k).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g>`;reset();
      el.querySelectorAll('.pbtn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))};
    el.querySelectorAll('.pbtn').forEach(b=>b.onclick=()=>{k=b.dataset.k;paint();pip(`The ${X.THING[k].w}. Will it roll? Can you stack a block on it? Try it!`)});
    el.querySelector('#roll').onclick=()=>{reset(true);const t=X.THING[k];
-     requestAnimationFrame(()=>{g.style.transform=t.rolls?`translate(205px,124px)${side()} rotate(540deg)`:`translate(22px,41px)${side()}`});
+     requestAnimationFrame(()=>{g.style.transform=t.rolls?`translate(205px,124px)${side()} rotate(540deg)`:`translate(18px,26px)${side()}`});
      pip(t.rolls?`Whee! The ${t.w} rolls, because it has a curved side.`:`The ${t.w} stays put. It has flat sides, so it can’t roll.`)};
    el.querySelector('#stack').onclick=()=>{reset();const t=X.THING[k];lid.innerHTML=`<g transform="scale(.32)">${X.thing('block').replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g>`;
-     requestAnimationFrame(()=>{lid.style.transform=t.stacks?`translate(29px,${t.solid==='cylinder'?20:24}px)`:'translate(90px,70px) rotate(70deg)'});
+     requestAnimationFrame(()=>{lid.style.transform=t.stacks?`translate(25px,${(26+X.SEAT[t.solid]*.5-86*.32).toFixed(1)}px)`:'translate(90px,70px) rotate(70deg)'});
      pip(t.stacks?`The block sits on top! The ${t.w} has a flat top, so you can stack on it.`:`Oops, the block slides off! The ${t.w} has no flat top.`)};
    paint();pip('This is my test bench. Pick a thing, then roll it down the ramp, or stack a block on it.')},
 
@@ -281,7 +282,7 @@ const TOOLS={
    start()},
 
  /* Level 3: flat shapes on solid things: tap a part to see its shape */
- faces(c,el){const F=[['can','bottom','circle'],['hat','bottom','circle'],['box','side','rectangle'],['block','side','square'],['tent','side','triangle'],['tent','bottom','square']];
+ faces(c,el){const F=X.FACES_ON;
    el.innerHTML=`<div class="pcards">${F.map(([k,part,s],j)=>`<button class="pcard" data-j="${j}">${P({pic:'thing',k})}<span>The ${esc(part)} of the ${esc(X.THING[k].w)}</span></button>`).join('')}</div>`;
    el.querySelectorAll('.pcard').forEach(b=>b.onclick=()=>{const [k,part,s]=F[+b.dataset.j];pip(`The ${part} of the ${X.THING[k].w} is ${X.an(s)}. Flat shapes are hiding on solid things!`)});
    pip('Solid things have flat shapes on them. Tap a card to find the flat shape.')},
@@ -336,7 +337,7 @@ function startPlay(){mode='play';steps('play');built=0;misses=0;qi=Math.floor(Ma
 const kindOf=o=>o.pic==='tower'?'pc tw':o.pic==='row'?'pc row':o.pic==='none'?'txt':'pc';
 function nextQ(){busy=false;const type=lv.types[qi++%lv.types.length];q=X.question({type,n:lv.nCh,last});last=q.key;
   $('#qText').textContent=q.ask;
-  $('#qShow').innerHTML=q.T?`<div class="target">${P(q.T,q.T.w,q.T.pic==='group'?'wide':'')}</div>`:'';
+  $('#qShow').innerHTML=q.T?`<div class="target">${P(q.T,q.T.w,q.T.pic==='group'||q.T.pic==='things'?'wide':'')}</div>`:'';
   $('#qCh').innerHTML=q.choices.map(o=>`<button class="choice ${kindOf(o)}" data-v="${o.id}" aria-label="${esc(o.w)}">${o.pic==='none'?esc(o.w):P(o,'')}${o.pic==='row'?`<span class="lbl" aria-hidden="true">${esc(o.w)}</span>`:''}</button>`).join('');
   $('#fb').innerHTML='';const f=$('#qCh button');if(f&&kb)f.focus({preventScroll:true});say(spoken());
   requestAnimationFrame(()=>{const c=$('#qCh');if(c&&c.getBoundingClientRect().bottom>innerHeight)$('#stage').scrollIntoView({block:'start',behavior:A.reduce?'auto':'smooth'})})}
@@ -359,7 +360,7 @@ function finishPractice(){clearMiss(Object.keys(pr).filter(k=>pr[k]==='ok'));con
     `Practice done! You got ${right} of ${GOAL}. Now build Pip’s Block Castle.`);
   $('#again').onclick=()=>{startPractice();$('#stage').scrollIntoView({block:'start'})}}
 function finishPlay(){const s=X.starsFor(misses),b=best(),was=b[lv.n]||0;if(s>was){A.addStars(s-was);b[lv.n]=s;A.set('shapes-best',b)}
-  const nx=X.LEVELS[lv.n],opened=s>=X.MASTERED&&was<X.MASTERED&&nx,mastered=Math.max(s,was)>=X.MASTERED;
+  const nx=X.LEVELS[lv.n],opened=s>=X.MASTERED&&was<X.MASTERED&&nx&&!A.get('shapes-unlock',false),mastered=Math.max(s,was)>=X.MASTERED;
   const word=s>=3?'Mastered!':s===2?'Getting there!':'Keep building!';
   const more=s>was?` You earned ${s-was} more star${s-was>1?'s':''}.`:'';
   const tip=s<3?' Get 3 stars, with one slip or none, to master it'+(nx?' and open the next grade.':'.'):'';

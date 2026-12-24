@@ -58,7 +58,7 @@ function outline(k,v){switch(k){
   case'curvyrect':return{t:'path',d:'M-44 -25 H44 V25 Q0 10 -44 25 Z'}}}
 const ptsStr=(pts,s,rot)=>{const a=rot*Math.PI/180,c=Math.cos(a),n=Math.sin(a);return pts.map(([x,y])=>{x*=s;y*=s;return`${(50+x*c-y*n).toFixed(1)},${(50+x*n+y*c).toFixed(1)}`}).join(' ')};
 /* a flat shape as SVG. item: {k, v, c (colour name), s ('big'|'small'), r (turned, degrees)}. label '' hides it from readers */
-function flat(item,label){const o=outline(item.k,item.v),s=item.s==='small'?.62:1,r=item.r||0,fill=COLOURS[item.c]||COLOURS.blue;
+function flat(item,label){const r=item.r||0,o=outline(item.k,item.v),s=(item.s==='small'?.5:1)*(r%90?.85:1),fill=COLOURS[item.c]||COLOURS.blue;
   const st=`fill="${fill}" stroke="#1d1f24" stroke-width="3" stroke-linejoin="round"`;let body;
   if(o.t==='c')body=`<circle cx="50" cy="50" r="${o.r*s}" ${st}/>`;
   else if(o.t==='e')body=`<ellipse cx="50" cy="50" rx="${o.rx*s}" ry="${o.ry*s}" transform="rotate(${r} 50 50)" ${st}/>`;
@@ -67,7 +67,7 @@ function flat(item,label){const o=outline(item.k,item.v),s=item.s==='small'?.62:
   else body=`<path d="${o.d}" transform="translate(50 50) rotate(${r}) scale(${s})" fill="none" stroke="${fill}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
   return`<svg viewBox="0 0 100 100" ${label?`role="img" aria-label="${label}"`:'aria-hidden="true"'}>${body}</svg>`}
 /* where a flat shape's corners are (for the corner counter in Learn), in the same 100 × 100 box */
-function corners(item){const o=outline(item.k,item.v),s=item.s==='small'?.62:1;if(o.t!=='p')return[];
+function corners(item){const o=outline(item.k,item.v),s=(item.s==='small'?.5:1)*((item.r||0)%90?.85:1);if(o.t!=='p')return[];
   return ptsStr(o.pts,s,item.r||0).split(' ').map(p=>p.split(',').map(Number))}
 const fdesc=it=>`${it.s?it.s+' ':''}${it.c?it.c+' ':''}${FLAT[it.k]?FLAT[it.k].name:'shape'}`;
 
@@ -79,7 +79,11 @@ const SOLID={
   cylinder:{name:'cylinder',faces:['circle'],flat:true,rolls:true,learn:'A cylinder has 2 flat faces, both circles, and a curved side, like a can.',like:'a can'},
   pyramid:{name:'pyramid',faces:['square','triangle'],flat:true,rolls:false,learn:'This pyramid has a square at the bottom and triangles on the sides that meet at a point.',like:'a tent'},
   box:{name:'box',faces:['rectangle'],flat:true,rolls:false,learn:'A box has 6 flat faces, and they are rectangles.',like:'a cereal box'}};
-/* the five solids Grade 2 names (a box is only ever a wrong answer, and it never makes a square print) */
+/* the faces of each solid, in words */
+const FACEWORDS={cube:'6 flat faces, all squares',cone:'1 flat face, a circle',cylinder:'2 flat faces, both circles',pyramid:'a square face on the bottom and triangle faces on the sides',box:'6 flat faces, all rectangles'};
+/* the flat shapes on the everyday things, for Grade 1: [thing, which part, its shape] */
+const FACES_ON=[['can','bottom','circle'],['hat','bottom','circle'],['box','front','rectangle'],['block','front','square'],['tent','side','triangle']];
+/* the five solids Grade 2 names (a box is never named as an answer, only as a wrong choice or as the solid that prints a rectangle) */
 const NAMED=['cube','sphere','cone','cylinder','pyramid'];
 /* Kindergarten's everyday things: does it roll, and can you stack a block on top of it (it has a flat top)? */
 const THING={
@@ -97,8 +101,8 @@ const ST='stroke="#1d1f24" stroke-width="2.5" stroke-linejoin="round"';
 /* a solid drawn in a 100 × 100 box, sitting on its bottom face. deco: the stripes or letters that make it an everyday thing */
 function solidBody(k,col,deco){const c=COLOURS[col]||col||COLOURS.blue,lt=shade(c,1.35),dk=shade(c,.72);
   switch(k){
-  case'cube':return`<polygon points="22,38 58,38 58,86 22,86" fill="${c}" ${ST}/><polygon points="22,38 40,24 76,24 58,38" fill="${lt}" ${ST}/><polygon points="58,38 76,24 76,72 58,86" fill="${dk}" ${ST}/>`+
-    (deco==='block'?`<text x="40" y="72" font-size="30" font-weight="800" text-anchor="middle" fill="#fff" font-family="Baloo 2,sans-serif">A</text>`:'');
+  case'cube':return`<polygon points="22,50 58,50 58,86 22,86" fill="${c}" ${ST}/><polygon points="22,50 40,36 76,36 58,50" fill="${lt}" ${ST}/><polygon points="58,50 76,36 76,72 58,86" fill="${dk}" ${ST}/>`+
+    (deco==='block'?`<text x="40" y="80" font-size="30" font-weight="800" text-anchor="middle" fill="#fff" font-family="Baloo 2,sans-serif">A</text>`:'');
   case'box':return`<polygon points="12,50 66,50 66,86 12,86" fill="${c}" ${ST}/><polygon points="12,50 28,34 82,34 66,50" fill="${lt}" ${ST}/><polygon points="66,50 82,34 82,70 66,86" fill="${dk}" ${ST}/>`+
     (deco==='box'?`<rect x="35" y="50" width="8" height="36" fill="#fff" opacity=".85"/><polygon points="35,50 51,34 59,34 43,50" fill="#fff" opacity=".85"/>`:'');
   case'sphere':return`<circle cx="50" cy="52" r="36" fill="${c}" ${ST}/><ellipse cx="38" cy="38" rx="11" ry="7" fill="#fff" opacity=".45"/>`+
@@ -117,7 +121,7 @@ function thing(k,label){const t=THING[k];return solid(t.solid,TCOL[k],label,k)}
 /* a tower of things, bottom first, drawn upright (the question is whether it will stay standing) */
 /* a tower of things, bottom first, drawn upright and touching (the question is whether it will stay standing).
    SEAT: how high up a solid's own 100 × 100 box the next thing sits (its top face, or its tip); BOTTOM: where it touches down */
-const SEAT={cube:31,box:42,cylinder:28,sphere:16,cone:6,pyramid:14},BOTTOM={cube:86,box:86,cylinder:87,sphere:88,cone:88,pyramid:88};
+const SEAT={cube:43,box:42,cylinder:28,sphere:16,cone:6,pyramid:14},BOTTOM={cube:86,box:86,cylinder:87,sphere:88,cone:88,pyramid:88};
 function tower(ks,label){const sol=ks.map(k=>THING[k].solid),h=sol.reduce((t,x)=>t+BOTTOM[x]-SEAT[x],0)||1,s=Math.min(.5,112/h);
   let y=106;const out=sol.map((x,i)=>{const top=y-BOTTOM[x]*s;const g=`<g transform="translate(${(50-50*s).toFixed(1)} ${top.toFixed(1)}) scale(${s.toFixed(3)})">${solidBody(x,TCOL[ks[i]],ks[i])}</g>`;
     y=top+SEAT[x]*s;return g}).join('');
@@ -140,7 +144,7 @@ const PICTURES={
   robot:{w:'a robot',parts:[['square','blue',50,30,.32,0],['rectangle','green',50,64,.5,90]]},
   tree:{w:'a tree',parts:[['triangle','green',50,34,.48,0],['rectangle','orange',50,60,.24,90]]},
   car:{w:'a car',parts:[['rectangle','red',50,52,.46,0],['circle','blue',28,66,.18,0],['circle','blue',72,66,.18,0]]},
-  snowman:{w:'a snowman',parts:[['circle','blue',50,72,.36,0],['circle','blue',50,47,.26,0],['triangle','orange',50,30,.16,0]]},
+  snowman:{w:'a snowman',parts:[['circle','blue',50,72,.36,0],['circle','blue',50,47,.26,0],['triangle','orange',50,29,.16,0]]},
   rocket:{w:'a rocket',parts:[['rectangle','blue',50,58,.38,90],['triangle','red',50,32,.26,0],['circle','yellow',50,58,.12,0]]}};
 const pkinds=P=>P.parts.map(p=>p[0]).sort();
 function picture(id,label){const P=PICTURES[id];
@@ -160,7 +164,7 @@ const LEVELS=[
  {n:2,grade:'Kindergarten',ages:'5',name:'Roll or Stack?',blurb:'What rolls, what you can stack on, and towers that stand up.',
   types:['rolls','stacks','not','tower'],nCh:3,outcome:'SSK.2 sort 3-D objects by one attribute; SSK.3 build and describe 3-D objects'},
  {n:3,grade:'Grade 1',ages:'6',name:'Sort and Build',blurb:'Find the sorting rule, copy a picture made of shapes, and find shapes on things.',
-  types:['rule','belongs','copy','face'],nCh:3,outcome:'SS1.2 sort and explain the rule; SS1.3 copy composite shapes; SS1.4 2-D shapes on 3-D objects'},
+  types:['rule','sort3d','belongs','copy','copytower','face'],nCh:3,outcome:'SS1.2 sort and explain the rule; SS1.3 copy composite shapes; SS1.4 2-D shapes on 3-D objects'},
  {n:4,grade:'Grade 2',ages:'7',name:'Solids and Prints',blurb:'Cube, sphere, cone, cylinder and pyramid, turned shapes, and the print each solid makes.',
   types:['solid','like','turned','stamp','stampback'],nCh:4,outcome:'SS2.3 3-D objects; SS2.4 2-D shapes; SS2.5 how 2-D shapes and 3-D objects are related'}];
 /* the grades still to build, so grown-ups can see where the Shape Lab goes next */
@@ -181,7 +185,8 @@ const SKILLS={
   'shape.solids':{name:'Naming solids',level:4},'shape.turned':{name:'Turned and stretched shapes',level:4},'shape.prints':{name:'The prints solids make',level:4}};
 
 /* ---------- making questions ---------- */
-const randFlat=(k,o={})=>({k,v:k==='triangle'?pick(['eq','right','tall']):k==='rectangle'?pick(['wide','tall']):'',c:o.c||pick(CNAMES),s:o.s||pick(['big','small']),r:o.r!=null?o.r:0});
+const randFlatAny=(k,o={})=>({k,v:k==='triangle'?pick(['eq','right','tall']):k==='rectangle'?pick(['wide','tall']):'',c:o.c||pick(CNAMES),s:o.s||pick(['big','small']),r:o.r!=null?o.r:0});
+const randFlat=randFlatAny;
 const fc=(item,id,w,f)=>({id,pic:'flat',item,w,f:f||{k:item.k}});
 
 function question({type,n=3,last=null}={}){
@@ -214,9 +219,9 @@ function make(type,n){switch(type){
    const a=yes[0],ks=shuffle([a,...no.slice(0,n-1)]),ch=ks.map((k,i)=>({id:'c'+i,pic:'thing',k,w:THING[k].w,f:{k,[at]:THING[k][at]}}));
    const t=THING[a];
    return{type,key:at+a,skill:'shape.'+at,ask:at==='rolls'?'Which one can roll?':'Which one can you stack a block on?',T:null,choices:ch,ans:ch.find(o=>o.k===a).id,
-     explain:at==='rolls'?`The ${t.w} can roll, because it has a curved side. The others have flat sides, or points, so they stay put or tip over.`
+     explain:at==='rolls'?`The ${t.w} rolls, because it has a curved side. The others have flat sides, or points, so they stay put or tip over.`
        :`You can stack a block on the ${t.w}, because it has a flat top. The others are round or pointy on top, so the block slides off.`,
-     explainSay:at==='rolls'?`The ${t.w} can roll, because it has a curved side.`:`You can stack a block on the ${t.w}, because it has a flat top.`,show:[]}}
+     explainSay:at==='rolls'?`The ${t.w} rolls, because it has a curved side.`:`You can stack a block on the ${t.w}, because it has a flat top.`,show:[]}}
  case'not':{const at=pick(['rolls','stacks']),yes=shuffle(TKINDS.filter(k=>THING[k][at])),no=shuffle(TKINDS.filter(k=>!THING[k][at]));
    const a=no[0],ks=shuffle([a,...yes.slice(0,n-1)]),ch=ks.map((k,i)=>({id:'c'+i,pic:'thing',k,w:THING[k].w,f:{k,[at]:THING[k][at]}}));
    const t=THING[a],others=yes.slice(0,n-1).map(k=>THING[k].w);
@@ -231,12 +236,14 @@ function make(type,n){switch(type){
    const ch=shuffle(towers).map((t,i)=>({id:'c'+i,pic:'tower',ks:t,w:'a tower: '+t.slice().reverse().map(k=>an(THING[k].w)).join(' on '),f:{ks:t,stands:stands(t)}}));
    const bad=ch.filter(o=>!o.f.stands).map(o=>o.ks.find((k,j)=>j<o.ks.length-1&&!THING[k].stacks));
    return{type,key:'tower'+good.join(),skill:'shape.tower',ask:'Which tower will stand up?',T:null,choices:ch,ans:ch.find(o=>o.f.stands).id,
-     explain:`In that tower, everything under the top has a flat top. In the others, a ${THING[bad[0]].w} is in the way, and things slide off it.`,
+     explain:`In that tower, everything under the top has a flat top. In the others, something round or pointy is in the middle, so things slide off it.`,
      explainSay:`In that tower, everything under the top has a flat top, so it stands up.`,show:[]}}
 
  /* Level 3 */
  case'rule':case'belongs':{/* three shapes that share exactly one thing: the shape, the colour or the size */
    const fam=pick(['k','c','s']),val=fam==='k'?pick(FKINDS):fam==='c'?pick(CNAMES):pick(['big','small']);let g;
+   /* sizes have to be easy to tell apart across kinds, so these use the even triangle and the wide rectangle only */
+   const randFlat=(k,o)=>{const it=randFlatAny(k,o);if(k==='triangle')it.v='eq';if(k==='rectangle')it.v='wide';return it};
    for(;;){g=[0,1,2].map(()=>{const it=randFlat(fam==='k'?val:pick(FKINDS));if(fam==='c')it.c=val;if(fam==='s')it.s=val;return it});
      const share=f=>f==='k'?FKINDS.some(v=>g.every(x=>alsoIs(x.k,v))):g.every(x=>x[f]===g[0][f]);
      if(['k','c','s'].filter(share).length===1)break}
@@ -254,13 +261,31 @@ function make(type,n){switch(type){
    return{type,key:'bel'+fam+val,skill:'shape.belongs',ask:'Pip sorted these by a rule. Which one belongs in the group?',T:{pic:'group',items:g,w:'three shapes: '+g.map(fdesc).join(', ')},group:g,
      choices:ch,ans:ch.find(o=>has(o.item)).id,
      explain:`The rule is "${ruleW(fam,val).toLowerCase()}", and only that one is ${fam==='k'?an(val):val}.`,explainSay:`The rule is ${ruleW(fam,val).toLowerCase()}. Only that one is ${fam==='k'?an(val):val}.`,show:[]}}
+ case'sort3d':{/* three things that share one thing: they all roll, none roll, you can stack on all, or on none */
+   const RULES=[['rolls',true,'They all roll'],['rolls',false,'None of them roll'],['stacks',true,'You can stack on all of them'],['stacks',false,'You can stack on none of them']];
+   const [at,v,w]=pick(RULES),other=at==='rolls'?'stacks':'rolls';let g;
+   for(;;){g=shuffle(TKINDS.filter(k=>THING[k][at]===v)).slice(0,3);if(g.length===3&&!g.every(k=>THING[k][other]===THING[g[0]][other]))break}
+   const holds=([a,b])=>g.every(k=>THING[k][a]===b);
+   const opts=shuffle([[at,v,w],...shuffle(RULES.filter(r=>!holds(r))).slice(0,n-1)]).map(([a,b,t],i)=>({id:'c'+i,pic:'none',w:t,say:t,f:{at:a,v:b}}));
+   return{type,key:'sort3d'+at+v,skill:'shape.rule',ask:'Pip sorted these things. What is the sorting rule?',T:{pic:'things',ks:g,w:'three things: '+g.map(k=>THING[k].w).join(', ')},things:g,
+     choices:opts,ans:opts.find(o=>o.f.at===at&&o.f.v===v).id,
+     explain:`${w}. ${at==='rolls'?(v?'Each one has a curved side.':'Each one has flat sides.'):(v?'Each one has a flat top.':'Each one is round or pointy on top.')}`,explainSay:`${w}.`,show:[]}}
+ case'copytower':{/* Grade 1 copies solid things too: which tower is built the same as Pip's? */
+   const t=[pick(['box','block','can']),pick(['box','block','can']),pick(TKINDS)];const towers=[t];const key=x=>x.join();
+   while(towers.length<n){const c=t.slice();if(Math.random()<.5){const j=rnd(0,2);c[j]=pick(TKINDS.filter(k=>k!==c[j]))}else{const j=rnd(0,1);[c[j],c[j+1]]=[c[j+1],c[j]]}
+     if(!towers.some(x=>key(x)===key(c)))towers.push(c)}
+   const lab=x=>'a tower: '+x.slice().reverse().map(k=>an(THING[k].w)).join(' on ');
+   const ch=shuffle(towers.slice()).map((x,i)=>({id:'c'+i,pic:'tower',ks:x,w:lab(x),f:{ks:x}}));
+   return{type,key:'ct'+key(t),skill:'shape.copy',ask:'Which tower is built just like Pip’s?',say:'Which tower is built just like Pips?',T:{pic:'tower',ks:t,w:'Pip’s tower: '+lab(t).slice(9)},model:t,
+     choices:ch,ans:ch.find(o=>key(o.ks)===key(t)).id,
+     explain:`Pip’s tower is ${lab(t).slice(9)}, from the bottom up: ${t.map(k=>THING[k].w).join(', then ')}.`,explainSay:`Pip’s tower is ${t.map(k=>an(THING[k].w)).join(', then ')}, from the bottom up.`,show:[]}}
  case'copy':{const id=pick(Object.keys(PICTURES)),P=PICTURES[id],right=pkinds(P);const sets=[right];const key=s=>s.slice().sort().join();
-   while(sets.length<n){const s=right.slice();const j=rnd(0,s.length-1);if(Math.random()<.5)s[j]=pick(FKINDS.filter(k=>k!==s[j]));else if(s.length<4)s.push(pick(FKINDS));else s.splice(j,1);
+   while(sets.length<n){const s=right.slice();const j=rnd(0,s.length-1);if(Math.random()<.5)s[j]=pick(FKINDS.filter(k=>k!==s[j]&&!(s[j]==='square'&&k==='rectangle')));else if(s.length<4)s.push(pick(FKINDS));else s.splice(j,1);
      if(s.length&&!sets.some(x=>key(x)===key(s)))sets.push(s.sort())}
    const ch=shuffle(sets).map((s,i)=>({id:'c'+i,pic:'row',ks:s,w:listWords(s),say:cap(listWords(s)),f:{ks:s.slice().sort()}}));
    return{type,key:'copy'+id,skill:'shape.copy',ask:`Which shapes make ${P.w}?`,T:{pic:'picture',id,w:P.w},choices:ch,ans:ch.find(o=>key(o.f.ks)===key(right)).id,
      explain:`${cap(P.w)} is made of ${listWords(right)}.`,explainSay:`${cap(P.w)} is made of ${listWords(right)}.`,show:[]}}
- case'face':{const F=pick([['can','bottom','circle'],['hat','bottom','circle'],['box','side','rectangle'],['block','side','square'],['tent','side','triangle'],['tent','bottom','square']]);
+ case'face':{const F=pick(FACES_ON);
    const [k,part,ans]=F;const others=shuffle(FKINDS.filter(x=>x!==ans&&!(ans==='square'&&x==='rectangle')&&!(ans==='rectangle'&&x==='square'))).slice(0,n-1);
    const ch=shuffle([ans,...others]).map((x,i)=>fc(randFlat(x,{c:'blue',s:'big'}),'c'+i,x,{k:x}));ch.forEach(o=>o.say=cap(o.f.k));
    const t=THING[k];
@@ -281,7 +306,11 @@ function make(type,n){switch(type){
  case'turned':{const k=pick(FKINDS);const MISS={circle:['oval','opencircle','square'],triangle:['opentri','curvytri','quad'],square:['opensq','rectangle','quad','trap'],rectangle:['opensq','curvyrect','trap','quad']};
    const T={k,v:k==='triangle'?pick(['right','tall']):k==='rectangle'?pick(['wide','tall']):'',c:pick(CNAMES),s:'big',r:k==='circle'?0:pick([30,45,135,160,200])};
    const mis=shuffle(MISS[k].slice()).slice(0,n-1).map(m=>({k:m,v:m==='rectangle'?'wide':'',c:pick(CNAMES),s:'big',r:pick([0,10,-15])}));
-   const ch=shuffle([T,...mis]).map((it,i)=>fc(it,'c'+i,FLAT[it.k]?'a '+FLAT[it.k].name:'a shape that is not '+an(k),{k:it.k}));
+   /* screen readers hear what each drawing looks like, not whether it's the answer */
+   const LOOK={circle:'a round shape',triangle:'a shape with 3 straight sides',square:'a shape with 4 equal sides',rectangle:'a long shape with 4 sides',
+     oval:'a stretched round shape',opencircle:'a round line with a gap',opentri:'three lines with a gap',curvytri:'a shape with one bent side',
+     opensq:'four lines with a gap',quad:'a slanted four-sided shape',trap:'a four-sided shape with slanted sides',curvyrect:'a long shape with one bent side'};
+   const ch=shuffle([T,...mis]).map((it,i)=>fc(it,'c'+i,LOOK[it.k],{k:it.k}));
    const why={circle:'A circle is round all the way and closed. An oval is stretched, and a circle with a gap is not closed.',
      triangle:'A triangle has 3 straight sides that close up. It is still a triangle when it is turned or skinny.',
      square:'A square has 4 sides the same length and 4 square corners. Turned on its corner, it is still a square.',
@@ -290,12 +319,12 @@ function make(type,n){switch(type){
      explain:why,explainSay:why,show:[]}}
  case'stamp':{const k=pick(['cube','cone','cylinder','pyramid','box']),can=SOLID[k].faces,a=pick(can);
    /* an oval is never a print: no solid here has an oval face */
-   const others=shuffle(FKINDS.filter(x=>!can.includes(x))).concat('oval').slice(0,n-1);
+   const others=shuffle(FKINDS.filter(x=>!can.includes(x)).concat('oval')).slice(0,n-1);
    const ch=shuffle([a,...others]).map((x,i)=>({id:'c'+i,pic:'print',k:x,w:'a print of '+an(x),f:{k:x}}));
    const nm=k==='box'?'box':SOLID[k].name;
    return{type,key:'stamp'+k+a,skill:'shape.prints',ask:`Pip pressed a flat face of this ${nm} in paint. Which print did it make?`,T:{pic:'solid',k,w:an(nm),say:`Pip pressed a flat face of this ${nm} in paint. Which print did it make?`},
      choices:ch,ans:ch.find(o=>o.k===a).id,solid:k,
-     explain:`The ${nm}'s flat faces are ${can.map(x=>x+'s').join(' and ')}, so it prints ${an(a)}.`,explainSay:`The ${nm} has ${can.map(x=>x+'s').join(' and ')} for flat faces, so it prints ${an(a)}.`,show:[]}}
+     explain:`The ${nm} has ${FACEWORDS[k]}, so it prints ${an(a)}.`,explainSay:`The ${nm} has ${FACEWORDS[k]}, so it prints ${an(a)}.`,show:[]}}
  case'stampback':{const p=pick(['circle','square','triangle','rectangle']);
    const makers=['cube','cone','cylinder','pyramid','box'].filter(s=>SOLID[s].faces.includes(p)),a=pick(makers);
    const others=shuffle(['cube','cone','cylinder','pyramid','sphere','box'].filter(s=>s!==a&&!SOLID[s].faces.includes(p)&&(s!=='box'||p!=='square'))).slice(0,n-1);
@@ -312,13 +341,14 @@ function pic(o,label=''){switch(o.pic){
   case'flat':return flat(o.item,label);case'thing':return thing(o.k,label);case'tower':return tower(o.ks,label);
   case'solid':return solid(o.k,o.col||'blue',label,null);case'print':return print(o.k,label);case'picture':return picture(o.id,label);
   case'row':return shapeRow(o.ks,label);
+  case'things':return`<svg viewBox="0 0 300 100" ${label?`role="img" aria-label="${label}"`:'aria-hidden="true"'}>${o.ks.map((k,i)=>`<g transform="translate(${i*100} 0)">${solidBody(THING[k].solid,TCOL[k],k)}</g>`).join('')}</svg>`;
   case'group':return`<svg viewBox="0 0 300 100" ${label?`role="img" aria-label="${label}"`:'aria-hidden="true"'}>${o.items.map((it,i)=>`<g transform="translate(${i*100} 0)">${flat(it).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g>`).join('')}</svg>`;
   default:return''}}
 
 /* ---------- 🏰 Pip's Block Castle: each right answer adds one piece; 8 pieces build it ---------- */
 const GOAL=8;
-const CASTLE=[['rectangle','yellow',28,86,.5,0],['rectangle','yellow',72,86,.5,0],['square','orange',18,60,.26,0],['square','orange',82,60,.26,0],
-  ['rectangle','red',50,62,.36,0],['triangle','blue',18,34,.26,0],['triangle','blue',82,34,.26,0],['triangle','purple',50,32,.4,0]];
+const CASTLE=[['rectangle','yellow',28,86,.5,0],['rectangle','yellow',72,86,.5,0],['square','orange',18,64.1,.26,0],['square','orange',82,64.1,.26,0],
+  ['rectangle','red',50,64.5,.36,0],['triangle','blue',18,45.9,.26,0],['triangle','blue',82,45.9,.26,0],['triangle','purple',50,41.9,.4,0]];
 function castle(k){const parts=CASTLE.slice(0,k).map(([kind,c,x,y,s,r])=>`<g transform="translate(${x-50*s} ${y-50*s}) scale(${s})">${flat({k:kind,c,r,v:kind==='rectangle'?'wide':''}).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g>`).join('');
   const ghost=CASTLE.slice(k).map(([kind,c,x,y,s])=>`<g transform="translate(${x-50*s} ${y-50*s}) scale(${s})" opacity=".14">${flat({k:kind,c:'blue',v:kind==='rectangle'?'wide':''}).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g>`).join('');
   const flag=k>=GOAL?`<path d="M50 6 V-14" stroke="#1d1f24" stroke-width="2"/><path d="M50 -14 L66 -9 L50 -4 Z" fill="#e8412c"/>`:'';
@@ -327,7 +357,7 @@ function castle(k){const parts=CASTLE.slice(0,k).map(([kind,c,x,y,s,r])=>`<g tra
 const starsFor=misses=>misses<=1?3:misses<=3?2:1;
 const MASTERED=3;
 
-const Shapes={LEVELS,LATER,SKILLS,FLAT,SOLID,THING,PICTURES,COLOURS,FKINDS,NAMED,TKINDS,GOAL,MASTERED,
+const Shapes={SEAT,BOTTOM,FACES_ON,LEVELS,LATER,SKILLS,FLAT,SOLID,THING,PICTURES,COLOURS,FKINDS,NAMED,TKINDS,GOAL,MASTERED,
   question,pic,flat,solid,thing,tower,print,picture,shapeRow,castle,corners,stands,starsFor,alsoIs,outline,listWords,an,cap,
   levelOf:n=>LEVELS.find(L=>L.n===n)};
 if(typeof module!=='undefined')module.exports=Shapes;
