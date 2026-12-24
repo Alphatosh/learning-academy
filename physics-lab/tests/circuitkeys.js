@@ -127,7 +127,7 @@ for(const k of ['short','gap','skip','insulator','dim','around','toomuch','win']
 ok([1,2,3,4,5].map(C.tryStars).join()==='3,3,2,2,1','stars for tries');
 
 /* ---------- Words and safety ---------- */
-const dir=path.join(__dirname,'../circuits'),page=fs.readFileSync(path.join(dir,'index.html'),'utf8'),strip=s=>s.replace(/\/\*[\s\S]*?\*\//g,''),words=fs.readdirSync(dir).filter(f=>!f.endsWith('.css')).map(f=>strip(fs.readFileSync(path.join(dir,f),'utf8'))).join('\n');
+const dir=path.join(__dirname,'../circuits'),page=fs.readFileSync(path.join(dir,'index.html'),'utf8'),strip=s=>s.replace(/\/\*[\s\S]*?\*\//g,''),words=fs.readdirSync(dir).filter(f=>fs.statSync(path.join(dir,f)).isFile()&&!f.endsWith('.css')).map(f=>strip(fs.readFileSync(path.join(dir,f),'utf8'))).join('\n');
 const card=(page.match(/id="safety"[\s\S]*?<\/ul>/)||[''])[0],home=(page.match(/<h3>Try it at home[\s\S]*?<\/section>/)||[''])[0];
 ok(/small 1\.5 V batteries/.test(card)&&/with a grown-up/.test(card)&&/Never use wall sockets/i.test(card),'the safety card is missing something');ok(/1\.5 V battery/.test(home)&&/never a wall socket/i.test(home)&&/grown-up/.test(home),'Try it at home needs the safety card');
 ok(/const SAFE='[^']*1\.5 V batteries, with a grown-up\. Never use a wall socket/.test(page),'the short safety card');ok(/function learn[\s\S]{0,700}\$\{safe\(\)\}/.test(page)&&/function play[\s\S]{0,1200}i===0\?safe\(\)/.test(page)&&/function free[\s\S]{0,500}\$\{safe\(\)\}/.test(page),'the safety card must be in every lesson, the game and the Free lab');

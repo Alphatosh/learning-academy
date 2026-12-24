@@ -57,7 +57,7 @@ function say(text,o={}){if(!soundOn()&&!o.force)return false;
 function speak(text,o={}){if(!canSpeak())return false;if(VO)VO.stop();
   synth.cancel();const u=new SpeechSynthesisUtterance(text),v=voice();
   if(v){u.voice=v;u.lang=v.lang}else u.lang='en-CA';
-  u.rate=o.rate||get('rate',0.9);u.pitch=1.05;
+  u.rate=(o.rate||get('rate',0.9))*(window.Voice?Voice.speed():1);u.pitch=1.05;
   if(o.onend){u.onend=o.onend;u.onerror=o.onend}
   synth.speak(u);return true}
 function hush(){if(VO)VO.stop();if(canSpeak())synth.cancel()}

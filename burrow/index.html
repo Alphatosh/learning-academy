@@ -123,7 +123,7 @@ const soundOn=()=>{try{return localStorage.getItem('burrow-sound')!=='0'}catch(e
 Fx.use(soundOn);
 const synth=window.speechSynthesis||null;
 function say(t){if(!soundOn())return;if(VO&&VO.play(t,{fallback:speak}))return;speak(t)}
-function speak(t){if(!synth||typeof SpeechSynthesisUtterance==='undefined')return;synth.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-CA';u.rate=.9;synth.speak(u)}
+function speak(t){if(!synth||typeof SpeechSynthesisUtterance==='undefined')return;synth.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-CA';u.rate=.9*(VO&&VO.speed?VO.speed():1);synth.speak(u)}
 function hush(){if(VO)VO.stop();if(synth)synth.cancel()}
 function paintSound(){const on=soundOn(),b=$('#sound');b.setAttribute('aria-pressed',on);b.textContent=on?'🔊 Sound on':'🔇 Sound off';document.documentElement.classList.toggle('nosound',!on)}
 $('#sound').onclick=()=>{try{localStorage.setItem('burrow-sound',soundOn()?'0':'1')}catch(e){}if(!soundOn())hush();paintSound()};

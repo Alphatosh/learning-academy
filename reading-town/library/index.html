@@ -192,7 +192,7 @@ function readStory(then){quiet();const id=talk,box=$('#story');if(!box)return;co
     if(li>=lines.length){if(then)then();return}
     const ln=lines[li],text=S.lines[li++],ws=[...ln.querySelectorAll('.w')];let k=-1,fb=0,wd=0,got=false,ended=false;
     const light=j=>{if(j<0||j>=ws.length)return;ws.forEach((w,x)=>w.classList.toggle('lit',x===j));k=j};
-    const per=w=>(voice?260+55*w.textContent.length:520+60*w.textContent.length)/(A.get('rate',0.85)/0.85);
+    const per=w=>(voice?260+55*w.textContent.length:520+60*w.textContent.length)/(A.get('rate',0.85)/0.85*(window.Voice?Voice.speed():1));
     const step=()=>{if(!live()||got)return;if(k<ws.length-1){light(k+1);fb=setTimeout(step,per(ws[k]))}else if(!voice)fb=setTimeout(end,500)};
     /* If the voice never got going (blocked, or it failed at once), light the sentence at a steady pace anyway. */
     const end=()=>{if(ended)return;if(voice&&k<0&&!got&&live()){got=false;quietStep();return}ended=true;clearTimeout(fb);clearTimeout(wd);if(live())setTimeout(next,voice?200:350)};

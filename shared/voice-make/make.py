@@ -18,7 +18,7 @@ VOICE, SPEED = 'af_heart', 0.82          # calm for ages 4 to 8: about 150 words
 LEAD, TAIL = 0.06, 0.30                  # seconds of quiet before and after a piece, so pieces join like sentences
 KBPS = 40                                # mono MP3; about 5 KB a second
 # How to say a word the voice gets wrong: written words → words to say (the page still shows the written words).
-SAYAS = {}
+SAYAS = {'St. ': 'Saint '}       # St. John's, St. Lawrence
 
 room = sys.argv[1].rstrip('/')
 here = os.path.dirname(os.path.abspath(__file__)); root = os.path.dirname(os.path.dirname(here))
