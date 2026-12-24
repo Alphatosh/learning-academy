@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en" data-world="meas" data-link="https://alphatosh.github.io/learning-academy/measure-lab/compare/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare It · Measure Lab</title>
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" href="../../shared/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../shared/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Academy">
+<link href="../../shared/fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/room.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="../shared/milli.js"></script>
+<script src="compare.js"></script>
+<script src="../shared/room.js"></script>
+<style>
+/* VOICE: Milli the mouse, gentle and playful, for 3- to 6-year-olds. Nothing to read: every answer is a tap on a picture.
+   IDEA: compare by looking, then test it: stand things on one floor, line up the ends, put them on a balance, pour one into the other.
+   PICTURE: simple flat drawings in bright colours a child can name; real things to weigh.
+   COLOUR and TYPE: Measure Lab indigo; Baloo 2 + Nunito.
+   LAYOUT: level list; a level is Learn (a picture to test) → Practice (5) → 🧺 Milli's Picnic (8 right answers). */
+.row-up{display:flex;gap:12px;justify-content:center;align-items:flex-end;width:100%;max-width:640px}
+.row-up .pic{flex:1 1 0;max-width:190px}
+.pic{position:relative;border:3px solid var(--line);border-radius:20px;background:var(--card);padding:6px;cursor:pointer;display:grid;place-items:center;color:var(--ink)}
+.pic:hover{border-color:var(--sun)}
+.pic.good{border-color:var(--good);box-shadow:0 0 0 4px var(--good)}
+.pic:disabled{cursor:default}
+.pic:disabled:not(.good){opacity:.5}
+.pic svg{display:block;width:100%;height:auto}
+.pic .num{position:absolute;top:6px;left:6px;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;font:800 20px/34px 'Baloo 2',sans-serif;text-align:center}
+.col-long{display:grid;gap:10px;width:100%;max-width:640px}
+.col-long .pic{padding:4px}
+.slide{transition:transform .8s ease-in-out}
+.tool{min-height:52px}
+/* the balance */
+.scale{position:relative;width:min(560px,92vw);aspect-ratio:560/330}
+.scale svg.base{position:absolute;inset:0;width:100%;height:100%}
+.scale .beam{transform-origin:280px 120px;transform:rotate(calc(var(--tilt,0) * 1deg));transition:transform .9s cubic-bezier(.3,1.4,.6,1)}
+.scale .pan{position:absolute;top:calc(14% + var(--dy,0%));width:34%;transition:top .9s cubic-bezier(.3,1.4,.6,1);display:grid;justify-items:center;gap:2px;padding:4px 4px 8px;border-radius:20px}
+.scale .pan.l{left:2%}.scale .pan.r{right:2%}
+.scale .pan .emo{font-size:calc(var(--s) * 13px + 14px)}
+.scale .pan .nm{font:700 15px Nunito,sans-serif}
+/* the pour test */
+.pots{display:flex;gap:16px;justify-content:center;align-items:flex-end;width:100%;max-width:640px}
+.pots .pic{flex:1 1 0;max-width:260px}
+.pots .water{transform-box:fill-box;transform-origin:50% 100%;transition:transform .9s ease-in-out}
+.pots .spill,.pots .puddle{transition:opacity .4s .8s}
+.result{font:800 22px 'Baloo 2',sans-serif;color:var(--accent2);margin:0;min-height:1.3em}
+/* 🧺 Milli's Picnic */
+.basket{display:grid;grid-template-columns:auto repeat(8,1fr);gap:6px;align-items:center;padding:10px;border-radius:16px;background:light-dark(#f5ead6,#3a3122)}
+.basket span{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;border:2px dashed light-dark(#c4a574,#7a6542);font-size:clamp(18px,4.4vw,30px)}
+.basket span.lead{border:0;font-size:clamp(28px,6vw,44px)}
+.basket span.got{border:2px solid #a36f00;background:#fff4d6}
+.basket span.new{animation:pop .5s}
+@media(max-width:600px){.basket{grid-template-columns:repeat(5,1fr)}.basket span.lead{grid-row:span 2}}
+@media(prefers-reduced-motion:reduce){.slide,.scale .beam,.scale .pan,.pots .water,.pots .spill,.pots .puddle{transition:none}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Measure Lab</a><span class="ttl">🐭 Compare It</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Compare It</h1>
+    <p class="intro">Which is taller? Which is longer? Which is heavier, and which holds more? Look, then test it with Milli the mouse: stand things side by side, line up the ends, use a balance and pour water. Then fill Milli's picnic basket.</p>
+    <p class="gradenow muted" id="gradeNow"></p>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: everything is read aloud and every answer is a tap on a picture, so no reading is needed. 3 stars on a level means it's mastered, and the next level opens. You can set the player's grade, or unlock every level, on the <a href="../index.html">Measure Lab page</a>.</p>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,M=Measure,X=Compare,esc=M.esc,U=16;
+const shade=(c,k)=>{const n=parseInt(c.slice(1),16),f=x=>Math.max(0,Math.min(255,Math.round(x*k)));return'#'+[n>>16,n>>8&255,n&255].map(x=>f(x).toString(16).padStart(2,'0')).join('')};
+/* ---------- Drawings. Upright things share one viewBox height, so their heights compare truly side by side. ---------- */
+function upSVG(it,max){const H=(max||10)*U+40,b=H-10,h=it.h*U,c=it.col,d=shade(c,.7);let g='';
+  if(it.kind==='tower')for(let i=0;i<it.h;i++)g+=`<rect x="34" y="${b-(i+1)*U}" width="32" height="${U}" rx="2" fill="${i%2?c:shade(c,1.12)}" stroke="${d}" stroke-width="2"/>`;
+  else if(it.kind==='flower')g=`<path d="M50 ${b} V${b-h+14}" stroke="#3d9a3a" stroke-width="5"/><path d="M50 ${b-h/2} q12 -10 18 -2 q-8 8 -18 2Z" fill="#3d9a3a"/>`
+    +[0,72,144,216,288].map(a=>`<circle cx="${50+Math.sin(a*Math.PI/180)*10}" cy="${b-h+12-Math.cos(a*Math.PI/180)*10}" r="8" fill="${c}"/>`).join('')+`<circle cx="50" cy="${b-h+12}" r="7" fill="#f2c230" stroke="#a36f00" stroke-width="1.5"/>`;
+  else if(it.kind==='candle')g=`<rect x="38" y="${b-h+14}" width="24" height="${h-14}" rx="3" fill="${c}" stroke="${d}" stroke-width="2"/><path d="M50 ${b-h+12} q-7 -8 0 -14 q7 6 0 14Z" fill="#ffb02e"/>`;
+  else g=`<rect x="44" y="${b-Math.max(10,h*.3)}" width="12" height="${Math.max(10,h*.3)}" fill="#8a5a2b"/><path d="M50 ${b-h} L${74} ${b-h*.3} H26Z" fill="${c}" stroke="${d}" stroke-width="2" stroke-linejoin="round"/>`;
+  return`<svg viewBox="0 0 100 ${H}" aria-hidden="true"><line x1="0" y1="${b}" x2="100" y2="${b}" stroke="#7a7f8a" stroke-width="3"/>${g}</svg>`}
+/* Long things lie from a dashed start line; off moves one along (lining up slides it back to the line). */
+const LU=24,LX=20;
+function longSVG(it,maxLen){const W=LX+(maxLen||12)*LU+12,len=it.len*LU,c=it.col,d=shade(c,.7);let g='';
+  if(it.kind==='pencil')g=`<rect x="0" y="16" width="${len-22}" height="20" fill="${c}" stroke="${d}" stroke-width="2"/><rect x="0" y="16" width="10" height="20" fill="#e2627a"/><path d="M${len-22} 16 L${len} 26 L${len-22} 36Z" fill="#f2d9a8" stroke="${d}" stroke-width="2" stroke-linejoin="round"/><path d="M${len-7} 23 L${len} 26 L${len-7} 29Z" fill="#1d1f24"/>`;
+  else if(it.kind==='ribbon')g=`<path d="M0 18 Q${len/4} 10 ${len/2} 18 T${len} 18 V34 Q${len*.75} 42 ${len/2} 34 T0 34Z" fill="${c}" stroke="${d}" stroke-width="2"/>`;
+  else if(it.kind==='train'){for(let i=0;i<it.len;i++)g+=i===0?`<rect x="2" y="12" width="${LU-4}" height="22" rx="4" fill="${d}"/><rect x="5" y="6" width="8" height="8" fill="${d}"/>`
+      :`<rect x="${i*LU+2}" y="16" width="${LU-4}" height="18" rx="3" fill="${c}" stroke="${d}" stroke-width="2"/>`;
+    g+=Array.from({length:it.len},(_,i)=>`<circle cx="${i*LU+7}" cy="38" r="4" fill="#3a3f45"/><circle cx="${i*LU+LU-7}" cy="38" r="4" fill="#3a3f45"/>`).join('')}
+  else{let p=`M0 26`;for(let x=0;x<len-14;x+=24)p+=` q6 -10 12 0 t12 0`;g=`<path d="${p}" fill="none" stroke="${c}" stroke-width="12" stroke-linecap="round"/><circle cx="${len-8}" cy="26" r="9" fill="${c}" stroke="${d}" stroke-width="2"/><circle cx="${len-6}" cy="23" r="2" fill="#1d1f24"/>`}
+  return`<svg viewBox="0 0 ${W} 48" aria-hidden="true"><line x1="${LX}" y1="0" x2="${LX}" y2="48" stroke="#7a7f8a" stroke-width="2.5" stroke-dasharray="4 4"/><g class="slide" style="transform:translateX(${LX+(it.off||0)*LU}px)">${g}</g></svg>`}
+/* a container seen from the front: width wd, height ht (in units), and how much water is in it (fill, in height units) */
+const PU=13;
+function potSVG(it,maxH){const W=10*PU+20,H=(maxH||10)*PU+30,b=H-10,w=it.wd*PU,h=it.ht*PU,x=(W-w)/2,c=it.col,d=shade(c,.7);
+  return`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><line x1="0" y1="${b}" x2="${W}" y2="${b}" stroke="#7a7f8a" stroke-width="3"/>
+    <rect x="${x}" y="${b-h}" width="${w}" height="${h}" rx="${it.kind==='bowl'?14:5}" style="fill:light-dark(#eef4fb,#26303f)" stroke="${d}" stroke-width="3"/>
+    <rect class="water" x="${x+3}" y="${b-h+2}" width="${w-6}" height="${h-5}" fill="#4f8fcc" opacity=".85" style="transform:scaleY(0)"/>
+    <rect x="${x-3}" y="${b-h-4}" width="${w+6}" height="7" rx="3" fill="${c}"/>
+    <path class="spill" d="M${x+w} ${b-h} q14 4 12 ${h-6} q-2 6 8 6" fill="none" stroke="#4f8fcc" stroke-width="6" stroke-linecap="round" opacity="0"/>
+    <ellipse class="puddle" cx="${x+w+16}" cy="${b-2}" rx="16" ry="4" fill="#4f8fcc" opacity="0"/></svg>`}
+/* water from the bottom up to fill (in height units); more than the container holds spills over the side */
+function water(svg,fill,it){svg.querySelector('.water').style.transform=`scaleY(${Math.max(0,Math.min(fill/it.ht,1)).toFixed(3)})`;
+  const sp=fill>it.ht+.01;svg.querySelector('.spill').style.opacity=sp?.9:0;svg.querySelector('.puddle').style.opacity=sp?.8:0}
+
+/* ---------- Pictures with a test to run: line up, weigh, pour ---------- */
+function upRow(el,items,o={}){const mx=Math.max(...items.map(x=>x.h));
+  el.insertAdjacentHTML('beforeend',`<div class="row-up">${items.map(it=>`<${o.tap?'button':'div'} class="pic" data-v="${it.id}" aria-label="${esc(it.w)}">${upSVG(it,mx>8?10:Math.max(8,mx))}</${o.tap?'button':'div'}>`).join('')}</div>`)}
+function longCol(el,items,o={}){el.insertAdjacentHTML('beforeend',`<div class="col-long">${items.map(it=>`<${o.tap?'button':'div'} class="pic" data-v="${it.id}" aria-label="${esc(it.w)}">${longSVG(it)}</${o.tap?'button':'div'}>`).join('')}</div>`);
+  if(items.some(x=>x.off)){el.insertAdjacentHTML('beforeend','<button class="btn alt tool" id="lineUp">📏 Line them up</button>');
+    el.querySelector('#lineUp').onclick=e=>{el.querySelectorAll('.slide').forEach(g=>g.style.transform=`translateX(${LX}px)`);e.currentTarget.disabled=true;A.say('Now both start at the line.')}}}
+const TILT=14;
+function scale(el,items,o={}){const [l,r]=items,tip=r.g>l.g?1:-1;
+  el.insertAdjacentHTML('beforeend',`<div class="scale"><svg class="base" viewBox="0 0 560 330" aria-hidden="true"><path d="M250 320 L280 130 L310 320Z" fill="#8a8f9a"/><rect x="200" y="314" width="160" height="12" rx="6" fill="#59606d"/>
+      <g class="beam"><rect x="60" y="114" width="440" height="12" rx="6" fill="#59606d"/><path d="M60 126 v40 M500 126 v40" stroke="#59606d" stroke-width="4"/><rect x="18" y="166" width="84" height="10" rx="5" fill="#3c4fa8"/><rect x="458" y="166" width="84" height="10" rx="5" fill="#3c4fa8"/></g><circle cx="280" cy="120" r="10" fill="#1d1f24"/></svg>
+    ${items.map((it,i)=>`<${o.tap?'button':'div'} class="pan pic ${i?'r':'l'}" data-v="${it.id}" aria-label="${esc(it.w)}" style="--s:${it.size}"><span class="emo" aria-hidden="true">${it.e}</span><span class="nm">${esc(it.w.replace(/^the /,''))}</span></${o.tap?'button':'div'}>`).join('')}</div>
+    <button class="btn alt tool" id="weigh">⚖️ Weigh them</button>`);
+  const sc=el.querySelector('.scale'),go=()=>{sc.querySelector('.beam').style.setProperty('--tilt',tip*TILT);
+    sc.querySelector('.pan.l').style.setProperty('--dy',(-tip*11)+'%');sc.querySelector('.pan.r').style.setProperty('--dy',(tip*11)+'%');const b=el.querySelector('#weigh');if(b)b.disabled=true};
+  el.querySelector('#weigh').onclick=()=>{go();A.say(`${cap(tip>0?r.w:l.w)} goes down. It's heavier.`)};return go}
+function pots(el,items,o={}){const mx=Math.max(...items.map(x=>x.ht));const [a,b]=items;
+  el.insertAdjacentHTML('beforeend',`<div class="pots">${items.map(it=>`<${o.tap?'button':'div'} class="pic" data-v="${it.id}" aria-label="${esc(it.w)}">${potSVG(it,mx)}</${o.tap?'button':'div'}>`).join('')}</div>
+    <button class="btn alt tool" id="pour">💧 Fill the ${esc(a.w.replace(/^the /,''))} and pour it in</button><p class="result" id="pres" aria-live="polite"></p>`);
+  const sv=[...el.querySelectorAll('.pots svg')],go=()=>{const btn=el.querySelector('#pour');if(btn)btn.disabled=true;water(sv[0],a.ht,a);
+    setTimeout(()=>{water(sv[0],0,a);const lvl=a.v/(b.wd*b.wd);water(sv[1],lvl,b);
+      const t=lvl>b.ht+.01?`It spilled over! ${cap(a.w)} holds more.`:`There's room left. ${cap(b.w)} holds more.`;el.querySelector('#pres').textContent=t;A.say(t)},1200)};
+  el.querySelector('#pour').onclick=go;return go}
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+
+/* ---------- Learn ---------- */
+function learn(c,el){const s=c.show,cs=X.COLS;el.innerHTML='';
+  if(s.up)upRow(el,s.up.map((h,i)=>({id:'l'+i,kind:s.kind||'tower',h,col:cs[i+1][1],w:`the ${cs[i+1][0]} ${s.kind||'tower'}`})));
+  else if(s.long)longCol(el,s.long.map((len,i)=>({id:'l'+i,kind:s.kind||'pencil',len,off:(s.off||[])[i]||0,col:cs[i+1][1],w:`the ${cs[i+1][0]} ${s.kind||'pencil'}`})));
+  else if(s.weigh)scale(el,s.weigh.map(id=>{const t=X.THING[id];return{id,e:t.e,size:t.size,g:t.g,w:'the '+t.w}}));
+  else if(s.pots)pots(el,s.pots.map((k,i)=>{const p=X.POTS.find(x=>x.kind===k);return{...p,id:'l'+i,v:X.vol(p),col:cs[i+1][1],w:`the ${cs[i+1][0]} ${p.w}`}}))}
+
+/* ---------- A question: every answer is a tap on a picture ---------- */
+function ask(q,el,api){el.innerHTML='';let test=null;
+  if(q.pic==='up')upRow(el,q.items,{tap:true});else if(q.pic==='long')longCol(el,q.items,{tap:true});
+  else if(q.pic==='weigh')test=scale(el,q.items,{tap:true});else test=pots(el,q.items,{tap:true});
+  const picks=[];
+  el.addEventListener('click',e=>{const b=e.target.closest('.pic[data-v]');if(!b||b.disabled)return;
+    if(q.mode!=='order')return api.answer(b.dataset.v,b);
+    const i=picks.indexOf(b.dataset.v);if(i>=0){picks.splice(i)}else picks.push(b.dataset.v);
+    el.querySelectorAll('.pic .num').forEach(n=>n.remove());picks.forEach((v,k)=>el.querySelector(`.pic[data-v="${v}"]`).insertAdjacentHTML('beforeend',`<span class="num" aria-hidden="true">${k+1}</span>`));
+    if(picks.length===q.items.length)setTimeout(()=>api.answer(picks.join(','),b),350)});
+  return{reveal:ok=>{if(test)test();el.querySelectorAll('.tool').forEach(b=>b.disabled=true);
+    if(q.mode==='order'){if(!ok){el.querySelectorAll('.pic .num').forEach(n=>n.remove());q.ans.split(',').forEach((v,k)=>{const p=el.querySelector(`.pic[data-v="${v}"]`);p.classList.add('good');p.insertAdjacentHTML('beforeend',`<span class="num" aria-hidden="true">${k+1}</span>`)})}}
+    else{const r=el.querySelector(`.pic[data-v="${q.ans}"]`);if(r)r.classList.add('good')}
+    if(q.lineup){el.querySelectorAll('.slide').forEach(g=>g.style.transform=`translateX(${LX}px)`)}}}}
+
+/* ---------- 🧺 Milli's Picnic: 8 right answers fill the basket ---------- */
+let got=0,fresh=-1;
+const paint=el=>{const b=el.querySelector('.basket');b.setAttribute('aria-label',`${got} of ${X.GOAL} picnic treats in the basket`);
+  b.innerHTML='<span class="lead emo" aria-hidden="true">🧺</span>'+X.FOOD.map((f,i)=>`<span class="${i<got?'got':''}${i===fresh?' new':''}"><span class="emo" aria-hidden="true">${i<got?f:''}</span></span>`).join('')};
+const game={name:"Milli's Picnic",icon:'🧺',
+  start(el,head){got=head;fresh=-1;el.innerHTML='<div class="basket" role="img"></div>';paint(el)},
+  step(el,ok){if(ok){fresh=got;got=Math.min(X.GOAL,got+1)}else fresh=-1;paint(el);return got>=X.GOAL},
+  result(){return['The picnic basket is full!','Milli says thank you for the picnic!']}};
+
+Room.start({X,best:'cmp-best',token:n=>'meas.head.cmp.'+n,learn,ask,game});
+}
+</script>
+</body>
+</html>

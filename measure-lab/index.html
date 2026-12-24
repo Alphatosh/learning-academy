@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en" data-world="meas" data-link="https://alphatosh.github.io/learning-academy/measure-lab/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Measure Lab</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../shared/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../shared/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Academy">
+<link href="../shared/fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="shared/academy.css">
+<script src="../shared/profiles.js"></script>
+<script src="shared/academy.js"></script>
+<script src="shared/milli.js"></script>
+<script src="compare/compare.js"></script>
+<script src="clock/clock.js"></script>
+<style>
+/* VOICE: Milli the mouse's workshop: rulers, a balance, jugs of water and a big clock. Calm, no timers.
+   IDEA: rooms in grade order, Preschool to Grade 6. Each room shows the grades it's for; harder rooms open as earlier ones are mastered.
+   PICTURE: Milli with her tape-measure tail beside a clock and a ruler.
+   COLOUR and TYPE: Measure Lab indigo; Baloo 2 + Nunito.
+   LAYOUT: hero; the player's grade; the rooms; coach's pick; notes for grown-ups. */
+.hero{background:var(--accent);color:#fff;overflow:hidden}
+.hero .up{display:inline-flex;align-items:center;min-height:44px;margin-bottom:2px;color:#fff;font-weight:700;text-decoration:none}
+.hero .up:hover,.hero .up:focus-visible{text-decoration:underline}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
+.hero p{font-size:19px;max-width:44ch;margin-top:12px}
+.hero .row{margin-top:16px}
+.scene{width:100%;max-width:440px;height:auto;display:block;justify-self:center}
+.grade{margin:0 0 22px;display:grid;gap:8px}
+.grade .seg button{padding:4px 14px}
+.grade p{margin:0;max-width:70ch}
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px}
+.rm{display:grid;grid-template-rows:auto 1fr;border-radius:22px;overflow:hidden;background:var(--card);border:3px solid var(--line);color:var(--ink);text-decoration:none}
+a.rm:hover{border-color:var(--accent)}
+.rm .art{height:120px;display:grid;place-items:center;font-size:66px;line-height:1;background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.rm .txt{padding:12px 16px 16px;display:grid;gap:4px;align-content:start}
+.rm h3{font-size:24px;margin:0}
+.rm .go{font:800 17px 'Baloo 2',sans-serif;color:var(--accent2)}
+.rm.shut{opacity:.72;border-style:dashed}.rm.shut .art{filter:grayscale(.5)}
+.rm .stars{color:light-dark(#a36f00,#ffcf3d);font-size:20px;letter-spacing:2px;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{justify-self:start;font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--line);color:var(--ink)}
+.chip.open{background:#2a7a36;color:#fff}.chip.st{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent2)}.chip.done{background:var(--sun);color:#2e2300}
+.coach{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:22px}
+.grown{border-top:2px solid var(--line)}
+.grown ul{max-width:78ch;padding-left:20px;margin:8px 0 0}
+.grown li{margin-bottom:6px}
+.unlock{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:700;min-height:44px}
+.unlock input{width:28px;height:28px;flex:none}
+@media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="hero band"><div class="wrap">
+  <div>
+    <a class="up" href="../index.html">&larr; Learning Academy</a>
+    <h1>Measure Lab</h1>
+    <p>Measure everything with Milli the mouse. Which is taller, heavier, or holds more? Then tell the time on a clock you can turn, and race Tock the tortoise.</p>
+    <div class="row"><button data-player></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars collected</span><button class="sound" data-sound></button></div>
+  </div>
+  <svg class="scene" viewBox="0 0 440 260" role="img" aria-label="Milli the mouse with a tape-measure tail, beside a big clock and a ruler">
+    <rect x="20" y="214" width="400" height="34" rx="6" fill="#f2c230" stroke="#a36f00" stroke-width="3"/>
+    <g stroke="#7a5a00" stroke-width="3"><path d="M40 214v14M60 214v8M80 214v14M100 214v8M120 214v14M140 214v8M160 214v14M180 214v8M200 214v14M220 214v8M240 214v14M260 214v8M280 214v14M300 214v8M320 214v14M340 214v8M360 214v14M380 214v8M400 214v14"/></g>
+    <g transform="translate(300 104) scale(.9)" id="clockHero"></g>
+    <g transform="translate(110 150) scale(1.5)" id="milliHero"></g>
+  </svg>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <section class="grade" id="grade" aria-labelledby="gradeT">
+    <h2 id="gradeT" style="font-size:24px">What grade is this player in?</h2>
+    <div class="seg" id="gradeSeg"></div>
+    <p class="muted" id="gradeWhy"></p>
+  </section>
+  <h2 style="margin-bottom:16px">Rooms</h2>
+  <div class="rooms" id="rooms"></div>
+  <div class="coach" id="coach"></div>
+</div></main>
+
+<section class="band grown"><div class="wrap">
+  <h3>For grown-ups</h3>
+  <ul>
+    <li><b>Grades:</b> set each player's school grade above, from Preschool to Grade 6. It moves up by itself on September 1 each year. Levels and rooms up to the player's grade are open; harder ones open one at a time as the ones before them are mastered. Moving a player up a grade needs the grown-up sum; moving down doesn't. With no grade set, everything opens in order from the start.</li>
+    <li><b>Stars:</b> each level ends with a game worth 1 to 3 stars (3 for one slip at most, 2 for two or three, 1 for more). 1 star is started, 2 stars is progressing and 3 stars is mastered. Practice gives 1 more star and a head start for the next game.</li>
+    <li><b>🐭 Compare It</b> (Preschool to Grade 1) has five levels: tall and short; long and short, lining up the ends; heavy and light on a balance (big things aren't always heavy); which holds more, by pouring one into the other (a tall glass doesn't always hold more); and putting three things in order. Every answer is a tap on a picture. This follows Saskatchewan's Kindergarten outcome SSK.1 and Grade 1 outcome SS1.1, and the Common Core's K.MD and 1.MD.1.</li>
+    <li><b>🕐 Tell the Time</b> (Grades 1 to 3) has five levels: o'clock; half past; quarter past and quarter to; counting by fives with digital clocks; and the time to the minute. The clock's hands are geared like a real clock, so turning the long hand turns the short hand too. Each level ends with the 🏁 Clock Race against Tock the tortoise. Saskatchewan teaches how minutes, hours and days relate in Grade 3 (SS3.1) and reading analog and digital clocks in Grade 4 (SS4.1); Ontario and the Common Core start clocks in Grades 1 and 2, so the room follows the earlier grades.</li>
+    <li><b>No timers:</b> nothing here is timed. In the Clock Race your kart moves one step for each right answer, and a slip gives Tock a step.</li>
+    <li><b>Try it for real:</b> line up shoes from shortest to longest, hold two things and guess which is heavier, fill a mug and pour it into a bowl, and ask "what time is it?" at breakfast, lunch and bedtime.</li>
+    <li><b>Players:</b> each child taps their own animal on the "Who's playing?" screen and keeps their own grade, stars and progress. The grade is saved only in this browser on this device, like the stars. No names, ages or birthdays are collected.</li>
+    <li>Words are read in the device's built-in voice for now, and the 🔊 button turns it off.</li>
+  </ul>
+  <label class="unlock"><input type="checkbox" id="unlock"> Unlock every level (skip the order)</label>
+</div></section>
+
+<script>
+/* Ask "Who's playing?" once each time the world is opened (not on every page). */
+if(window.Profiles&&Profiles.canSave&&!Profiles.picked())Profiles.picker({required:true,reload:true});
+{
+const A=Academy,M=Measure,$=s=>document.querySelector(s),esc=M.esc;
+$('#milliHero').innerHTML=M.MILLI;$('#clockHero').innerHTML=M.face({t:M.mk(3,30)}).replace(/^<svg[^>]*>|<\/svg>$/g,'');
+/* The rooms, in grade order. stage: the earliest grade it's for; after: the room that opens it when mastered. */
+const ROOMS=[
+ {id:'compare',X:Compare,href:'compare/index.html',icon:'🐭',name:'Compare It',skill:'Taller, longer, heavier and holds more, by looking and testing.',best:'cmp-best',stage:-2,to:1,say:'Compare It'},
+ {id:'clock',X:Clock,href:'clock/index.html',icon:'🕐',name:'Tell the Time',skill:"O'clock to the minute, on a clock you can turn, and the Clock Race.",best:'clock-best',stage:1,to:3,after:'compare',say:'Tell the Time'}];
+const LATER=[
+ {icon:'📏',name:'Ruler Room',stage:'Grades 1 to 5',skill:'Measuring with paper clips and cubes, then centimetres, metres and millimetres, and perimeter'},
+ {icon:'⚖️',name:'Scales & Jugs',stage:'Grades 2 to 5',skill:'Grams and kilograms on a scale, millilitres and litres in a jug'},
+ {icon:'⏳',name:'Time Detectives',stage:'Grades 3 to 4',skill:'How long things take, the 24-hour clock and the calendar'},
+ {icon:'🟦',name:'Area & Perimeter',stage:'Grades 3 to 6',skill:'Covering with squares, the fence around a shape, and rectangles with the same area'},
+ {icon:'📦',name:'Volume Lab',stage:'Grades 5 to 6',skill:'Filling boxes with cubes, and length × width × height'}];
+const grade=()=>M.gradeNow(A.get('grade',null));
+const mastered=()=>Object.fromEntries(ROOMS.map(r=>[r.id,M.roomMastered(r.X.LEVELS,A.get(r.best,{}))]));
+const roomOpen=r=>M.roomOpen(ROOMS,r.id,mastered(),grade(),A.get('unlock',false));
+function rooms(){$('#rooms').innerHTML=ROOMS.map(r=>{const b=A.get(r.best,{}),got=r.X.LEVELS.reduce((s,L)=>s+(b[L.n]||0),0),max=r.X.LEVELS.length*3,all=M.roomMastered(r.X.LEVELS,b);
+    const st=`<span class="chip st">${esc(M.range(r.stage,r.to))}</span>`;
+    if(!roomOpen(r)){const a=ROOMS.find(x=>x.id===r.after);return`<div class="rm shut"><div class="art" aria-hidden="true">${r.icon}</div><div class="txt"><div class="chips"><span class="chip">🔒 Master ${esc(a.name)} to open</span>${st}</div><h3>${r.name}</h3><p class="muted" style="margin:0">${esc(r.skill)} ${r.X.LEVELS.length} levels. It opens by itself for ${esc(M.stageName(r.stage))} and up.</p></div></div>`}
+    return`<a class="rm" href="${r.href}"><div class="art" aria-hidden="true">${r.icon}</div><div class="txt"><div class="chips">${all?'<span class="chip done">⭐ Mastered</span>':'<span class="chip open">Open</span>'}${st}</div><h3>${r.name}</h3>
+      <p class="muted" style="margin:0">${esc(r.skill)} ${r.X.LEVELS.length} levels.</p>
+      <span class="stars" aria-label="${got} of ${max} game stars">${got?'★'.repeat(got):''}</span><span class="go">Go in &rarr;</span></div></a>`}).join('')
+   +LATER.map(r=>`<div class="rm shut"><div class="art" aria-hidden="true">${r.icon}</div><div class="txt"><div class="chips"><span class="chip">🚧 Being built</span><span class="chip st">${r.stage}</span></div><h3>${r.name}</h3><p class="muted" style="margin:0">${r.skill}.</p></div></div>`).join('')}
+/* the coach's pick: the most-missed skill in an open room, pointing only to a level that's open for this player */
+function coach(){const miss=A.get('miss',{});let r=null,k=null,most=0;
+  for(const R of ROOMS){if(!roomOpen(R))continue;const w=R.X.coachPick(miss),s=w&&R.X.SKILLS[w];
+    if(s&&M.levelOpen(R.X.LEVELS,s.level,A.get(R.best,{}),grade(),A.get('unlock',false))&&miss[w]>most){most=miss[w];r=R;k=s}}
+  $('#coach').innerHTML=k?`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Coach's pick:</b> ${esc(k.name)} was tricky last time. A quick look in ${r.icon} ${esc(r.name)} helps.</p><a class="btn" href="${r.href}#${k.level}-learn-${k.card}">Learn it again</a>`
+    :`<p class="muted" style="margin:0">New here? ${grade()!=null&&grade()>=1?'Start with 🕐 Tell the Time, level 1.':'Start with 🐭 Compare It, level 1.'}</p>`;
+  const cs=$('#coachSay');if(cs)cs.onclick=()=>A.say(`Coach's pick: ${k.name} was tricky last time. Learn it again in ${r.say}.`)}
+/* The grade picker. Moving up opens levels, so it asks a grown-up first; moving down or clearing it doesn't. */
+function paintGrade(){const g=grade();
+  $('#gradeSeg').innerHTML=`<button data-g="none" aria-pressed="${g==null}">Not set</button>`+M.STAGES.map(s=>`<button data-g="${s.g}" aria-pressed="${g===s.g}" aria-label="${esc(s.name)}">${esc(s.short)}</button>`).join('');
+  $('#gradeWhy').textContent=g==null?'Set it to open the levels for this player\'s grade. Until then, every room starts at level 1 and opens in order.'
+    :`${M.stageName(g)}: levels up to ${M.stageName(g)} are open, and harder ones open as the ones before them are mastered. It moves up a grade each September 1.`}
+$('#gradeSeg').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const was=grade(),v=b.dataset.g==='none'?null:+b.dataset.g;if(v===was)return;
+  if(v!=null&&(was==null||v>was)&&!A.get('unlock',false)){if(!await Profiles.grownUp({title:`Set ${M.stageName(v)}?`,why:`Every level up to ${M.stageName(v)} opens for this player.`,yes:'Set grade'}))return}
+  A.set('grade',v==null?null:{g:v,y:M.schoolYear()});paintGrade();rooms();coach()};
+$('#unlock').checked=A.get('unlock',false);
+/* Unlocking is for grown-ups: a sum to type first (shared/profiles.js). Locking again needs no check. */
+$('#unlock').onchange=async e=>{const on=e.target.checked;if(on){e.target.checked=false;
+  if(!await Profiles.grownUp({title:'Unlock every level?',why:'Every level opens for this player, so they can skip the order.',yes:'Unlock'}))return;e.target.checked=true}
+  A.set('unlock',on);rooms();coach()};
+paintGrade();rooms();coach();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" data-world="meas" data-link="https://alphatosh.github.io/learning-academy/measure-lab/clock/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tell the Time · Measure Lab</title>
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" href="../../shared/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../shared/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Academy">
+<link href="../../shared/fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/room.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="../shared/milli.js"></script>
+<script src="clock.js"></script>
+<script src="../shared/room.js"></script>
+<style>
+/* VOICE: Milli the mouse at her clock shop, calm and clear. No timer: the Clock Race moves on right answers only.
+   IDEA: a real geared clock to drag. The long hand turns the short hand, so a child sees why half past 3 sits between the 3 and the 4.
+   PICTURE: a white clock face with a blue rim, a black short hand and a red long hand; a digital clock in green on black.
+   COLOUR and TYPE: Measure Lab indigo; Baloo 2 + Nunito.
+   LAYOUT: level list; a level is Learn (a clock to play with) → Practice (5) → 🏁 Clock Race (8 right answers). */
+.clock{display:block;width:min(300px,78vw);height:auto;touch-action:none}
+.clock.small{width:100%}
+.clock.live{cursor:grab}.clock.live:active{cursor:grabbing}
+.clock .hand-h,.clock .hand-m{transition:transform .25s ease-out}
+.clock.dragging .hand-h,.clock.dragging .hand-m{transition:none}
+.lcd{display:block;width:min(220px,60vw);height:auto}
+.pair{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:center}
+.cap{font:800 26px 'Baloo 2',sans-serif;color:var(--accent2);margin:0;min-height:1.3em}
+.nudge{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.nudge button{min-height:48px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 17px 'Baloo 2',sans-serif;cursor:pointer}
+.hint{margin:0;font-weight:700;color:var(--soft);max-width:44ch}
+.clocks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%;max-width:640px}
+.pic{border:3px solid var(--line);border-radius:20px;background:var(--card);padding:8px;cursor:pointer;display:grid;place-items:center;gap:4px;color:var(--ink);font:700 15px Nunito,sans-serif}
+.pic:hover{border-color:var(--sun)}
+.pic.good{border-color:var(--good);box-shadow:0 0 0 4px var(--good)}
+.pic:disabled:not(.good){opacity:.45;cursor:default}
+/* 🏁 Clock Race: two lanes, your kart and Tock the tortoise, 8 steps to the flag */
+.race{display:grid;gap:8px;padding:12px;border-radius:16px;background:light-dark(#e6ebf7,#232a3d)}
+.lane{position:relative;height:56px;border-radius:12px;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/9 - 2px),rgba(127,127,127,.35) calc(100%/9 - 2px) calc(100%/9));background-color:light-dark(#ffffff,#2c3348)}
+.lane::after{content:'🏁';position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:30px;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
+.racer{position:absolute;top:50%;left:calc(var(--p) * (100% - 52px) / 8);transform:translateY(-50%);font-size:40px;line-height:1;transition:left .7s ease-in-out;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
+.racer{transform:translateY(-50%) scaleX(-1)} /* most emoji karts and tortoises face left; turn them toward the flag */
+.lname{font:700 14px Nunito,sans-serif;color:var(--soft);text-align:left;margin:0 0 -4px 4px}
+@media(max-width:600px){.clocks{grid-template-columns:repeat(2,minmax(0,1fr));max-width:340px}.lane{height:48px}.racer{font-size:32px;left:calc(var(--p) * (100% - 44px) / 8)}}
+@media(prefers-reduced-motion:reduce){.racer,.clock .hand-h,.clock .hand-m{transition:none}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Measure Lab</a><span class="ttl">🕐 Tell the Time</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Tell the Time</h1>
+    <p class="intro">Milli the mouse has a clock with hands you can turn. Learn o'clock and half past, then quarter past and quarter to, counting by fives, digital clocks and the time to the minute. Then race Tock the tortoise in the Clock Race.</p>
+    <p class="gradenow muted" id="gradeNow"></p>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: every question is read aloud. There's no timer: in the Clock Race your kart moves one step for each right answer, and a slip gives Tock a step. 3 stars on a level means it's mastered, and the next level opens. You can set the player's grade, or unlock every level, on the <a href="../index.html">Measure Lab page</a>.</p>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,M=Measure,X=Clock,esc=M.esc;
+/* What a screen reader hears for a clock with hands: where the hands point, never the time itself (that would give the answer away). */
+function hands(t){const h=M.hourOf(t),m=M.minOf(t),k=Math.floor(m/5),pt=k===0?12:k;
+  const short=m===0?`the short hand on the ${h}`:`the short hand between the ${h} and the ${M.nextHour(h)}`;
+  const long=m%5===0?`the long hand on the ${pt}`:`the long hand ${m%5} marks past the ${pt}`;return`A clock with ${short} and ${long}`}
+
+/* A clock you can turn. Near the edge you move the long hand; near the middle, the short hand. The hands are geared.
+   Buttons move it too, for keyboards and for anyone who'd rather tap. onMove(t) after every change; onDone(t) when let go. */
+function tool(el,o){let t=o.t||0;const step=o.snap||5;
+  el.innerHTML=`${M.face({t,five:o.five,label:o.label||'A clock you can turn'})}
+    <div class="nudge" role="group" aria-label="Move the hands">
+      <button data-d="-60">◀ 1 hour</button><button data-d="-${step}">◀ ${step} min</button><button data-d="${step}">${step} min ▶</button><button data-d="60">1 hour ▶</button></div>`;
+  const svg=el.querySelector('svg');svg.classList.add('live');
+  const set=(x,quiet)=>{t=((x%720)+720)%720;M.setHands(svg,t);o.onMove&&o.onMove(t,quiet)};
+  const at=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());
+    return{deg:(Math.atan2(q.x,-q.y)*180/Math.PI+360)%360,r:Math.hypot(q.x,q.y)}};
+  let which=null;
+  svg.addEventListener('pointerdown',e=>{const p=at(e);which=p.r<56?'h':'m';svg.setPointerCapture(e.pointerId);svg.classList.add('dragging');move(e);e.preventDefault()});
+  const move=e=>{if(!which)return;const p=at(e);set(which==='m'?M.dragMinute(t,p.deg,step):M.dragHour(t,p.deg))};
+  svg.addEventListener('pointermove',move);
+  const up=()=>{if(!which)return;which=null;svg.classList.remove('dragging');o.onDone&&o.onDone(t)};
+  svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+  el.querySelector('.nudge').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;set(t+(+b.dataset.d));o.onDone&&o.onDone(t)};
+  return{get t(){return t},set,svg}}
+
+/* ---------- Learn: the card's clock, to turn and listen to ---------- */
+function learn(c,el,L){const live=c.tool;
+  el.innerHTML=`<div class="pair"><div id="lc" style="display:grid;gap:10px;justify-items:center"></div>${c.lcd?M.lcd(c.t):''}</div>
+    <p class="cap" id="lcap" aria-live="polite">${esc(X.shown(c.t,L))}</p>${live?'<p class="hint">Drag near the edge to turn the long hand, or near the middle for the short hand.</p>':''}`;
+  if(live)tool(el.querySelector('#lc'),{t:c.t,five:c.five,snap:L.snap,label:'A clock you can turn',
+    onMove:t=>{el.querySelector('#lcap').textContent=X.shown(t,L)},onDone:t=>A.say("It's "+X.said(t,L))});
+  else el.querySelector('#lc').innerHTML=M.face({t:c.t,five:c.five,label:hands(c.t)})}
+
+/* ---------- A question ---------- */
+function ask(q,el,api){const L=X.levelOf(q.level);
+  if(q.mode==='set'){el.innerHTML=`<div id="sc" style="display:grid;gap:10px;justify-items:center"></div><p class="hint">Drag near the edge to turn the long hand, or near the middle for the short hand.</p><button class="btn acc" id="chk">Check</button>`;
+    const c=tool(el.querySelector('#sc'),{t:q.start,five:q.five,snap:q.snap,label:'A clock to set'});
+    el.querySelector('#chk').onclick=e=>{c.svg.classList.remove('live');el.querySelectorAll('.nudge button').forEach(b=>b.disabled=true);api.answer(String(c.t),e.currentTarget)};
+    return{reveal:(ok)=>{c.svg.style.pointerEvents='none';if(!ok)setTimeout(()=>M.setHands(c.svg,q.ans),600)}}}
+  if(q.type==='match'){el.innerHTML=`${M.lcd(q.t)}<div class="clocks">${q.choices.map((o,i)=>`<button class="pic" data-v="${o.id}" aria-label="Clock ${i+1}: ${esc(hands(o.id))}">${M.face({t:o.id,small:true,label:''})}</button>`).join('')}</div>`;
+    el.querySelector('.clocks').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)api.answer(b.dataset.v,b)};
+    return{reveal:()=>{const r=el.querySelector(`[data-v="${q.ans}"]`);if(r)r.classList.add('good')}}}
+  el.innerHTML=`${M.face({t:q.t,label:hands(q.t)})}<div class="choices big">${q.choices.map(o=>`<button class="choice nm" data-v="${o.id}">${esc(o.w)}</button>`).join('')}</div>`;
+  el.querySelector('.choices').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)api.answer(b.dataset.v,b)};
+  return{reveal:()=>{const r=el.querySelector(`[data-v="${q.ans}"]`);if(r)r.classList.add('good')}}}
+
+/* ---------- 🏁 Clock Race ---------- */
+let you=0,tock=0;
+const paint=el=>{el.querySelector('.you').style.setProperty('--p',you);el.querySelector('.tock').style.setProperty('--p',tock);
+  el.querySelector('.race').setAttribute('aria-label',`Your kart is ${you} of ${X.GOAL} steps along. Tock the tortoise is ${tock} steps along.`)};
+const game={name:'Clock Race',icon:'🏁',
+  start(el,headStart){you=headStart;tock=0;el.innerHTML=`<div class="race" role="img"><p class="lname">You</p><div class="lane"><span class="racer you" aria-hidden="true">🏎️</span></div><p class="lname">Tock the tortoise</p><div class="lane"><span class="racer tock" aria-hidden="true">🐢</span></div></div>`;paint(el)},
+  step(el,ok){if(ok)you=Math.min(X.GOAL,you+1);else tock=Math.min(X.GOAL-1,tock+1);paint(el);return you>=X.GOAL},
+  result(m){return['You crossed the finish line!',tock?`Tock the tortoise got ${tock} step${tock>1?'s':''} along.`:'Tock the tortoise is still at the start!']}};
+
+Room.start({X,best:'clock-best',token:n=>'meas.head.clock.'+n,learn,ask,game});
+}
+</script>
+</body>
+</html>
