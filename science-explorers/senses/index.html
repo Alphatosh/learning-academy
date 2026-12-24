@@ -88,7 +88,7 @@ button.target{border:0;cursor:pointer;color:var(--ink);font:inherit;display:grid
 .trail .path{position:absolute;left:4%;right:4%;top:62px;height:10px;border-radius:5px;background:light-dark(#d8c08a,#6b5a36)}
 .trail .fl{position:absolute;top:44px;width:12%;text-align:center;font-size:30px;transform:translateX(-50%)}
 .trail .fl.bud{filter:grayscale(1);opacity:.55;font-size:22px;top:50px}
-.trail #trailArt{position:absolute;inset:0}
+.trail{overflow:visible}.trail #trailArt{position:absolute;inset:0;border-radius:20px;overflow:hidden}
 .trail .bea{position:absolute;top:0;--bs:52px;transform:translateX(-50%);transition:left .7s ease-in-out}
 @media(prefers-reduced-motion:reduce){.trail .bea{transition:none}}
 .done{display:grid;gap:12px;justify-items:center;background:var(--sun);color:#2e2300;border-radius:20px;padding:22px;width:100%;max-width:560px}
