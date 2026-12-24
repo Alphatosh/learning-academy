@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en" data-world="bio" data-link="https://alphatosh.github.io/learning-academy/biology-lab/habitats/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Habitats &amp; Adaptations · Biology Lab</title>
+<link href="../../shared/fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/biology.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="habitats.js"></script>
+<script src="../shared/biology.js"></script>
+<script src="../shared/sim.js"></script>
+<script src="../shared/lab.js"></script>
+<script src="scenes.js"></script>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Biology Lab</a><span class="ttl">🦊 Habitats &amp; Adaptations</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Habitats &amp; Adaptations</h1>
+    <div id="hello"></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <div class="levels"><a class="lvl" href="#free"><b><span aria-hidden="true">🧪</span> Free lab</b><span class="sub">No questions: test beaks, blubber, camouflage, winter fat and moths just to see what happens.</span></a></div>
+    <section class="home">
+      <h3>Try it at home</h3>
+      <ul>
+        <li><b>Beak buffet.</b> You need: tweezers, a clothespin, a spoon, a straw, a plate of dry rice and small pasta, and a cup of water. Each tool is a beak. Give each one 20 seconds: how much rice, pasta or water can it pick up? Which beak is best for which food?</li>
+        <li><b>The blubber glove.</b> Fill a sandwich bag with a big scoop of shortening. Put a second bag inside it and press the shortening around so it makes a layer. Put one hand in the inside bag and dip both hands in a bowl of ice water. Which hand feels the cold first?</li>
+      </ul>
+      <p class="safety"><b>For grown-ups, safety first:</b> small dry foods like rice and pasta can choke younger brothers and sisters, so keep them out of reach. Keep a hand in ice water only for a few seconds, and take it out if it hurts.</p>
+      <p class="muted" style="margin-top:12px">Grown-ups: levels 1 and 2 are for about ages 8 and 9; levels 3 and 4 (getting through winter, and how adaptations come about over many generations) for about 10 and 11. Each level has a short lesson, five investigations (some are Predict → Test → Explain, some are Observe → Sort) and a game. A wrong prediction never costs anything; the question after each test is where skills are tracked. The simulations are simple and their numbers are made up, but each shows a true idea: beak shapes suit foods, blubber and fluffed feathers hold heat in, camouflage hides an animal, hibernating saves energy, and over many generations a helpful feature becomes common. Every animal fact comes from a checked table. We never say an animal chose, wanted or tried to grow a feature.</p>
+    </section>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,P=Bio,H=Habitats,S=Scenes,esc=P.esc,$=s=>document.querySelector(s);
+const INTRO='Why does a muskox have such a thick coat? Why do some birds fly south? Test beaks, blubber and camouflage, then find out how adaptations come about. Predict, test, then explain, like a real biologist.';
+$('#hello').innerHTML=P.Wren.says(`<p>${INTRO}</p><p><button class="spk" id="introSay" aria-label="Hear this" style="margin-top:6px">🔊</button></p>`);
+$('#introSay').onclick=()=>A.say(INTRO+' Pick a level to start.');
+
+/* ---------- Settings buttons ---------- */
+const pct=v=>`${Math.round(v*S.N_MOTHS)} of ${S.N_MOTHS} dark`;
+const CTRL={
+  beak:{label:'Beak',opts:H.OPTIONS.beak.map(v=>({v,t:`${H.BEAKS[v].icon} ${H.BEAKS[v].name}`,a:`${H.BEAKS[v].name}: ${H.BEAKS[v].shape}`}))},
+  food:{label:'Food',opts:H.OPTIONS.food.map(v=>({v,t:`${H.FOODS[v].icon} ${H.FOODS[v].name}`}))},
+  layer:{label:'Wrapped in',opts:H.OPTIONS.layer.map(v=>({v,t:H.LAYERS[v].name}))},
+  plume:{label:'Feathers',opts:H.OPTIONS.plume.map(v=>({v,t:v==='flat'?'Flat':'Fluffed up'}))},
+  animal:{label:'Animal',opts:H.OPTIONS.animal.map(v=>({v,t:H.SPOTTERS[v].name}))},
+  bg:{label:'Background',opts:H.OPTIONS.bg.map(v=>({v,t:H.BACKS[v].name}))},
+  strategy:{label:'In winter it…',opts:H.OPTIONS.strategy.map(v=>({v,t:v==='hibernate'?'💤 Hibernates':'👀 Stays awake'}))},
+  bark:{label:'Bark',opts:H.OPTIONS.bark.map(v=>({v,t:v==='mixed'?'Half and half':H.BACKS[v].name}))},
+  start:{label:'At the start',opts:H.OPTIONS.start.map(v=>({v,t:pct(v)}))}};
+function ctrlHTML(c,val){const C=CTRL[c];
+  return`<div class="ctrl"><span id="lb-${c}">${C.label}</span><div class="seg" role="group" aria-labelledby="lb-${c}">${C.opts.map(o=>`<button data-c="${c}" data-v="${o.v}" aria-pressed="${String(o.v)===String(val)}"${o.a?` aria-label="${esc(o.a)}"`:''}>${esc(o.t)}</button>`).join('')}</div></div>`}
+
+/* A rig: settings, one picture, ▶ and what happened. Used by Learn and the Free lab. o: {kind, setup, controls, button, onResult(model) → html} */
+function rig(box,o){const st={...o.setup};let sc=null,busy=false;
+  function paint(){sc=S.make(o.kind,{...st},{});box.querySelector('.rpic').innerHTML=sc.html;sc.mount(box.querySelector('.rpic'))}
+  box.innerHTML=`<div class="ctrls">${(o.controls||[]).map(c=>ctrlHTML(c,st[c])).join('')}</div><div class="rpic"></div><div class="row"><button class="btn acc go rgo">${o.button||'▶ Test'}</button></div><p class="msg rmsg" aria-live="polite"></p>`;
+  box.querySelector('.ctrls').onclick=e=>{const b=e.target.closest('button');if(!b||busy||b.disabled||!b.dataset.c)return;const c=b.dataset.c,v=typeof H.OPTIONS[c][0]==='number'?+b.dataset.v:b.dataset.v;
+    st[c]=v;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));P.Sfx.play('tap');box.querySelector('.rmsg').innerHTML='';paint()};
+  box.querySelector('.rgo').onclick=async()=>{if(busy)return;busy=true;const go=box.querySelector('.rgo');go.disabled=true;box.querySelectorAll('.ctrls button').forEach(b=>b.disabled=true);
+    box.querySelector('.rmsg').innerHTML='';P.Sfx.play('go');const cur=sc,ok=await cur.run();if(!ok||!box.isConnected){busy=false;return}P.Sfx.play('stop');
+    box.querySelector('.rmsg').innerHTML=o.onResult?o.onResult(cur.model):esc(cur.text())+'.';
+    busy=false;go.disabled=false;box.querySelectorAll('.ctrls button').forEach(b=>b.disabled=false);go.textContent='▶ Test again';
+    if(document.activeElement===document.body||!document.activeElement)go.focus()};
+  paint()}
+/* Two pictures side by side (A and B), with one ▶ for both. */
+function pair(box,kind,a,b,labels=['A','B']){const sa=S.make(kind,a,{label:labels[0],letter:'A',colour:'a'}),sb=S.make(kind,b,{label:labels[1],letter:'B',colour:'b'});
+  box.innerHTML=`<div class="lanes"><div class="lane" id="pa">${sa.html}<p class="lres"></p></div><div class="lane" id="pb">${sb.html}<p class="lres"></p></div></div><div class="row"><button class="btn acc go" id="pgo">▶ Test both</button></div>`;
+  sa.mount($('#pa'));sb.mount($('#pb'));
+  $('#pgo').onclick=async()=>{$('#pgo').disabled=true;P.Sfx.play('go');await Promise.all([sa.run(),sb.run()]);if(!box.isConnected)return;
+    $('#pa .lres').textContent=sa.text();$('#pb .lres').textContent=sb.text();$('#pgo').disabled=false;$('#pgo').textContent='▶ Again'}}
+const facts=list=>`<div class="factrow">${list.map(([i,b,t])=>`<div class="fact"><span class="big" aria-hidden="true">${i}</span><b>${esc(b)}</b>${esc(t)}</div>`).join('')}</div>`;
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const winterFacts=ids=>ids.map(id=>[H.icon(id),H.ANIMALS[id].name,H.WINTER[id].how]);
+
+/* ---------- Learn ---------- */
+const LEARN={
+  needs:{label:'What animals need',text:['Every animal needs four things from the place where it lives: <b>food</b>, <b>water</b>, <b>shelter</b> and <b>space</b>. The place where an animal finds all four is its <b>habitat</b>.','(Plants need things too: light, water and air. You met those in Science Explorers.)'],
+    facts:Object.values(H.NEEDS).map(n=>[n.icon,n.name,cap(n.about)+'.'])},
+  habitats:{label:'Canada’s habitats',text:['Canada has many habitats. Here are five of them. Tap one to see what it’s like.'],widget:'habitats'},
+  home:{label:'A habitat for each animal',text:['Each animal is suited to its own habitat. A red squirrel eats seeds from spruce cones, so it lives in the boreal forest. A sea star needs salty sea water, so it lives at the ocean coast.','An animal in the wrong habitat may not find what it needs. Tap an animal to see what its habitat gives it.'],widget:'animals'},
+  features:{label:'Body features that help',text:['Animals have body parts, and ways of behaving, that help them live in their habitat. A feature like this is called an <b>adaptation</b>.'],
+    facts:Object.entries(H.FEATURES).map(([id,f])=>[H.icon(id),H.ANIMALS[id].name,f.line])},
+  beaks:{label:'Beaks are tools',text:['A bird’s beak is like a tool, and its shape suits the food the bird eats. A short, thick beak cracks seeds. A thin, pointed one picks insects out of bark. A long, thin one sips nectar. A big pouch scoops up fish.','Pick a beak and a food, then press ▶ to test it for 20 seconds.'],
+    rig:{kind:'beak',setup:{beak:'cracker',food:'seeds'},controls:['beak','food'],button:'▶ Test the beak'}},
+  tests:{label:'Blubber and camouflage',text:['<b>Blubber</b> is a thick layer of fat under the skin of seals and whales. It holds their body heat in, even in icy water. Press ▶ to dip two thermometers in ice water for a minute.','<b>Camouflage</b> is a colour or pattern that helps an animal blend in with what’s behind it, so it’s hard to see.'],
+    pair:['warm',{layer:'none'},{layer:'thick'},['Bare','Wrapped in fat']]},
+  migrate:{label:'Migrate',text:['Winter in Canada is cold, and food is hard to find. Some animals <b>migrate</b>: they travel to a place with milder weather and more food, then come back in spring.'],facts:winterFacts(['monarch','snowgoose','tern','hummingbird'])},
+  hibernate:{label:'Hibernate',text:['Some animals <b>hibernate</b>. They eat a lot in the fall and store fat. Then they go into a deep sleep: their body cools, and their heart and breathing slow right down, so the fat lasts until spring.','Press ▶ to see a ground squirrel’s fat through a 120-day winter. Then try it awake.'],
+    facts:winterFacts(['gsquirrel','bat','woodchuck']),rig:{kind:'fat',setup:{strategy:'hibernate'},controls:['strategy'],button:'▶ Start the winter'}},
+  cope:{label:'Stay and cope',text:['Many animals stay active all winter. They have ways to keep warm and find food.','Some change with the seasons: a snowshoe hare grows a white coat every fall and a brown one every spring. That’s a seasonal change in one hare’s life, not a new adaptation.'],
+    facts:winterFacts(['moose','chickadee','hare','redsquirrel','lemming','beaver'])},
+  different:{label:'Born a bit different',text:['No two animals are exactly alike, not even brothers and sisters. Some moths of the same kind are pale and some are dark.','Young animals are a lot like their parents: dark moths tend to have dark young, and pale moths have pale young.'],
+    facts:[['👪','Like their parents','Young animals get many of their features from their parents.'],['🔀','A bit different','Each one is a little different from the others, too.'],['🦋','Pale and dark moths','They are the same kind of moth, just different colours.']]},
+  survive:{label:'Who survives?',text:['Birds hunt moths resting on tree bark. A moth that blends in is more likely to survive and have young. A moth that stands out is more likely to be eaten.','Pick the bark and how many moths are dark at the start, then press ▶ to watch 10 generations.'],
+    rig:{kind:'moths',setup:{bark:'darkbark',start:0.1,gens:10},controls:['bark','start'],button:'▶ Watch 10 generations'}},
+  generations:{label:'Many, many generations',text:['A feature that helps animals survive gets a little more common in each generation. Over many, many generations, most of the group has it. That’s how adaptations come about.','No animal chooses, wants or tries to grow a new feature, and one animal’s body doesn’t change because it needs to. The group changes because more of one kind survive and have young.'],
+    pair:['moths',{bark:'darkbark',start:0.1,gens:1},{bark:'darkbark',start:0.1,gens:10},['After 1 generation','After 10 generations']]}};
+function widget(box,kind){
+  if(kind==='habitats'){box.innerHTML=`<div class="habpick" role="group" aria-label="Pick a habitat">${H.HAB_IDS.map(h=>`<button class="hab" data-h="${h}" aria-pressed="false">${S.habitat(h,{w:120,h:75})}<span>${H.HABITATS[h].icon} ${H.HABITATS[h].name}</span></button>`).join('')}</div><p class="msg" id="habAbout" aria-live="polite"></p>`;
+    box.querySelector('.habpick').onclick=e=>{const b=e.target.closest('.hab');if(!b)return;const h=H.HABITATS[b.dataset.h];box.querySelectorAll('.hab').forEach(x=>x.setAttribute('aria-pressed',x===b));
+      $('#habAbout').innerHTML=`<b>${h.icon} ${h.name}:</b> ${esc(h.about)}`;P.Sfx.play('tap');A.say(h.name+'. '+h.about)}}
+  if(kind==='animals'){const ids=['redsquirrel','muskox','turtle','pronghorn','seastar','lemming'];
+    box.innerHTML=`<div class="seg" role="group" aria-label="Pick an animal">${ids.map(id=>`<button data-a="${id}" aria-pressed="false">${H.icon(id)} ${esc(H.ANIMALS[id].name)}</button>`).join('')}</div><div id="anOut" aria-live="polite"></div>`;
+    box.querySelector('.seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.a,a=H.ANIMALS[id],h=H.HABITATS[a.lives[0]];box.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+      $('#anOut').innerHTML=`<div class="anrow">${S.habitat(h.id,{w:160,h:100})}<div>${S.animal(id)}<p class="ltext"><b>Habitat:</b> ${h.icon} ${h.name}<br><b>Food:</b> ${esc(a.eats)}<br><b>Shelter:</b> ${esc(a.home)}</p></div></div>`;
+      P.Sfx.play('tap');A.say(`${a.name}. It lives in the ${h.name}. It eats ${a.eats}.`)}}}
+function learn(lv,id){const L=LEARN[id],box=$('#lbody'),plain=L.text.join(' ').replace(/<[^>]+>/g,'');
+  box.innerHTML=`<div class="prompt"><button class="spk" id="lSay" aria-label="Hear this">🔊</button><h2>${L.label}</h2></div>${L.text.map(t=>`<p class="ltext">${t}</p>`).join('')}${L.facts?facts(L.facts):''}<div class="learnpic" id="lpic"></div>`;
+  $('#lSay').onclick=()=>A.say(L.label+'. '+plain);A.say(L.label+'. '+plain);
+  if(L.widget)widget($('#lpic'),L.widget);if(L.rig)rig($('#lpic'),L.rig);if(L.pair)pair($('#lpic'),...L.pair)}
+
+/* ---------- Investigations ---------- */
+const LANE={beak:'Beak ',warm:'Thermometer ',feathers:'Chickadee ',camo:'',fat:'Squirrel ',moths:''};
+function kit(lv){return{skill:lv.skill,choices:H.choices,outcome:H.outcome,reason:H.sortWhy,
+  card:it=>it.animal?S.animal(it.animal,{season:it.sort==='winter'?'winter':undefined,clue:false}):'',
+  lanes:it=>{const w=it.kind==='camo'?(it.a.animal.endsWith('moth')?'Moth ':'Hare '):LANE[it.kind]||'';return it.b?[{label:`${w}A`,letter:'A',colour:'a',kind:it.kind,setup:it.a},{label:`${w}B`,letter:'B',colour:'b',kind:it.kind,setup:it.b}]:[{label:'',kind:it.kind,setup:it.a}]},
+  scene:(kind,setup,lane)=>{const s=S.make(kind,setup,lane);return{...s,text:()=>s.text()}}}}
+function practice(lv,api){const items=lv.practice,K=kit(lv);let i=0,right=0,slips=false;
+  $('#game').innerHTML=`<div class="card"><div class="chhead"><h2>Question <span id="xn">1</span> of ${items.length}</h2><div class="dots" aria-hidden="true">${items.map(()=>'<i></i>').join('')}</div></div><div id="xbox"></div></div>`;
+  function next(){if(i>=items.length){api.finishPractice(right,items.length,slips?[]:[lv.skill]);return}
+    $('#xn').textContent=i+1;document.querySelectorAll('.dots i').forEach((d,k)=>d.classList.toggle('now',k===i));
+    const it=items[i],go=it.type==='sort'?Lab.sort:Lab.experiment;
+    go($('#xbox'),it,K,ok=>{document.querySelectorAll('.dots i')[i].classList.add(ok?'on':'try');if(ok)right++;else slips=true;i++;Sim.stop();next();$('#game').scrollIntoView({block:'start'});const q=document.querySelector('#xbox .ask');if(q)q.focus({preventScroll:true})})}
+  next()}
+
+/* ---------- Games: Habitat Hop and Beak Buffet ---------- */
+function saveBest(got,chs){const now=A.get('habitats-best',{});let add=0;chs.forEach((c,k)=>{const g=got[k]||1;if(g>(now[c.id]||0)){add+=g-(now[c.id]||0);now[c.id]=g}});A.set('habitats-best',now);return add}
+function endGame(api,G,got,chs){const add=saveBest(got,chs),sum=got.reduce((a,b)=>a+(b||1),0),s=Math.max(1,Math.round(sum/chs.length));
+  api.finishPlay({s,add,title:`${G.name} done!`,extra:`<p>You got ${sum} of ${chs.length*3} stars in this round.${add?` ${add} new star${add>1?'s':''} added to your best.`:' Your best is still saved.'}</p>`,say:`${G.name} done! You got ${sum} stars.`})}
+function tokenBtn(api,label,use){const tid=api.tokenId(),have=(A.tokens()[tid]||0)>0;
+  $('#hint').innerHTML=have?`<button class="btn alt" id="useTok">🍃 Use a Leaf Token: ${label}</button>`:'';
+  if(have)$('#useTok').onclick=()=>{if(!use(true))return;if(!A.useToken([tid]))return;use(false)}}
+
+/* Habitat Hop: tap where each animal lives (summer) or how it gets through winter (winter). Slips: 0 → ★★★, 1–2 → ★★, more → ★. */
+function hop(lv,api){const G=H.GAMES.hop,chs=lv.play,got=[];let r=0;const dial=chs.some(c=>c.cards.some(x=>x.season));
+  function round(){const ch=chs[r];let c=0,slips=0;
+    $('#game').innerHTML=`<div class="card"><div class="chhead"><h2>${G.icon} ${G.name} ${r+1} of ${chs.length}</h2><span class="tries" id="tries">Slips: 0</span></div>
+      <div class="dots" aria-hidden="true" style="margin:8px 0">${ch.cards.map(()=>'<i></i>').join('')}</div><div id="hcard"></div><div class="row hintbox" id="hint" style="margin:10px 0"></div><div id="hopts"></div><p class="msg" id="hmsg" aria-live="polite"></p></div>`;
+    function card(){const cd=ch.cards[c],winter=cd.season==='winter',ids=H.cardChoices(cd),a=H.ANIMALS[cd.a];let done=false,gone=[];
+      document.querySelectorAll('#game .dots i').forEach((d,k)=>d.classList.toggle('now',k===c));
+      const q=winter?`It’s winter. How does the ${a.name.toLowerCase()} get through it?`:`Where does the ${a.name.toLowerCase()} live?`;
+      $('#hcard').innerHTML=`${dial?`<div class="dial ${winter?'winter':'summer'}" role="img" aria-label="Season dial: ${winter?'winter':'summer'}"><span>☀️ Summer</span><i></i><span>❄️ Winter</span></div>`:''}
+        <div class="prompt"><button class="spk" id="hSay" aria-label="Hear the question">🔊</button><p class="ask" tabindex="-1">${esc(q)}</p></div>${S.animal(cd.a,{season:dial?cd.season:undefined,clue:!winter})}`;
+      const opt=id=>winter?`<button class="hopt way" data-id="${id}"><span class="bigic" aria-hidden="true">${H.WAYS[id].icon}</span><b>${H.WAYS[id].name}</b><span class="sub">${esc(cap(H.WAYS[id].about))}</span></button>`
+        :`<button class="hopt" data-id="${id}">${S.habitat(id,{w:110,h:69})}<b>${H.HABITATS[id].icon} ${H.HABITATS[id].name}</b></button>`;
+      $('#hopts').innerHTML=`<div class="hopts ${winter?'ways':''}" role="group" aria-label="${winter?'How it gets through winter':'Habitats'}">${ids.map(opt).join('')}</div>`;$('#hmsg').innerHTML='';
+      const say=()=>A.say(q+' '+(winter?'':a.clue));$('#hSay').onclick=say;say();
+      tokenBtn(api,'Dr. Wren takes away wrong answers',test=>{if(done)return false;const wrong=ids.filter(x=>!H.cardRight(cd,x)&&!gone.includes(x));const take=wrong.slice(0,Math.max(0,wrong.length-1));
+        if(!take.length)return false;if(test)return true;take.forEach(x=>{gone.push(x);const b=$(`#hopts [data-id="${x}"]`);b.disabled=true;b.classList.add('gone')});
+        $('#hint').innerHTML=P.Wren.says(`<p>I took away ${take.length} wrong answer${take.length>1?'s':''}. Now you choose.</p>`,'happy');A.say('Doctor Wren took away some wrong answers.');return true});
+      $('#hopts').onclick=e=>{const b=e.target.closest('.hopt');if(!b||b.disabled||done)return;const id=b.dataset.id;
+        if(H.cardRight(cd,id)){done=true;b.classList.add('good');P.Sfx.play('good');$('#hopts').querySelectorAll('.hopt').forEach(x=>x.disabled=true);
+          const why=winter?H.WINTER[cd.a].how:`It eats ${a.eats}, and its home is ${a.home}.`;
+          $('#hmsg').className='msg good';$('#hmsg').innerHTML=`<b>Yes!</b> ${esc(why)} <button class="btn acc" id="hNext" style="margin-left:8px">${c===ch.cards.length-1?'Finish':'Next'} &rarr;</button>`;
+          document.querySelectorAll('#game .dots i')[c].classList.add('on');A.say('Yes! '+why);$('#hNext').focus();
+          $('#hNext').onclick=()=>{c++;if(c<ch.cards.length)card();else{got[r]=H.hopStars(slips);r++;if(r<chs.length)round();else endGame(api,G,got,chs)}}}
+        else{slips++;$('#tries').textContent=`Slips: ${slips}`;b.disabled=true;b.classList.add('miss');A.shake(b);P.Sfx.play('oops');
+          const t=winter?`Not that one. Think: can it find food in a Canadian winter? Is it awake or asleep?`:`Not the ${H.HABITATS[id].name.toLowerCase()}. Read the clue again: what does it need?`;
+          $('#hmsg').className='msg oops';$('#hmsg').textContent=t;A.say(t)}}}
+    card()}
+  round()}
+
+/* Beak Buffet: pick the beak that gathers enough food in 20 seconds. 1 try → ★★★, 2 → ★★, more → ★. */
+function buffet(lv,api){const G=H.GAMES.beak,chs=lv.play,got=[];let i=0;
+  function one(){const ch=chs[i],m=typeof ch.food==='string'?{[ch.food]:1}:ch.food,single=Object.keys(m).length===1,unit=single?H.FOODS[Object.keys(m)[0]].unit:'pieces of food';
+    let pick=null,tries=0,solved=false,busy=false,gone=[];
+    const goal=`Help ${ch.bird} gather at least ${ch.target} ${unit} in 20 seconds. Pick a beak tool, then press ▶.`;
+    $('#game').innerHTML=`<div class="card"><div class="chhead"><h2>${G.icon} ${G.name} ${i+1} of ${chs.length}</h2><span class="tries" id="tries">Tries: 0</span></div>
+      <div class="prompt"><button class="spk" id="gSay" aria-label="Hear the goal">🔊</button><p class="ltext" style="margin:0">${esc(goal)}</p></div>
+      ${single?'':`<div class="mixbar" role="img" aria-label="The food here: ${Object.entries(m).map(([f,s])=>`${Math.round(s*100)}% ${H.FOODS[f].name.toLowerCase()}`).join(', ')}">${Object.entries(m).map(([f,s])=>`<span style="flex:${s}" class="mx-${f}">${H.FOODS[f].icon} ${Math.round(s*100)}% ${H.FOODS[f].name.toLowerCase()}</span>`).join('')}</div>`}
+      <div class="row hintbox" id="hint" style="margin:10px 0"></div>
+      <div class="ctrl"><span id="lb-pick">Beak tool</span><div class="seg beaks" role="group" aria-labelledby="lb-pick">${H.BEAK_IDS.map(b=>`<button data-b="${b}" aria-pressed="false" aria-label="${esc(H.BEAKS[b].name)}: ${esc(H.BEAKS[b].shape)}, like ${esc(H.BEAKS[b].bird)}">${H.BEAKS[b].icon} ${esc(H.BEAKS[b].name)}<small>${esc(H.BEAKS[b].shape)}</small></button>`).join('')}</div></div>
+      <div class="rpic" id="bpic"></div><div class="row"><button class="btn acc go" id="bgo" disabled>▶ Test the beak</button></div><p class="msg" id="bmsg" aria-live="polite"></p></div>`;
+    $('#gSay').onclick=()=>A.say(goal);A.say(goal);let sc=null;
+    function paint(){sc=S.make('beak',{beak:pick||'cracker',food:ch.food},{label:pick?'':'Pick a beak tool',hideBeak:!pick});$('#bpic').innerHTML=sc.html;sc.mount($('#bpic'))}
+    paint();
+    $('#game .beaks').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||busy||solved)return;pick=b.dataset.b;$('#game .beaks').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+      $('#bgo').disabled=false;$('#bmsg').innerHTML='';$('#bmsg').className='msg';P.Sfx.play('tap');paint()};
+    $('#bgo').onclick=async()=>{if(!pick||busy||solved)return;busy=true;$('#bgo').disabled=true;$('#game .beaks').querySelectorAll('button').forEach(x=>x.disabled=true);P.Sfx.play('go');
+      const cur=sc,ok=await cur.run();busy=false;if(!ok||!$('#bgo'))return;tries++;$('#tries').textContent=`Tries: ${tries}`;const n=cur.model.n;
+      if(n>=ch.target){solved=true;const s=H.buffetStars(tries);got[i]=s;P.Sfx.play('good');A.confetti();$('#hint').innerHTML='';
+        $('#bmsg').className='msg good';$('#bmsg').innerHTML=`<b>${n} ${esc(unit)}!</b> ${'★'.repeat(s)}${'☆'.repeat(3-s)} The ${esc(H.BEAKS[pick].name.toLowerCase())} suits this food. <button class="btn acc" id="gNext" style="margin-left:8px">${i===chs.length-1?'Finish':'Next'} &rarr;</button>`;
+        A.say(`${n} ${unit}! ${s} star${s>1?'s':''}.`);$('#gNext').focus();$('#gNext').onclick=()=>{i++;if(i<chs.length)one();else endGame(api,G,got,chs)}}
+      else{P.Sfx.play('oops');const t=`Only ${n} ${unit}. ${single?`Look at the beak’s shape: which one suits ${H.FOODS[Object.keys(m)[0]].name.toLowerCase()}?`:'Look at which food there is the most of here, and pick the beak that suits it.'}`;
+        $('#bmsg').className='msg oops';$('#bmsg').textContent=t;A.say(t);$('#game .beaks').querySelectorAll('button').forEach(x=>{if(!gone.includes(x.dataset.b))x.disabled=false});$('#bgo').disabled=false;$('#bgo').textContent='▶ Test again'}};
+    tokenBtn(api,'Dr. Wren takes away two beaks that won’t work',test=>{if(solved||busy)return false;const wrong=H.BEAK_IDS.filter(b=>H.beakCatch(b,ch.food).n<ch.target&&!gone.includes(b)),take=wrong.slice(0,2);
+      if(!take.length)return false;if(test)return true;take.forEach(b=>{gone.push(b);const x=$(`#game .beaks [data-b="${b}"]`);x.disabled=true;x.classList.add('gone');if(pick===b){pick=null;x.setAttribute('aria-pressed','false');$('#bgo').disabled=true}});
+      $('#hint').innerHTML=P.Wren.says(`<p>Those ${take.length} beaks won’t gather enough here. Now you choose.</p>`,'happy');A.say('Doctor Wren took away two beaks.');return true});}
+  one()}
+function play(lv,api){if(lv.game==='hop')hop(lv,api);else buffet(lv,api)}
+
+/* ---------- Free lab ---------- */
+function free(api){const tabs=[['beak','🍽️ Beaks'],['warm','🧊 Blubber'],['feathers','🪶 Feathers'],['camo','🦋 Camouflage'],['fat','💤 Winter fat'],['moths','🧬 Moths']];let cur='beak';
+  const SET={beak:[{beak:'tweezers',food:'insects'},['beak','food']],warm:[{layer:'thin'},['layer']],feathers:[{plume:'flat'},['plume']],camo:[{animal:'darkmoth',bg:'birch'},['animal','bg']],
+    fat:[{strategy:'awake'},['strategy']],moths:[{bark:'birch',start:0.5,gens:10},['bark','start']]};
+  $('#stage').innerHTML=`<div class="card"><div class="seg freetabs" role="group" aria-label="Pick an investigation">${tabs.map(([k,t])=>`<button data-k="${k}" aria-pressed="${k===cur}">${t}</button>`).join('')}</div><div id="fbox"></div></div>`;
+  function show(){Sim.stop();const [setup,controls]=SET[cur];rig($('#fbox'),{kind:cur,setup,controls})}
+  $('#stage .freetabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.k;$('#stage .freetabs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));show()};
+  show();A.say('The free lab. Change anything you like and press the button to see what happens.')}
+
+const R={id:'habitats',title:'Habitats & Adaptations · Biology Lab',levels:H.LEVELS,play:L=>H.GAMES[L.game].name,doneTitle:'Game done!',
+  token:{icon:'🍃',name:'Leaf Token',gives:'lets Dr. Wren take away wrong answers in a game'}};
+P.room(R,{learnTabs:lv=>lv.learn.map(id=>({id,label:LEARN[id].label})),learn,practice,play,free,
+  card:L=>{const got=P.levelStars('habitats',L),G=H.GAMES[L.game];return`<span class="sub">${G.icon} Game: ${G.name}</span><span class="stars">${got?`★ ${got} of ${L.play.length*3}`:''}</span>`},
+  stop:()=>{Sim.stop()}});
+}
+</script>
+</body>
+</html>

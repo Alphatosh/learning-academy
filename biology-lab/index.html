@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en" data-world="bio" data-link="https://alphatosh.github.io/learning-academy/biology-lab/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biology Lab</title>
+<link href="../shared/fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="shared/academy.css">
+<link rel="stylesheet" href="shared/biology.css">
+<script src="../shared/profiles.js"></script>
+<script src="shared/academy.js"></script>
+<script src="habitats/habitats.js"></script>
+<script src="shared/biology.js"></script>
+<style>
+/* VOICE: a field biologist's lab; Dr. Wren is the guide. Predict, test, explain. Surprises are good.
+   LAYOUT: hero; the modules (open, then coming later); coach's pick; notes for grown-ups. */
+.hero{background:var(--accent);color:#fff;overflow:hidden}
+.hero .up{display:inline-flex;align-items:center;min-height:44px;margin-bottom:2px;color:#fff;font-weight:700;opacity:.9;text-decoration:none}
+.hero .up:hover,.hero .up:focus-visible{opacity:1;text-decoration:underline}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
+.hero p{font-size:19px;opacity:.95;max-width:44ch;margin-top:12px}
+.hero .row{margin-top:16px}
+.hscene{width:100%;height:auto;display:block}
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px}
+.rm{display:grid;grid-template-rows:auto 1fr;border-radius:22px;overflow:hidden;background:var(--card);border:3px solid var(--line);color:var(--ink);text-decoration:none}
+a.rm:hover{border-color:var(--accent)}
+.rm .art{height:120px;display:grid;place-items:center;font-size:66px;line-height:1;background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.rm .txt{padding:12px 16px 16px;display:grid;gap:4px;align-content:start}
+.rm h3{font-size:24px;margin:0}
+.rm .go{font:800 17px 'Baloo 2',sans-serif;color:var(--accent2)}
+.rm.shut{opacity:.78;border-style:dashed;grid-template-rows:none;grid-template-columns:78px minmax(0,1fr)}.rm.shut .art{filter:grayscale(.5);font-size:40px;height:auto}
+.rm.shut .txt{padding:10px 14px}.rm.shut h3{font-size:20px}
+.rm .stars{color:light-dark(#a36f00,#ffcf3d);font-weight:800}
+.chip{justify-self:start;font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--line);color:var(--ink)}
+.chip.open{background:#2a7a36;color:#fff}
+.later{margin-top:30px}
+.coach{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:22px}
+.grown{border-top:2px solid var(--line)}
+.grown ul{max-width:78ch;padding-left:20px;margin:8px 0 0}
+.grown li{margin-bottom:6px}
+.unlock{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:700;min-height:44px}
+.unlock input{width:28px;height:28px;flex:none}
+@media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.hscene{max-width:440px;margin:0 auto}}
+</style>
+</head>
+<body>
+<header class="hero band"><div class="wrap">
+  <div>
+    <a class="up" href="../index.html">&larr; Learning Academy</a>
+    <h1>Biology Lab</h1>
+    <p>Meet Dr. Wren. Find out where Canada’s animals live and why, test beaks, blubber and camouflage, see how animals get through winter, and watch adaptations come about over many generations. Predict what will happen, test it, and find out why.</p>
+    <div class="row"><button data-player></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars collected</span><button class="sound" data-sound></button></div>
+  </div>
+  <svg class="hscene" viewBox="0 0 520 260" role="img" aria-label="Dr. Wren, a small brown wren in a green field vest holding a magnifying glass, on a log by a pond in a spruce forest">
+    <g opacity=".22" fill="#fff"><circle cx="470" cy="34" r="22"/><circle cx="40" cy="28" r="12"/></g>
+    <g fill="#1d4d2b" opacity=".85"><path d="M300 40 l26 90 h-52z"/><path d="M350 20 l32 110 h-64z"/><path d="M410 50 l24 80 h-48z"/><path d="M460 30 l30 100 h-60z"/></g>
+    <rect x="0" y="128" width="520" height="132" fill="rgba(255,255,255,.16)"/>
+    <ellipse cx="380" cy="200" rx="120" ry="30" fill="#4f8fbf" opacity=".9"/>
+    <g stroke="#3b4d1c" stroke-width="3"><path d="M268 210 V160 M280 210 V150 M292 210 V166"/></g><g fill="#6b4a2a"><rect x="265" y="150" width="6" height="16" rx="3"/><rect x="277" y="140" width="6" height="16" rx="3"/><rect x="289" y="156" width="6" height="16" rx="3"/></g>
+    <rect x="40" y="200" width="200" height="26" rx="13" fill="#8a5a32" stroke="#5c3a1c" stroke-width="3"/><circle cx="234" cy="213" r="10" fill="#c7924f" stroke="#5c3a1c" stroke-width="3"/>
+    <g id="heroWren" transform="translate(70 92) scale(1.15)"></g>
+  </svg>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <h2 style="margin-bottom:16px">The lab</h2>
+  <div class="rooms" id="rooms"></div>
+  <div class="coach" id="coach"></div>
+  <h2 class="later" id="laterHead" style="margin-bottom:16px">Coming later</h2>
+  <div class="rooms" id="later"></div>
+</div></main>
+
+<section class="band grown"><div class="wrap">
+  <h3>For grown-ups</h3>
+  <ul>
+    <li><b>Ages 8 to 11.</b> Each module has levels that go from about age 8 to about age 11. In 🦊 Habitats &amp; Adaptations, levels 1 and 2 (what a habitat gives, body features that help) suit 8 and 9 year olds; levels 3 and 4 (getting through winter, how adaptations come about over many generations) suit 10 and 11.</li>
+    <li><b>Builds on Science Explorers.</b> The five senses, weather and seasons, and what plants need are taught in Science Explorers (ages 4 to 8). The Biology Lab starts one step up.</li>
+    <li><b>Predict, test, explain.</b> Some practice questions are small investigations: children guess what will happen, run the simulation, then pick the reason. Others are Observe → Sort: read about an animal and sort it. A wrong guess never costs anything (“biologists get surprised all the time”); the question after each test is where Coach's pick learns what was tricky.</li>
+    <li><b>The biology stays true.</b> The simulations are simple and their numbers are made up, but each shows a true idea. Every animal fact comes from a table that's checked before release, using only clear cases: Canadian animals and habitats, no bears in hibernation questions, and only birds where most of the group migrates. Adaptations come about over many generations: we never say an animal chose, wanted or tried to grow a feature.</li>
+    <li><b>Try it at home:</b> each module ends with a real investigation you can do together, with a short safety note. In 🦊 Habitats &amp; Adaptations it's a beak buffet with kitchen tools and a blubber glove made with shortening. Small dry foods can choke younger brothers and sisters, and a hand goes in ice water only for a few seconds.</li>
+    <li><b>Players:</b> each child taps their own animal on the “Who's playing?” screen and keeps their own stars and progress. The players are shared with the rest of the Academy.</li>
+    <li>Questions are read aloud with the device's built-in voice, with little sounds as things move. The 🔊 button turns both off; everything still works with pictures and words. Stars and progress are saved only on this device. Nothing is sent anywhere.</li>
+  </ul>
+  <label class="unlock"><input type="checkbox" id="unlock"> Unlock every level (skip the order)</label>
+</div></section>
+
+<script>
+/* Ask "Who's playing?" once each time the Biology Lab is opened (not on every page). */
+if(window.Profiles&&Profiles.canSave&&!Profiles.picked())Profiles.picker({required:true,reload:true});
+{
+const A=Academy,P=Bio,$=s=>document.querySelector(s);
+document.getElementById('heroWren').innerHTML=P.Wren.inner();
+function rooms(){$('#rooms').innerHTML=Object.values(P.ROOMS).map(R=>{const lvs=R.levels(),got=lvs.reduce((s,L)=>s+P.levelStars(R.id,L),0),max=lvs.reduce((s,L)=>s+R.playStars(L),0);
+    return`<a class="rm" href="${R.page}"><div class="art" aria-hidden="true">${R.icon}</div><div class="txt"><span class="chip open">Open · ages ${R.ages}</span><h3>${R.name}</h3><p class="muted" style="margin:0">${R.skill}. ${lvs.length} levels.</p>
+      <span class="stars">${got?`★ ${got} of ${max} game stars`:''}</span><span class="go">Go in &rarr;</span></div></a>`}).join('');
+  $('#laterHead').hidden=!P.LATER.length;$('#later').innerHTML=P.LATER.map(([i,n,s,a])=>`<div class="rm shut"><div class="art" aria-hidden="true">${i}</div><div class="txt"><span class="chip">🔜 Later · ages ${a}</span><h3>${n}</h3><p class="muted" style="margin:0">${s}.</p></div></div>`).join('')}
+function coach(){const c=P.coach();
+  $('#coach').innerHTML=c?`<p style="margin:0"><b>Coach's pick:</b> ${P.esc(c.what)} was tricky last time. A quick look in ${c.room.icon} ${c.room.name} helps.</p><a class="btn" href="${c.href}">Learn it again</a>`
+    :'<p class="muted" style="margin:0">New here? Start in 🦊 Habitats &amp; Adaptations.</p>'}
+$('#unlock').checked=A.get('unlock',false);
+/* Unlocking is for grown-ups: a sum to type first (shared/profiles.js). Locking again needs no check. */
+$('#unlock').onchange=async e=>{const on=e.target.checked;if(on){e.target.checked=false;
+  if(!await Profiles.grownUp({title:'Unlock every level?',why:'Every level opens for this player, so they can skip the order.',yes:'Unlock'}))return;e.target.checked=true}
+  A.set('unlock',on);coach()};
+rooms();coach();
+}
+</script>
+</body>
+</html>
