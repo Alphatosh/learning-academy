@@ -31,7 +31,7 @@ const GROWN_WORDS={oak:/oak tree/,sunflower:/sunflower/,pumpkin:/pumpkin/,apple:
 const PARTS='roots stem leaves flower';
 const JOB_TRUTH={water:['roots','seeds'],hold:['roots'],up:['stem'],carry:['stem'],food:['leaves','stem'],bees:['flower'],makes:['flower']};
 /* Emoji from Emoji 11.0 (2018) or older, so they show on older tablets. */
-const EMOJI='☀️ 💧 💨 🌱 🍃 🧦 🧸 ⚽ ✏️ 👟 🚗 🌻 🔄 🐝 🔊 ⭐ ★ ☆ 🔒'.split(' ');
+const EMOJI='☀️ 💧 💨 🌱 🍃 🧦 🧸 ⚽ ✏️ 👟 🚗 🌻 🔄 🐝 🔊 ⭐ ★ ☆ 🔒 🏡'.split(' ');
 const strip=e=>e.replace(/\uFE0F/g,'');const OKEMO=new Set(EMOJI.map(strip));
 
 /* ---------- Needs, missing, food ---------- */
