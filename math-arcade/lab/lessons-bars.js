@@ -67,7 +67,7 @@ lesson({id:'bars-split',group:'bars',title:'Split a bar into equal parts',icon:'
         watch:{say:`Let’s count all the parts: there are ${d3}. ${n3} ${n3===1?'is':'are'} coloured. That’s ${F(n3,d3)}.`,show:'parts'},
         why:`${n3} coloured out of ${d3} equal parts is ${F(n3,d3)}.`}]}});
 
-lesson({id:'bars-compare',group:'bars',title:'Which is bigger? Line them up',icon:'📏',concept:'fractions',ages:'7–10',
+lesson({id:'bars-compare',group:'bars',title:'Which is bigger? Line them up',icon:'📏',concept:'fractions',ages:'7–10',video:'cake',
   blurb:'Line the bars up at the left, then see whose colour reaches further. Is ½ bigger than ¼?',
   make(){
     /* the child colours both of these: different bottom numbers, clearly different sizes */

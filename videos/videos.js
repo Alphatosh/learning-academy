@@ -25,5 +25,16 @@ window.VIDEOS=[
    ['3 packs, 14 loose','He did get a new pack, but he paid for it. How many loose ones did he give away?'],
    ['4 packs, 3 loose','Those numbers are swapped around. He had 2 packs and got 1 more. How many packs is that?']]},
  lesson:{href:'../math-arcade/lab/index.html#trade-tens',label:'Now try it: Trade 10 ones for a ten'},
- talk:'Put 13 small things on the table, like coins or pasta. Ask your child to swap ten of them for one cup of ten, then ask how many there are now. Tomorrow, write 13 and ask what the 1 means.'}
+ talk:'Put 13 small things on the table, like coins or pasta. Ask your child to swap ten of them for one cup of ten, then ask how many there are now. Tomorrow, write 13 and ask what the 1 means.'},
+{id:'cake',title:'The Cake Problem',world:'Math Arcade',icon:'🍰',ages:'7–10',length:'1 minute 18 seconds',
+ blurb:'Hoppy picks a piece from the cake cut into four, because four is more. Is his piece bigger?',idea:'Comparing fractions with the same top number: 1⁄3 is bigger than 1⁄4, because more parts of the same whole are smaller parts',remember:'More pieces, smaller pieces.',
+ pauseAt:25.5,resumeAt:28.8,
+ guess:{q:'Whose piece is bigger?',choices:['Pip’s','Hoppy’s','The same']},
+ after:{q:'Two cakes the same size. Which is more cake: 2⁄3 or 2⁄4?',ans:'2⁄3',
+  choices:[
+   ['2⁄3','Yes! Both are 2 pieces, but thirds are bigger pieces than quarters. So 2⁄3 is more cake.'],
+   ['2⁄4','4 is the bigger number, but it means the cake is cut into more pieces, so each quarter is smaller. Which pieces are bigger?'],
+   ['The same','Both have 2 pieces, but the pieces aren’t the same size. Line them up: which one reaches further?']]},
+ lesson:{href:'../math-arcade/lab/index.html#bars-compare',label:'Now try it: Which is bigger? Line them up'},
+ talk:'Ask at the next snack: “Would you rather have one piece of a muffin cut into 3 equal pieces, or one piece of a muffin the same size cut into 4?” Then ask how they know.'}
 ];
