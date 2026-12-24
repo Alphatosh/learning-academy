@@ -128,7 +128,7 @@ const LEVELS={
   {name:'Mixed Motorway',skill:'Times and divide mixed',gens:['mul:2..10','div:2..10'],q:12,secs:6},
   {name:'Below Zero Bay',skill:'Positive and negative numbers',gens:['int'],q:12,secs:7},
   {name:'Grand Prix',skill:'Everything, plus order of operations',gens:['add100','sub100','mul:2..10','div:2..10','int','order'],q:14,secs:7.5},
-  {name:'Fraction Falls',skill:'Which is bigger? Equal fractions',gens:['frcmp','freq'],q:10,secs:9,learn:'fractions',lab:'bars-',labName:'Fraction Bars Lab'}]};
+  {name:'Fraction Falls',skill:'Which is bigger? Equal fractions. Closer to 1',gens:['frcmp','freq','frnear'],q:10,secs:9,learn:'fractions',lab:'bars-',labName:'Fraction Bars Lab'}]};
 const RIVALS=[{name:'Zippy',color:'#f2b705',f:1.35},{name:'Bolt',color:'#2f7fd1',f:1.1},{name:'Turbo',color:'#8a5ae0',f:.92}];
 const KART=(color,num)=>`<svg viewBox="-14 0 104 50" aria-hidden="true"><path class="flame" d="M4 26 L-13 31 L4 36 Z" fill="#ffb000"/><rect x="2" y="13" width="11" height="4" rx="1" fill="#111"/><rect x="6" y="16" width="3" height="12" fill="#111"/><path d="M6 33 L12 23 L42 21 L56 14 L70 16 L82 27 L86 33 Z" fill="${color}"/><path d="M12 32 H85" stroke="rgba(0,0,0,.25)" stroke-width="3"/><circle cx="44" cy="12" r="9" fill="#fff"/><path d="M45 8.5 h8 a3.5 3.5 0 0 1 0 7 h-8z" fill="#111"/><circle cx="31" cy="27" r="6" fill="#fff"/><text x="31" y="30.5" font-size="9" font-weight="800" text-anchor="middle" fill="#111" font-family="sans-serif">${num}</text><circle cx="20" cy="37" r="10" fill="#111"/><circle cx="20" cy="37" r="4" fill="#c9ccd3"/><circle cx="73" cy="38" r="8" fill="#111"/><circle cx="73" cy="38" r="3.5" fill="#c9ccd3"/></svg>`;
 const MEDAL=['#f2b705','#b8bfc9','#c98a4b','#dde1e8'];
@@ -147,7 +147,7 @@ function renderMap(){
   document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
   $('#modeNote').textContent=mode==='rookie'
     ?'Rookie Cup, for early learners: adding and taking away up to 20, a trip below zero, and missing numbers (8 + ? = 13). Tap the right answer from 4 choices.'
-    :'Pro Circuit, for older racers: 2-digit numbers, times tables, division, negative numbers, order of operations and fractions. Type answers on the keypad or keyboard, or tap the bigger fraction.';
+    :'Pro Circuit, for older racers: 2-digit numbers, times tables, division, negative numbers, order of operations and fractions. Type answers on the keypad or keyboard, or tap a fraction.';
   const tk=A.tokens(),S=store[mode];
   $('#tracks').innerHTML=LEVELS[mode].map((L,i)=>{const open=isOpen(L,i),best=S.best[i],tok=open&&concepts(L).some(c=>tk[c]>0);
     const meta=!open?`Locked: finish in the top 3 of race ${i}${L.learn?`, or do a ${L.labName} lesson or the ${A.CONCEPTS[L.learn].name} bay in the Arena`:''}`:best?`<span class="m m${best}"></span>Best: ${A.ord(best)} place`:'Not raced yet';
@@ -177,7 +177,7 @@ function countdown(cb){const o=$('#count'),ls=[...o.querySelectorAll('.light')],
   const step=()=>{if(R!==me||$('#race').hidden)return;if(n<3){ls[n].classList.add('red');tx.textContent=String(3-n);n++;setTimeout(step,700)}
     else{ls.forEach(l=>l.className='light green');tx.textContent='GO!';setTimeout(()=>{o.hidden=true;cb()},500)}};step()}
 
-/* the Rookie Cup taps from 4 choices; the Pro Circuit types on the keypad, except "which is bigger?" questions, which are tapped */
+/* the Rookie Cup taps from 4 choices; the Pro Circuit types on the keypad, except "which is bigger?" and "which is closer to 1?", which are tapped */
 const tapped=()=>mode==='rookie'||!!R.q.opts;
 function ask(){R.q=A.gen(A.pick(R.L.gens));inp='';
   $('#choices').hidden=!tapped();$('#pad').hidden=tapped();
