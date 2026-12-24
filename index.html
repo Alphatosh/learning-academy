@@ -237,7 +237,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function when(t){if(!t)return'';const d=new Date(t),n=new Date(),day=86400000,a=new Date(d.getFullYear(),d.getMonth(),d.getDate()),b=new Date(n.getFullYear(),n.getMonth(),n.getDate()),g=Math.round((b-a)/day);
   return g<=0?'today':g===1?'yesterday':d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:d.getFullYear()===n.getFullYear()?undefined:'numeric'})}
 function paintWorlds(){document.querySelectorAll('[data-world-stars]').forEach(el=>{
-  const w=MAP.WORLDS.find(x=>x.prefix===el.dataset.world),p=P&&P.current(),n=w&&p?starsIn(w,p):num(el.dataset.worldStars);
+  /* a world missing from shared/academy-map.js still shows the playing child's stars */
+  const pre=el.dataset.world,w=MAP.WORLDS.find(x=>x.prefix===pre),p=P&&P.current(),n=w&&p?starsIn(w,p):P&&P.isAdopted(pre)?num(P.key(pre,'stars')):num(el.dataset.worldStars);
   const who=P&&P.list().length>1?` (${P.label(p)})`:'';
   el.textContent=(n?`⭐ ${n} star${n===1?'':'s'} collected`:'No stars yet')+who})}
 function paintPlayers(){const box=document.getElementById('players');if(!P){box.hidden=true;document.getElementById('playersT').hidden=true;return}

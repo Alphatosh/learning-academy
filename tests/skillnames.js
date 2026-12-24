@@ -90,13 +90,24 @@ const lvName=lv=>lv.sub?`${lv.name} (${String(lv.sub).toLowerCase()})`:lv.name;
     const c=load([ROOM+file]),levels=c[G]&&c[G].LEVELS;if(!levels){bad(`Physics Lab ${mod}: no LEVELS in ${file}`);continue}
     for(const L of levels){put(L.skill,ROOM+mod+'/',lvName(L));put(`phys.${mod}.${L.n}`,ROOM+mod+'/',`${lvName(L)}, game`)}}}
 
+/* ---------- Biology Lab and Chemistry Lab: like the Physics Lab (level skills, and tokens <world>.<module>.<level>) ---------- */
+for(const[world,mod,file,G,folder]of[['bio','habitats','biology-lab/habitats/habitats.js','Habitats','biology-lab/habitats/'],['chem','states','chemistry-lab/states/states.js','States','chemistry-lab/states/']]){
+  const c=load([file]),levels=c[G]&&c[G].LEVELS;if(!levels){bad(`${world}: no LEVELS in ${file}`);continue}
+  for(const L of levels){put(L.skill,folder,lvName(L));put(`${world}.${mod}.${L.n}`,folder,`${lvName(L)}, game`)}}
+
+/* ---------- Globe Trotters: skill names are in Continents.SKILLS; tokens are geo.compass.cont.<level> ---------- */
+{const C=load(['globe-trotters/continents/continents.js']).Continents,ROOM='globe-trotters/continents/';
+  if(!C||!C.SKILLS)bad('Globe Trotters: no SKILLS in continents.js');
+  else{for(const[id,x]of Object.entries(C.SKILLS))put(id,ROOM,x.fact?`${x.name}?`:cap(x.name));
+    for(const L of C.LEVELS)put('geo.compass.cont.'+L.n,ROOM,`Continents & Oceans level ${L.n} (${L.name.toLowerCase()})`)}}
+
 /* ---------- Every skill id a world saves must belong to a room on the map ---------- */
 const map=load(['shared/academy-map.js'],{SKILL_NAMES:N}).AcademyMap;
 for(const[id,[room]]of Object.entries(N))if(!map.roomAt(room))bad(`${id}: room ${room} is not in shared/academy-map.js`);
 /* Literal skill-id prefixes in the worlds' code: each must start a room's prefix list (so new rooms can't be missed) */
 const seen=new Set();(function walk(d){for(const f of fs.readdirSync(d)){const p=path.join(d,f);if(f==='node_modules'||f==='make'||f.startsWith('.'))continue;
   if(fs.statSync(p).isDirectory())walk(p);else if(/\.(js|html)$/.test(f)&&!p.includes(path.sep+'tests'+path.sep))
-    for(const m of fs.readFileSync(p,'utf8').matchAll(/['"`]((?:read|write|music|code|sci|phys)\.[a-z]+\.)/g))seen.add(m[1])}})(ROOT);
+    for(const m of fs.readFileSync(p,'utf8').matchAll(/['"`]((?:read|write|music|code|sci|phys|bio|chem|geo)\.[a-z]+\.)/g))seen.add(m[1])}})(ROOT);
 for(const pre of seen){const ok=map.ROOMS.some(r=>r.ids.some(i=>pre.startsWith(i)||i.startsWith(pre)))||Object.keys(N).some(k=>k.startsWith(pre));
   if(!ok)bad(`skill ids starting "${pre}" are saved by a world but no room in shared/academy-map.js lists them`)}
 for(const id of Object.keys(N)){const s=map.skill(id);if(!s.room)bad(`${id}: no room found`)}

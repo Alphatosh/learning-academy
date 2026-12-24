@@ -14,7 +14,10 @@ const WORLDS=[
   {id:'write',prefix:'write-',folder:'writing-workshop/',name:'Writing Workshop',icon:'✏️',c:'#14958f',subject:'Writing'},
   {id:'code',prefix:'code-',folder:'code-quest/',name:'Code Quest',icon:'🤖',c:'#0a7ea4',subject:'Coding'},
   {id:'sci',prefix:'sci-',folder:'science-explorers/',name:'Science Explorers',icon:'🐝',c:'#3d8331',subject:'Science'},
-  {id:'phys',prefix:'phys-',folder:'physics-lab/',name:'Physics Lab',icon:'🧲',c:'#1f6fc0',subject:'Physics'}];
+  {id:'phys',prefix:'phys-',folder:'physics-lab/',name:'Physics Lab',icon:'🧲',c:'#1f6fc0',subject:'Physics'},
+  {id:'bio',prefix:'bio-',folder:'biology-lab/',name:'Biology Lab',icon:'🦊',c:'#2a7d37',subject:'Biology'},
+  {id:'chem',prefix:'chem-',folder:'chemistry-lab/',name:'Chemistry Lab',icon:'⚗️',c:'#b35a10',subject:'Chemistry'},
+  {id:'geo',prefix:'geo-',folder:'globe-trotters/',name:'Globe Trotters',icon:'🌍',c:'#a0522d',subject:'Geography'}];
 const R=(world,folder,icon,name,skill,ids)=>({world,folder,icon,name,skill,ids});
 const ROOMS=[
   R('arcade','race/','🏁','Kart Cup','Racing with adding, taking away, times tables and more',[]),
@@ -55,7 +58,10 @@ const ROOMS=[
   R('phys','magnets/','🧲','Magnets','Poles, what sticks, and the compass',['phys.magnets.']),
   R('phys','light/','🔦','Light & Shadows','Straight lines, shadows and mirrors',['phys.light.']),
   R('phys','circuits/','💡','Circuits','Closed loops, switches, conductors, series and parallel',['phys.circuits.']),
-  R('phys','machines/','⚙️','Simple Machines','Levers, pulleys, and swapping force for distance',['phys.machines.'])];
+  R('phys','machines/','⚙️','Simple Machines','Levers, pulleys, and swapping force for distance',['phys.machines.']),
+  R('bio','habitats/','🦊','Habitats & Adaptations','Where animals live, body features that help, and getting through winter',['bio.habitats.']),
+  R('chem','states/','🧊','Solids, Liquids & Gases','Melting, freezing, evaporating, the particle model and the water cycle',['chem.states.']),
+  R('geo','continents/','🌍','Continents & Oceans','The seven continents, the five oceans, and Canada’s three coasts',['geo.cont.','geo.ocean.','geo.fact.','geo.compass.cont.'])];
 ROOMS.forEach(r=>{r.path=WORLDS.find(w=>w.id===r.world).folder+r.folder});
 const world=id=>WORLDS.find(w=>w.id===id);
 const roomAt=path=>ROOMS.find(r=>r.path===path)||null;
