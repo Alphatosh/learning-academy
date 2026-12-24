@@ -1,0 +1,113 @@
+/* My Burrow and the game feel in ☀️ Weather & Seasons, played in a pretend browser (jsdom), so it runs without Chromium.
+   Run from the repo root:  node tests/burrow.js     (needs jsdom: npm install jsdom, or in /tmp/hv/node_modules)
+   Checks: a rainbow with no slips gives 3 stars and the level's sticker once; a rainbow with slips gives none and says how
+   to get one; Bea hops for a right answer, thinks for a wrong one and dances at the end; the sticker shows on the level
+   card; on the burrow page a sticker can be put on a spot, stays there after a reload, swaps with another, goes back to
+   the tray; and each player has their own stickers. Every sticker draws, and every line both pages say is recorded. */
+const fs=require('fs'),path=require('path');
+function need(m){for(const p of [m,'/tmp/hv/node_modules/'+m])try{return require(p)}catch(e){}console.error('Needs '+m+': npm install '+m);process.exit(2)}
+const {JSDOM,ResourceLoader,VirtualConsole}=need('jsdom');
+const ROOT=path.join(__dirname,'..'),BASE='http://academy.test/learning-academy/';
+class Loader extends ResourceLoader{fetch(url){if(!url.startsWith(BASE))return Promise.resolve(Buffer.from(''));
+  try{return Promise.resolve(fs.readFileSync(path.join(ROOT,decodeURIComponent(url.slice(BASE.length).split(/[?#]/)[0]))))}catch(e){return Promise.resolve(Buffer.from(''))}}}
+let fails=0;const ok=(c,m)=>{if(c)console.log('  ok  '+m);else{fails++;console.log('  FAIL '+m)}};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const store={};   // one localStorage for every page, like one browser
+function stubs(w,o){const fast=w.setTimeout.bind(w);w.setTimeout=(fn,ms,...a)=>fast(fn,Math.min(+ms||0,5),...a);
+  Object.defineProperty(w,'localStorage',{configurable:true,value:{getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]},key:i=>Object.keys(store)[i],get length(){return Object.keys(store).length}}});
+  const ss={};Object.defineProperty(w,'sessionStorage',{configurable:true,value:{getItem:k=>k in ss?ss[k]:null,setItem:(k,v)=>{ss[k]=String(v)}}});
+  ss['academy-player']=o.player||'p1';
+  w.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});w.scrollTo=()=>{};w.Element.prototype.scrollIntoView=function(){};
+  w.requestAnimationFrame=fn=>fast(()=>fn(0),2);
+  w.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};
+  w.speechSynthesis={getVoices:()=>[{name:'t',lang:'en-US',localService:true}],cancel(){},speak(u){o.said.push({t:u.text,voice:'device'});fast(()=>u.onend&&u.onend(),2)},addEventListener(){}};
+  const node=()=>new Proxy(function(){},{get:(t,k)=>k==='then'?undefined:k==='currentTime'?0:k==='state'?'running':node(),apply:()=>node()});
+  w.AudioContext=function(){o.fx++;return node()};
+  w.HTMLMediaElement.prototype.play=function(){fast(()=>this.dispatchEvent(new w.Event('ended')),2);return Promise.resolve()};
+  w.HTMLMediaElement.prototype.pause=function(){};w.fetch=()=>Promise.reject(new Error('offline'));
+  let VV;Object.defineProperty(w,'Voice',{configurable:true,get:()=>VV,set:v=>{VV=v;const p=v.play;v.play=(t,x)=>{const r=p(t,x);if(r)o.said.push({t,voice:'clip'});return r}}});
+  /* see each question the page asks, to tap its right answer */
+  const Wx={};let real;Object.defineProperty(Wx,'question',{configurable:true,enumerable:true,set:f=>{real=f},get:()=>a=>(o.q=real(a))});w.Weather=Wx}
+async function open(page,hash,o){o.said=o.said||[];o.fx=0;const html=fs.readFileSync(path.join(ROOT,page),'utf8');
+  const dom=new JSDOM(html,{url:BASE+page+(hash||''),runScripts:'dangerously',resources:new Loader(),pretendToBeVisual:true,virtualConsole:new VirtualConsole(),beforeParse:w=>stubs(w,o)});
+  await new Promise(r=>{dom.window.addEventListener('load',r);setTimeout(r,4000)});await sleep(40);
+  /* timers run fast here, so note each mood Bea is given rather than look at her face later */
+  const w=dom.window;o.moods=[];if(w.Buddy){const m=w.Buddy.mood;w.Buddy.mood=(el,x,ms)=>{o.moods.push(x);return m(el,x,ms)}}return w}
+const tap=async(el,w)=>{el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));await sleep(30)};
+const face=(w,sel)=>{const b=w.document.querySelector(sel);return b&&b.dataset.face};
+const lastMood=o=>o.moods.filter(m=>m!=='idle').slice(-1)[0];
+const stickers=p=>{try{return JSON.parse(store['burrow-'+p+'.stickers'])}catch(e){return null}};
+store['academy-profiles']=JSON.stringify({v:1,list:[{id:'p1',avatar:'fox',name:''},{id:'p2',avatar:'owl',name:''}],current:'p1',next:3,adopted:{}});
+
+(async()=>{
+  console.log('Weather & Seasons, Bea\'s Rainbow');
+  const o={};let w=await open('science-explorers/weather/index.html','#1-play',o);const d=()=>w.document;
+  async function rainbow(slips){let s=slips;for(let i=0;i<40&&!d().querySelector('#done:not([hidden])');i++){const q=o.q,bs=[...d().querySelectorAll('#qCh button')];
+      const pick=s>0?bs.find(b=>b.dataset.v!==q.ans):bs.find(b=>b.dataset.v===q.ans);await tap(pick,w);
+      if(pick.dataset.v!==q.ans){s--;ok(lastMood(o)==='think','Bea thinks after a wrong answer');await tap(d().querySelector('#go'),w)}
+      else if(i===0||slips===0&&i===1)ok(lastMood(o)==='happy','Bea hops after a right answer');
+      await sleep(30)}}
+  await rainbow(0);
+  const done=d().querySelector('#done');ok(done&&!done.hidden,'the rainbow finishes');
+  ok(/3 of 3 stars/.test(done.innerHTML),'no slips: 3 stars');
+  ok(stickers('p1')&&stickers('p1').got['weather-1'],'3 stars gives the Smiling Sun sticker');
+  ok(/Put it in my burrow/.test(done.innerHTML)&&done.querySelector('a[href="../../burrow/index.html"]'),'the card links to My Burrow');
+  ok(face(w,'#rb .buddy')==='dance','Bea dances at the end');
+  ok(o.fx>0,'little sounds play');
+  const t1=stickers('p1').got['weather-1'];
+  await tap(d().querySelector('#again'),w);await rainbow(2);
+  const d2=d().querySelector('#done');ok(/2 of 3 stars/.test(d2.innerHTML),'two slips: 2 stars');
+  ok(!/Put it in my burrow/.test(d2.innerHTML)&&stickers('p1').got['weather-1']===t1,'no second sticker, and the first is kept');
+  ok(!/Get 3 stars and Bea gives/.test(d2.innerHTML),'no nudge for a sticker already earned');
+  w.location.hash='#2-play';await sleep(60);await rainbow(3);
+  ok(/Get 3 stars and Bea gives you a sticker/.test(d().querySelector('#done').innerHTML)&&!stickers('p1').got['weather-2'],'slips in a new level: no sticker, and it says how to get one');
+  w.location.hash='';await sleep(60);
+  ok(d().querySelector('.lvl .stk[aria-label*="Smiling Sun"]'),'the level card shows the sticker earned');
+  ok(o.said.filter(x=>/sticker/i.test(x.t)).every(x=>x.voice==='clip'),'the sticker lines play in the recorded voice');
+
+  console.log('Weather & Seasons, practice');
+  w.location.hash='#1-practice';await sleep(60);
+  ok(d().querySelector('#qBea'),'Bea sits by the practice question');
+  let q=o.q;await tap([...d().querySelectorAll('#qCh button')].find(b=>b.dataset.v===q.ans),w);ok(lastMood(o)==='happy','right answer: Bea is happy');
+  await sleep(40);q=o.q;await tap([...d().querySelectorAll('#qCh button')].find(b=>b.dataset.v!==q.ans),w);ok(lastMood(o)==='think','not quite: Bea thinks, kindly');
+  await tap(d().querySelector('#go'),w);ok(face(w,'#qBea')==='idle','next question: Bea is ready again');
+  w.close();
+
+  console.log('My Burrow');
+  const b={};w=await open('burrow/index.html','',b);
+  let tray=[...d().querySelectorAll('#tray .stk')];
+  ok(tray.length===1&&tray[0].classList.contains('new'),'the new sticker waits in the tray');
+  ok(/new sticker/.test(d().querySelector('#msg').textContent),'the page says there is a new sticker');
+  await tap(tray[0],w);ok(d().querySelector('#home').classList.contains('holding'),'tapping a sticker picks it up');
+  await tap(d().querySelector('.spot[data-i="1"]'),w);
+  ok(stickers('p1').at['weather-1']===1&&d().querySelector('.spot[data-i="1"] svg'),'tapping a spot puts it there');
+  ok(/on the shelf/.test(d().querySelector('#msg').textContent),'and says where it went');
+  w.close();w=await open('burrow/index.html','',b);
+  ok(d().querySelector('.spot[data-i="1"] svg'),'it is still there after a reload');
+  /* a second sticker, and a swap */
+  const v=stickers('p1');v.got['weather-3']=Date.now();store['burrow-p1.stickers']=JSON.stringify(v);w.close();w=await open('burrow/index.html','',b);
+  await tap(d().querySelector('.stk[data-id="weather-3"]'),w);await tap(d().querySelector('.spot[data-i="4"]'),w);
+  await tap(d().querySelector('.spot[data-i="4"]'),w);await tap(d().querySelector('.spot[data-i="1"]'),w);
+  ok(stickers('p1').at['weather-3']===1&&stickers('p1').at['weather-1']===4,'putting a sticker on a taken spot swaps the two');
+  await tap(d().querySelector('.spot[data-i="4"]'),w);ok(!d().querySelector('#toTray').hidden,'a sticker in the burrow can go back to the tray');
+  await tap(d().querySelector('#toTray'),w);ok(!('weather-1' in stickers('p1').at)&&!d().querySelector('.spot[data-i="4"] svg'),'and it does');
+  ok(b.said.every(x=>x.voice==='clip'),'every line the burrow said is recorded');
+  w.close();
+  const c={};w=await open('burrow/index.html','',Object.assign(c,{player:'p2'}));
+  ok(!d().querySelector('#tray .stk')&&/empty/.test(d().querySelector('#msg').textContent),'another player has their own, empty burrow');
+  w.close();
+
+  console.log('Stickers and lines');
+  const vm=require('vm'),box={window:{},localStorage:{getItem:()=>null,setItem(){}}};vm.createContext(box);
+  vm.runInContext(fs.readFileSync(path.join(ROOT,'shared/burrow.js'),'utf8'),box);const BR=box.window.Burrow;
+  for(const [id,s] of Object.entries(BR.STICKERS)){ok(/^<svg[\s\S]*<\/svg>$/.test(s.svg)&&!/NaN|undefined/.test(s.svg),`${id} (${s.name}) draws`);
+    ok(fs.existsSync(path.join(ROOT,s.room,'index.html')),`${id} comes from a room that exists`)}
+  /* spots are 11% of the 400-unit picture wide (44 units): no two may overlap, and each sits inside the room */
+  const SP=BR.SPOTS,close=[];for(let i=0;i<SP.length;i++)for(let j=i+1;j<SP.length;j++)if(Math.hypot(SP[i].x-SP[j].x,SP[i].y-SP[j].y)<48)close.push(i+'-'+j);
+  ok(!close.length,`the ${SP.length} burrow spots don't overlap${close.length?' ('+close.join(', ')+')':''}`);
+  ok(SP.every(s=>s.x-22>=28&&s.x+22<=372&&s.y-22>=46&&s.y+22<=250),'every spot is inside the burrow');
+  const V=require(path.join(ROOT,'shared/voice.js'));
+  for(const room of ['burrow','science-explorers/weather']){const clips=require(path.join(ROOT,room,'voice/clips.js')),lines=require(path.join(ROOT,room,'voice/lines.js'));
+    const miss=lines.flatMap(l=>V.split(l)).filter(p=>!clips[V.key(p)]||!fs.existsSync(path.join(ROOT,room,'voice',clips[V.key(p)])));
+    ok(!miss.length,`${room}: every listed line has its clips${miss.length?' (missing: '+miss.slice(0,3).join(' | ')+')':''}`)}
+  console.log(fails?`${fails} problem(s)`:'All good');process.exit(fails?1:0)})();
