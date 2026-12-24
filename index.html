@@ -215,12 +215,13 @@ footer{color:var(--soft);font-size:14px;text-align:center;padding:0 20px 30px}
       <li>Reading Town, Music Studio, Writing Workshop, Code Quest, Science Explorers, the Physics Lab, the Biology Lab, the Chemistry Lab and Globe Trotters speak words aloud using the device's built-in voice, and Music Studio plays notes made by the browser. You can turn the sound off on every page.</li>
       <li>In Code Quest, children's programs run only in their own browser.</li>
       <li><b>Each player's progress:</b> the <a href="grown-ups.html">grown-ups' page</a> shows the skills each player has practised, the ones they missed most, and when they last played.</li>
-      <li><b>Use it like an app:</b> on an iPhone or iPad, open this page in Safari, tap the Share button, then <b>Add to Home Screen</b>. On Android, open it in Chrome, tap the ⋮ menu, then <b>Add to Home screen</b> or <b>Install app</b>. It then opens full screen from its own icon.</li>
+      <li><b>Use it like an app:</b> on an iPhone or iPad, open this page in Safari, tap the Share button, then <b>Add to Home Screen</b>. On Android, open it in Chrome, tap the ⋮ menu, then <b>Add to Home screen</b> or <b>Install app</b>. It then opens from its own icon like an app. On an iPhone or iPad the app keeps its own saves, so stars already earned in Safari won't show there: it starts fresh.</li>
     </ul>
   </section>
 </div></main>
 <footer>Learning Academy · works on phones, tablets and computers</footer>
 
+<script>window.HAD_PLAYERS=(()=>{try{return!!localStorage.getItem('academy-profiles')}catch(e){return false}})()</script>
 <script src="shared/profiles.js"></script>
 <script src="shared/academy-map.js"></script>
 <script>
@@ -244,16 +245,18 @@ function paintPlayers(){const box=document.getElementById('players');if(!P){box.
   box.innerHTML=P.list().map(p=>{const per=MAP.WORLDS.map(w=>({w,n:starsIn(w,p)})),total=per.reduce((a,x)=>a+x.n,0);
     const pl=P.playedMap(p.id),last=Math.max(0,...Object.values(pl).filter(Number.isFinite)),room=last?Object.keys(pl).find(k=>pl[k]===last):'',
       R=room&&(MAP.roomAt(room)||null),W=room&&MAP.WORLDS.find(w=>room.startsWith(w.folder));
-    return`<section class="player${p.id===cur.id?' now':''}" aria-label="${esc(P.label(p))}">
-      <div class="top">${P.face(p)}<div><b>${esc(P.label(p))}</b><span class="total">⭐ ${total} star${total===1?'':'s'}</span></div></div>
+    return`<article class="player${p.id===cur.id?' now':''}" aria-label="${esc(P.label(p))}${p.id===cur.id?', playing now':''}">
+      <div class="top">${P.face(p)}<div><b>${esc(P.label(p))}${p.id===cur.id?' <span class="sr">(playing now)</span>':''}</b><span class="total">⭐ ${total} star${total===1?'':'s'}</span></div></div>
       <ul class="wstars">${per.map(({w,n})=>`<li class="${n?'':'none'}" style="--c:${w.c}" title="${esc(w.name)}"><span aria-hidden="true">${w.icon}</span><span class="sr">${esc(w.name)}:</span> ${n}</li>`).join('')}</ul>
       ${last?`<p class="last" style="margin:0">Last played ${when(last)}${R?`, in ${esc(R.icon+' '+R.name)}`:W?`, in ${esc(W.icon+' '+W.name)}`:''}</p>`:''}
-    </section>`}).join('');
+    </article>`}).join('');
   box.insertAdjacentHTML('beforeend',`<div class="plink"><a class="btn" href="grown-ups.html"><span aria-hidden="true">📋</span> Grown-ups' page</a></div>`)}
 paintWorlds();paintPlayers();
 document.addEventListener('academy-profile',()=>{paintWorlds();paintPlayers()});
-/* First visit in this tab: ask who's playing here, once for the whole Academy. Every world then uses that player. */
-if(P&&P.canSave&&!P.picked())P.picker({required:true,reload:false});
+/* First visit in this tab: ask who's playing here, once for the whole Academy. Every world then uses that player.
+   A family with one player who has already played isn't asked every time: that player is picked (the chip still
+   changes player or adds one). A brand-new device always asks, so the first child picks their own animal. */
+if(P&&P.canSave&&!P.picked()){if(window.HAD_PLAYERS&&P.list().length===1)P.select(P.list()[0].id);else P.picker({required:true,reload:false})}
 </script>
 </body>
 </html>

@@ -80,10 +80,10 @@ function adopt(world,o={}){S=load();ensure();if(S.adopted[world])return;
 /* ---------- What each player played, and when ----------
    A world's core calls played(world,key) each time it saves something for the current player. The room is this page's
    folder ("code-quest/robot-path/"); the time goes in hub-p1.played, at most once a minute per room, so a busy game
-   doesn't write all the time. Settings (sound, voice, band, unlock) don't count as playing. Like every save, it stays
+   doesn't write all the time. Settings (sound, voice, band, unlock, the piano's listening options) don't count as playing. Like every save, it stays
    on this device and is deleted with the player. */
 const ROOT=(()=>{try{const s=document.currentScript&&document.currentScript.src;return s?new URL('..',s).pathname:''}catch(e){return''}})();
-const NOTPLAY=/^(sound|voice|rate|band|unlock|.*-unlock|read-soundstyle|read-soundcheck)$/,noted={};
+const NOTPLAY=/^(sound|voice|rate|band|unlock|playMode|anyOct|singTol|.*-(unlock|band|voice|rate)|read-soundstyle|read-soundcheck)$/,noted={};
 function here(){try{const p=location.pathname;if(!ROOT||!p.startsWith(ROOT))return'';return decodeURIComponent(p.slice(ROOT.length)).replace(/[^/]*$/,'')}catch(e){return''}}
 const playedKey=id=>'hub-'+id+'.played';
 function playedMap(id){try{const m=JSON.parse(ls.get(playedKey(id)));return m&&typeof m==='object'?m:{}}catch(e){return{}}}

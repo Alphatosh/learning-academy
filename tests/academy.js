@@ -60,11 +60,17 @@ for(const v of VIEWS){console.log('\n'+v.name);const W=v.name;
     await p.goto(BASE+'math-arcade/index.html');await p.waitForTimeout(150);
     if(await p.isVisible('.pf-ov'))bad(W,'the Math Arcade asked again after the hub');else ok('picked once on the hub; the Math Arcade used it')}
   await sideways('hub');
+  /* 1b. With one player who has played before, a new visit picks them without asking */
+  await p.evaluate(()=>sessionStorage.clear());await p.goto(BASE+'index.html');await p.waitForTimeout(150);
+  if(await p.isVisible('.pf-ov'))bad(W,'one player: the hub asked again');else if(!await p.evaluate(()=>sessionStorage.getItem('academy-player')))bad(W,'one player: not picked');else ok('one player: picked without asking on a new visit');
+  /* 1c. The grown-ups' page opened first on a brand-new device */
+  await ls({});await p.goto(BASE+'grown-ups.html');await p.waitForTimeout(150);
+  if(!/stars in every world/.test(await p.textContent('#view')))bad(W,'grown-ups\' page is empty on a brand-new device');else ok('grown-ups\' page works on a brand-new device');
 
   /* 2. Old saves: from before kid profiles, plus two players, one world already on profiles */
   const OLD={'arcade-stars':5,'music-stars':3,'academy-stars':2,'academy-read-best':{1:3},'music-miss':{'music.note.64':4},
     'academy-profiles':{v:1,list:[{id:'p1',avatar:'fox',name:''},{id:'p2',avatar:'owl',name:'Mia'}],current:'p2',next:3,adopted:{'code-':true}},
-    'code-p2.stars':4,'code-p2.miss':{'code.path.2':2,'code.loop.1':1},'code-p2.tokens':{'code.path.1':1},'code-p1.stars':1};
+    'code-p2.stars':4,'code-p2.miss':{'code.path.2':2,'code.loop.1':1},'code-p2.tokens':{'code.path.1':1,'code.path.3':0},'code-p1.stars':1};
   await p.goto(BASE+'index.html');await ls(OLD);await p.evaluate(()=>sessionStorage.setItem('academy-player','p1'));await p.reload();await p.waitForTimeout(150);
   const tot=async()=>p.$$eval('.player',ps=>ps.map(x=>x.querySelector('.total').textContent.replace(/\D/g,'')));
   let t=await tot();if(t.join()!=='11,4')bad(W,`hub totals before moving old saves: ${t} (want Fox 11, Mia 4)`);else ok('old saves count for the first player on the hub (Fox 11, Mia 4)');
@@ -91,7 +97,7 @@ for(const v of VIEWS){console.log('\n'+v.name);const W=v.name;
   await press('a[href="grown-ups.html"]');await p.waitForURL(/grown-ups/);await p.waitForTimeout(120);
   const tabs=await p.$$eval('.tab',b=>b.map(x=>x.getAttribute('aria-selected')));if(tabs.join()!=='false,true')bad(W,`tabs ${tabs}: Mia (playing) should be shown first`);
   let view=(await p.textContent('#view')).replace(/\s+/g,' ');
-  for(const want of['⭐ 4','Rocks in the way (plan a path around rocks)','missed 2 times','Code Quest · Robot Path','Go, Bolt, go!','🤖 Robot Path (today)'])
+  for(const want of['⭐ 4','Rocks in the way (plan a path around rocks)','missed 2 times','Code Quest · Robot Path','Go, Bolt, go!','Bug hunt','🤖 Robot Path (today)'])
     if(!view.includes(want))bad(W,`grown-ups' page for Mia lacks "${want}"`);
   if(view.indexOf('Rocks in the way')>view.indexOf('Loop Land'))bad(W,'misses not sorted, most first');
   await shot('grown-ups-mia');await sideways('grown-ups page');

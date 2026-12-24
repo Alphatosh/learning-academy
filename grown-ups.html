@@ -72,7 +72,7 @@ main .wrap{padding-top:22px;padding-bottom:40px;display:grid;gap:22px}
 
 <main><div class="wrap">
   <div class="tabs" id="tabs" role="tablist" aria-label="Players"></div>
-  <div id="view" role="tabpanel" tabindex="-1"></div>
+  <div id="view" tabindex="0"></div>
   <section class="card">
     <h2>About these numbers</h2>
     <ul class="note" style="margin:0;padding-left:20px">
@@ -104,7 +104,9 @@ function when(t){if(!t)return'not noted yet';const d=new Date(t),n=new Date(),da
 function named(id,w){const s=MAP.skill(id,w.id);return{...s,label:s.name||(s.room?`A skill in ${s.room.name}`:`A skill in ${w.name}`)}}
 
 function report(p){const played=P.playedMap(p.id),worlds=MAP.WORLDS.map(w=>{
-    const stars=+save(w,p,'stars',0)||0,miss=obj(save(w,p,'miss',{})),tokens=obj(save(w,p,'tokens',{}));
+    /* tokens are spent in games (the count drops to 0), so a key that's there at all means it was practised;
+       the Math Arcade also keeps the skills learned for good */
+    const stars=+save(w,p,'stars',0)||0,miss=obj(save(w,p,'miss',{})),tokens={...obj(save(w,p,'learned',{})),...obj(save(w,p,'tokens',{}))};
     const rooms=Object.entries(played).filter(([r])=>r.startsWith(w.folder)).sort((a,b)=>b[1]-a[1]);
     const last=rooms.length?rooms[0][1]:0;
     return{w,stars,miss,tokens,rooms,last}});
@@ -114,7 +116,7 @@ function report(p){const played=P.playedMap(p.id),worlds=MAP.WORLDS.map(w=>{
   const top=misses.slice(0,6),active=worlds.filter(x=>x.stars||x.rooms.length||Object.keys(x.tokens).length||Object.keys(x.miss).length);
   const lastRoom=last?worlds.flatMap(x=>x.rooms).find(([,t])=>t===last):null,LR=lastRoom&&MAP.roomAt(lastRoom[0]);
   const name=esc(P.label(p));
-  let h=`<section class="card" aria-label="${name}: summary"><h2>${P.face(p,'big')} ${name}</h2><div class="sum">
+  let h=`<section class="card" aria-label="${name}: summary"><h2>${P.face(p)} ${name}</h2><div class="sum">
     <div class="fact"><b>⭐ ${total}</b><span>star${total===1?'':'s'} in every world</span></div>
     <div class="fact"><b>${active.length} of ${MAP.WORLDS.length}</b><span>worlds tried</span></div>
     <div class="fact"><b>${last?when(last):'—'}</b><span>last played${LR?` (${esc(LR.icon+' '+LR.name)})`:''}</span></div>
@@ -125,7 +127,7 @@ function report(p){const played=P.playedMap(p.id),worlds=MAP.WORLDS.map(w=>{
       ${misses.length>top.length?`<p class="note" style="margin-top:10px">${misses.length-top.length} more skill${misses.length-top.length===1?' has':'s have'} a miss or two.</p>`:''}`
     :`<p class="muted">No misses to practise right now.</p>`}</section>`;
   const idle=worlds.filter(x=>!active.includes(x));
-  h+=`<section class="card"><h2>Each world</h2>${active.length?'':'<p class="muted">Nothing played yet.</p>'}${active.map(x=>{const tk=Object.entries(x.tokens).filter(([,n])=>+n>0).map(([id])=>named(id,x.w)),
+  h+=`<section class="card"><h2>Each world</h2>${active.length?'':'<p class="muted">Nothing played yet.</p>'}${active.map(x=>{const tk=Object.keys(x.tokens).map(id=>named(id,x.w)),
       seen=new Set(),pr=tk.filter(t=>!seen.has(t.label)&&seen.add(t.label));
     return`<div class="world"><h3><span aria-hidden="true">${x.w.icon}</span> ${esc(x.w.name)} <small>⭐ ${x.stars} · ${x.last?'last played '+when(x.last):x.stars||pr.length?'last played: not noted yet':'not played yet'}</small></h3>
       ${x.rooms.length?`<p class="note" style="margin:6px 0 0">Rooms: ${x.rooms.map(([r,t])=>{const R=MAP.roomAt(r);return R?`${esc(R.icon+' '+R.name)} (${when(t)})`:''}).filter(Boolean).join(', ')||'the world’s front page'}</p>`:''}
@@ -134,16 +136,20 @@ function report(p){const played=P.playedMap(p.id),worlds=MAP.WORLDS.map(w=>{
   return h}
 
 let shown=null;
-function tabs(){const list=P.list();if(!list.some(p=>p.id===shown))shown=P.current().id;
+function tabs(){const cur=P.current(),list=P.list();if(!list.some(p=>p.id===shown))shown=cur.id;
   $('#tabs').innerHTML=list.map(p=>`<button class="tab" role="tab" id="t-${p.id}" aria-controls="view" aria-selected="${p.id===shown}" tabindex="${p.id===shown?0:-1}" data-id="${p.id}">${P.face(p)}<span>${esc(P.label(p))}</span></button>`).join('');
-  $('#tabs').hidden=list.length<2;$('#view').setAttribute('aria-labelledby','t-'+shown);
+  const many=list.length>1;$('#tabs').hidden=!many;
+  if(many){$('#view').setAttribute('role','tabpanel');$('#view').setAttribute('aria-labelledby','t-'+shown)}else{$('#view').removeAttribute('role');$('#view').removeAttribute('aria-labelledby')}
   $('#view').innerHTML=report(list.find(p=>p.id===shown))}
 $('#tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;shown=b.dataset.id;tabs();$('#t-'+shown).focus()};
 $('#tabs').onkeydown=e=>{const b=[...document.querySelectorAll('.tab')],i=b.indexOf(document.activeElement);if(i<0)return;
   const j=e.key==='ArrowRight'?(i+1)%b.length:e.key==='ArrowLeft'?(i-1+b.length)%b.length:e.key==='Home'?0:e.key==='End'?b.length-1:-1;
   if(j<0)return;e.preventDefault();shown=b[j].dataset.id;tabs();$('#t-'+shown).focus()};
 tabs();
-window.addEventListener('storage',tabs);
+/* Another tab saved something (a child playing): show it, but only for saves this page reads, at most every few
+   seconds, and keep the grown-up's place. */
+let redraw=0;window.addEventListener('storage',e=>{if(e.key&&!/^academy-profiles$|^hub-|\.(stars|miss|tokens|learned)$|-(stars|miss|tokens|learned)$/.test(e.key))return;
+  clearTimeout(redraw);redraw=setTimeout(()=>{const f=document.activeElement,id=f&&f.id,y=scrollY;tabs();scrollTo(0,y);if(id&&document.getElementById(id))document.getElementById(id).focus({preventScroll:true})},3000)});
 </script>
 </body>
 </html>
