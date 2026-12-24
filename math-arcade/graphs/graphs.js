@@ -43,6 +43,8 @@ const SETS={
    {id:'grapes',e:'🍇',one:'bunch of grapes',many:'grapes',w:'Grapes'},{id:'berries',e:'🍓',one:'strawberry',many:'strawberries',w:'Strawberries'}],
    most:'Which fruit got the most votes?',fewest:'Which fruit got the fewest votes?',groups:['Grade 4','Grade 5']}};
 const SETLIST=Object.values(SETS);
+/* big counts (tens of them) for levels 5: a month has at most 31 days, so no weather there */
+const BIGSETS=SETLIST.filter(S=>S.id!=='weather');
 /* "How many …" for one kind, and "how many more" for two, in words with no numbers */
 const howMany=(S,k)=>({weather:`How many days were ${k.w.toLowerCase()}?`,pond:`How many ${k.many} did we see?`,flowers:`How many ${k.many} did Bea visit?`,fruit:`How many votes did ${k.many} get?`})[S.id];
 const howMore=(S,a,b)=>({weather:`How many more ${a.many} than ${b.many}?`,pond:`How many more ${a.many} than ${b.many}?`,flowers:`How many more ${a.many} than ${b.many}?`,fruit:`How many more votes did ${a.many} get than ${b.many}?`})[S.id];
@@ -311,19 +313,19 @@ function make(t){
      show:tallyTable(D),build:{kind:'bar',D,want:D.vals.slice(),step:1,max:10},ans:'ok',
      explain:'Each bar stops at its count: '+D.kinds.map((k,i)=>`${k.w} ${D.vals[i]}`).join(', ')+'.',explainSay:'Count the tally marks for each kind, and make its bar stop at that number.'}}
  /* ----- level 5 ----- */
- case'keyread':{const key=pick([2,5,10]),D=dataset({hi:7,n:4});D.vals=D.vals.map(v=>v*key);const i=rnd(0,3),v=D.vals[i];
+ case'keyread':{const key=pick([2,5,10]),D=dataset({set:pick(BIGSETS),hi:7,n:4});D.vals=D.vals.map(v=>v*key);const i=rnd(0,3),v=D.vals[i];
    return{skill:'data.key.read',topic:'k'+key,key:'kr'+key+D.vals+i,ask:howMany(D.S,D.kinds[i]),say:`Each picture means ${key}. ${howMany(D.S,D.kinds[i])}`,show:pictoSvg(D,{key}),
-     choices:nums(v,[v/key,v+key,v-key,v+1],{lo:1,step:1}),ans:String(v),explain:`There are ${v/key} pictures, and each one means ${key}. Count by ${key}s: ${v}.`,explainSay:`Count the pictures by ${key}s.`}}
- case'keyhalf':{const key=pick([2,2,10]),D=dataset({hi:6,n:4});const i=rnd(0,3);D.vals=D.vals.map((v,j)=>v*key+(j===i?key/2:0));const v=D.vals[i];
+     choices:nums(v,[v/key,v+key,v-key,v+2*key],{lo:1,step:key}),ans:String(v),explain:`There are ${v/key} pictures, and each one means ${key}. Count by ${key}s: ${v}.`,explainSay:`Count the pictures by ${key}s.`}}
+ case'keyhalf':{const key=pick([2,2,10]),D=dataset({set:pick(BIGSETS),hi:6,n:4});const i=rnd(0,3);D.vals=D.vals.map((v,j)=>v*key+(j===i?key/2:0));const v=D.vals[i];
    return{skill:'data.key.half',topic:'h'+key,key:'kh'+key+D.vals+i,ask:howMany(D.S,D.kinds[i]),say:`Each picture means ${key}. ${howMany(D.S,D.kinds[i])}`,show:pictoSvg(D,{key}),
      choices:nums(v,[v-key/2,v+key/2,(v-key/2)/key+1,v+key],{lo:1}),ans:String(v),
      explain:`${(v-key/2)/key} whole pictures make ${v-key/2}, and the half picture means ${key/2} more: ${v}.`,explainSay:`Count the whole pictures by ${key}s. The half picture means half of ${key}.`}}
- case'scaleread':{const step=pick([2,5,10]),D=dataset({lo:1,hi:8});const half=step!==5&&Math.random()<.5;
+ case'scaleread':{const step=pick([2,5,10]),D=dataset({set:pick(BIGSETS),lo:1,hi:8});const half=step!==5&&Math.random()<.5;
    D.vals=D.vals.map(v=>v*step);const i=rnd(0,3);if(half)D.vals[i]-=step/2;const v=D.vals[i];
    return{skill:'data.scale.read',topic:'s'+step+(half?'h':''),key:'sr'+step+D.vals+i,ask:howMany(D.S,D.kinds[i]),say:`This graph counts by ${step}s. ${howMany(D.S,D.kinds[i])}`,show:barSvg(D,{step,max:step*8}),
-     choices:nums(v,[v+step,v-step,v/step,half?v+step/2:v+1],{lo:1}),ans:String(v),
+     choices:nums(v,[v+step,v-step,Math.round(v/step),half?v+step/2:v+2*step],{lo:1,step:half?step/2:step}),ans:String(v),
      explain:half?`The bar stops halfway between ${v-step/2} and ${v+step/2}, so it is ${v}.`:`The bar stops on the ${v} line.`,explainSay:half?'The bar stops halfway between two lines, so it is halfway between their numbers.':'Look across from the top of the bar.'}}
- case'scalebuild':{const step=pick([2,5,10]),D=dataset({n:3,distinct:false,lo:1,hi:8});D.vals=D.vals.map(v=>v*step);
+ case'scalebuild':{const step=pick([2,5,10]),D=dataset({set:pick(BIGSETS),n:3,distinct:false,lo:1,hi:8});D.vals=D.vals.map(v=>v*step);
    return{skill:'data.scale.build',topic:'b'+step,key:'sb'+step+D.vals,ask:`Make the bar graph match the table. It counts by ${step}s.`,say:`Make the bar graph match the table. It counts by ${step}s.`,
      show:`<table class="tchart"><caption>${esc(D.S.title)}</caption><tr><th scope="col">Kind</th><th scope="col">How many</th></tr>${D.kinds.map((k,i)=>`<tr><th scope="row"><span class="emo" aria-hidden="true">${k.e}</span> ${esc(k.w)}</th><td class="num">${D.vals[i]}</td></tr>`).join('')}</table>`,
      build:{kind:'bar',D,want:D.vals.slice(),step,max:step*8},ans:'ok',
