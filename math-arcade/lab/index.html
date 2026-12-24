@@ -115,8 +115,9 @@ function open(l){if(run)run.stop();$('#list').hidden=true;$('#player').hidden=fa
 function openGame(G){if(run)run.stop();$('#list').hidden=true;$('#player').hidden=false;
   run=Lab.playGame(G,$('#player'),{onExit:()=>{location.hash=''}})}
 /* #equal-groups opens a lesson; #times, #share, #place-value, #count-on, #count-back, #fractions, #equals or #money (a skill ID) opens the first lesson for that skill.
-   #game-groups (or #game-line, #game-tens, #game-bars, #game-array, #game-scale, #game-coins) opens a Lab's mini-game. #money opens the first coin lesson. */
-function route(){const h=decodeURIComponent(location.hash.slice(1)),l=L.find(x=>x.id===h)||L.find(x=>x.concept===h),G=h.startsWith('game-')&&GAMES[h.slice(5)];
+   #game-groups (or #game-line, #game-tens, #game-bars, #game-array, #game-scale, #game-coins) opens a Lab's mini-game. #money opens the first coin lesson.
+   A lesson marked later (Fractions on a number line builds on the Fraction Bars Lab) is never the one a skill opens. */
+function route(){const h=decodeURIComponent(location.hash.slice(1)),l=L.find(x=>x.id===h)||L.find(x=>x.concept===h&&!x.later)||L.find(x=>x.concept===h),G=h.startsWith('game-')&&GAMES[h.slice(5)];
   if(l)open(l);else if(G)openGame(G);else{if(run){run.stop();run=null}$('#player').hidden=true;$('#player').innerHTML='';$('#list').hidden=false;list()}scrollTo({top:0})}
 addEventListener('hashchange',route);route();
 }

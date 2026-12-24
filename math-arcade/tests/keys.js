@@ -7,6 +7,9 @@
    - every sum written in the words is right: a × b = n, a + b = c + d, ½ = 2⁄4, 17 ÷ 5 = 3 r 2 (both in what Pip says
      and in hints, "watch me" and "why"), and every question like "8 + ? = 13" or "What is 27 + 15?" is right with the answer
    - Yes/No questions match the scale, mystery boxes balance, and "which is bigger?" matches the fractions
+   - fraction lines (Fractions on a number line): "what fraction is Hoppy on?" is where the hops end, "closer to 0 or 1?"
+     matches Hoppy's fraction against ½ (and Hoppy is never on ½), and Pip names the fraction Hoppy has to reach
+     (tests/linekeys.js runs the line tool itself)
    - coins: money is read as cents ($1.35 + 65¢ = $2), "how much money?" is the tray's total, change is what was paid take
      away the price, and the fewest coins are found again by trying every way (tests/coinkeys.js runs the coin tool itself)
    - every build can be done with that tool's setup (sizes, limits and goals fit), and every ask has hints and a "why"
@@ -150,7 +153,10 @@ function checkSetup(where,tool,S,st){S=S||{};const need=(c,m)=>{if(!c)bad(where,
   if(tool==='array'){const max=S.max||10;need((S.rows||1)<=max&&(S.cols||1)<=max&&(S.rows||1)>=1&&(S.cols||1)>=1,`${S.rows} × ${S.cols} array (most is ${max})`);
     if(S.at!=null)need(S.at>=1&&S.at<S.rows,'cut under row '+S.at)}
   if(tool==='line'){const from=S.from??0,to=S.to??20,start=S.start??from,end=start+(S.jumps||[]).reduce((a,b)=>a+b,0);
-    need(start>=from&&start<=to&&end>=from&&end<=to,`Hoppy at ${start}, landing on ${end}, on a ${from}–${to} line`)}
+    need(start>=from&&start<=to&&end>=from&&end<=to,`Hoppy at ${start}, landing on ${end}, on a ${from}–${to} line`)
+    /* a fraction line (den) counts in parts: from 0 to at most 2 wholes, and no more than 8 parts in a whole */
+    if(S.den!=null)need(S.den>=2&&S.den<=8&&from===0&&to>=S.den&&to<=2*S.den&&(S.steps||[1]).every(k=>k===1),`fraction line ${from}–${to} in ${S.den}ths`);
+    if(S.half)need(S.den&&S.den<=to,'a ½ line with no fraction line')}
   if(tool==='scale'){const max=S.max||20,L=S.left||[],R=S.right||[];need(L.length<=max&&R.length<=max,'too many weights');
     if(S.box!=null&&L.concat(R).includes('?')){const v=a=>a.reduce((x,y)=>x+(y==='?'?S.box:y),0);need(v(L)===v(R),'the mystery box doesn’t balance the scale')}}
   if(tool==='blocks'){need((S.tens||0)<=9&&(S.tens||0)>=0&&(S.ones||0)>=0,'blocks')}
@@ -193,6 +199,14 @@ function checkStep(where,st,cur){steps++;if(st.tool)checkSetup(where,st.tool,st.
     if(T==='blocks'&&S.hideCounts&&typeof q.ans==='number'&&q.ans!==(S.tens||0)*10+(S.ones||0))bad(where,'the blocks show a different number',st);
     if(T==='bars'&&S.hideCounts&&S.bars&&S.bars.length===1){const b=S.bars[0];if(plain(ans)!==b.n+'⁄'+b.d)bad(where,`the bar shows ${b.n}/${b.d}, the answer is ${plain(ans)}`,st)}
     if(T==='array'&&/[×+]/.test(ans)&&av&&!same(av,[(S.rows||0)*(S.cols||0),1]))bad(where,`the array has ${S.rows*S.cols} dots, the answer ${ans} doesn’t`,st);
+    /* a fraction line: "what fraction is Hoppy on?" is where the hops end, written as parts of the whole */
+    if(T==='line'&&S.den&&S.jumps&&S.hideCounts&&typeof q.ans==='string'){const end=(S.start||0)+S.jumps.reduce((a,b)=>a+b,0),want=end%S.den?`${end}⁄${S.den}`:String(end/S.den);
+      if(plain(ans)!==want)bad(where,`Hoppy lands on ${want}, the answer is ${plain(ans)}`,st)}
+    /* closer to 0 or to 1: Hoppy's fraction against ½ (never exactly ½) */
+    if(ch.includes('Closer to 0')){const p=S.start??0,d=S.den;
+      if(T!=='line'||!d||!S.place)bad(where,'"closer to 0 or 1?" with no fraction line',st);
+      else{if(2*p===d)bad(where,'Hoppy is exactly on ½',st);if(ans!==(2*p<d?'Closer to 0':'Closer to 1'))bad(where,`Hoppy is on ${p}⁄${d}, the answer is ${ans}`,st);
+        if(!plain(texts(st.say).join(' ')).includes(`${p}⁄${d}`))bad(where,`the question doesn’t name ${p}⁄${d}`,st)}}
     if(T==='line'&&S.jumps&&S.hideCounts&&typeof q.ans==='number'){const end=(S.start||0)+S.jumps.reduce((a,b)=>a+b,0);
       if(q.ans!==end&&q.ans!==S.jumps.length)bad(where,`Hoppy lands on ${end} after ${S.jumps.length} jumps, the answer is ${q.ans}`,st)}
     /* coins: "how much money?" is the tray's total, change is what was paid take away the price, and the fewest coins
@@ -210,6 +224,10 @@ function checkStep(where,st,cur){steps++;if(st.tool)checkSetup(where,st.tool,st.
       if(fr.length===2&&fr.every(Boolean)){const [a,b]=fr,cmp=a[0]*b[1]-b[0]*a[1],want=cmp===0?SAMEF:cmp>0?ch.find(c=>c!==SAMEF&&same(num(plain(c)),a)):ch.find(c=>c!==SAMEF&&same(num(plain(c)),b));
         if(ans!==want)bad(where,`bigger: answer ${plain(ans)} but ${show(a)} vs ${show(b)}`,st)}}}
   if(st.goal!=null){if(!cur.tool)bad(where,'a build step with no tool on screen',st);else checkBuild(where,cur.tool,cur.setup,st.goal,st);
+    /* a fraction line: Pip names the fraction Hoppy has to reach */
+    if(cur.tool==='line'&&cur.setup&&cur.setup.den&&st.goal.kind!=='skip'){const S=cur.setup,d=S.den,t=st.goal.kind==='at'?st.goal.n:(S.start||0)+st.goal.by,say=plain(texts(st.say).join(' '));
+      if(t%d&&!say.includes(`${t}⁄${d}`)&&!/halfway/.test(say))bad(where,`Hoppy has to reach ${t}⁄${d}, but Pip doesn’t say it`,st);
+      if(/halfway/.test(say)&&2*t!==d)bad(where,`halfway is ${d/2}⁄${d}, the goal is ${t}⁄${d}`,st)}
     if(!texts(st.hints).length)bad(where,'build has no hints',st)}
   if(st.goal==null&&!st.ask&&!texts(st.say).length)bad(where,'a step with nothing to say',st)}
 
