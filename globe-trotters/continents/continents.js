@@ -19,32 +19,44 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 /* ---------- The seven continents ---------- */
 const CONTS=[
  {id:'na',w:'North America',e:'🍁',col:'#e9a23b',
+  easy:'North America is our home. Canada, the United States and Mexico are in North America.',
   learn:'North America is our home. Canada, the United States, Mexico, and the countries of Central America and the Caribbean are all in North America. So is Greenland, the biggest island in the world.'},
  {id:'sa',w:'South America',e:'🦜',col:'#6cbf5a',
+  easy:'South America has the Amazon, the biggest rainforest in the world.',
   learn:'South America has the Amazon, the biggest rainforest in the world, and the Andes, the longest line of mountains on land. Brazil is its biggest country.'},
  {id:'eu',w:'Europe',e:'🏰',col:'#8f7ae0',
+  easy:'Europe is a small continent with lots of countries. It is joined to Asia.',
   learn:'Europe is a small continent with many countries, like France, Germany, Italy and Ukraine. Europe and Asia are joined together, with the Ural Mountains between them.'},
  {id:'af',w:'Africa',e:'🦁',col:'#e36a3e',
-  learn:'Africa has the Sahara, the biggest hot desert in the world, and the Nile, one of the two longest rivers in the world. Africa has 54 countries, more than any other continent.'},
+  easy:'Africa has the Sahara, the biggest hot desert in the world.',
+  learn:'Africa has the Sahara, the biggest hot desert in the world, and the Nile, one of the two longest rivers in the world. Africa has 54 countries in the United Nations, more than any other continent.'},
  {id:'as',w:'Asia',e:'🐼',col:'#d9c33b',
+  easy:'Asia is the biggest continent. More people live there than anywhere else.',
   learn:'Asia is the biggest continent, and more people live there than anywhere else. It has Mount Everest, the highest mountain in the world, and countries like China, India and Japan.'},
  {id:'oc',w:'Australia and Oceania',e:'🦘',col:'#3db3a0',
+  easy:'This is the smallest continent. Kangaroos live in Australia, the biggest country here.',
   learn:'This is the smallest continent. It has Australia, New Zealand, Papua New Guinea and many islands in the Pacific Ocean. Some books call it Australia, and some call it Oceania.'},
  {id:'an',w:'Antarctica',e:'🐧',col:'#f4f7fb',
+  easy:'Antarctica is the coldest place on Earth. It is covered in thick ice.',
   learn:'Antarctica is at the South Pole. It is the coldest place on Earth, and almost all of it is under thick ice. Penguins live on its coasts. No one lives there for good, but scientists take turns staying at research stations.'}];
 const CONT=Object.fromEntries(CONTS.map(x=>[x.id,x]));
 
 /* ---------- The five oceans ---------- */
 const OCEANS=[
  {id:'pacific',w:'Pacific Ocean',short:'Pacific',e:'🐳',col:'#6fb0e3',
+  easy:'The Pacific is the biggest ocean. You can see it on both sides of the map.',
   learn:'The Pacific is the biggest and deepest ocean. It lies between Asia and Australia on one side and North and South America on the other. On a flat map it is cut in two, so you see it on both edges. It touches British Columbia.'},
  {id:'atlantic',w:'Atlantic Ocean',short:'Atlantic',e:'🐬',col:'#8cc0ea',
-  learn:'The Atlantic is the second biggest ocean. It lies between North and South America on one side and Europe and Africa on the other. It touches Nova Scotia, Newfoundland and Labrador, and Canada\'s east coast.'},
+  easy:"The Atlantic is between the Americas and Europe and Africa. It touches Canada's east coast.",
+  learn:'The Atlantic is the second biggest ocean. It lies between North and South America on one side and Europe and Africa on the other. It touches Canada\'s east coast, like Nova Scotia and Newfoundland and Labrador.'},
  {id:'indian',w:'Indian Ocean',short:'Indian',e:'🐢',col:'#5e9fd8',
-  learn:'The Indian Ocean lies between Africa, Asia and Australia. It is the warmest ocean.'},
+  easy:'The Indian Ocean is between Africa, Asia and Australia.',
+  learn:'The Indian Ocean lies between Africa, Asia and Australia. It is the warmest of the five oceans.'},
  {id:'southern',w:'Southern Ocean',short:'Southern',e:'🌬️',col:'#a9cdee',
+  easy:'The Southern Ocean goes all the way around Antarctica.',
   learn:'The Southern Ocean goes all the way around Antarctica. It is very cold and very windy. Some older maps leave it out and show only four oceans.'},
  {id:'arctic',w:'Arctic Ocean',short:'Arctic',e:'❄️',col:'#c6dff5',
+  easy:"The Arctic is the smallest ocean, up at the North Pole. It touches Canada's north.",
   learn:'The Arctic is the smallest ocean, at the top of the world around the North Pole. Much of it is covered with sea ice, where polar bears hunt. It touches Canada\'s north.'}];
 const OCEAN=Object.fromEntries(OCEANS.map(x=>[x.id,x]));
 const PLACE={...CONT,...OCEAN};
@@ -65,7 +77,7 @@ const FACTS=[
  {id:'canada-cont',ask:'Which continent is Canada in?',ans:'na',pool:'cont',card:'home',
   why:'Canada is in North America, with the United States and Mexico.'},
  {id:'most-countries',ask:'Which continent has the most countries?',ans:'af',pool:'cont',card:'most',pro:true,
-  why:'Africa has 54 countries, more than any other continent.'},
+  why:'Africa has 54 countries in the United Nations, more than any other continent.'},
  {id:'most-people',ask:'Which continent do the most people live in?',ans:'as',pool:'cont',card:'most',pro:true,
   why:'More than half of all the people in the world live in Asia.'},
  {id:'biggest-ocean',ask:'Which is the biggest ocean?',ans:'pacific',pool:'ocean',card:'size',
@@ -101,20 +113,24 @@ const factHl=f=>FACT_HL[f.id]||[f.ans];
 /* ---------- Levels and their Learn cards ---------- */
 const L3CARDS=[
  {id:'size',e:'📏',title:'Biggest and smallest',hl:['as','oc','pacific','arctic'],
+  easy:'There are 7 continents and 5 oceans. Asia is the biggest continent, Australia and Oceania is the smallest, and the Pacific is the biggest ocean.',
   say:'There are 7 continents and 5 oceans on our map. Asia is the biggest continent, and Australia and Oceania is the smallest. The Pacific is the biggest ocean, and the Arctic is the smallest.'},
  {id:'cold',e:'❄️',title:'The poles',hl:['an','arctic','southern'],
+  easy:'Antarctica is the coldest continent, at the South Pole. The Arctic Ocean is at the North Pole.',
   say:'At the bottom of the world, Antarctica sits on the South Pole. It is the coldest continent, and the Southern Ocean goes all the way around it. At the top of the world, the Arctic Ocean covers the North Pole.'},
  {id:'home',e:'🍁',title:'Canada\'s home',hl:['na'],
+  easy:'Canada is in North America.',
   say:'Canada is in North America, with the United States, Mexico, Greenland, Central America and the Caribbean.'},
  {id:'coasts',e:'🌊',title:'Canada\'s three oceans',hl:['pacific','arctic','atlantic'],
+  easy:'Canada touches three oceans: the Pacific in the west, the Arctic in the north and the Atlantic in the east.',
   say:'Canada touches three oceans: the Pacific in the west, the Arctic in the north and the Atlantic in the east. The Atlantic lies between North America and Europe, and the Pacific lies between Asia and North America.'},
  {id:'most',e:'👥',title:'Most countries, most people',hl:['af','as'],pro:true,
-  say:'Africa has 54 countries, more than any other continent. More than half of all the people in the world live in Asia.'}];
+  say:'Africa has 54 countries in the United Nations, more than any other continent. More than half of all the people in the world live in Asia.'}];
 const LEVELS=[
  {n:1,name:'The seven continents',blurb:'Find North America, Africa, Asia and the rest on the map.',types:['tapCont','nameCont'],
-  learn:CONTS.map(c=>({id:c.id,e:c.e,title:c.w,say:c.learn,hl:[c.id]}))},
+  learn:CONTS.map(c=>({id:c.id,e:c.e,title:c.w,say:c.learn,easy:c.easy,hl:[c.id]}))},
  {n:2,name:'The five oceans',blurb:'The Pacific, Atlantic, Indian, Southern and Arctic oceans.',types:['tapOcean','nameOcean'],
-  learn:OCEANS.map(o=>({id:o.id,e:o.e,title:o.w,say:o.learn,hl:[o.id]}))},
+  learn:OCEANS.map(o=>({id:o.id,e:o.e,title:o.w,say:o.learn,easy:o.easy,hl:[o.id]}))},
  {n:3,name:'Biggest, coldest and home',blurb:'The biggest and smallest, the poles, and Canada\'s three oceans.',types:['fact'],learn:L3CARDS},
  {n:4,name:'Around the world',blurb:'A mix of everything, with a free globe to explore.',types:['tapCont','nameCont','tapOcean','nameOcean','fact'],learn:[]}];
 const levelOf=n=>LEVELS.find(L=>L.n===n);
@@ -122,7 +138,11 @@ const levelOf=n=>LEVELS.find(L=>L.n===n);
 const SKILLS={};
 CONTS.forEach(c=>SKILLS['geo.cont.'+c.id]={name:c.w,level:1,card:c.id});
 OCEANS.forEach(o=>SKILLS['geo.ocean.'+o.id]={name:'the '+o.w,level:2,card:o.id});
-FACTS.forEach(f=>SKILLS['geo.fact.'+f.id]={name:f.ask.replace(/\?$/,''),level:3,card:f.card,fact:true});
+FACTS.forEach(f=>SKILLS['geo.fact.'+f.id]={name:f.ask.replace(/\?$/,''),level:3,card:f.card,fact:true,pro:!!f.pro});
+/* The coach's pick: the most-missed skill this player can be asked (Pros-only facts are skipped for Rookies). */
+const coachPick=(miss,band)=>{const e=Object.entries(miss||{}).filter(([k,n])=>n>0&&SKILLS[k]&&(band==='pro'||!SKILLS[k].pro)).sort((a,b)=>b[1]-a[1])[0];return e?e[0]:null};
+/* A Learn card's words for this band: Rookies get the short version where there is one. */
+const cardSay=(c,band)=>band==='pro'||!c.easy?c.say:c.easy;
 
 /* ---------- Questions ----------
    o: {type, n (number of choices), last (the previous question's key, never repeated), band ('rookie'|'pro')}
@@ -156,5 +176,5 @@ const GOAL=8,HEAD=2;
 /* the stamp for a right answer: the place's picture, or a globe for the number questions */
 const stamp=q=>PLACE[q.ans]?{e:PLACE[q.ans].e,w:PLACE[q.ans].w,place:q.ans}:{e:'🌍',w:'the whole world',place:null};
 
-Object.assign(W,{CONTS,CONT,OCEANS,OCEAN,PLACE,FACTS,FACT,N,LEVELS,SKILLS,GOAL,HEAD,isCont,isOcean,levelOf,question,factHl,tapName,stamp});
+Object.assign(W,{coachPick,cardSay,CONTS,CONT,OCEANS,OCEAN,PLACE,FACTS,FACT,N,LEVELS,SKILLS,GOAL,HEAD,isCont,isOcean,levelOf,question,factHl,tapName,stamp});
 })(typeof window!=='undefined'?(window.Continents=window.Continents||{}):module.exports);

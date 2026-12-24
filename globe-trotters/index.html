@@ -73,10 +73,10 @@ a.rm:hover{border-color:var(--accent)}
 <section class="band grown"><div class="wrap">
   <h3>For grown-ups</h3>
   <ul>
-    <li><b>🌍 Continents &amp; Oceans</b> (ages about 5 to 8) has four levels: the seven continents; the five oceans; biggest, coldest and home (the biggest and smallest continent and ocean, the poles, and Canada's three oceans); and a mix with a Free globe to explore. Each level is Learn, then 5 practice questions (tap a place on the map, name the place that's lit up, or a fact with one right answer), then Skye's Big Trip (8 right answers fill a passport with stamps).</li>
-    <li><b>Rookies</b> (about ages 5 to 7) get the main facts with everything read aloud. <b>Pros</b> (about ages 8 to 11) also get facts like which continent has the most countries and which ocean lies between two continents. There are no timers, and a wrong answer lights up the right place with a one-sentence reason.</li>
+    <li><b>🌍 Continents &amp; Oceans</b> (ages about 5 to 11) has four levels: the seven continents; the five oceans; biggest, coldest and home (the biggest and smallest continent and ocean, the poles, and Canada's three oceans); and a mix with a Free globe to explore. Each level is Learn, then 5 practice questions (tap a place on the map, name the place that's lit up, or a fact with one right answer), then Skye's Big Trip (8 right answers fill a passport with stamps).</li>
+    <li><b>Rookies</b> (about ages 5 to 7) get the main facts in one or two short sentences, with everything read aloud. <b>Pros</b> (about ages 8 to 11) also get facts like which continent has the most countries and which ocean lies between two continents. There are no timers, and a wrong answer lights up the right place with a one-sentence reason.</li>
     <li><b>The facts:</b> there are 7 continents on our map: North America, South America, Europe, Africa, Asia, Australia and Oceania, and Antarctica. Books in Canada call the seventh "Australia" or "Oceania"; we say both. There are 5 oceans: the Pacific (the biggest), the Atlantic, the Indian, the Southern (all the way around Antarctica; some older maps show only four oceans) and the Arctic (the smallest). Canada is in North America and touches three oceans: the Pacific, the Arctic and the Atlantic.</li>
-    <li><b>About the map:</b> Europe and Asia are one big piece of land. The map divides them with a simple line along the Ural Mountains; the usual dividing line follows the Ural Mountains, the Ural River and the Caucasus Mountains, and some countries, like Russia and Türkiye, are in both. No question asks about those countries. The map uses the Equal Earth projection, which shows the continents at their true sizes compared with each other. Map data: Natural Earth (public domain).</li>
+    <li><b>About the map:</b> Europe and Asia are one big piece of land. The map divides them with a simple line along the Ural Mountains; the usual dividing line follows the Ural Mountains, the Ural River and the Caucasus Mountains, and some countries, like Russia and Türkiye, are in both. No question asks about those countries. The whole island of New Guinea is shown with Australia and Oceania (the west half belongs to Indonesia, in Asia), and so is Hawaii, out in the Pacific. The map uses the Equal Earth projection, which shows the continents at their true sizes compared with each other. Map data: Natural Earth (public domain).</li>
     <li><b>Try it for real:</b> find the continents and oceans on a globe or a paper map together. Trace Canada's coast with a finger from the Pacific, across the Arctic, to the Atlantic.</li>
     <li><b>Players:</b> each child taps their own animal on the "Who's playing?" screen and keeps their own stars and progress. The players are shared with the rest of the Academy.</li>
     <li>Words are read with the device's built-in voice, and the 🔊 button turns it off. Stars and progress are saved only in this browser on this device. No names or accounts are collected.</li>
@@ -104,12 +104,14 @@ const room=(href,icon,name,skill,levels,key)=>{const b=A.get(key,{}),got=levels.
 function rooms(){
   $('#rooms').innerHTML=room('continents/index.html','🌍','Continents &amp; Oceans','The 7 continents, the 5 oceans, and Canada\'s three coasts.',X.LEVELS,'cont-best')
    +LATER.map(r=>`<div class="rm shut"><div class="art" aria-hidden="true">${r.icon}</div><div class="txt"><span class="chip">🚧 Being built</span><h3>${r.name}</h3><p class="muted" style="margin:0">${r.skill}.</p></div></div>`).join('')}
-function coach(){const w=A.weakest('geo.'),k=w&&X.SKILLS[w];
+/* the coach's pick only points to a level that's open for this player */
+const isOpen=n=>n===1||A.get('unlock',false)||(A.get('cont-best',{})[n-1]||0)>0;
+function coach(){const w=X.coachPick(A.get('miss',{}),band()),k=w&&X.SKILLS[w]&&isOpen(X.SKILLS[w].level)?X.SKILLS[w]:null;
   $('#coach').innerHTML=k?`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Coach's pick:</b> ${k.fact?`“${k.name}?”`:`<b>${k.name}</b>`} was tricky last time. A quick look in 🌍 Continents &amp; Oceans helps.</p><a class="btn" href="continents/index.html#${k.level}-learn-${k.card}">Learn it again</a>`
     :'<p class="muted" style="margin:0">New here? Start with 🌍 Continents &amp; Oceans, level 1.</p>';
   const cs=$('#coachSay');if(cs)cs.onclick=()=>A.say(`Coach's pick: ${k.fact?k.name+'?':k.name} was tricky last time. Learn it again in Continents and Oceans.`)}
 function paintBand(){document.querySelectorAll('#band button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===band()))}
-$('#band').onclick=e=>{const b=e.target.closest('button');if(!b)return;A.set('band',b.dataset.b);paintBand()};
+$('#band').onclick=e=>{const b=e.target.closest('button');if(!b)return;A.set('band',b.dataset.b);paintBand();coach()};
 $('#unlock').checked=A.get('unlock',false);
 /* Unlocking is for grown-ups: a sum to type first (shared/profiles.js). Locking again needs no check. */
 $('#unlock').onchange=async e=>{const on=e.target.checked;if(on){e.target.checked=false;

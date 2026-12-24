@@ -67,21 +67,25 @@ for f in countries:
         if name=='France' and clon<-30: k='sa'          # French Guiana is in South America
         if name=='Turkey' and clon<29.5 and clat>40: k='eu' # Thrace (east of the Bosphorus is Asia)
         if name=='United States of America' and clat<23: k='oc'  # Hawaii is in the Pacific (Oceania)
+        if name=='Indonesia' and clon>133: k='oc'          # western New Guinea and the Aru Islands: the whole island of New Guinea is Oceania
         if name=='Russia':
             if max(lons)<=60: k='eu'
             elif min(lons)>=60 or max(lons)<0: k='as'
             else:
                 for kk,keep in (('eu',lambda x:x<60),('as',lambda x:x>=60)):
                     r=clip(outer,keep)
-                    if len(r)>2: parts[kk].append([r]+poly[1:] if False else [r])
+                    if len(r)>2: parts[kk].append([r])
                 continue
         parts[k].append(poly)
 # The five oceans, drawn under the land as simple shapes in longitude and latitude. Where two oceans meet out at sea the line
-# follows the International Hydrographic Organization's Limits of Oceans and Seas (S-23), simplified: the Southern Ocean is
+# roughly follows the International Hydrographic Organization's Limits of Oceans and Seas (S-23), simplified: the Southern Ocean is
 # south of 60°S; the Atlantic and Pacific meet at Cape Horn (67°W); the Atlantic and Indian at Cape Agulhas (20°E); the
 # Indian and Pacific through Sumatra, Java and Timor and south of Tasmania (147°E); the Arctic takes Hudson Bay, Baffin Bay
 # (north of 70°N), the Greenland and Norwegian seas (north of Iceland, the Faroes and Shetland), the Barents and White seas,
 # and the seas north of Siberia, Alaska and the Bering Strait. Every other corner of these lines is inland, under the land.
+# Choices a teacher may question: Davis Strait and the Labrador Sea are Atlantic (Baffin Bay is Arctic only north of 70°N);
+# the Black Sea, Baltic and Mediterranean are Atlantic; the Java Sea, Arafura Sea and Gulf of Carpentaria are Pacific; the
+# Great Australian Bight is Indian (Australia calls the water south of it the Southern Ocean). No question asks about these.
 AMERICAS=[(-67,-60),(-67.3,-56),(-68.5,-54),(-71,-45),(-68,-20),(-75,0),(-76,6),(-79.5,9.1),(-85,12),(-94.5,17),(-100,22),(-103,30),(-105,40),(-115,50),(-125,58),(-140,64)]
 ARCTIC_S=[(-180,67.5),(-170,66.2),(-169.7,66.08),(-167.6,65.6),(-160,66),(-140,64),(-100,60),(-96,55),(-84,49),(-78,49),(-75,56),(-66,57),(-64.4,59.5),(-64.6,60.3),
   (-64.6,61.6),(-68,66),(-70,69.5),(-50,70),(-29.5,68.2),(-22.4,66.4),(-14.5,66.4),(-13.5,65.1),(-6.6,62.4),(-1,60.8),(4.9,60.7),(10,61),(18,67.5),(29,68.5),
@@ -93,10 +97,9 @@ OCEAN_SHAPES={
  'arctic':[ARCTIC_S+[(180,90),(-180,90)]],
  'southern':[[(-180,-60),(180,-60),(180,-90),(-180,-90)]],
  'atlantic':[AFRICA_ASIA+[(36,32),(40,37),(45,42),(50,50)]+seg((-140,64),(60,62))[::-1]+AMERICAS[::-1][1:]],
- 'indian':[AFRICA_ASIA+[(48,31),(70,30),(90,27),(97,22)]+IND_PAC[::-1][:0]+IND_PAC],
  'pacific':[[(-180,-60)]+AMERICAS+seg((-180,67.5),(-140,64))[::-1][1:]+[(-180,67.5)],
             seg((130,62),(180,67.5))[::-1]+[(110,45),(100,25)]+IND_PAC+[(180,-60)]]}
-OCEAN_SHAPES['indian'][0]=AFRICA_ASIA+[(48,31),(70,30),(90,27),(97,22)]+IND_PAC
+OCEAN_SHAPES['indian']=[AFRICA_ASIA+[(48,31),(70,30),(90,27),(97,22)]+IND_PAC]
 oparts={k:[[[list(p) for p in ring]] for ring in v] for k,v in OCEAN_SHAPES.items()}
 marine=json.load(open(sys.argv[2]))['features']
 lake=[]
@@ -112,19 +115,20 @@ outline=[P(180,la) for la in range(-90,91,2)]+[P(-180,la) for la in range(90,-91
 OUT={'w':W,'h':H,
  'sphere':'M'+' L'.join(f'{x:g} {y:g}' for x,y in outline)+'Z',
  'cont':{k:mp(v,0.05,0.35) for k,v in parts.items()},
- 'ocean':{k:mp(v,0,0.6) for k,v in oparts.items()},
+ 'ocean':{k:mp(v,0,0) for k,v in oparts.items()},  # not simplified, so neighbouring oceans meet exactly
  'lake':mp(lake,0,0.5)}
 # label points (lon, lat), placed by hand in open land or water
-LAB={'na':(-102,48),'sa':(-60,-12),'eu':(18,52),'af':(20,6),'as':(92,46),'oc':(134,-25),'an':(20,-82),
-     'pacific':(-140,-5),'pacific2':(165,12),'atlantic':(-35,25),'indian':(78,-22),'southern':(-20,-64),'arctic':(10,83)}
+LAB={'na':(-102,48),'sa':(-60,-12),'eu':(18,52),'af':(20,6),'as':(92,46),'oc':(134,-25),'an':(85,-73),
+     'pacific':(-140,-5),'pacific2':(150,14),'atlantic':(-35,25),'indian':(78,-22),'southern':(-20,-64),'arctic':(-5,68)}
 OUT['label']={k:P(*v) for k,v in LAB.items()}
-js=('/* World map for 🌍 Continents & Oceans. MADE BY A SCRIPT: do not edit by hand.\n'
-    '   Source: Natural Earth 1:110m Cultural (admin 0 countries) and Physical (marine areas) vectors, v5.1, which are in the\n'
-    '   public domain (naturalearthdata.com/about/terms-of-use). Equal Earth projection, central meridian 0.\n'
+js=('/* World map for 🌍 Continents & Oceans. MADE BY A SCRIPT (globe-trotters/tools/build_map.py): do not edit by hand.\n'
+    '   Source: Natural Earth 1:110m Admin 0 Countries (and its Caspian Sea), v5.1, in the public domain\n'
+    '   (naturalearthdata.com/about/terms-of-use). Equal Earth projection, central meridian 0.\n'
     '   Countries are joined into the 7 continents with no borders drawn. Changes from Natural Earth\'s own continent field:\n'
     '   Russia is split at 60°E (a simple line for the Ural Mountains: Europe to the west, Asia to the east); French Guiana is\n'
-    '   South America; the part of Turkey west of the Bosphorus is Europe; Hawaii is Oceania. Seas are joined into the 5 oceans\n'
-    '   they belong to (IHO S-23); the Caspian Sea is a lake. Rebuild with the script kept in the plan (plans/geography-plan.md). */\n'
+    '   South America; the part of Turkey west of the Bosphorus is Europe; Hawaii and the whole island of New Guinea are Oceania.\n'
+    '   The oceans are simple shapes drawn under the land, with the lines between them roughly following the IHO\'s Limits of\n'
+    '   Oceans and Seas (see the script for the choices); the Caspian Sea is a lake. */\n'
     '(function(W){W.MAP='+json.dumps(OUT,separators=(',',':'),ensure_ascii=False)+'})'
     "(typeof window!=='undefined'?(window.GeoMap=window.GeoMap||{}):module.exports);\n")
 open(sys.argv[3],'w').write(js)

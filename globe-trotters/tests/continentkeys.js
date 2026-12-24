@@ -31,17 +31,23 @@ const KNOWN=[
  ['Paris',2.35,48.86,'eu'],['Moscow',37.6,55.75,'eu'],['Madrid',-3.7,40.4,'eu'],['Warsaw',21,52.2,'eu'],['Kyiv',30.5,50.45,'eu'],
  ['Nairobi',36.8,-1.3,'af'],['Cairo',31.2,30,'af'],['Lagos',3.4,6.5,'af'],['Cape Town',18.6,-33.9,'af'],
  ['Beijing',116.4,39.9,'as'],['New Delhi',77.2,28.6,'as'],['Novosibirsk',82.9,55,'as'],['Tokyo, Honshu',139,36,'as'],['Riyadh',46.7,24.7,'as'],['Jakarta, Java',107,-6.6,'as'],
- ['Alice Springs',133.9,-23.7,'oc'],['Sydney',150.9,-33.8,'oc'],['New Zealand, North Island',175.5,-38.5,'oc'],['Port Moresby, Papua New Guinea',147.5,-9,'oc'],
+ ['Alice Springs',133.9,-23.7,'oc'],['Western New Guinea (Indonesia)',138,-4,'oc'],['Honolulu, Hawaii',-157.9,21.4,'oc'],['Sydney',150.9,-33.8,'oc'],['New Zealand, North Island',175.5,-38.5,'oc'],['Port Moresby, Papua New Guinea',147.5,-9,'oc'],
  ['South Pole',0,-89,'an'],['Vostok Station',106.8,-78.5,'an'],
  ['Middle of the Pacific',-150,0,'pacific'],['West Pacific, near Japan',150,30,'pacific'],['Off British Columbia',-135,50,'pacific'],['Coral Sea',155,-15,'pacific'],
  ['Middle of the Atlantic',-30,0,'atlantic'],['Off Nova Scotia',-60,42,'atlantic'],['Caribbean Sea',-75,15,'atlantic'],['Mediterranean Sea',18,34,'atlantic'],['Gulf of Mexico',-90,25,'atlantic'],
  ['Middle of the Indian Ocean',75,-20,'indian'],['Bay of Bengal',88,15,'indian'],['Arabian Sea',63,15,'indian'],
  ['Off Antarctica',0,-65,'southern'],['Ross Sea',-175,-74,'southern'],['Drake Passage',-63,-60.5,'southern'],
- ['North Pole',0,89,'arctic'],['Beaufort Sea',-140,72,'arctic'],['Hudson Bay',-85,60,'arctic'],['Barents Sea',38,74,'arctic']];
+ ['Black Sea',34,43,'atlantic'],['Baltic Sea',19,57,'atlantic'],['Gulf of Bothnia',20.5,63,'atlantic'],['Gulf of St. Lawrence',-62,48,'atlantic'],
+ ['Bering Sea',-178,58,'pacific'],['Sea of Okhotsk',150,55,'pacific'],['Red Sea',38,20,'indian'],['Persian Gulf',51,27,'indian'],
+ ['Norwegian Sea',2,68,'arctic'],['James Bay',-80.5,53,'arctic'],['North Pole',0,89,'arctic'],['Beaufort Sea',-140,72,'arctic'],['Hudson Bay',-85,60,'arctic'],['Barents Sea',38,74,'arctic']];
 for(const [n,lon,lat,want] of KNOWN){const w=where(P(lon,lat));if(w.length!==1||w[0]!==want)fail(`${n} should be in ${X.PLACE[want].w}, found ${w.join(', ')||'nothing'}`)}
 /* a place's name and Skye sit inside its own shape */
 for(const k of [...X.CONTS.map(c=>c.id),...X.OCEANS.map(o=>o.id),'pacific2']){const id=k==='pacific2'?'pacific':k,pt=M.label[k];
   if(!pt){fail('no label spot for '+k);continue}const w=where(pt);if(w.length!==1||w[0]!==id)fail(`label for ${k} lands in ${w.join(', ')||'nothing'}`)}
+/* every name fits on the map (about 9 map units a letter at the default size), and Skye's spots stay inside it */
+for(const [k,pt] of Object.entries(M.label)){const id=k==='pacific2'?'pacific':k,half=X.PLACE[id].w.length*9/2+4;
+  if(pt[0]-half<0||pt[0]+half>M.w||pt[1]-15<0||pt[1]+15>M.h)fail(`the name ${X.PLACE[id].w} at ${pt} runs off the map`);
+  const sy=pt[1]-44<30?pt[1]+44:pt[1]-44;if(sy<20||sy>M.h-20)fail(`Skye flies off the map at ${k}`)}
 const svg=G.map(M,X.PLACE,{hl:['af'],labels:['pacific'],tap:true});
 if((svg.match(/role="button"/g)||[]).length!==12)fail('a tap map should have 12 buttons');
 if((svg.match(/<text/g)||[]).length!==2)fail('the Pacific is named on both edges');
@@ -85,8 +91,16 @@ for(const o of X.OCEANS)if(!seen['tapOcean:'+o.id]||!seen['nameOcean:'+o.id])fai
 /* every Learn card the coach's pick points to exists */
 for(const [k,s] of Object.entries(X.SKILLS)){const L=X.levelOf(s.level);if(!L||!L.learn.find(c=>c.id===s.card))fail(`coach's pick for ${k} has no Learn card`)}
 for(const L of X.LEVELS)for(const c of L.learn)for(const id of c.hl)if(!X.PLACE[id])fail(`Learn card ${c.id} lights up an unknown place`);
-/* the Learn cards for Rookies leave out the Pros-only card, and every Rookie fact's card is still there */
-for(const f of X.FACTS)if(!f.pro){const c=X.levelOf(3).learn.find(x=>x.id===f.card);if(c&&c.pro)fail(`Rookie fact ${f.id} is taught only on a Pros card`)}
+/* per band: every skill the coach's pick can choose has a Learn card that this band sees, and Rookies get short Learn words */
+for(const band of ['rookie','pro']){
+  for(const k of Object.keys(X.SKILLS)){const s=X.SKILLS[k],pick=X.coachPick({[k]:2},band);
+    if(s.pro&&band==='rookie'){if(pick)fail(`coach's pick offers the Pros-only ${k} to a Rookie`);continue}
+    if(pick!==k){fail(`coach's pick skips ${k} for ${band}`);continue}
+    const cards=X.levelOf(s.level).learn.filter(c=>!c.pro||band==='pro');if(!cards.find(c=>c.id===s.card))fail(`${band}: no Learn card ${s.card} for ${k}`)}
+  for(const L of X.LEVELS)for(const c of L.learn){const t=X.cardSay(c,band);if(!t)fail(`${c.id}: no words for ${band}`);
+    if(band==='rookie'){const n=t.split(/[.!?] /).length,w=t.split(/\s+/).length;if(!c.pro&&(n>2||w>26))fail(`Rookie Learn words for ${c.id} are too long (${n} sentences, ${w} words)`)}}}
+for(const p of Object.values(X.PLACE))if(!p.easy)fail('no short Rookie words for '+p.w);
+if(X.coachPick({'geo.old.skill':9,'geo.cont.af':1},'rookie')!=='geo.cont.af')fail("coach's pick must ignore skills that no longer exist");
 
 console.log(bad?`${bad} problem(s)`:`OK: ${KNOWN.length} known places on the map, ${X.FACTS.length} facts, ${made} questions checked`);
 process.exit(bad?1:0);
