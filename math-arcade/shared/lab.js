@@ -38,10 +38,15 @@ function pickVoice(){const vs=synth.getVoices().filter(v=>/^en([-_]|$)/i.test(v.
   /* a Canadian voice first, then American, then any English one, built-in before online */
   const f=re=>vs.find(v=>re.test(v.lang)&&v.localService)||vs.find(v=>re.test(v.lang));
   return f(/en[-_]CA/i)||f(/en[-_]US/i)||vs.find(v=>v.localService)||vs[0]||null}
-function say(text,force){if(!canSpeak())return;const c=voiceCfg();if(!c.on&&!force)return;
-  synth.cancel();const u=new SpeechSynthesisUtterance(spoken(text)),v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-CA';
+/* The recorded voice (shared/voice.js): the page's clips when every piece of the line has one, else the built-in voice. */
+const VO=window.Voice||null,clipsHere=()=>!!VO&&VO.ready(),canSound=()=>canSpeak()||clipsHere();
+function say(text,force){const c=voiceCfg();if(!c.on&&!force)return;const t=spoken(text),r=(RATES[c.rate]||.9)/.9;
+  if(VO&&VO.play(t,{rate:r,fallback:x=>speak(x,c)})){if(canSpeak())synth.cancel();return}
+  speak(t,c)}
+function speak(t,c){if(!canSpeak())return;if(VO)VO.stop();
+  synth.cancel();const u=new SpeechSynthesisUtterance(t),v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-CA';
   u.rate=RATES[c.rate]||.9;u.pitch=1.05;synth.speak(u)}
-const hush=()=>{if(canSpeak())synth.cancel()};
+const hush=()=>{if(VO)VO.stop();if(canSpeak())synth.cancel()};
 
 const OWL=`<svg viewBox="0 0 80 80" role="img" aria-label="Pip the owl"><ellipse cx="40" cy="48" rx="27" ry="28" fill="#8a5ae0"/><ellipse cx="40" cy="56" rx="16" ry="16" fill="#e7dcff"/>
 <path d="M16 26 L22 10 L30 24Z M64 26 L58 10 L50 24Z" fill="#6c3fc4"/><circle cx="29" cy="34" r="11" fill="#fff"/><circle cx="51" cy="34" r="11" fill="#fff"/>
@@ -50,7 +55,7 @@ const OWL=`<svg viewBox="0 0 80 80" role="img" aria-label="Pip the owl"><ellipse
 const PRAISE=['Yes!','Great job!','You got it!','Super!','Nice work!','Brilliant!'];
 
 /* the read-aloud switch and speed buttons; lastSaid() gives the words to say again at the new speed */
-function voiceBar(el,lastSaid){if(!canSpeak()){el.innerHTML='<span class="muted lp-nosnd">Read-aloud isn’t available in this browser. Everything is on screen.</span>';return}
+function voiceBar(el,lastSaid){if(!canSound()){el.innerHTML='<span class="muted lp-nosnd">Read-aloud isn’t available in this browser. Everything is on screen.</span>';return}
   el.innerHTML=`<button class="btn alt lp-snd" aria-pressed="true"></button><div class="seg" role="group" aria-label="Talking speed">${Object.keys(RATES).map(r=>`<button data-rate="${r}">${r[0].toUpperCase()+r.slice(1)}</button>`).join('')}</div>`;
   const paint=()=>{const c=voiceCfg(),b=$('.lp-snd',el);b.setAttribute('aria-pressed',c.on);b.textContent=c.on?'🔊 Read aloud: on':'🔇 Read aloud: off';
     el.querySelectorAll('[data-rate]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.rate===c.rate))};
@@ -87,7 +92,7 @@ function play(L,mount,opts={}){
   function post(texts,kind='',keep){texts=arr(texts);if(stopped||!texts.length)return;
     /* the newest nudge also shows next to the buttons, so it's seen even when the tutor is scrolled away */
     const tip=$('.lp-tip',ctl);if(tip)tip.innerHTML=kind==='nudge'?texts.join(' '):'';if(kind==='nudge')msgs.querySelectorAll('.lp-b.nudge').forEach(b=>b.remove());
-    for(const t of texts){const b=document.createElement('div');b.className='lp-b '+kind;b.innerHTML=`<p>${t}</p>${canSpeak()?'<button class="lp-hear" aria-label="Hear it again">🔊</button>':''}`;
+    for(const t of texts){const b=document.createElement('div');b.className='lp-b '+kind;b.innerHTML=`<p>${t}</p>${canSound()?'<button class="lp-hear" aria-label="Hear it again">🔊</button>':''}`;
       const h=$('.lp-hear',b);if(h)h.onclick=()=>say(t,true);msgs.appendChild(b)}
     lastSaid=(keep?lastSaid+' ':'')+texts.join(' ');say(lastSaid)}
   function nudge(t,el){post(t,'nudge');if(el)A.shake(el)}
