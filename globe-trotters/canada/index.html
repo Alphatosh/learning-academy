@@ -230,7 +230,7 @@ function answer(v,el){if(busy)return;quiet();busy=true;
   const ok=v===q.ans,right=all.find(x=>x.dataset.v===q.ans);if(right)right.classList.add('good');
   if(ok){const p=A.pick(['Yes!','Great job!','You got it!','Super!']);$('#fb').innerHTML=`<p class="yes">${p} ${esc(q.type==='capOf'?X.PROV[q.ans].cap:nm(q.ans))}!</p>`;A.say(p);
     if(mode==='practice'){repaint(qsvg,{hl:q.show,labels:q.show});if(q.cap)cities(qsvg,[q.cap],false);res[done]=1;done++;if(pr[q.skill]!=='miss')pr[q.skill]='ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1500)}
-    else{const s=X.wagon(q),to=X.PROV[q.ans]?fly(q.ans):home();qsvg.__at=to;repaint(qsvg,{hl:q.show,labels:q.show,skye:to});
+    else{const s=X.wagon(q),to=X.PROV[q.ans]?fly(q.ans):home();qsvg.__at=to;repaint(qsvg,{hl:q.show,labels:q.show,skye:to});if(q.cap)cities(qsvg,[q.cap],false);
       stamps.push(s);fresh=stamps.length-1;paintPassport();later(stamps.length>=X.GOAL?finishPlay:nextQ,A.reduce?1200:1900)}}
   else{if(el&&el.tagName==='BUTTON')A.shake(el);A.miss(q.skill);
     if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
