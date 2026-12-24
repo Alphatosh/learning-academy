@@ -100,7 +100,7 @@ function finishPlay(){if(head)A.useToken([tokenId()]);const s=misses<=1?3:misses
   const best=bestOf(),was=best[lv.n]||0;best[lv.n]=Math.max(was,s);A.set(cfg.best,best);
   const nx=X.LEVELS[X.LEVELS.indexOf(lv)+1],opened=nx&&s>=M.MASTERED&&was<M.MASTERED;
   const [title,line]=cfg.game.result(misses);
-  const more=s<3?` Two stars means you're progressing. Get 3 stars, with one slip at most, and level ${lv.n} is mastered.`:` Level ${lv.n} is mastered!${opened?` Level ${nx.n} is open.`:''}`;
+  const more=s===2?` Two stars means you're progressing. Get 3 stars, with one slip at most, and level ${lv.n} is mastered.`:s===1?` Play again for more stars. 3 stars, with one slip at most, means level ${lv.n} is mastered.`:` Level ${lv.n} is mastered!${opened?` Level ${nx.n} is open.`:''}`;
   finish(`<h2>${esc(title)}</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>
     <p>${esc(line)} You earned ${s} star${s>1?'s':''}.${esc(more)}</p>
     <div class="row" style="justify-content:center">${nx&&isOpen(nx)?`<a class="btn acc" href="#${nx.n}">Next: ${esc(nx.name)} &rarr;</a>`:''}<button class="btn ${nx&&isOpen(nx)?'alt':'acc'}" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Back to the Measure Lab</a></div>`,

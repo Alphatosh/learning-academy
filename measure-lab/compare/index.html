@@ -135,10 +135,10 @@ function scale(el,items,o={}){const [l,r]=items,tip=r.g>l.g?1:-1;
 function pots(el,items,o={}){const mx=Math.max(...items.map(x=>x.ht));const [a,b]=items;
   el.insertAdjacentHTML('beforeend',`<div class="pots">${items.map(it=>`<${o.tap?'button':'div'} class="pic" data-v="${it.id}" aria-label="${esc(it.w)}">${potSVG(it,mx)}</${o.tap?'button':'div'}>`).join('')}</div>
     <button class="btn alt tool" id="pour">💧 Fill the ${esc(a.w.replace(/^the /,''))} and pour it in</button><p class="result" id="pres" aria-live="polite"></p>`);
-  const sv=[...el.querySelectorAll('.pots svg')],go=()=>{const btn=el.querySelector('#pour');if(btn)btn.disabled=true;water(sv[0],a.ht,a);
+  let poured=false;const sv=[...el.querySelectorAll('.pots svg')],go=quiet=>{if(poured)return;poured=true;const btn=el.querySelector('#pour');if(btn)btn.disabled=true;water(sv[0],a.ht,a);
     setTimeout(()=>{water(sv[0],0,a);const lvl=a.v/(b.wd*b.wd);water(sv[1],lvl,b);
-      const t=lvl>b.ht+.01?`It spilled over! ${cap(a.w)} holds more.`:`There's room left. ${cap(b.w)} holds more.`;el.querySelector('#pres').textContent=t;A.say(t)},1200)};
-  el.querySelector('#pour').onclick=go;return go}
+      const t=lvl>b.ht+.01?`It spilled over! ${cap(a.w)} holds more.`:`There's room left. ${cap(b.w)} holds more.`;el.querySelector('#pres').textContent=t;if(!quiet)A.say(t)},1200)};
+  el.querySelector('#pour').onclick=()=>go(false);return()=>go(true)}
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 
 /* ---------- Learn ---------- */
@@ -153,11 +153,12 @@ function ask(q,el,api){el.innerHTML='';let test=null;
   if(q.pic==='up')upRow(el,q.items,{tap:true});else if(q.pic==='long')longCol(el,q.items,{tap:true});
   else if(q.pic==='weigh')test=scale(el,q.items,{tap:true});else test=pots(el,q.items,{tap:true});
   const picks=[];
-  el.addEventListener('click',e=>{const b=e.target.closest('.pic[data-v]');if(!b||b.disabled)return;
+  /* onclick, not addEventListener: the answer area is reused for every question, so each question replaces the last one's handler */
+  el.onclick=e=>{const b=e.target.closest('.pic[data-v]');if(!b||b.disabled)return;
     if(q.mode!=='order')return api.answer(b.dataset.v,b);
     const i=picks.indexOf(b.dataset.v);if(i>=0){picks.splice(i)}else picks.push(b.dataset.v);
     el.querySelectorAll('.pic .num').forEach(n=>n.remove());picks.forEach((v,k)=>el.querySelector(`.pic[data-v="${v}"]`).insertAdjacentHTML('beforeend',`<span class="num" aria-hidden="true">${k+1}</span>`));
-    if(picks.length===q.items.length)setTimeout(()=>api.answer(picks.join(','),b),350)});
+    if(picks.length===q.items.length)setTimeout(()=>api.answer(picks.join(','),b),350)};
   return{reveal:ok=>{if(test)test();el.querySelectorAll('.tool').forEach(b=>b.disabled=true);
     if(q.mode==='order'){if(!ok){el.querySelectorAll('.pic .num').forEach(n=>n.remove());q.ans.split(',').forEach((v,k)=>{const p=el.querySelector(`.pic[data-v="${v}"]`);p.classList.add('good');p.insertAdjacentHTML('beforeend',`<span class="num" aria-hidden="true">${k+1}</span>`)})}}
     else{const r=el.querySelector(`.pic[data-v="${q.ans}"]`);if(r)r.classList.add('good')}
