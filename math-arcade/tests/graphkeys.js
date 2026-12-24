@@ -30,7 +30,9 @@ function check(t,q){const a=q.ans;
   case'tallyread':{const m=q.show.match(/aria-label="(\d+) tally/);if(!m||m[1]!==a)bad(t,'tally shows '+(m&&m[1])+', answer '+a,q);break}
   case'tallymake':{const m=q.show.match(/bignum">(\d+)/);const c=q.choices.find(c=>c.id===a);if(!m||m[1]!==a||!c.pic.includes(`aria-label="${a} tally`))bad(t,'wrong tally picture',q);break}
   case'chanceword':{const m=q.show.match(/(\d+) red(?: and (\d+) blue)?/)||[];const r=+(q.show.match(/(\d+) red/)||[0,0])[1],b=+(q.show.match(/(\d+) blue/)||[0,0])[1];
-    if(G.likeWord(r,r+b)!==a)bad(t,`${r} red, ${b} blue is ${G.likeWord(r,r+b)}, answer ${a}`,q);if(2*r===r+b)bad(t,'half and half has no word',q);break}
+    if(G.likeWord(r,r+b)!==a)bad(t,`${r} red, ${b} blue is ${G.likeWord(r,r+b)}, answer ${a}`,q);
+    /* fair at Grades 1 and 2: unlikely is a third or fewer, likely two thirds or more */
+    if(a==='Unlikely'&&3*r>r+b||a==='Likely'&&3*r<2*(r+b))bad(t,`${r} of ${r+b} is too close to half for ${a}`,q);break}
   case'chancebag':{const L=[...q.show.matchAll(/aria-label="A bag with ([^"]*)"/g)].map(m=>m[1]);const col=q.ask.match(/picking (\w+)/)[1];
     const cnt=s=>+((s.match(new RegExp('(\\d+) '+col))||[0,0])[1]);const ca=cnt(L[0]),cb=cnt(L[1]);if(ca===cb||(ca>cb?'A':'B')!==a)bad(t,`bags ${ca} and ${cb} ${col}, answer ${a}`,q);break}
   }
@@ -56,17 +58,22 @@ function check(t,q){const a=q.ans;
     else if(t==='dblwhich'){const d=rows.map(r=>Math.abs(r.a-r.b)),m=Math.max(...d);if(d.filter(x=>x===m).length!==1)bad(t,'two biggest gaps',q);
       const right=q.choices.find(c=>c.id===a).w;if(rows[d.indexOf(m)].k!==right)bad(t,'wrong biggest gap',q)}
     else if(t==='dblmore'){const r=rows.find(r=>q.ask.toLowerCase().includes(r.k.toLowerCase()));if(!r||Math.abs(r.a-r.b)!==num(a))bad(t,'wrong difference',q);
-      const more=q.ask.match(/more in ([\w ]+?) than/)[1];if((r.a>r.b?r.g1:r.g2)!==more)bad(t,`more in ${more}? ${JSON.stringify(r)}`,q)}
+      const more=q.ask.match(/(?:in|on) (?:the )?([\w ]+?) than/)[1];if((r.a>r.b?r.g1:r.g2).toLowerCase()!==more.toLowerCase())bad(t,`more in ${more}? ${JSON.stringify(r)}`,q)}
     else{const r=rows.find(r=>new RegExp('\\b'+r.k.toLowerCase().slice(0,4)).test(q.ask.toLowerCase().replace(/days were /,'')));const g=[r.g1,r.g2].find(g=>q.ask.includes(g)||q.ask.toLowerCase().includes(g.toLowerCase()));
       if(!r||!g||(g===r.g1?r.a:r.b)!==num(a))bad(t,`reads ${JSON.stringify(r)} for ${g}, answer ${a}`,q)}}
   if(t==='chancefrac'||t==='expect'){const sp=q.show.match(/equal parts: ([^"]*)"/)[1],n=+q.show.match(/with (\d+) equal/)[1],col=q.ask.match(/(red|blue|yellow)/)[1];
     const k=+((sp.match(new RegExp('(\\d+) '+col))||[0,0])[1]);
     if(t==='chancefrac'&&a!==`${k} out of ${n}`)bad(t,`${k} of ${n} ${col}, answer ${a}`,q);
     if(t==='expect'){const tr=+q.ask.match(/(\d+) times/)[1];if(tr*k/n!==num(a))bad(t,`${tr} × ${k}/${n} ≠ ${a}`,q)}}
+  if(t==='chancefrac'||t==='expfrac'){const v=c=>{const[x,y]=c.id.split(' out of ').map(Number);return x/y},r=v(q.choices.find(c=>c.id===a));
+    if(q.choices.some(c=>c.id!==a&&Math.abs(v(c)-r)<1e-9))bad(t,'two choices are the same chance: '+q.choices.map(c=>c.id),q)}
   if(t==='expfrac'){const m=q.ask.match(/(\d+) times\. It landed on \w+ (\d+) times/);if(a!==`${m[2]} out of ${m[1]}`)bad(t,'wrong experimental probability',q)}
   if(t==='lineread'||t==='linebetween'){const pts=[...lab.matchAll(/day (\d+): (\d+) cm/g)].map(m=>[+m[1],+m[2]]),d=+q.ask.match(/day (\d+)/)[1];
     let v;const ex=pts.find(p=>p[0]===d);if(ex)v=ex[1];else{const lo=pts.find(p=>p[0]===d-1),hi=pts.find(p=>p[0]===d+1);v=(lo[1]+hi[1])/2}
     if(v!==num(a))bad(t,`day ${d} is ${v}, answer ${a}`,q)}
+  if(['lineread','linebetween','linenext'].includes(t)){const ns=q.choices.map(c=>+c.id).sort((x,y)=>x-y);if(ns.some((v,i)=>i&&v-ns[i-1]<2))bad(t,'two choices less than 2 cm apart: '+ns,q)}
+  if(['barread','barmore','dblread','dblmore','dblwhich','pictomost','pictomore'].includes(t)&&lab&&/Weather/.test(lab)){const sum=[...lab.matchAll(/= (\d+)|: (\d+)/g)].map(m=>+(m[1]||m[2]));const g2=/=/.test(lab);
+    const tot=g2?[sum.filter((_,i)=>i%2===0),sum.filter((_,i)=>i%2===1)]:[sum];if(tot.some(x=>x.reduce((p,c)=>p+c,0)>31))bad(t,'more than 31 days of weather in a month',q)}
   if(t==='linefast'){const pts=[...lab.matchAll(/day (\d+): (\d+) cm/g)].map(m=>+m[2]),g=pts.slice(1).map((v,i)=>v-pts[i]),m=Math.max(...g);
     if(g.filter(x=>x===m).length!==1||g.indexOf(m)!==num(a))bad(t,'wrong fastest',q);if(g.some(x=>x<1))bad(t,'the plant shrank',q)}
   if(t==='linenext'){const pts=[...lab.matchAll(/day (\d+): (\d+) cm/g)].map(m=>+m[2]),g=pts[1]-pts[0];if(pts[pts.length-1]+g!==num(a))bad(t,'wrong prediction',q)}

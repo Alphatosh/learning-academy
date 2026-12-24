@@ -8,7 +8,7 @@ add('Yes!','Great job!','You got it!','Super!','Try the other group.','Tap a thi
   'All sorted! Floats in one group, sinks in the other.','All sorted! Data you collect yourself is first-hand.','They are the same!','Now you can see which group has more.',
   'Five! The fifth line goes across.','Your picture graph matches the tally chart!','Your bar graph matches the tally chart!','Just as likely as blue.',
   'Each picture means one.','Each picture means two.','Count by 5s.','Count by 10s.','By colour.','By shape.','By size.',
-  'If it keeps growing the same amount, extend the line to predict.','Heads.','Tails.','Red.','Blue.','Yellow.','Floats.','Sinks.','First-hand.','Second-hand.');
+  'If it keeps growing the same amount, extend the line to predict.','Heads.','Tails.','Red.','Blue.','Yellow.','Floats.','Sinks.','First-hand.','Second-hand.','Possible.');
 for(const w of G.LIKE)add(w+'.');
 for(let i=1;i<=10;i++)add(String(i));
 for(const a of['Heads','Tails'])for(const b of['heads.','tails.'])add(`${a}, ${b}`);

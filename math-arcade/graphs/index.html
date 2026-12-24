@@ -159,6 +159,7 @@ button.sthing{cursor:pointer}button.sthing:hover{border-color:var(--sun)}
 .results{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:560px}
 .results span{padding:4px 10px;border-radius:10px;background:var(--bg);font-weight:800}
 /* 🏁 Graph Grand Prix */
+.gfine{opacity:.55}
 .gp{width:100%;display:grid;justify-items:center}.gp svg{width:min(100%,520px);height:auto;display:block}
 .gp .kart{transition:transform .7s ease-in-out}
 .done{display:grid;gap:12px;justify-items:center;background:var(--sun);color:#2e2300;border-radius:20px;padding:22px;width:100%;max-width:600px}
@@ -196,7 +197,7 @@ button.sthing{cursor:pointer}button.sthing:hover{border-color:var(--sun)}
 <section class="band grown" id="grown"><div class="wrap">
   <h3>For grown-ups</h3>
   <ul>
-    <li>Eight levels, in school-grade order: sorting (Kindergarten to Grade 1), tally marks and picture graphs and the words for chance (Grades 1 and 2), bar graphs (Grade 3), pictures and scales that count by 2s, 5s and 10s (Grade 4), double bar graphs and first-hand or second-hand data (Grade 5), and chance experiments and line graphs (Grades 5 and 6). They follow what Canadian curricula share, starting from Saskatchewan's.</li>
+    <li>Eight levels, in school-grade order: sorting (Kindergarten to Grade 1), tally marks and picture graphs and the words for chance (Grades 1 and 2), bar graphs (Grade 3), pictures and scales that count by 2s, 5s and 10s (Grade 4), double bar graphs and first-hand or second-hand data (Grade 5), and chance experiments and line graphs (Grades 5 and 6). They follow what Canadian curricula share, starting from Saskatchewan's. The words for chance come early, as they do in Ontario and British Columbia (Saskatchewan starts them in Grade 5).</li>
     <li>Each level is Learn (hands-on: your child sorts, taps tally marks, sets bars, spins a spinner and slides along a line), 5 practice questions, then the Graph Grand Prix, where 8 right answers win the race. Nothing is timed.</li>
     <li>Stars in the Grand Prix: ★★★ means mastered (one slip at most) and opens the next level; ★★ means progressing; ★ means started. Practice earns a head start for the next race.</li>
     <li>The data comes from the Academy's science rooms: weather, sunflowers, things that float or sink, and the pond. Try a tally at home too: count the birds at a window for ten minutes, or the weather for a week.</li>
@@ -283,7 +284,7 @@ const W={
    const paint=()=>{const[f,a,b,na,nb]=by[cur],mk=t=>({...t,svg:X.svg.shapeSvg(t),w:`${t.size} ${t.col} ${t.shape}`,key:t.col+t.shape+t.size});
      el.innerHTML=`<div class="seg" role="group" aria-label="Sort by">${Object.keys(by).map(k=>`<button data-k="${k}" aria-pressed="${k===cur}">By ${k}</button>`).join('')}</div>`+
        X.groupsHtml([{w:na,items:all.filter(t=>t[f]===a).map(mk)},{w:nb,items:all.filter(t=>t[f]===b).map(mk)}]);
-     el.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{cur=x.dataset.k;paint();say('By '+cur+'.')})};paint()},
+     el.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>keep(el,()=>{cur=x.dataset.k;paint();say('By '+cur+'.')}))};paint()},
  count(el){const g=X.RULES.living.groups(),A2=X.things(g[0],X.rnd(3,5)),B2=X.things(g[1],X.rnd(2,6));let n=[0,0];
    el.innerHTML=X.groupsHtml([{w:g[0].w,items:A2,pickable:true},{w:g[1].w,items:B2,pickable:true}])+'<p class="readout" id="cnt">Tap each one to count it.</p>';
    const grp=[...el.querySelectorAll('.sgroup')];grp.forEach((G,gi)=>G.querySelectorAll('button.sthing').forEach(b=>b.onclick=()=>{if(b.classList.contains('good'))return;b.classList.add('good');n[gi]++;
@@ -296,7 +297,7 @@ const W={
      <table class="tchart"><caption>${esc(S.title)}</caption>${ks.map((k,i)=>`<tr><th scope="row"><button class="btn alt" data-i="${i}" ${at>=line.length?'disabled':''}><span class="emo">${k.e}</span> ${esc(k.w)}</button></th><td>${X.svg.tallySvg(cnt[i],{h:26})}</td><td class="num">${at>=line.length?cnt[i]:''}</td></tr>`).join('')}</table>
      ${at>=line.length?'<button class="btn alt" id="tAgain">Count again</button>':''}`;
      el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(ks[i]!==line[at]){A.shake(b);say(`That one is ${line[at].one==='fish'?'a fish':'a '+line[at].one}.`);return}
-       cnt[i]++;at++;say(cnt[i]%5===0?'Five! The fifth line goes across.':ks[i].w+'.');paint()});
+       cnt[i]++;at++;say(cnt[i]%5===0?'Five! The fifth line goes across.':ks[i].w+'.');keep(el,paint)});
      const ag=el.querySelector('#tAgain');if(ag)ag.onclick=()=>W.tally(el)};paint()},
  picto(el){const D=X.dataset({set:X.SETS.pond,n:3,hi:6,distinct:false});builder(el,{kind:'picto',D,want:D.vals,step:1,max:8},()=>say('Your picture graph matches the tally chart!'),X.svg.tallyTable(D))},
  more(el){const D=X.dataset({set:X.SETS.flowers,n:2,lo:2,hi:8});const[a,b]=D.vals[0]>D.vals[1]?[0,1]:[1,0],m=D.vals[a];
@@ -304,11 +305,12 @@ const W={
    el.innerHTML=`<div class="cmp">${row(a,true)}${row(b)}</div><p class="readout">${esc(D.kinds[a].w)}: ${D.vals[a]}. ${esc(D.kinds[b].w)}: ${D.vals[b]}. ${D.vals[a]-D.vals[b]} more ${esc(D.kinds[a].many)}.</p><button class="btn alt" id="mAgain">New flowers</button>`;
    el.querySelector('#mAgain').onclick=()=>W.more(el)},
  /* change the marbles; the word for "pick a red" follows */
- bag(el){let r=2,b=6;const paint=()=>{const w=X.likeWord(r,r+b),half=2*r===r+b&&r>0;
+ bag(el){let r=2,b=6;const MAX=12;const paint=()=>{const w=X.likeWord(r,r+b),half=2*r===r+b;
    el.innerHTML=`<div class="bagbox">${X.svg.bagSvg({red:r,blue:b})}</div><div class="mctl">${[['red',r],['blue',b]].map(([c,v])=>`<div class="stp"><button data-c="${c}" data-d="-1" aria-label="One less ${c}">−</button><span><b style="background:${X.MCOL[c]}"></b> ${v} ${c}</span><button data-c="${c}" data-d="1" aria-label="One more ${c}">+</button></div>`).join('')}</div>
-     <p class="readout">Picking red is ${half?'just as likely as blue':w.toLowerCase()}.</p><div class="likeline">${X.LIKE.map(x=>`<span class="${!half&&x===w?'on':''}">${x}</span>`).join('')}</div>`;
-   el.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>{const d=+x.dataset.d;if(x.dataset.c==='red')r=Math.max(0,Math.min(8,r+d));else b=Math.max(0,Math.min(8,b+d));if(r+b===0){if(x.dataset.c==='red')r=1;else b=1}
-     paint();const nw=X.likeWord(r,r+b);say(2*r===r+b&&r>0?'Just as likely as blue.':nw+'.')})};paint()},
+     <p class="readout">Picking red is ${w?w.toLowerCase():half?'just as likely as blue':'possible, but not likely or unlikely'}.</p><div class="likeline">${X.LIKE.map(x=>`<span class="${x===w?'on':''}">${x}</span>`).join('')}</div>`;
+   el.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>keep(el,()=>{const d=+x.dataset.d;if(x.dataset.c==='red')r=Math.max(0,r+d);else b=Math.max(0,b+d);
+     if(r+b>MAX){if(x.dataset.c==='red')r--;else b--}if(r+b===0){if(x.dataset.c==='red')r=1;else b=1}
+     paint();const nw=X.likeWord(r,r+b);say(nw?nw+'.':2*r===r+b?'Just as likely as blue.':'Possible.')}))};paint()},
  bags(el){const q2=X.question({type:'chancebag'});el.innerHTML=q2.show+`<p class="readout">${esc(q2.explain)}</p><button class="btn alt" id="bAgain">New bags</button>`;el.querySelector('#bAgain').onclick=()=>W.bags(el)},
  barread(el){const D=X.dataset({hi:10});el.innerHTML=`<div class="gwrap">${X.svg.barSvg(D,{max:10})}</div><div class="row" style="justify-content:center">${D.kinds.map((k,i)=>`<button class="btn alt" data-i="${i}"><span class="emo">${k.e}</span> ${esc(k.w)}</button>`).join('')}</div><p class="readout" id="rd">Tap a name to read its bar.</p>`;
    el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;el.querySelectorAll('.gbar').forEach((g,j)=>g.style.opacity=j===i?1:.25);$('#rd').textContent=`${D.kinds[i].w}: ${D.vals[i]}`;say(D.kinds[i].w+'.')})},
@@ -316,41 +318,43 @@ const W={
  key(el){const D=X.dataset({set:X.SETS.flowers,n:4});D.vals=[6,10,4,8];let key=1;const paint=()=>{
    el.innerHTML=`<div class="seg" role="group" aria-label="Each picture means">${[1,2].map(k=>`<button data-k="${k}" aria-pressed="${k===key}">Each picture means ${k}</button>`).join('')}</div><div class="gwrap">${X.svg.pictoSvg(D,{key,rows:key===1?10:5,id:'k'})}</div>
      <p class="readout">${key===1?'Lots of pictures to count!':'Half as many pictures, and the same numbers.'}</p>`;
-   el.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{key=+x.dataset.k;paint();say(`Each picture means ${key===1?'one':'two'}.`)})};paint()},
+   el.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>keep(el,()=>{key=+x.dataset.k;paint();say(`Each picture means ${key===1?'one':'two'}.`)}))};paint()},
  scale(el){const D=X.dataset({set:X.SETS.fruit,n:4});D.vals=[15,25,10,30];let step=5;const paint=()=>{
    el.innerHTML=`<div class="seg" role="group" aria-label="Count up the side by">${[5,10].map(k=>`<button data-k="${k}" aria-pressed="${k===step}">Count by ${k}s</button>`).join('')}</div><div class="gwrap">${X.svg.barSvg(D,{step,max:30})}</div>
      <p class="readout">${step===5?'Every bar stops on a line.':'Apples and Bananas stop halfway between two lines: 15 and 25.'}</p>`;
-   el.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{step=+x.dataset.k;paint();say(`Count by ${step}s.`)})};paint()},
+   el.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>keep(el,()=>{step=+x.dataset.k;paint();say(`Count by ${step}s.`)}))};paint()},
  double(el){const D=X.dataset({set:X.SETS.weather});const v2=X.distinct(4,1,10);let show='both';const g=D.S.groups;const paint=()=>{
    el.innerHTML=`<div class="seg" role="group" aria-label="Show">${[['both','Both'],['a',g[0]],['b',g[1]]].map(([k,t])=>`<button data-k="${k}" aria-pressed="${k===show}">${t}</button>`).join('')}</div><div class="gwrap ${show==='a'?'lit-a':show==='b'?'lit-b':''}">${X.svg.barSvg(D,{vals2:v2,max:10})}</div>`;
-   el.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{show=x.dataset.k;paint()})};paint()},
+   el.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>keep(el,()=>{show=x.dataset.k;paint()}))};paint()},
  /* flip two coins and collect the results seen */
- space(el){const seen={};let flips=0;const paint=r=>{el.innerHTML=`<p class="scene">${r?r.map(x=>x==='H'?'🙂':'🦝').join(' '):'🤔 🤔'}</p><p class="readout">${r?(r[0]==='H'?'Heads':'Tails')+', '+(r[1]==='H'?'heads':'tails'):'Two coins: heads 🙂 or tails 🦝'}</p>
-     <button class="btn acc" id="flip">Flip both coins</button><div class="results">${['HH','HT','TH','TT'].map(k=>`<span style="opacity:${seen[k]?1:.35}">${k.split('').map(x=>x==='H'?'heads':'tails').join(' ')}${seen[k]?` ✓ ${seen[k]}`:''}</span>`).join('')}</div>
-     <p class="muted">${Object.keys(seen).length===4?`You found all 4 results in ${flips} flips.`:'Can you find all 4 results?'}</p>`;
-   el.querySelector('#flip').onclick=()=>{const r2=[X.pick(['H','T']),X.pick(['H','T'])],k=r2.join('');seen[k]=(seen[k]||0)+1;flips++;paint(r2);
-     say((r2[0]==='H'?'Heads':'Tails')+', '+(r2[1]==='H'?'heads.':'tails.'))}};paint()},
+ space(el){const seen={};let rolls=0;
+   el.innerHTML=`<p class="scene" id="die">🎲</p><p class="readout" id="dieSays">Roll the number cube.</p><button class="btn acc" id="roll">Roll it</button><div class="results" id="dieSeen"></div><p class="muted" id="dieNote">Can you find all 6 results?</p>`;
+   const paint=()=>{el.querySelector('#dieSeen').innerHTML=[1,2,3,4,5,6].map(k=>`<span style="opacity:${seen[k]?1:.35}">${k}${seen[k]?` ✓ ${seen[k]}`:''}</span>`).join('');
+     el.querySelector('#dieNote').textContent=Object.keys(seen).length===6?`You found all 6 results in ${rolls} rolls. The sample space is 1, 2, 3, 4, 5, 6.`:'Can you find all 6 results?'};
+   el.querySelector('#roll').onclick=()=>{const k=X.rnd(1,6);seen[k]=(seen[k]||0)+1;rolls++;el.querySelector('#dieSays').textContent=`You rolled ${k}.`;paint();say(String(k))};paint()},
  /* spin a spinner many times and compare with 3 out of 8 */
- spin(el){const parts=['blue','yellow','blue','red','yellow','blue','red','yellow'];let n=0,blue=0,turn=0;const paint=()=>{
-   el.innerHTML=`<div class="spinbox" id="sp">${X.svg.spinSvg(parts,null,turn)}</div><div class="row" style="justify-content:center"><button class="btn acc" id="s1">Spin once</button><button class="btn alt" id="s10">Spin 10 times</button><button class="btn alt" id="s0">Start over</button></div>
-     <p class="readout">Blue: ${blue} out of ${n} spin${n===1?'':'s'}${n?` (${Math.round(blue/n*100)}%)`:''}</p><p class="muted">Theory: 3 out of 8 parts are blue, so about ${Math.round(3/8*100)}% of spins. ${n>=40?'With lots of spins, the results get close to the theory.':''}</p>`;
-   const go=k=>{let last;for(let j=0;j<k;j++){last=X.rnd(0,7);n++;if(parts[last]==='blue')blue++}turn+=360*2+last*45+22.5-((turn%360))+X.rnd(-15,15);paint();if(k===1)say(X.cap(parts[last])+'.')};
-   el.querySelector('#s1').onclick=()=>go(1);el.querySelector('#s10').onclick=()=>go(10);el.querySelector('#s0').onclick=()=>{n=0;blue=0;paint()}};paint()},
+ spin(el){const parts=['blue','yellow','blue','red','yellow','blue','red','yellow'];let n=0,blue=0,turn=0;
+   el.innerHTML=`<div class="spinbox" id="sp">${X.svg.spinSvg(parts,null,0)}</div><div class="row" style="justify-content:center"><button class="btn acc" id="s1">Spin once</button><button class="btn alt" id="s10">Spin 10 times</button><button class="btn alt" id="s0">Start over</button></div>
+     <p class="readout" id="sres" aria-live="polite"></p><p class="muted" id="snote"></p>`;
+   const paint=()=>{el.querySelector('#sres').textContent=`Blue: ${blue} out of ${n} spin${n===1?'':'s'}${n?` (${Math.round(blue/n*100)}%)`:''}`;
+     el.querySelector('#snote').textContent=`Theory: 3 out of 8 parts are blue, so about 38% of spins. ${n>=40?'With lots of spins, the results get close to the theory.':''}`};
+   /* the needle turns two whole times and stops in the middle of the part it lands on (part 0 is at the top, then clockwise) */
+   const go=k=>{let last;for(let j=0;j<k;j++){last=X.rnd(0,7);n++;if(parts[last]==='blue')blue++}
+     turn=turn-turn%360+720+last*45+22.5+X.rnd(-12,12);const nd=el.querySelector('.needle');if(nd)nd.style.transform=`rotate(${turn}deg)`;paint();if(k===1)setTimeout(()=>say(X.cap(parts[last])+'.'),A.reduce?0:900)};
+   el.querySelector('#s1').onclick=()=>go(1);el.querySelector('#s10').onclick=()=>go(10);el.querySelector('#s0').onclick=()=>{n=0;blue=0;paint()};paint()},
  /* slide along the days; read the height, also between the dots */
- line(el){const P=X.plant(),steady=lv.n===8&&$('[aria-current="true"]')&&/next/.test(location.hash);
-   const Q=steady?Array.from({length:6},(_,i)=>3+i*4):P,last=(Q.length-1)*2;
+ line(el){const steady=/-learn-next/.test(location.hash),Q=steady?Array.from({length:6},(_,i)=>4+i*4):X.plant(),last=(Q.length-1)*2;let ext=false;
    const at=d=>{const i=Math.floor(d/2),f=d/2-i;return i>=Q.length-1?Q[Q.length-1]:Q[i]+(Q[i+1]-Q[i])*f};
-   const paint=(d,focus)=>{let svg=X.svg.lineSvg(Q,{mark:d,max:steady?30:undefined});
-     if(steady&&ext)svg=svg.replace('</svg>',`<path d="${ext}" class="gext"/></svg>`);
-     el.innerHTML=`<div class="gwrap">${svg}</div><div class="rangebox"><label for="day"><b>Day ${d}</b></label><input type="range" id="day" min="0" max="${last}" step="1" value="${d}"></div>
-       <p class="readout">${d%2?`About ${Math.round(at(d)*10)/10} cm (between two dots)`:`${at(d)} cm`}</p>${steady?'<button class="btn acc" id="ext">Extend the line to day 12</button>':''}`;
-     const r=el.querySelector('#day');r.oninput=()=>paint(+r.value,true);if(focus)r.focus({preventScroll:true});
-     const e=el.querySelector('#ext');if(e)e.onclick=()=>{const g=Q[1]-Q[0];ext=extPath(Q,g);paint(d);el.querySelector('.readout').textContent=`Day 12: about ${Q[Q.length-1]+g} cm`;say('If it keeps growing the same amount, extend the line to predict.')}};
-   let ext=null;paint(0)}};
-/* the extended dashed line from the last dot to day 12, in the line graph's own coordinates */
-function extPath(Q,g){const days=Q.map((_,i)=>i*2),max=30,left=44,top=34,ch=200,cw=Math.max(300,days.length*42),x=d=>left+d/days[days.length-1]*cw,y=v=>top+ch-v/max*ch;
-  const d1=days[days.length-1];return`M${x(d1)} ${y(Q[Q.length-1])} L${Math.min(x(d1+2),left+cw+12)} ${y(Q[Q.length-1]+g)}`}
-
+   el.innerHTML=`<div class="gwrap" id="lg"></div><div class="rangebox"><label for="day"><b id="dayL"></b></label><input type="range" id="day" min="0" max="${last}" step="1" value="0"></div>
+     <p class="readout" id="lr"></p>${steady?'<button class="btn acc" id="ext">Extend the line to day 12</button>':''}`;
+   const draw=d=>{el.querySelector('#lg').innerHTML=X.svg.lineSvg(Q,{mark:d,max:steady?30:undefined,ext:steady?1:0,extTo:ext?Q[Q.length-1]+(Q[1]-Q[0]):null});
+     el.querySelector('#dayL').textContent=`Day ${d}`;el.querySelector('#lr').textContent=ext&&d===last?`Day 12: about ${Q[Q.length-1]+Q[1]-Q[0]} cm, if it keeps growing the same`:d%2?`About ${Math.round(at(d)*10)/10} cm (between two dots)`:`${at(d)} cm`};
+   const r=el.querySelector('#day');r.oninput=()=>draw(+r.value);
+   const e=el.querySelector('#ext');if(e)e.onclick=()=>{ext=true;r.value=last;draw(last);say('If it keeps growing the same amount, extend the line to predict.')};
+   draw(0)}};
+/* re-draw a Learn card and put keyboard focus back on the same control */
+function keep(el,fn){const a=document.activeElement,sel=a&&el.contains(a)?['data-k','data-c','data-d','data-i'].filter(k=>a.hasAttribute(k)).map(k=>`[${k}="${a.getAttribute(k)}"]`).join(''):'';
+  fn();if(sel){const b=el.querySelector('button'+sel);if(b&&!b.disabled)b.focus({preventScroll:true})}}
 /* a tap-to-sort tray: tap a thing, then its group; wrong group gives a gentle nudge */
 function sorter(el,names,items,doneLine,words){let sel=null;
   el.innerHTML=`<div class="tray" id="tray">${items.map((t,i)=>`<button class="sthing" data-i="${i}" aria-label="${esc(t.w)}" style="${words?'width:auto;height:auto;padding:6px 10px;font-size:16px;gap:4px;display:inline-flex':''}">${t.svg||`<span class="emo"${words?' style="font-size:26px"':''}>${t.e}</span>`}${words?esc(t.w):''}</button>`).join('')}</div>
@@ -363,9 +367,9 @@ function sorter(el,names,items,doneLine,words){let sel=null;
     if(!el.querySelector('#tray .sthing')){$('#srt').textContent=doneLine;say(doneLine)}})}
 
 /* ---------- building a graph: tap the graph or use the arrows ---------- */
-function builder(el,b,onRight,above){bv=b.want.map(()=>0);const max=b.max||10,n=b.want.length;
+function builder(el,b,onRight,above){bv=b.start?b.start.slice():b.want.map(()=>0);const max=b.max||10,n=b.want.length;
   const draw=()=>{const g=el.querySelector('.gwrap');
-    g.innerHTML=b.kind==='bar'?X.svg.barSvg(b.D,{build:bv,step:b.step,max}):b.kind==='picto'?X.svg.pictoSvg(b.D,{build:bv,rows:max}):X.svg.lineSvg(b.P,{hide:b.i,build:bv});
+    g.innerHTML=b.kind==='bar'?X.svg.barSvg(b.D,{build:bv,step:b.step,max}):b.kind==='picto'?X.svg.pictoSvg(b.D,{build:bv,rows:max}):X.svg.lineSvg(b.P,{hide:b.i,build:bv,max:b.max});
     el.querySelectorAll('.stp > span').forEach((s,i)=>s.innerHTML=`${b.kind==='point'?'':`<span class="emo" aria-hidden="true">${b.D.kinds[i].e}</span> `}${bv[i]}${b.kind==='point'?' cm':''}`);
     g.querySelectorAll('.hit').forEach(h=>h.onclick=()=>{const c=+h.dataset.c,v=+h.dataset.v;bv[c]=bv[c]===v&&b.kind!=='point'?v-b.step:v;draw()})};
   const label=i=>b.kind==='point'?`Day ${b.i*2}`:b.D.kinds[i].w;
@@ -419,16 +423,16 @@ function nextQ(){busy=false;const ts=lv.types,type=mode==='practice'?ts[qi%ts.le
   requestAnimationFrame(()=>{const c=$('#qCh');if(c&&c.getBoundingClientRect().bottom>innerHeight)$('#stage').scrollIntoView({block:'start',behavior:A.reduce?'auto':'smooth'})})}
 
 function answer(b,v){if(busy||!b||b.disabled)return;quiet();
-  let ok;if(q.build){ok=q.build.want.every((w,i)=>w===bv[i]);if(!ok&&bv.every(x=>x===0)){say('Set the graph first, then check.');return}}else ok=v===q.ans;
+  let ok;if(q.build){ok=q.build.want.every((w,i)=>w===bv[i]);if(!ok&&bv.every((x,i)=>x===(q.build.start?q.build.start[i]:0))){say('Set the graph first, then check.');return}}else ok=v===q.ans;
   busy=true;const all=[...document.querySelectorAll('#qCh button,#qShow button.sthing')];all.forEach(x=>x.disabled=true);
-  document.querySelectorAll('#qShow .hit').forEach(h=>h.onclick=null);
+  document.querySelectorAll('#qShow .hit').forEach(h=>h.onclick=null);document.querySelectorAll('#qShow .stp button').forEach(x=>x.disabled=true);
   if(!q.build){const right=all.find(x=>x.dataset.v===q.ans);if(right)right.classList.add('good')}
   if(ok){const p=X.pick(['Yes!','Great job!','You got it!','Super!']);$('#fb').innerHTML=`<p class="yes">${p}</p>`;say(p);
     if(mode==='practice'){res[done]=1;done++;if(pr[q.skill]!=='miss')pr[q.skill]='ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1200)}
     else{pos++;riv=riv.map(r=>Math.min(RACE-1,r+(Math.random()<.45?1:0)));paintRace();later(pos>=RACE?finishPlay:nextQ,A.reduce?900:1500)}}
   else{A.shake(b);A.miss(q.skill);
     if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else{misses++;riv=riv.map(r=>Math.min(RACE-1,r+(Math.random()<.6?1:0)));paintRace()}
-    if(q.build){const B=q.build;bv=B.want.slice();const g=$('#qShow .gwrap');g.innerHTML=B.kind==='bar'?X.svg.barSvg(B.D,{build:bv,step:B.step,max:B.max}):B.kind==='picto'?X.svg.pictoSvg(B.D,{build:bv,rows:B.max}):X.svg.lineSvg(B.P,{hide:B.i,build:bv});
+    if(q.build){const B=q.build;bv=B.want.slice();const g=$('#qShow .gwrap');g.innerHTML=B.kind==='bar'?X.svg.barSvg(B.D,{build:bv,step:B.step,max:B.max}):B.kind==='picto'?X.svg.pictoSvg(B.D,{build:bv,rows:B.max}):X.svg.lineSvg(B.P,{hide:B.i,build:bv,max:B.max});
       document.querySelectorAll('#qShow .stp > span').forEach((s,i)=>s.innerHTML=`${B.kind==='point'?'':`<span class="emo" aria-hidden="true">${B.D.kinds[i].e}</span> `}${bv[i]}${B.kind==='point'?' cm':''}`)}
     $('#fb').innerHTML=`<p class="explain">Not quite. ${esc(q.explain)}</p><button class="btn acc" id="go">Next &rarr;</button>`;
     say('Not quite. '+q.explainSay+' Tap Next.');$('#go').onclick=()=>mode==='practice'&&done>=GOAL?finishPractice():nextQ();$('#go').focus()}}

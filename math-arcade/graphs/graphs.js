@@ -49,12 +49,15 @@ const BIGSETS=SETLIST.filter(S=>S.id!=='weather');
 const howMany=(S,k)=>({weather:`How many days were ${k.w.toLowerCase()}?`,pond:`How many ${k.many} did we see?`,flowers:`How many ${k.many} did Bea visit?`,fruit:`How many votes did ${k.many} get?`})[S.id];
 const howMore=(S,a,b)=>({weather:`How many more ${a.many} than ${b.many}?`,pond:`How many more ${a.many} than ${b.many}?`,flowers:`How many more ${a.many} than ${b.many}?`,fruit:`How many more votes did ${a.many} get than ${b.many}?`})[S.id];
 const howAll=S=>({weather:'How many days is that in all?',pond:'How many animals did we see in all?',flowers:'How many flowers did Bea visit in all?',fruit:'How many votes are there in all?'})[S.id];
+const howDiff=(S,k,a,b)=>({weather:`How many more ${k.many} were there in ${a} than in ${b}?`,pond:`How many more ${k.many} did we see on ${a} than on ${b}?`,flowers:`How many more ${k.many} did Bea visit in the ${a.toLowerCase()} than in the ${b.toLowerCase()}?`,fruit:`How many more votes did ${k.many} get in ${a} than in ${b}?`})[S.id];
 const howGroup=(S,g,k)=>({weather:`How many ${k.many} were in ${g}?`,pond:`How many ${k.many} did we see on ${g}?`,flowers:`How many ${k.many} did Bea visit in the ${g.toLowerCase()}?`,fruit:`How many votes did ${k.many} get in ${g}?`})[S.id];
 
 /* n different values from lo..hi (so "the most" has one answer), in a random order */
 function distinct(n,lo,hi,step=1){const all=[];for(let v=lo;v<=hi;v+=step)all.push(v);return shuffle(all).slice(0,n)}
 /* a data set: kinds (3 or 4), values */
-function dataset(o={}){const S=o.set||pick(SETLIST),n=o.n||4,kinds=S.kinds.slice(0,n);
+/* a month has at most 31 days: weather counts stay at 7 or under, so four kinds add up to 22 at most */
+const hiFor=(S,hi)=>S.id==='weather'?Math.min(hi,7):hi;
+function dataset(o={}){const S=o.set||pick(SETLIST),n=o.n||4,kinds=S.kinds.slice(0,n);o={...o,hi:hiFor(S,o.hi||8)};
   const vals=o.vals||(o.distinct===false?kinds.map(()=>rnd(o.lo||1,o.hi||8)):distinct(n,o.lo||1,o.hi||8,o.step||1));
   return{S,kinds,vals}}
 
@@ -129,17 +132,19 @@ function spinSvg(parts,label,turn){const n=parts.length,R=56,c=64;let b='';
   return svg('0 0 128 128',b,label||(`A spinner with ${n} equal parts: `+Object.entries(cnt).map(([k,v])=>`${v} ${k}`).join(', ')))}
 
 /* A line graph: a plant's height on days 0, 2, 4 … 14. pts: heights (cm). hide: the index left out (to plot). */
-function lineSvg(pts,o={}){const days=pts.map((_,i)=>i*2),max=o.max||Math.ceil(Math.max(...pts)/5)*5+5,left=44,top=34,ch=200,cw=Math.max(300,days.length*42),W=left+cw+16,H=top+ch+52;
-  const x=d=>left+d/days[days.length-1]*cw,y=v=>top+ch-v/max*ch;
+function lineSvg(pts,o={}){const ext=o.ext?1:0,days=Array.from({length:pts.length+ext},(_,i)=>i*2),max=o.max||Math.ceil((Math.max(...pts)+2)/10)*10,
+  left=44,top=34,ch=260,cw=Math.max(300,days.length*42),W=left+cw+16,H=top+ch+52,dl=days[days.length-1];
+  const x=d=>left+d/dl*cw,y=v=>top+ch-v/max*ch;
   let b=`<rect x="0" y="0" width="${W}" height="${H}" rx="14" class="gbg"/>`+T(W/2,22,o.title||'How tall the sunflower grew','gtt');
-  for(let v=0;v<=max;v+=5)b+=`<path d="M${left} ${y(v)} H${left+cw}" class="${v?'ggr':'gax'}"/>`+T(left-6,y(v)+5,String(v),'gn','end');
+  for(let v=0;v<=max;v+=2)b+=`<path d="M${left} ${y(v)} H${left+cw}" class="${v?v%10?'ggr gfine':'ggr':'gax'}"/>`+(v%10?'':T(left-6,y(v)+5,String(v),'gn','end'));
   days.forEach(d=>{b+=`<path d="M${x(d)} ${top} V${top+ch}" class="ggr gv"/>`+T(x(d),top+ch+20,String(d),'gn')});
   b+=T(left+cw/2,H-8,'Day','gk')+`<text class="gk" text-anchor="middle" transform="translate(12 ${top+ch/2}) rotate(-90)">Height (cm)</text>`;
   const shown=pts.map((v,i)=>[i,v]).filter(([i])=>i!==o.hide);
   b+=`<path d="${shown.map(([i,v],j)=>`${j?'L':'M'}${x(days[i])} ${y(v)}`).join(' ')}" class="gline${o.hide!=null?' gdash':''}"/>`;
+  if(o.ext&&o.extTo!=null){const n=pts.length-1;b+=`<path d="M${x(days[n])} ${y(pts[n])} L${x(days[n+1])} ${y(o.extTo)}" class="gext"/><circle cx="${x(days[n+1])}" cy="${y(o.extTo)}" r="6" class="gdot gnew"/>`}
   b+=shown.map(([i,v])=>`<circle cx="${x(days[i])}" cy="${y(v)}" r="6" class="gdot"/>`).join('');
-  if(o.mark!=null)b+=`<path d="M${x(o.mark)} ${top} V${top+ch}" class="gmark"/>`;
-  if(o.build){const i=o.hide,d=days[i];for(let v=1;v<=max;v++)b+=`<rect x="${x(d)-18}" y="${y(v)-ch/max/2}" width="36" height="${ch/max}" class="hit" data-c="0" data-v="${v}"/>`;
+  if(o.mark!=null)b+=`<path d="M${x(o.mark)} ${top} V${top+ch}" class="gmark" id="${o.markId||''}"/>`;
+  if(o.build){const i=o.hide,d=days[i];for(let v=2;v<=max;v+=2)b+=`<rect x="${x(d)-18}" y="${y(v)-ch/max}" width="36" height="${2*ch/max}" class="hit" data-c="0" data-v="${v}"/>`;
     if(o.build[0])b+=`<circle cx="${x(d)}" cy="${y(o.build[0])}" r="7" class="gdot gnew"/>`}
   const label=`Line graph: ${o.title||'How tall the sunflower grew'}. `+shown.map(([i,v])=>`day ${days[i]}: ${v} cm`).join(', ');
   return svg(`0 0 ${W} ${H}`,b,label)}
@@ -195,14 +200,14 @@ const LEVELS=[
   types:['keyread','keyhalf','scaleread','scalebuild'],learn:[
    {id:'key',e:'🔑',title:'The key',say:'When there are lots of things, one picture can stand for more than one. The key tells you how many each picture means. Change the key and watch the graph.',w:'key'},
    {id:'half',e:'🌗',title:'Half a picture',say:'If each picture means two, half a picture means one.',w:'key'},
-   {id:'scale',e:'📏',title:'Count by 5s',say:'A bar graph can count by twos, fives or tens up the side. A bar that stops between two lines is halfway between their numbers.',w:'scale'}]},
+   {id:'scale',e:'📏',title:'Count by 5s',say:'A bar graph can count by twos, fives or tens up the side. A bar that stops halfway between two lines is halfway between their numbers.',w:'scale'}]},
  {n:6,name:'Double bar graphs',grade:'Grade 5',blurb:'Two groups side by side, and where data comes from.',
   types:['dblread','dblmore','dblwhich','source'],learn:[
    {id:'two',e:'👥',title:'Two groups',say:'A double bar graph puts two groups side by side, so you can compare them. The key tells you which colour is which group.',w:'double'},
    {id:'source',e:'📋',title:'First-hand or second-hand?',say:'First-hand data is data you collect yourself, by counting, measuring or asking. Second-hand data is collected by someone else, like a chart in a book or on a website.',w:'source'}]},
  {n:7,name:'Chance experiments',grade:'Grade 5 to Grade 6',blurb:'What can happen, how likely it is, and what really happens when you spin.',
   types:['space','chancefrac','expfrac','expect'],learn:[
-   {id:'space',e:'🗂️',title:'What can happen',say:'List every result that can happen. A coin can land on heads or tails. Flip two coins and there are four results: heads heads, heads tails, tails heads, tails tails.',w:'space'},
+   {id:'space',e:'🗂️',title:'What can happen',say:'List every result that can happen. That list is called the sample space. A coin can land on heads or tails. A number cube can land on 1, 2, 3, 4, 5 or 6. Roll and see if you can find them all.',w:'space'},
    {id:'theory',e:'🧮',title:'Chance as a fraction',say:'If a spinner has eight equal parts and three are blue, the chance of blue is three out of eight. That is the theoretical probability.',w:'spin'},
    {id:'test',e:'🧪',title:'Test it',say:'Spin it lots of times and keep a tally. The results are the experimental probability. With more spins, it usually gets closer to the theoretical probability. Spin and see.',w:'spin'}]},
  {n:8,name:'Line graphs',grade:'Grade 6',blurb:'A sunflower’s height over two weeks: read it, read between the dots, and predict.',
@@ -237,8 +242,10 @@ for(const k of Object.values(SKILLS))k.be='was';
    question({type, avoid}) → {type, skill, topic, key, ask, say, show (html), choices [{id,w,say?,pic?}], ans,
      explain (on screen), explainSay (spoken), build?: {kind:'bar'|'picto'|'point', want:[…], step, …}} */
 const LIKE=['Impossible','Unlikely','Likely','Certain'];
-const likeWord=(r,t)=>r===0?'Impossible':r===t?'Certain':2*r<t?'Unlikely':'Likely';
-const PLANTS={start:[2,3,4,5],grow:[[1,3,4,5,6,6,4,3],[2,2,4,5,7,6,5,3],[1,2,3,5,6,5,4,2],[2,3,5,6,6,5,3,2]]};
+/* a third or fewer is unlikely, two thirds or more is likely; in between has no word here (it's just possible) */
+const likeWord=(r,t)=>r===0?'Impossible':r===t?'Certain':3*r<=t?'Unlikely':3*r>=2*t?'Likely':null;
+/* heights in whole 2 cm steps, read on a grid with a line every 2 cm: grows a little, then fast, then slows */
+const PLANTS={start:[2,4],grow:[[1,2,3,4,3,2,1],[1,1,2,4,3,2,1],[1,2,2,3,4,2,1],[1,2,4,3,2,2,1]]};
 
 function question(o={}){const t=o.type;const avoid=o.avoid||[];
  for(let tries=0;tries<20;tries++){const q=make(t);if(!q.choices)q.choices=[];if(!avoid.includes(q.topic)||tries===19){q.type=t;return q}}}
@@ -248,7 +255,8 @@ function make(t){
  case'sortrule':{const rk=pick(Object.keys(RULES)),R=RULES[rk],g=R.groups(),n=rnd(3,4);
    /* shapes: keep one other feature the same in both groups would make two rules fit, so it varies freely, and a check below keeps the rule unique */
    let A,B;for(;;){A=things(g[0],n);B=things(g[1],n);if(!R.shapes||only(rk,A,B))break}
-   const others=shuffle(Object.keys(RULES).filter(k=>k!==rk&&(R.shapes?true:!RULES[k].shapes||true))).slice(0,2);
+   /* floats-or-sinks things could also look like living-or-not, so those two rules are never offered together */
+   const others=shuffle(Object.keys(RULES).filter(k=>k!==rk&&!(!R.shapes&&!RULES[k].shapes))).slice(0,2);
    const choices=shuffle([rk,...others]).map(k=>({id:k,w:RULES[k].name,say:RULES[k].say}));
    return{skill:'data.sort.rule',topic:rk,key:rk+A.map(x=>x.key).join(),ask:'How were these sorted?',say:'How were these sorted?',
      show:groupsHtml([{w:'Group A',items:A},{w:'Group B',items:B}]),choices,ans:rk,
@@ -266,7 +274,7 @@ function make(t){
  /* ----- level 2 ----- */
  case'tallyread':{const n=rnd(3,18);return{skill:'data.tally.read',topic:'t'+Math.floor(n/5),key:'tr'+n,ask:'How many tally marks?',say:'How many do these tally marks show?',
    show:`<div class="tally">${tallySvg(n,{h:46})}</div>`,choices:nums(n,[n+1,n-1,n+5,n-5,n+2],{lo:1}),ans:String(n),
-   explain:`Count each bundle as 5${n>=5?`: ${Array.from({length:Math.floor(n/5)},(_,i)=>(i+1)*5).join(', ')}`:''}${n%5?`, then ${n%5} more`:''}. That makes ${n}.`,explainSay:'Count each bundle as five, then count on the single lines.'}}
+   explain:n<5?`Count each line: ${n}.`:`Count each bundle as 5: ${Array.from({length:Math.floor(n/5)},(_,i)=>(i+1)*5).join(', ')}${n%5?`, then ${n%5} more`:''}. That makes ${n}.`,explainSay:n<5?'Count each line.':'Count each bundle as five, then count on the single lines.'}}
  case'tallymake':{const n=rnd(3,13),opts=[...new Set([n,n+1,n-1,n+5,n-5].filter(v=>v>0))].slice(0,4);
    while(opts.length<3)opts.push(opts[opts.length-1]+2);
    return{skill:'data.tally.make',topic:'m'+Math.floor(n/5),key:'tm'+n,ask:`Which tally marks show ${n}?`,say:'Which tally marks show this number?',show:`<p class="bignum">${n}</p>`,
@@ -286,12 +294,11 @@ function make(t){
      explain:'Each column needs one picture for each tally mark: '+D.kinds.map((k,i)=>`${k.w} ${D.vals[i]}`).join(', ')+'.',explainSay:'Count the tally marks for each kind, and give it that many pictures.'}}
  /* ----- level 3 ----- */
  case'chanceword':{const t=rnd(4,10),kind=pick(['Impossible','Unlikely','Likely','Certain']);let r;
-   if(kind==='Impossible')r=0;else if(kind==='Certain')r=t;else if(kind==='Unlikely')r=rnd(1,Math.ceil(t/2)-1)||1;else r=rnd(Math.floor(t/2)+1,t-1);
-   if(likeWord(r,t)!==kind)r=kind==='Unlikely'?1:t-1;
+   if(kind==='Impossible')r=0;else if(kind==='Certain')r=t;else if(kind==='Unlikely')r=rnd(1,Math.floor(t/3));else r=rnd(Math.ceil(2*t/3),t-1);
    return{skill:'data.chance.words',topic:kind,key:'cw'+r+'/'+t,ask:'Without looking, you pick one marble. Picking a red marble is…',say:'Without looking, you pick one marble. Picking a red marble is impossible, unlikely, likely, or certain?',
      show:`<div class="bagbox">${bagSvg({red:r,blue:t-r})}</div>`,choices:wordCh(LIKE),ans:kind,
-     explain:`There ${r===1?'is':'are'} ${r} red out of ${t}. `+({Impossible:'No red at all, so it can’t happen.',Unlikely:'Only a few are red.',Likely:'Most of them are red.',Certain:'They are all red, so it will happen.'})[kind],
-     explainSay:({Impossible:'There are no red marbles, so it cannot happen.',Unlikely:'Only a few of the marbles are red.',Likely:'Most of the marbles are red.',Certain:'All of the marbles are red, so it will happen.'})[kind]}}
+     explain:`There ${r===1?'is':'are'} ${r} red out of ${t}. `+({Impossible:'No red at all, so it can’t happen.',Unlikely:'Only a few are red.',Likely:'Nearly all of them are red.',Certain:'They are all red, so it will happen.'})[kind],
+     explainSay:({Impossible:'There are no red marbles, so it cannot happen.',Unlikely:'Only a few of the marbles are red.',Likely:'Nearly all of the marbles are red.',Certain:'All of the marbles are red, so it will happen.'})[kind]}}
  case'chancebag':{const t=rnd(5,10);let a=rnd(1,t-1),b;do b=rnd(1,t-1);while(Math.abs(a-b)<2);const col=pick(['red','blue']);
    const c1={red:col==='red'?a:t-a,blue:col==='red'?t-a:a},c2={red:col==='red'?b:t-b,blue:col==='red'?t-b:b},ans=a>b?'A':'B';
    return{skill:'data.chance.bag',topic:'bag'+col,key:'cb'+a+b+t,ask:`Which bag makes picking ${col} more likely?`,say:`Which bag makes picking ${col} more likely?`,
@@ -331,16 +338,16 @@ function make(t){
      build:{kind:'bar',D,want:D.vals.slice(),step,max:step*8},ans:'ok',
      explain:`Count up the side by ${step}s to each number: `+D.kinds.map((k,i)=>`${k.w} ${D.vals[i]}`).join(', ')+'.',explainSay:`Count up the side by ${step}s, and stop each bar at its number.`}}
  /* ----- level 6 ----- */
- case'dblread':{const D=dataset({hi:10}),v2=distinct(4,1,10),i=rnd(0,3),g=rnd(0,1),v=[D.vals,v2][g][i],gn=D.S.groups[g];
+ case'dblread':{const D=dataset({hi:10}),v2=distinct(4,1,hiFor(D.S,10)),i=rnd(0,3),g=rnd(0,1),v=[D.vals,v2][g][i],gn=D.S.groups[g];
    return{skill:'data.double.read',topic:D.S.id,key:'dr'+D.vals+v2+i+g,ask:howGroup(D.S,gn,D.kinds[i]),say:howGroup(D.S,gn,D.kinds[i]),show:barSvg(D,{vals2:v2,max:10}),
      choices:nums(v,[D.vals[i],v2[i],v+1,v-1],{lo:0}),ans:String(v),explain:`Use the key: ${gn} is the ${g?'second':'first'} bar in each pair. For ${D.kinds[i].w} it stops at ${v}.`,
      explainSay:'Use the key to find the right colour, then read the top of that bar.'}}
- case'dblmore':{let D,v2,cand;for(;;){D=dataset({hi:10});v2=distinct(4,1,10);cand=D.kinds.map((k,i)=>i).filter(i=>D.vals[i]!==v2[i]);if(cand.length)break}
+ case'dblmore':{let D,v2,cand;for(;;){D=dataset({hi:10});v2=distinct(4,1,hiFor(D.S,10));cand=D.kinds.map((k,i)=>i).filter(i=>D.vals[i]!==v2[i]);if(cand.length)break}
    const i=pick(cand),d=Math.abs(D.vals[i]-v2[i]),more=D.vals[i]>v2[i]?0:1,g=D.S.groups;
-   return{skill:'data.double.more',topic:D.S.id,key:'dm'+D.vals+v2+i,ask:`For ${D.kinds[i].w.toLowerCase()}, how many more in ${g[more]} than in ${g[1-more]}?`,say:`For ${D.kinds[i].w.toLowerCase()}, how many more in ${g[more]} than in ${g[1-more]}?`,
+   return{skill:'data.double.more',topic:D.S.id,key:'dm'+D.vals+v2+i,ask:howDiff(D.S,D.kinds[i],g[more],g[1-more]),say:howDiff(D.S,D.kinds[i],g[more],g[1-more]),
      show:barSvg(D,{vals2:v2,max:10}),choices:nums(d,[d+1,d-1,D.vals[i],v2[i]],{lo:1}),ans:String(d),
      explain:`${D.kinds[i].w}: ${g[0]} ${D.vals[i]}, ${g[1]} ${v2[i]}. The difference is ${d}.`,explainSay:'Read both bars in the pair, then find the difference.'}}
- case'dblwhich':{let D,v2,diff;for(;;){D=dataset({hi:10});v2=distinct(4,1,10);diff=D.vals.map((v,i)=>Math.abs(v-v2[i]));const m=Math.max(...diff);if(diff.filter(x=>x===m).length===1)break}
+ case'dblwhich':{let D,v2,diff;for(;;){D=dataset({hi:10});v2=distinct(4,1,hiFor(D.S,10));diff=D.vals.map((v,i)=>Math.abs(v-v2[i]));const m=Math.max(...diff);if(diff.filter(x=>x===m).length===1)break}
    const i=diff.indexOf(Math.max(...diff)),g=D.S.groups;
    return{skill:'data.double.which',topic:D.S.id,key:'dw'+D.vals+v2,ask:`Where are ${g[0]} and ${g[1]} the most different?`,say:`Where are ${g[0]} and ${g[1]} the most different?`,
      show:barSvg(D,{vals2:v2,max:10}),choices:D.kinds.map(k=>({id:k.id,w:k.w,say:k.w,pic:`<span class="emo">${k.e}</span>`})),ans:D.kinds[i].id,
@@ -354,11 +361,13 @@ function make(t){
      choices:nums(S.ans,S.near,{lo:1}),ans:String(S.ans),explain:S.why,explainSay:S.whySay||S.why}}
  case'chancefrac':{const n=pick([4,5,6,8,10]),col=pick(['blue','red','yellow']);let k=rnd(1,n-1);
    const others=['red','blue','yellow','green'].filter(c=>c!==col);const parts=shuffle([...Array(k).fill(col),...Array.from({length:n-k},(_,i)=>others[i%2])]);
-   const opt=new Set([`${k} out of ${n}`]);for(const s of shuffle([`${n-k} out of ${n}`,`1 out of ${n}`,`${k} out of ${n-k}`,`${k} out of ${n+1}`,`1 out of ${k}`]))if(opt.size<4)opt.add(s);
+   const opt=new Set([`${k} out of ${n}`]),same=x=>{const[a,b]=x.split(' out of ').map(Number);return a*n===k*b};
+   for(const s of shuffle([`${n-k} out of ${n}`,`1 out of ${n}`,`${k} out of ${n-k}`,`${k} out of ${n+1}`,`1 out of ${k}`,`${k+1} out of ${n}`]))if(opt.size<4&&!same(s))opt.add(s);
    return{skill:'data.prob.frac',topic:'n'+n,key:'cf'+parts.join(),ask:`What is the chance of landing on ${col}?`,say:`What is the chance of landing on ${col}?`,show:`<div class="spinbox">${spinSvg(parts)}</div>`,
      choices:shuffle([...opt]).map(s=>({id:s,w:s})),ans:`${k} out of ${n}`,explain:`${k} of the ${n} equal parts are ${col}, so the chance is ${k} out of ${n}.`,explainSay:`Count the ${col} parts, and count all the equal parts.`}}
  case'expfrac':{const trials=pick([10,20,25,50]),col=pick(['red','blue']),hits=rnd(Math.round(trials*.2),Math.round(trials*.7));
-   const opt=new Set([`${hits} out of ${trials}`]);for(const s of shuffle([`${trials-hits} out of ${trials}`,`${hits} out of ${trials-hits}`,`1 out of ${trials}`,`${hits} out of 100`]))if(opt.size<4)opt.add(s);
+   const opt=new Set([`${hits} out of ${trials}`]),same=x=>{const[a,b]=x.split(' out of ').map(Number);return a*trials===hits*b};
+   for(const s of shuffle([`${trials-hits} out of ${trials}`,`${hits} out of ${trials-hits}`,`1 out of ${trials}`,`${hits} out of 100`,`${hits+1} out of ${trials}`]))if(opt.size<4&&!same(s))opt.add(s);
    return{skill:'data.prob.exp',topic:'t'+trials,key:'ef'+trials+hits+col,ask:`Maya spun a spinner ${trials} times. It landed on ${col} ${hits} times. What is the experimental probability of ${col}?`,
      say:`Maya spun a spinner and kept a tally. What is the experimental probability of ${col}?`,show:`<table class="tchart"><caption>Maya's spins</caption><tr><th scope="col">Colour</th><th scope="col">Times</th></tr><tr><th scope="row">${cap(col)}</th><td class="num">${hits}</td></tr><tr><th scope="row">Other colours</th><td class="num">${trials-hits}</td></tr><tr><th scope="row">All spins</th><td class="num">${trials}</td></tr></table>`,
      choices:shuffle([...opt]).map(s=>({id:s,w:s})),ans:`${hits} out of ${trials}`,explain:`Experimental probability is what really happened: ${hits} ${col} out of ${trials} spins.`,explainSay:'Experimental probability is what really happened: the times it landed on the colour, out of all the spins.'}}
@@ -370,20 +379,20 @@ function make(t){
  /* ----- level 8 ----- */
  case'lineread':{const P=plant(),i=rnd(1,P.length-1);
    return{skill:'data.line.read',topic:'r',key:'lr'+P+i,ask:`How tall was the sunflower on day ${i*2}?`,say:'How tall was the sunflower on this day?',show:lineSvg(P,{mark:i*2}),
-     choices:nums(P[i],[P[i]+1,P[i]-1,P[i-1],P[i]+2],{lo:1}),ans:String(P[i]),explain:`On day ${i*2} the dot is at ${P[i]} cm.`,explainSay:'Find the day along the bottom, go up to the dot, then across to the side.'}}
- case'linebetween':{let P,i;for(;;){P=plant();i=rnd(0,P.length-2);if((P[i]+P[i+1])%2===0&&P[i+1]>P[i])break}const v=(P[i]+P[i+1])/2,d=i*2+1;
+     choices:nums(P[i],[P[i]+2,P[i]-2,P[i-1],P[i]+4],{lo:1,step:2}),ans:String(P[i]),explain:`On day ${i*2} the dot is at ${P[i]} cm. Each line on the side is 2 cm.`,explainSay:'Find the day along the bottom, go up to the dot, then across to the side.'}}
+ case'linebetween':{let P,i;for(;;){P=plant();i=rnd(0,P.length-2);const g=P[i+1]-P[i];if(g>=4&&g%4===0)break}const v=(P[i]+P[i+1])/2,d=i*2+1;
    return{skill:'data.line.between',topic:'b',key:'lb'+P+i,ask:`About how tall was it on day ${d}, between the measurements?`,say:'About how tall was it on this day, between two measurements?',show:lineSvg(P,{mark:d}),
-     choices:nums(v,[P[i],P[i+1],v+1,v-1],{lo:1}),ans:String(v),explain:`Day ${d} is halfway between day ${d-1} (${P[i]} cm) and day ${d+1} (${P[i+1]} cm), so about ${v} cm.`,explainSay:'Halfway between two days, it was about halfway between the two heights.'}}
+     choices:nums(v,[P[i],P[i+1],v+4,v-4],{lo:1,step:2}),ans:String(v),explain:`Day ${d} is halfway between day ${d-1} (${P[i]} cm) and day ${d+1} (${P[i+1]} cm), so about ${v} cm.`,explainSay:'Halfway between two days, it was about halfway between the two heights.'}}
  case'linefast':{let P,g;for(;;){P=plant();g=P.slice(1).map((v,i)=>v-P[i]);const m=Math.max(...g);if(g.filter(x=>x===m).length===1)break}const i=g.indexOf(Math.max(...g));
    const opts=shuffle([...new Set([i,...shuffle(g.map((_,j)=>j).filter(j=>j!==i)).slice(0,3)])]);
    return{skill:'data.line.fast',topic:'f',key:'lf'+P,ask:'When did the sunflower grow the fastest?',say:'When did the sunflower grow the fastest?',show:lineSvg(P),
      choices:opts.map(j=>({id:String(j),w:`Day ${j*2} to day ${j*2+2}`})),ans:String(i),explain:`From day ${i*2} to day ${i*2+2} it grew ${g[i]} cm, more than any other two days. That part of the line is the steepest.`,explainSay:'Look for the steepest part of the line.'}}
- case'linenext':{const st=rnd(2,5),gr=rnd(2,6),P=Array.from({length:6},(_,i)=>st+i*gr),ans=P[5]+gr;
+ case'linenext':{const st=pick([2,4]),gr=pick([2,4,6]),P=Array.from({length:6},(_,i)=>st+i*gr),ans=P[5]+gr;
    return{skill:'data.line.next',topic:'n'+gr,key:'ln'+st+gr,ask:'It keeps growing the same amount. About how tall will it be on day 12?',say:'It keeps growing the same amount. About how tall will it be at the next measurement?',
-     show:lineSvg(P,{max:Math.ceil(ans/5)*5+5}),choices:nums(ans,[ans+gr,ans-gr,P[5]+1,ans+1],{lo:1}),ans:String(ans),explain:`It grows ${gr} cm every 2 days. ${P[5]} + ${gr} = ${ans} cm.`,explainSay:'Find how much it grows each time, and add that on.'}}
+     show:lineSvg(P,{ext:1,max:Math.ceil((ans+2)/10)*10}),choices:nums(ans,[ans+gr,ans-gr,P[5]+2,ans+2*gr],{lo:1,step:2}),ans:String(ans),explain:`It grows ${gr} cm every 2 days. ${P[5]} + ${gr} = ${ans} cm.`,explainSay:'Find how much it grows each time, and add that on.'}}
  case'lineplot':{const P=plant(),i=rnd(1,P.length-1);
    return{skill:'data.line.plot',topic:'p',key:'lp'+P+i,ask:`On day ${i*2} the sunflower was ${P[i]} cm tall. Put the dot there.`,say:'Put the dot at the right height for this day.',show:'',
-     build:{kind:'point',P,i,want:[P[i]],step:1},ans:'ok',explain:`Go up from day ${i*2} to ${P[i]} on the side.`,explainSay:'Go up from the day to the height on the side.'}}
+     build:{kind:'point',P,i,want:[P[i]],start:[P[i-1]],step:2,max:Math.ceil((Math.max(...P)+2)/10)*10},ans:'ok',explain:`Go up from day ${i*2} to ${P[i]} on the side. Each line is 2 cm.`,explainSay:'Go up from the day to the height on the side.'}}
  case'linewhich':{const S=pick(WHICH);
    return{skill:'data.line.which',topic:S.line?'line':'bar',key:'lw'+S.t,ask:S.t,say:S.t+' A bar graph, or a line graph?',show:`<p class="scene"><span class="emo" aria-hidden="true">${S.e}</span></p>`,
      choices:wordCh(['A bar graph','A line graph']),ans:S.line?'A line graph':'A bar graph',explain:S.line?'It changes over time, so a line graph shows it best.':'These are separate groups to compare, so a bar graph shows it best.',
@@ -397,7 +406,7 @@ function only(rk,A,B){const own=({colour:'col',shape:'shape',size:'size'})[rk];f
 function groupsHtml(gs){return`<div class="groups2">${gs.map(g=>`<div class="sgroup${g.lit?' lit':''}"><b>${esc(g.w)}</b><div class="sitems">${g.items.map(x=>
   g.pickable?`<button class="sthing" data-v="${esc(x.key)}" aria-label="${esc(x.w)}">${thingPic(x)}</button>`:`<span class="sthing" role="img" aria-label="${esc(x.w)}">${thingPic(x)}</span>`).join('')}</div></div>`).join('')}</div>`}
 /* a sunflower's height (cm) on days 0, 2, … 14: grows a little, then fast, then slows */
-function plant(){const g=pick(PLANTS.grow);let h=pick(PLANTS.start);const P=[h];for(const x of g.slice(0,7)){h+=Math.max(1,x+rnd(-1,1));P.push(h)}return P}
+function plant(){const g=pick(PLANTS.grow);let h=pick(PLANTS.start);const P=[h];for(const x of g.slice(0,7)){h+=2*Math.max(1,x+rnd(-1,1));P.push(h)}return P}
 
 const SOURCES=[
  {t:'You count the birds at your feeder for a week.',e:'🐦',first:true,why:'You collected it yourself, so it is first-hand data.'},
@@ -408,13 +417,16 @@ const SOURCES=[
  {t:'You find a table of animal speeds in a library book.',e:'📚',first:false,why:'Someone else collected it, so it is second-hand data.'},
  {t:'Your teacher shows a graph of how many people live in each province.',e:'🍁',first:false,why:'Someone else collected it, so it is second-hand data.'},
  {t:'You look up the hockey scores in the newspaper.',e:'🏒',first:false,why:'Someone else collected it, so it is second-hand data.'}];
+/* one event at a time: Saskatchewan's Grade 6 (SP6.2) lists the sample space of one event; two events at once come in Grade 7 */
 const SPACES=[
- {id:'2coins',e:'🪙',ask:'You flip two coins. How many different results can happen?',ans:4,near:[2,3,6],why:'Heads heads, heads tails, tails heads, tails tails: 4 results.'},
- {id:'coin3',e:'🎡',ask:'You flip a coin and spin a spinner with red, blue and yellow. How many different results can happen?',ans:6,near:[3,5,8],why:'Heads with each of 3 colours, and tails with each of 3 colours: 2 × 3 = 6.'},
  {id:'die',e:'🎲',ask:'You roll one number cube with 1 to 6. How many different results can happen?',ans:6,near:[5,12,1],why:'It can land on 1, 2, 3, 4, 5 or 6: 6 results.'},
- {id:'coindie',e:'🎲',ask:'You flip a coin and roll a number cube with 1 to 6. How many different results can happen?',ans:12,near:[8,6,7],why:'Heads with each of 6 numbers, and tails with each of 6: 2 × 6 = 12.'},
- {id:'2spin',e:'🎡',ask:'You spin two spinners. Each one has red, blue and yellow. How many different results can happen?',ans:9,near:[6,3,8],why:'Each of 3 colours on the first with each of 3 on the second: 3 × 3 = 9.'},
- {id:'3coins',e:'🪙',ask:'You flip three coins. How many different results can happen?',ans:8,near:[6,3,9],why:'Each coin doubles the results: 2 × 2 × 2 = 8.'}];
+ {id:'coin',e:'🙂',ask:'You flip one coin. How many different results can happen?',ans:2,near:[1,3,4],why:'Heads or tails: 2 results.'},
+ {id:'spin4',e:'🎡',ask:'A spinner has four equal parts: red, blue, yellow and green. How many different results can happen?',ans:4,near:[1,3,8],why:'Red, blue, yellow or green: 4 results.'},
+ {id:'spin3',e:'🎡',ask:'A spinner has six equal parts: three red, two blue and one yellow. How many different colours can it land on?',ans:3,near:[6,2,1],why:'Six parts, but only three colours: red, blue or yellow.'},
+ {id:'letters',e:'🔤',ask:'You pick one letter tile without looking from a bag with the letters of the word MATH. How many different results can happen?',ans:4,near:[1,3,26],why:'M, A, T or H: 4 results.'},
+ {id:'cards',e:'🃏',ask:'You pick one card without looking from cards numbered 1 to 10. How many different results can happen?',ans:10,near:[9,1,5],why:'Any number from 1 to 10: 10 results.'},
+ {id:'days',e:'📅',ask:'You pick a day of the week without looking. How many different results can happen?',ans:7,near:[5,1,30],why:'Monday to Sunday: 7 results.'},
+ {id:'die8',e:'🎲',ask:'You roll one number cube with 1 to 6. How many of the results are even numbers?',ans:3,near:[2,6,4],why:'2, 4 and 6: 3 even results.'}];
 /* 🪙 (coin) is Emoji 13: a fallback picture is fine here, the words say it all */
 SPACES.forEach(s=>{if(s.e==='🪙')s.e='🤔'});
 const WHICH=[
