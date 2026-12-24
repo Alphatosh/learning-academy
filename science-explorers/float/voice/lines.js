@@ -30,7 +30,9 @@ for(const got of [true,false])add((got?'Practice done! You earned a star and som
 add('Will it float or sink? Tap a thing, then tap Floats or Sinks. You can drag it there too.');
 add('First tap a thing in the heap. Then tap Floats or Sinks.');
 for(const x of F.ITEMS){add(x.short);add(`Yes! ${F.result(x.id)}`);add(`Not quite. ${F.result(x.id)} ${F.reason(x.id)} Try it in the other one.`)}
-for(let s=1;s<=3;s++)for(const nx of [true,false])add(`All ${F.GOAL} sorted! You earned ${s} star${s>1?'s':''}.`+(nx?' Tap Next to go on.':''));
+/* the end of the game, with Bea's sticker for My Burrow (3 stars, the first time) or the nudge towards it */
+for(let s=1;s<=3;s++)for(const end of ['',' Bea gives you a sticker for your burrow!',' Get three stars to earn a sticker for your burrow.'])for(const nx of [true,false])
+  add(`All ${F.GOAL} sorted! You earned ${s} star${s>1?'s':''}.`+end+(nx&&!end.includes('Bea')?' Tap Next to go on.':''));
 
 module.exports=[...out];
 if(require.main===module)console.log(JSON.stringify(module.exports,null,1));

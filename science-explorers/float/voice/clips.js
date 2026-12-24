@@ -1,4 +1,4 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 268 clips, 3.2 MB. Do not edit by hand.
+/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 270 clips, 3.3 MB. Do not edit by hand.
    Each piece of a line (see shared/voice.js) → its recorded clip in this folder. */
 var VOICE_CLIPS={"a big log floats and a little pebble sinks":"9e1845cfb3.mp3",
 "a golf ball is solid inside so it sinks":"1d101e6c0f.mp3",
@@ -7,6 +7,7 @@ var VOICE_CLIPS={"a big log floats and a little pebble sinks":"9e1845cfb3.mp3",
 "a ping pong ball is full of air so it floats":"28867edc85.mp3",
 "all 8 sorted":"5a6fdb97b6.mp3",
 "apple":"5c73c516eb.mp3",
+"bea gives you a sticker for your burrow":"cb2da04b87.mp3",
 "big log":"53c67769a6.mp3",
 "big ships are made of steel and they float because of their boat shape":"886a7b5bd5.mp3",
 "both of them":"2cc6f18d51.mp3",
@@ -26,6 +27,7 @@ var VOICE_CLIPS={"a big log floats and a little pebble sinks":"9e1845cfb3.mp3",
 "fill a boat with water and the air is gone":"3d79a0fe5e.mp3",
 "first tap a thing in the heap":"fe0ad6c029.mp3",
 "foil boat":"10b127c606.mp3",
+"get three stars to earn a sticker for your burrow":"c7b9b4ace8.mp3",
 "getting a surprise is part of science":"40c6e375db.mp3",
 "glass marble":"fa1a245005.mp3",
 "golf ball":"66f8a866dd.mp3",

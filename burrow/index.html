@@ -158,7 +158,7 @@ $('#toTray').onclick=()=>{const id=held;held=null;B.place(id,null);paint();Fx.po
 $('#cancel').onclick=()=>{held=null;paint();tell('Tap a sticker, then tap a spot to put it there.')};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&held){held=null;paint();tell('Tap a sticker, then tap a spot to put it there.',false)}});
 function start(){held=null;paint();paintSound();
-  if(!list.length)tell('Your burrow is empty for now. Get three stars in a level of Weather and Seasons to earn your first sticker.',false);
+  if(!list.length)tell('Your burrow is empty for now. Get three stars in a level of Science Explorers to earn your first sticker.',false);
   else if(list.some(x=>x.at==null))tell('You have a new sticker! Tap it, then tap a spot to put it in your burrow.',false);
   else tell('This is your burrow. Tap a sticker in it to move it.',false)}
 document.addEventListener('academy-profile',start);

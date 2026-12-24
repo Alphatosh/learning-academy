@@ -81,13 +81,13 @@ for(const v of VIEWS){console.log(`\n${v.name}`);const W=v.name;
     if(!await page.locator('#done').isVisible()){bad(W,`${where}: practice never finished`);continue}
     const ptxt=await page.locator('#done').textContent();if(!/Sunshine/.test(ptxt))bad(W,`${where}: no Sunshine given`);
     await page.locator('#done a.btn.acc').click();await page.waitForSelector('#gd');
-    if(!/grown 2 of 8/.test(await page.locator('#gd').getAttribute('aria-label')))bad(W,`${where}: the sunflower should start 2 steps grown (Sunshine)`);
+    if(!/grown 2 of 8/.test(await page.locator('#gdArt').getAttribute('aria-label')))bad(W,`${where}: the sunflower should start 2 steps grown (Sunshine)`);
     ticks=0;let wrongOnce=true;
     while(!(await page.locator('#done').isVisible())&&ticks++<30){
       if(wrongOnce){wrongOnce=false;const w=await wrongButton(page);if(w){await w.click();await page.locator('#go').click()}}
       await answerRight(page);await page.waitForTimeout(v.motion==='reduce'?1400:2000)}
     if(!await page.locator('#done').isVisible()){bad(W,`${where}: the sunflower never finished`);continue}
-    if(!/all grown/.test(await page.locator('#gd').getAttribute('aria-label')))bad(W,`${where}: the sunflower didn't finish growing`);
+    if(!/all grown/.test(await page.locator('#gdArt').getAttribute('aria-label')))bad(W,`${where}: the sunflower didn't finish growing`);
     const st=await page.evaluate(()=>Academy.get('plants-best',{}));if(!(st[L.n]>=1))bad(W,`${where}: best stars not saved`);
     const tk=await page.evaluate(n=>Academy.tokens()['sci.sun.plants.'+n]||0,L.n);if(tk)bad(W,`${where}: Sunshine was not spent`);
     await wide(where);await page.goto(BASE+'plants/index.html')}

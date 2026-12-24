@@ -27,7 +27,7 @@ function stubs(w,o){const fast=w.setTimeout.bind(w);w.setTimeout=(fn,ms,...a)=>f
   w.HTMLMediaElement.prototype.pause=function(){};w.fetch=()=>Promise.reject(new Error('offline'));
   let VV;Object.defineProperty(w,'Voice',{configurable:true,get:()=>VV,set:v=>{VV=v;const p=v.play;v.play=(t,x)=>{const r=p(t,x);if(r)o.said.push({t,voice:'clip'});return r}}});
   /* see each question the page asks, to tap its right answer */
-  const Wx={};let real;Object.defineProperty(Wx,'question',{configurable:true,enumerable:true,set:f=>{real=f},get:()=>a=>(o.q=real(a))});w.Weather=Wx}
+  const Wx={};let real;Object.defineProperty(Wx,'question',{configurable:true,enumerable:true,set:f=>{real=f},get:()=>a=>(o.q=real(a))});w[o.global||'Weather']=Wx}
 async function open(page,hash,o){o.said=o.said||[];o.fx=0;const html=fs.readFileSync(path.join(ROOT,page),'utf8');
   const dom=new JSDOM(html,{url:BASE+page+(hash||''),runScripts:'dangerously',resources:new Loader(),pretendToBeVisual:true,virtualConsole:new VirtualConsole(),beforeParse:w=>stubs(w,o)});
   await new Promise(r=>{dom.window.addEventListener('load',r);setTimeout(r,4000)});await sleep(40);
@@ -73,12 +73,37 @@ store['academy-profiles']=JSON.stringify({v:1,list:[{id:'p1',avatar:'fox',name:'
   await tap(d().querySelector('#go'),w);ok(face(w,'#qBea')==='idle','next question: Bea is ready again');
   w.close();
 
+  console.log('Five Senses and How Plants Grow');
+  for(const [page,global,id,name] of [['science-explorers/senses/index.html','Science','senses-1','Magnifying Glass'],['science-explorers/plants/index.html','Plants','plants-1','Watering Can']]){
+    const r={global};w=await open(page,'#1-play',r);
+    for(let i=0;i<40&&!d().querySelector('#done:not([hidden])');i++){const q=r.q;await tap([...d().querySelectorAll('#qCh button')].find(b=>b.dataset.v===q.ans),w);await sleep(30)}
+    const dn=d().querySelector('#done');
+    ok(dn&&!dn.hidden&&/3 of 3 stars/.test(dn.innerHTML),`${page.split('/')[1]}: a game with no slips gives 3 stars`);
+    ok(stickers('p1').got[id]&&new RegExp(name).test(dn.innerHTML),`${page.split('/')[1]}: and the ${name} sticker`);
+    ok(r.moods.includes('happy')&&r.moods.includes('dance'),`${page.split('/')[1]}: Bea hops and dances`);
+    w.location.hash='#1-practice';await sleep(60);const q=r.q;
+    await tap([...d().querySelectorAll('#qCh button')].find(b=>b.dataset.v!==q.ans),w);
+    ok(r.moods.slice(-1)[0]==='think'&&d().querySelector('#qBea'),`${page.split('/')[1]}: Bea thinks after a wrong practice answer`);
+    ok(r.said.filter(x=>/sticker/i.test(x.t)).every(x=>x.voice==='clip'),`${page.split('/')[1]}: the sticker lines play in the recorded voice`);
+    w.close()}
+
+  console.log('Sink or Float');
+  {const r={};w=await open('science-explorers/float/index.html','#1-play',r);const F=w.Float;
+    for(let i=0;i<20&&!d().querySelector('#done:not([hidden])');i++){const it=d().querySelector('#heap .it');if(!it)break;
+      await tap(it,w);await tap(d().querySelector(`.bin[data-bin="${F.outcome(it.dataset.id)}"]`),w);
+      if(i===0)ok(d().querySelector('#gFb .buddy[data-face="happy"]'),'Bea smiles in her bubble after a right sort');await sleep(30)}
+    await sleep(80);const dn=d().querySelector('#done');
+    ok(dn&&!dn.hidden&&/3 of 3 stars/.test(dn.innerHTML)&&stickers('p1').got['float-1'],'Bath-time Sort with no slips gives 3 stars and the Rubber Duck');
+    ok(dn.querySelector('#doneBea')&&r.moods.includes('dance'),'Bea dances on the finished card');
+    ok(r.said.filter(x=>/sticker/i.test(x.t)).every(x=>x.voice==='clip'),'the sticker lines play in the recorded voice');
+    w.close()}
+
   console.log('My Burrow');
   const b={};w=await open('burrow/index.html','',b);
-  let tray=[...d().querySelectorAll('#tray .stk')];
-  ok(tray.length===1&&tray[0].classList.contains('new'),'the new sticker waits in the tray');
+  let tray=[...d().querySelectorAll('#tray .stk')];const sun=d().querySelector('.stk[data-id="weather-1"]');
+  ok(tray.length===4&&tray.every(t=>t.classList.contains('new')),'the 4 new stickers wait in the tray');
   ok(/new sticker/.test(d().querySelector('#msg').textContent),'the page says there is a new sticker');
-  await tap(tray[0],w);ok(d().querySelector('#home').classList.contains('holding'),'tapping a sticker picks it up');
+  await tap(sun,w);ok(d().querySelector('#home').classList.contains('holding'),'tapping a sticker picks it up');
   await tap(d().querySelector('.spot[data-i="1"]'),w);
   ok(stickers('p1').at['weather-1']===1&&d().querySelector('.spot[data-i="1"] svg'),'tapping a spot puts it there');
   ok(/on the shelf/.test(d().querySelector('#msg').textContent),'and says where it went');
@@ -107,7 +132,7 @@ store['academy-profiles']=JSON.stringify({v:1,list:[{id:'p1',avatar:'fox',name:'
   ok(!close.length,`the ${SP.length} burrow spots don't overlap${close.length?' ('+close.join(', ')+')':''}`);
   ok(SP.every(s=>s.x-22>=28&&s.x+22<=372&&s.y-22>=46&&s.y+22<=250),'every spot is inside the burrow');
   const V=require(path.join(ROOT,'shared/voice.js'));
-  for(const room of ['burrow','science-explorers/weather']){const clips=require(path.join(ROOT,room,'voice/clips.js')),lines=require(path.join(ROOT,room,'voice/lines.js'));
+  for(const room of ['burrow','science-explorers/weather','science-explorers/senses','science-explorers/plants','science-explorers/float']){const clips=require(path.join(ROOT,room,'voice/clips.js')),lines=require(path.join(ROOT,room,'voice/lines.js'));
     const miss=lines.flatMap(l=>V.split(l)).filter(p=>!clips[V.key(p)]||!fs.existsSync(path.join(ROOT,room,'voice',clips[V.key(p)])));
     ok(!miss.length,`${room}: every listed line has its clips${miss.length?' (missing: '+miss.slice(0,3).join(' | ')+')':''}`)}
   console.log(fails?`${fails} problem(s)`:'All good');process.exit(fails?1:0)})();
