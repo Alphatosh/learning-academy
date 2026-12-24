@@ -17,14 +17,18 @@ for(const lv of S.LEVELS)for(const type of lv.types)for(let i=0;i<6000;i++){cons
   add('Not quite. '+q.explainSay+' Tap Next.')}
 for(const p of L.PRAISE)add(p);
 
-/* end of practice and of the castle */
+/* end of practice and of the castle; 3 stars the first time also gives the level's sticker for My Burrow (shared/burrow.js) */
+const STK=(()=>{const b={window:{},localStorage:{getItem:()=>null,setItem(){}}};vm.createContext(b);
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'..','..','..','shared','burrow.js'),'utf8'),b);
+  return Object.fromEntries(Object.entries(b.window.Burrow.STICKERS).map(([k,v])=>[k,v.name]))})();
 for(let r=0;r<=5;r++)add(`Practice done! You got ${r} of 5. Now build Pip’s Block Castle.`);
 for(const lv of S.LEVELS){const nx=S.LEVELS[lv.n];
   for(let s=1;s<=3;s++)for(let was=0;was<=3;was++){const word=s>=3?'Mastered!':s===2?'Getting there!':'Keep building!';
     const more=s>was?` You earned ${s-was} more star${s-was>1?'s':''}.`:'';
     const tip=s<3?' Get 3 stars, with one slip or none, to master it'+(nx?' and open the next grade.':'.'):'';
     for(const opened of [false,true]){if(opened&&!(s>=3&&was<3&&nx))continue;
-      add(`The castle is built! ${word}${opened?` ${nx.name} is open now!`:''}${more}${tip}`)}}}
+      for(const stk of ['',' Pip gives you a sticker for your burrow: the '+STK['shapes-'+lv.n]+'!'])if(!stk||s>=3)
+        add(`The castle is built! ${word}${opened?` ${nx.name} is open now!`:''}${more}${tip}${stk}`)}}}
 
 /* Learn: Pip's lines in each tool (shapes/index.html, TOOLS) */
 const {FLAT,THING,TKINDS,FKINDS,SOLID,NAMED,PICTURES,FACES_ON,an,cap,listWords}=S;
