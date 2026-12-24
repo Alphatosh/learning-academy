@@ -48,10 +48,16 @@ function speak(t,c){if(!canSpeak())return;if(VO)VO.stop();
   u.rate=RATES[c.rate]||.9;u.pitch=1.05;synth.speak(u)}
 const hush=()=>{if(VO)VO.stop();if(canSpeak())synth.cancel()};
 
-const OWL=`<svg viewBox="0 0 80 80" role="img" aria-label="Pip the owl"><ellipse cx="40" cy="48" rx="27" ry="28" fill="#8a5ae0"/><ellipse cx="40" cy="56" rx="16" ry="16" fill="#e7dcff"/>
+const OWL0=`<svg viewBox="0 0 80 80" role="img" aria-label="Pip the owl"><ellipse cx="40" cy="48" rx="27" ry="28" fill="#8a5ae0"/><ellipse cx="40" cy="56" rx="16" ry="16" fill="#e7dcff"/>
 <path d="M16 26 L22 10 L30 24Z M64 26 L58 10 L50 24Z" fill="#6c3fc4"/><circle cx="29" cy="34" r="11" fill="#fff"/><circle cx="51" cy="34" r="11" fill="#fff"/>
 <circle cx="30" cy="35" r="5" fill="#1d1f24"/><circle cx="50" cy="35" r="5" fill="#1d1f24"/><circle cx="31.5" cy="33" r="1.6" fill="#fff"/><circle cx="51.5" cy="33" r="1.6" fill="#fff"/>
 <path d="M36 42 L44 42 L40 49Z" fill="#ffb000"/><path d="M28 75 l-3 4 M33 76 l0 4 M47 76 l0 4 M52 75 l3 4" stroke="#ffb000" stroke-width="3" stroke-linecap="round"/></svg>`;
+/* Pip who reacts (shared/buddy.js, math-arcade/shared/pip.js): happy for a right answer, thinking for a slip, a dance at
+   the end. Pages that don't load them keep the still Pip. Little sounds (shared/fx.js) follow the read-aloud switch. */
+const OWL=window.PIP&&window.Buddy?`<span class="buddy" data-face="idle" role="img" aria-label="Pip the owl">${window.PIP}</span>`:OWL0;
+const pipMood=(root,m)=>{if(window.Buddy&&root)Buddy.mood(root.querySelector('.lp-owl .buddy'),m)};
+const fx=(k,n)=>{if(window.Fx)Fx[k](n)};
+if(window.Fx)Fx.use(()=>canSound()&&voiceCfg().on);
 const PRAISE=['Yes!','Great job!','You got it!','Super!','Nice work!','Brilliant!'];
 
 /* the read-aloud switch and speed buttons; lastSaid() gives the words to say again at the new speed */
@@ -112,20 +118,20 @@ function play(L,mount,opts={}){
 
   function build(st){ctl.innerHTML=`<p class="lp-tip" aria-hidden="true"></p><button class="btn lp-done">I’m done ✔</button>`;
     $('.lp-done',ctl).onclick=async()=>{if(busy)return;const r=tool.check(st.goal);
-      if(r.ok){tool.lock(true);post(`<b>${A.pick(PRAISE)}</b> ${st.done||''}`,'good');next();reveal(ctl);return}
+      if(r.ok){tool.lock(true);pipMood(mount,'happy');fx('right',i);post(`<b>${A.pick(PRAISE)}</b> ${st.done||''}`,'good');next();reveal(ctl);return}
       busy=true;await stuck(st,r.msg);busy=false};
     if(tool)tool.focus()}
 
   function ask(st){const q=st.ask;ctl.innerHTML=`<p class="lp-tip" aria-hidden="true"></p><div class="choices">${q.choices.map(v=>`<button class="choice" data-v="${v}">${v}</button>`).join('')}</div>`;
     ctl.querySelectorAll('.choice').forEach(b=>b.onclick=async()=>{if(busy)return;
-      if(b.dataset.v===String(q.ans)){ctl.querySelectorAll('.choice').forEach(x=>x.disabled=true);b.classList.add('good');
+      if(b.dataset.v===String(q.ans)){ctl.querySelectorAll('.choice').forEach(x=>x.disabled=true);b.classList.add('good');pipMood(mount,'happy');fx('right',i);
         post(`<b>${A.pick(PRAISE)}</b> ${st.why||''}`,'good');const n=document.createElement('div');n.className='row';n.style.marginTop='14px';ctl.appendChild(n);
         n.innerHTML='<button class="btn lp-next">Next ▶</button>';$('.lp-next',n).onclick=()=>{i++;i<steps.length?show():finish()};$('.lp-next',n).focus({preventScroll:true});reveal(n);return}
       A.shake(b);b.disabled=true;busy=true;await stuck(st);busy=false;focusFirst()});
     focusFirst()}
 
   /* The stuck ladder: hint, smaller step, watch me, different picture, then watch me again. */
-  async function stuck(st,why){misses++;helped++;const H=arr(st.hints),k=misses;
+  async function stuck(st,why){misses++;helped++;pipMood(mount,'think');fx('wrong');const H=arr(st.hints),k=misses;
     if(k<=2&&H.length){post((why?why+' ':'')+(H[k-1]||H[H.length-1]),'nudge');return}
     if(k===4&&st.switchTo){pic.innerHTML=st.switchTo.pic;stage.hidden=false;post(st.switchTo.say,'nudge');reveal(pic);return}
     if(st.goal){post(`${why?why+' ':''}Watch me help.`,'nudge');await tool.auto(st.goal);if(stopped)return;tool.lock(false);
@@ -135,7 +141,7 @@ function play(L,mount,opts={}){
 
   function finish(){hush();tool&&tool.lock(true);setBar();$('i',$('.lp-bar',mount)).style.width='100%';
     /* a skill with cup 'lab' (money, from the Coin Shop Lab) has no race: a star, but no Turbo Token and no "Race with it" */
-    const c=A.CONCEPTS[L.concept],race=!c||c.cup!=='lab';A.addStars(1);if(race)A.trained(L.concept);markDone(L.id,helped);A.confetti();
+    const c=A.CONCEPTS[L.concept],race=!c||c.cup!=='lab';A.addStars(1);pipMood(mount,'dance');fx('done');if(race)A.trained(L.concept);markDone(L.id,helped);A.confetti();
     msgs.innerHTML='';post([race?`<b>Lesson done!</b> You earned a star ⭐ and a Turbo Token for ${c?c.skill:'this skill'}.`:`<b>Lesson done!</b> You earned a star ⭐.`],'good');
     /* between lessons: the next bit of Pip's story, and the Lab's mini-game (see ../lab/labs.js and ../lab/game.js) */
     const ex=opts.after?opts.after(L)||{}:{};if(ex.story&&ex.story.length)post(ex.story,'story',true);
@@ -157,5 +163,5 @@ function near(ans,lo=0,n=4,hi=Infinity){const s=new Set([ans]);for(const d of A.
 const count=n=>Array.from({length:n},(_,k)=>k+1).join(', ');
 const skip=(s,g)=>Array.from({length:g},(_,k)=>(k+1)*s).join(', ');
 
-return{lesson,LESSONS,play,doneMap,lessonLog,today,near,count,skip,say,hush,canSpeak,spoken,voiceBar,OWL,PRAISE};
+return{lesson,LESSONS,play,doneMap,lessonLog,today,near,count,skip,say,hush,canSpeak,spoken,voiceBar,OWL,PRAISE,pipMood,fx,soundOn:()=>canSound()&&voiceCfg().on};
 })();

@@ -1,4 +1,4 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 2099 clips, 32.0 MB. Do not edit by hand.
+/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 2106 clips, 32.1 MB. Do not edit by hand.
    Each piece of a line (see shared/voice.js) → its recorded clip in this folder. */
 var VOICE_CLIPS={"0 parts are coloured":"94c67f6cdd.mp3",
 "1":"3efa52e02f.mp3",
@@ -1269,6 +1269,13 @@ var VOICE_CLIPS={"0 parts are coloured":"94c67f6cdd.mp3",
 "pay exactly put 85 cents on the tray":"3e38b1d892.mp3",
 "pay exactly put 90 cents on the tray":"4053122a8e.mp3",
 "pay exactly put 95 cents on the tray":"d7bd0f4946.mp3",
+"pip gives you a sticker for your burrow the balance scale":"37359bdc23.mp3",
+"pip gives you a sticker for your burrow the chocolate bar":"b4bfe985df.mp3",
+"pip gives you a sticker for your burrow the cookie plate":"beb91e64e8.mp3",
+"pip gives you a sticker for your burrow the egg carton":"16626f6f29.mp3",
+"pip gives you a sticker for your burrow the golden loonie":"9f00e55308.mp3",
+"pip gives you a sticker for your burrow the hop arrow":"530fc75e59.mp3",
+"pip gives you a sticker for your burrow the ten rod":"34376a5df7.mp3",
 "pip made 70 cents with 1 quarter 4 dimes and 1 nickel":"d9ab569a55.mp3",
 "plant 2 rows of 3":"f9fb254730.mp3",
 "plant 2 rows of 4":"6b7b78feee.mp3",
