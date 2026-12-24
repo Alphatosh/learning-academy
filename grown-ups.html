@@ -14,8 +14,9 @@
 <link href="shared/fonts/fonts.css" rel="stylesheet">
 <style>
 /* The grown-ups' page: one player at a time. Stars, when they last played, the skills they practised and the ones they
-   missed most, from the saves every world keeps on this device (see "Grown-ups' page" in README.md). Reads only;
-   picking a player here doesn't change who's playing. Self-contained, like the hub. */
+   missed most, from the saves every world keeps on this device (see "Grown-ups' page" in README.md). It only reads, except
+   "Reset this world", which deletes one player's saves in one world after the grown-up check. Picking a player here
+   doesn't change who's playing. Self-contained, like the hub. */
 :root{color-scheme:light dark;
 --bg:light-dark(#f3f4f6,#14151a);--ink:light-dark(#1d1f24,#eceef2);--soft:light-dark(#596070,#a3a8b3);
 --card:light-dark(#ffffff,#1f2128);--line:light-dark(#dde1e8,#353843);--sky:#1f6fc0;--sun:#ffcf3d;--warn:light-dark(#a3330f,#ff9b7a)}
@@ -59,6 +60,9 @@ main .wrap{padding-top:22px;padding-bottom:40px;display:grid;gap:22px}
 .tags li{padding:3px 10px;border-radius:99px;background:var(--bg);font-size:15px}
 .muted{color:var(--soft)}
 .note{color:var(--soft);font-size:15px}
+.reset{margin:10px 0 0}
+.said{margin:0;font-weight:700}.said:empty{display:none}
+.said:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 .pf-face{display:inline-grid;place-items:center;flex:none;border-radius:50%;background:var(--pc);line-height:1}
 @media(max-width:560px){.rows li{grid-template-columns:auto minmax(0,1fr)}.rows .end{grid-row:auto;grid-column:2;text-align:left}}
 </style>
@@ -72,6 +76,7 @@ main .wrap{padding-top:22px;padding-bottom:40px;display:grid;gap:22px}
 
 <main><div class="wrap">
   <div class="tabs" id="tabs" role="tablist" aria-label="Players"></div>
+  <p class="said card" id="said" role="status" tabindex="-1"></p>
   <div id="view" tabindex="0"></div>
   <section class="card">
     <h2>About these numbers</h2>
@@ -80,6 +85,7 @@ main .wrap{padding-top:22px;padding-bottom:40px;display:grid;gap:22px}
       <li><b>Missed most</b> counts wrong answers since the skill was last practised. When a player practises a skill again, its count starts over.</li>
       <li><b>Practised</b> lists the skills and levels a player has finished practising, and the rooms they’ve played in.</li>
       <li>“Last played” is kept from this update on. Play from before it shows as “not noted yet”.</li>
+      <li><b>Reset this world</b> deletes one player’s stars and progress in that world only, with the stickers they earned there. Other worlds and other players stay as they are, and so do settings like sound. It can’t be undone.</li>
       <li>On an iPhone or iPad, the Academy added to the Home Screen keeps its own saves, apart from Safari’s. Stars earned in Safari don’t show in the app, or the other way round.</li>
     </ul>
   </section>
@@ -88,6 +94,7 @@ main .wrap{padding-top:22px;padding-bottom:40px;display:grid;gap:22px}
 <script src="shared/profiles.js"></script>
 <script src="shared/academy-map.js"></script>
 <script src="shared/skill-names.js"></script>
+<script src="shared/burrow.js"></script>
 <script>
 const P=window.Profiles,MAP=window.AcademyMap,$=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -108,12 +115,12 @@ function report(p){const played=P.playedMap(p.id),worlds=MAP.WORLDS.map(w=>{
        the Math Arcade also keeps the skills learned for good */
     const stars=+save(w,p,'stars',0)||0,miss=obj(save(w,p,'miss',{})),tokens={...obj(save(w,p,'learned',{})),...obj(save(w,p,'tokens',{}))};
     const rooms=Object.entries(played).filter(([r])=>r.startsWith(w.folder)).sort((a,b)=>b[1]-a[1]);
-    const last=rooms.length?rooms[0][1]:0;
-    return{w,stars,miss,tokens,rooms,last}});
+    const last=rooms.length?rooms[0][1]:0,stickers=stickersIn(p,w).length;
+    return{w,stars,miss,tokens,rooms,last,stickers}});
   const total=worlds.reduce((a,x)=>a+x.stars,0),last=Math.max(0,...worlds.map(x=>x.last));
   const misses=worlds.flatMap(x=>Object.entries(x.miss).filter(([,n])=>+n>0).map(([id,n])=>({...named(id,x.w),n:+n})))
     .sort((a,b)=>b.n-a.n||a.label.localeCompare(b.label));
-  const top=misses.slice(0,6),active=worlds.filter(x=>x.stars||x.rooms.length||Object.keys(x.tokens).length||Object.keys(x.miss).length);
+  const top=misses.slice(0,6),active=worlds.filter(x=>x.stars||x.rooms.length||x.stickers||Object.keys(x.tokens).length||Object.keys(x.miss).length);
   const lastRoom=last?worlds.flatMap(x=>x.rooms).find(([,t])=>t===last):null,LR=lastRoom&&MAP.roomAt(lastRoom[0]);
   const name=esc(P.label(p));
   let h=`<section class="card" aria-label="${name}: summary"><h2>${P.face(p)} ${name}</h2><div class="sum">
@@ -131,24 +138,40 @@ function report(p){const played=P.playedMap(p.id),worlds=MAP.WORLDS.map(w=>{
       seen=new Set(),pr=tk.filter(t=>!seen.has(t.label)&&seen.add(t.label));
     return`<div class="world"><h3><span aria-hidden="true">${x.w.icon}</span> ${esc(x.w.name)} <small>⭐ ${x.stars} · ${x.last?'last played '+when(x.last):x.stars||pr.length?'last played: not noted yet':'not played yet'}</small></h3>
       ${x.rooms.length?`<p class="note" style="margin:6px 0 0">Rooms: ${x.rooms.map(([r,t])=>{const R=MAP.roomAt(r);return R?`${esc(R.icon+' '+R.name)} (${when(t)})`:''}).filter(Boolean).join(', ')||'the world’s front page'}</p>`:''}
-      ${pr.length?`<p class="note" style="margin:8px 0 0"><b>Practised:</b></p><ul class="tags">${pr.map(t=>`<li>${esc(t.label)}</li>`).join('')}</ul>`:''}</div>`}).join('')}
+      ${pr.length?`<p class="note" style="margin:8px 0 0"><b>Practised:</b></p><ul class="tags">${pr.map(t=>`<li>${esc(t.label)}</li>`).join('')}</ul>`:''}
+      <p class="reset"><button class="btn" data-reset="${esc(x.w.id)}" aria-label="Reset ${esc(x.w.name)} for ${name}"><span aria-hidden="true">↺</span> Reset this world</button></p></div>`}).join('')}
     ${idle.length?`<p class="note" style="margin:${active.length?'14px':'0'} 0 0">${active.length?'Not tried yet':'Worlds'}: ${idle.map(x=>esc(x.w.icon+' '+x.w.name)).join(', ')}</p>`:''}</section>`;
   return h}
 
+/* My Burrow stickers this player earned in a world's rooms (each sticker names its room). */
+const stickerKey=p=>'burrow-'+p.id+'.stickers';
+function stickersIn(p,w){const B=window.Burrow,v=read(stickerKey(p),null);if(!B||!B.STICKERS||!v||typeof v!=='object'||!v.got)return[];
+  return Object.keys(v.got).filter(id=>{const s=B.STICKERS[id];return s&&String(s.room||'').startsWith(w.folder)})}
+/* "Reset this world": after the grown-up check, delete this player's saves in this world only (see Profiles.resetWorld)
+   and the stickers they earned there. Then say so, and keep the grown-up's place (Keep puts focus back on the button,
+   which Safari doesn't focus on a click). */
+function reset(p,w){const name=P.label(p),stories=w.id==='write'?', including the stories they wrote':'';
+  return P.grownUp({title:`Reset ${w.name} for ${name}?`,why:`${name}’s stars and progress in ${w.name} will be deleted${stories}, with any stickers from there. Other worlds and other players stay as they are, and so do settings like sound. This can’t be undone.`,yes:'Reset',no:'Keep',danger:true})
+    .then(ok=>{if(!ok){const b=document.querySelector(`[data-reset="${w.id}"]`);if(b)b.focus();return false}P.resetWorld(p.id,w.prefix,w.folder);
+      const ids=stickersIn(p,w);if(ids.length){const v=read(stickerKey(p),{got:{},at:{}});ids.forEach(id=>{delete v.got[id];if(v.at)delete v.at[id]});
+        try{localStorage.setItem(stickerKey(p),JSON.stringify(v))}catch(e){}}
+      tabs();const s=$('#said');s.textContent=`${w.icon} ${w.name} is reset for ${name}. Their other worlds are as they were.`;s.focus();return true})}
+$('#view').onclick=e=>{const b=e.target.closest('[data-reset]');if(!b)return;const w=MAP.world(b.dataset.reset),p=P.list().find(x=>x.id===shown);
+  if(w&&p){$('#said').textContent='';reset(p,w)}};
 let shown=null;
 function tabs(){const cur=P.current(),list=P.list();if(!list.some(p=>p.id===shown))shown=cur.id;
   $('#tabs').innerHTML=list.map(p=>`<button class="tab" role="tab" id="t-${p.id}" aria-controls="view" aria-selected="${p.id===shown}" tabindex="${p.id===shown?0:-1}" data-id="${p.id}">${P.face(p)}<span>${esc(P.label(p))}</span></button>`).join('');
   const many=list.length>1;$('#tabs').hidden=!many;
   if(many){$('#view').setAttribute('role','tabpanel');$('#view').setAttribute('aria-labelledby','t-'+shown)}else{$('#view').removeAttribute('role');$('#view').removeAttribute('aria-labelledby')}
   $('#view').innerHTML=report(list.find(p=>p.id===shown))}
-$('#tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;shown=b.dataset.id;tabs();$('#t-'+shown).focus()};
+$('#tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;shown=b.dataset.id;$('#said').textContent='';tabs();$('#t-'+shown).focus()};
 $('#tabs').onkeydown=e=>{const b=[...document.querySelectorAll('.tab')],i=b.indexOf(document.activeElement);if(i<0)return;
   const j=e.key==='ArrowRight'?(i+1)%b.length:e.key==='ArrowLeft'?(i-1+b.length)%b.length:e.key==='Home'?0:e.key==='End'?b.length-1:-1;
   if(j<0)return;e.preventDefault();shown=b[j].dataset.id;tabs();$('#t-'+shown).focus()};
 tabs();
 /* Another tab saved something (a child playing): show it, but only for saves this page reads, at most every few
    seconds, and keep the grown-up's place. */
-let redraw=0;window.addEventListener('storage',e=>{if(e.key&&!/^academy-profiles$|^hub-|\.(stars|miss|tokens|learned)$|-(stars|miss|tokens|learned)$/.test(e.key))return;
+let redraw=0;window.addEventListener('storage',e=>{if(e.key&&!/^academy-profiles$|^hub-|\.(stars|miss|tokens|learned|stickers)$|-(stars|miss|tokens|learned)$/.test(e.key))return;
   clearTimeout(redraw);redraw=setTimeout(()=>{const f=document.activeElement,id=f&&f.id,y=scrollY;tabs();scrollTo(0,y);if(id&&document.getElementById(id))document.getElementById(id).focus({preventScroll:true})},3000)});
 </script>
 </body>
