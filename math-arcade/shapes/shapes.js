@@ -115,8 +115,12 @@ const TCOL={ball:'red',orange:'orange',can:'green',hat:'purple',box:'yellow',blo
 function thing(k,label){const t=THING[k];return solid(t.solid,TCOL[k],label,k)}
 
 /* a tower of things, bottom first, drawn upright (the question is whether it will stay standing) */
-function tower(ks,label){const h=100/Math.max(3,ks.length),out=ks.map((k,i)=>{const t=THING[k],y=100-(i+1)*h*1.05+12;
-    return`<g transform="translate(${50-h/2*1.1} ${y}) scale(${h*1.1/100})">${solidBody(t.solid,TCOL[k],k)}</g>`}).join('');
+/* a tower of things, bottom first, drawn upright and touching (the question is whether it will stay standing).
+   SEAT: how high up a solid's own 100 × 100 box the next thing sits (its top face, or its tip); BOTTOM: where it touches down */
+const SEAT={cube:31,box:42,cylinder:28,sphere:16,cone:6,pyramid:14},BOTTOM={cube:86,box:86,cylinder:87,sphere:88,cone:88,pyramid:88};
+function tower(ks,label){const sol=ks.map(k=>THING[k].solid),h=sol.reduce((t,x)=>t+BOTTOM[x]-SEAT[x],0)||1,s=Math.min(.5,112/h);
+  let y=106;const out=sol.map((x,i)=>{const top=y-BOTTOM[x]*s;const g=`<g transform="translate(${(50-50*s).toFixed(1)} ${top.toFixed(1)}) scale(${s.toFixed(3)})">${solidBody(x,TCOL[ks[i]],ks[i])}</g>`;
+    y=top+SEAT[x]*s;return g}).join('');
   return`<svg viewBox="0 -14 100 126" ${label?`role="img" aria-label="${label}"`:'aria-hidden="true"'}><rect x="4" y="106" width="92" height="6" rx="3" fill="#8b6b4a"/>${out}</svg>`}
 /* a tower stands when everything under the top thing has a flat top to hold what's on it */
 const stands=ks=>ks.slice(0,-1).every(k=>THING[k].stacks);
@@ -313,7 +317,7 @@ function pic(o,label=''){switch(o.pic){
 
 /* ---------- 🏰 Pip's Block Castle: each right answer adds one piece; 8 pieces build it ---------- */
 const GOAL=8;
-const CASTLE=[['rectangle','yellow',30,86,.5,0],['rectangle','yellow',70,86,.5,0],['square','orange',18,60,.26,0],['square','orange',82,60,.26,0],
+const CASTLE=[['rectangle','yellow',28,86,.5,0],['rectangle','yellow',72,86,.5,0],['square','orange',18,60,.26,0],['square','orange',82,60,.26,0],
   ['rectangle','red',50,62,.36,0],['triangle','blue',18,34,.26,0],['triangle','blue',82,34,.26,0],['triangle','purple',50,32,.4,0]];
 function castle(k){const parts=CASTLE.slice(0,k).map(([kind,c,x,y,s,r])=>`<g transform="translate(${x-50*s} ${y-50*s}) scale(${s})">${flat({k:kind,c,r,v:kind==='rectangle'?'wide':''}).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g>`).join('');
   const ghost=CASTLE.slice(k).map(([kind,c,x,y,s])=>`<g transform="translate(${x-50*s} ${y-50*s}) scale(${s})" opacity=".14">${flat({k:kind,c:'blue',v:kind==='rectangle'?'wide':''}).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g>`).join('');
