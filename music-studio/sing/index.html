@@ -4,10 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sing Studio · Music Studio</title>
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" href="../../shared/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../shared/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Academy">
 <link href="../../shared/fonts/fonts.css" rel="stylesheet">
 <link rel="stylesheet" href="../shared/academy.css">
 <link rel="stylesheet" href="../shared/music.css">
 <script src="../../shared/profiles.js"></script>
+<script src="../../shared/voice.js"></script>
+<script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
 <script src="../shared/sing.js"></script>
 <script src="../shared/music.js"></script>
@@ -74,7 +82,7 @@
 {
 const A=Academy,M=Music,S=Sing,L=Listen,mic=L.mic,R=M.ROOMS.sing,$=s=>document.querySelector(s);
 document.getElementById('intro').textContent=R.intro;
-const speaking=()=>!!(window.speechSynthesis&&speechSynthesis.speaking);
+const speaking=()=>!!(window.speechSynthesis&&speechSynthesis.speaking)||!!(window.Voice&&Voice.speaking&&Voice.speaking());
 /* The app's own notes and voice are not the child singing: ignore the mic while they sound. */
 mic.busy=()=>M.Sound.busy()||speaking();
 /* A voice: glides on and a pitch every frame for the live line; matched against the app's own note (A = 440). */

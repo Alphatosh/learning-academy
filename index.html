@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Learning Academy</title>
+<meta name="description" content="Learning games for kids: math, reading, music, writing, coding, science and physics.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f6fc0">
+<link rel="icon" href="shared/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="shared/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Academy">
 <link href="shared/fonts/fonts.css" rel="stylesheet">
 <style>
 /* Academy hub: one page that opens every world. Self-contained so it never depends on a world's files. */
@@ -38,6 +46,22 @@ a.world:focus-visible{outline:4px solid var(--c);outline-offset:3px}
 .grown{margin-top:34px;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:20px 22px}
 .grown ul{margin:0;padding-left:20px}
 footer{color:var(--soft);font-size:14px;text-align:center;padding:0 20px 30px}
+.who{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.who .pf-chip{color:#fff}
+.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;margin-bottom:34px}
+.player{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px 16px;display:grid;gap:10px}
+.player.now{border-color:var(--sun)}
+.player .top{display:flex;align-items:center;gap:12px}
+.player .top b{font:800 23px/1.1 'Baloo 2',Nunito,sans-serif;display:block}
+.player .total{font-weight:800;font-size:18px}
+.player .last{color:var(--soft);font-size:15px}
+.wstars{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.wstars li{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:99px;font-size:15px;font-weight:700;background:color-mix(in srgb,var(--c) 16%,transparent)}
+.wstars li.none{opacity:.55;font-weight:400}
+.plink{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:6px 18px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:inherit;font:800 17px 'Baloo 2',Nunito,sans-serif;cursor:pointer;text-decoration:none}
+.btn.go{background:var(--sun);border-color:var(--sun);color:#2e2300}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.scene{max-width:420px;margin:0 auto}}
 @media(prefers-reduced-motion:reduce){.world{transition:none}a.world:hover{transform:none}}
 </style>
@@ -47,6 +71,7 @@ footer{color:var(--soft);font-size:14px;text-align:center;padding:0 20px 30px}
   <div>
     <h1>Learning Academy</h1>
     <p>Pick a world to play in. Every world teaches one subject with the same steps: learn it, practise it, play a game, earn stars.</p>
+    <div class="who"><button data-player></button></div>
   </div>
   <svg class="scene" viewBox="0 0 520 260" role="img" aria-label="A school building with a flag on a green hill under a sunny sky">
     <circle cx="450" cy="56" r="32" fill="#ffcf3d"/>
@@ -166,7 +191,10 @@ footer{color:var(--soft);font-size:14px;text-align:center;padding:0 20px 30px}
     </a>
   </div>
 
-  <h2 style="margin-top:34px">Watch</h2>
+  <h2 id="playersT" style="margin-top:34px">Stars so far</h2>
+  <div class="players" id="players" aria-labelledby="playersT"></div>
+
+  <h2>Watch</h2>
   <div class="worlds">
     <a class="world" href="videos/index.html" style="--c:var(--red)">
       <div class="art" aria-hidden="true">🎬</div>
@@ -184,22 +212,52 @@ footer{color:var(--soft);font-size:14px;text-align:center;padding:0 20px 30px}
     <ul>
       <li>Progress is saved in this browser on this device only. Nothing is sent anywhere.</li>
       <li>There are no ads. Nothing is timed except the Math Arcade's Kart Cup races, which show a clock and open the next track for a top-3 finish; the Training Arena and Hands-on Lab teach the same skills with no clock. Wrong answers show the right one with a short explanation.</li>
-      <li>Reading Town, Music Studio, Writing Workshop, Code Quest, Science Explorers, the Physics Lab, the Biology Lab, the Chemistry Lab and Globe Trotters speak words aloud using the device's built-in voice, and Music Studio plays notes made by the browser. You can turn the sound off on every page.</li>
+      <li>Reading Town, Music Studio, Writing Workshop, Code Quest, Science Explorers, the Physics Lab, the Biology Lab, the Chemistry Lab and Globe Trotters speak words aloud in one recorded voice that sounds the same on every device (a line without a recording, or a story your child types, uses the device's built-in voice), and Music Studio plays notes made by the browser. The recordings are small files that load only when a line is first said. You can turn the sound off on every page.</li>
       <li>In Code Quest, children's programs run only in their own browser.</li>
+      <li><b>Each player's progress:</b> the <a href="grown-ups.html">grown-ups' page</a> shows the skills each player has practised, the ones they missed most, and when they last played.</li>
+      <li><b>Use it like an app:</b> on an iPhone or iPad, open this page in Safari, tap the Share button, then <b>Add to Home Screen</b>. On Android, open it in Chrome, tap the ⋮ menu, then <b>Add to Home screen</b> or <b>Install app</b>. It then opens from its own icon like an app. On an iPhone or iPad the app keeps its own saves, so stars already earned in Safari won't show there: it starts fresh.</li>
     </ul>
   </section>
 </div></main>
 <footer>Learning Academy · works on phones, tablets and computers</footer>
 
+<script>window.HAD_PLAYERS=(()=>{try{return!!localStorage.getItem('academy-profiles')}catch(e){return false}})()</script>
 <script src="shared/profiles.js"></script>
+<script src="shared/academy-map.js"></script>
 <script>
-/* Worlds that use kid profiles keep stars per player (shared/profiles.js); show the current player's. */
-document.querySelectorAll('[data-world-stars]').forEach(el=>{
-  const w=el.dataset.world,P=window.Profiles,k=w&&P&&P.isAdopted(w)?P.key(w,'stars'):el.dataset.worldStars;
-  let n=0;try{n=JSON.parse(localStorage.getItem(k))||0}catch(e){}
-  const who=w&&P&&P.isAdopted(w)&&P.list().length>1?` (${P.label(P.current())})`:'';
-  el.textContent=(n?`⭐ ${n} star${n===1?'':'s'} collected`:'No stars yet')+who;
-});
+/* Stars per player and per world, read straight from each world's saves (shared/profiles.js keys: arcade-p1.stars).
+   A world that hasn't been opened since kid profiles came in still has its old shared save (arcade-stars); that
+   belongs to the first player, the same as when the world moves it there on its next visit. */
+const P=window.Profiles,MAP=window.AcademyMap;
+const num=k=>{try{return+JSON.parse(localStorage.getItem(k))||0}catch(e){return 0}};
+function starsIn(w,p){if(!P)return num(w.prefix+'stars');
+  if(P.isAdopted(w.prefix))return num(w.prefix+p.id+'.stars');
+  return P.list()[0]&&P.list()[0].id===p.id?num(w.prefix+'stars'):0}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function when(t){if(!t)return'';const d=new Date(t),n=new Date(),day=86400000,a=new Date(d.getFullYear(),d.getMonth(),d.getDate()),b=new Date(n.getFullYear(),n.getMonth(),n.getDate()),g=Math.round((b-a)/day);
+  return g<=0?'today':g===1?'yesterday':d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:d.getFullYear()===n.getFullYear()?undefined:'numeric'})}
+function paintWorlds(){document.querySelectorAll('[data-world-stars]').forEach(el=>{
+  /* a world missing from shared/academy-map.js still shows the playing child's stars */
+  const pre=el.dataset.world,w=MAP.WORLDS.find(x=>x.prefix===pre),p=P&&P.current(),n=w&&p?starsIn(w,p):P&&P.isAdopted(pre)?num(P.key(pre,'stars')):num(el.dataset.worldStars);
+  const who=P&&P.list().length>1?` (${P.label(p)})`:'';
+  el.textContent=(n?`⭐ ${n} star${n===1?'':'s'} collected`:'No stars yet')+who})}
+function paintPlayers(){const box=document.getElementById('players');if(!P){box.hidden=true;document.getElementById('playersT').hidden=true;return}
+  const cur=P.current();
+  box.innerHTML=P.list().map(p=>{const per=MAP.WORLDS.map(w=>({w,n:starsIn(w,p)})),total=per.reduce((a,x)=>a+x.n,0);
+    const pl=P.playedMap(p.id),last=Math.max(0,...Object.values(pl).filter(Number.isFinite)),room=last?Object.keys(pl).find(k=>pl[k]===last):'',
+      R=room&&(MAP.roomAt(room)||null),W=room&&MAP.WORLDS.find(w=>room.startsWith(w.folder));
+    return`<article class="player${p.id===cur.id?' now':''}" aria-label="${esc(P.label(p))}${p.id===cur.id?', playing now':''}">
+      <div class="top">${P.face(p)}<div><b>${esc(P.label(p))}${p.id===cur.id?' <span class="sr">(playing now)</span>':''}</b><span class="total">⭐ ${total} star${total===1?'':'s'}</span></div></div>
+      <ul class="wstars">${per.map(({w,n})=>`<li class="${n?'':'none'}" style="--c:${w.c}" title="${esc(w.name)}"><span aria-hidden="true">${w.icon}</span><span class="sr">${esc(w.name)}:</span> ${n}</li>`).join('')}</ul>
+      ${last?`<p class="last" style="margin:0">Last played ${when(last)}${R?`, in ${esc(R.icon+' '+R.name)}`:W?`, in ${esc(W.icon+' '+W.name)}`:''}</p>`:''}
+    </article>`}).join('');
+  box.insertAdjacentHTML('beforeend',`<div class="plink"><a class="btn" href="grown-ups.html"><span aria-hidden="true">📋</span> Grown-ups' page</a></div>`)}
+paintWorlds();paintPlayers();
+document.addEventListener('academy-profile',()=>{paintWorlds();paintPlayers()});
+/* First visit in this tab: ask who's playing here, once for the whole Academy. Every world then uses that player.
+   A family with one player who has already played isn't asked every time: that player is picked (the chip still
+   changes player or adds one). A brand-new device always asks, so the first child picks their own animal. */
+if(P&&P.canSave&&!P.picked()){if(window.HAD_PLAYERS&&P.list().length===1)P.select(P.list()[0].id);else P.picker({required:true,reload:false})}
 </script>
 </body>
 </html>

@@ -1,9 +1,9 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 208 clips, 2.9 MB. Do not edit by hand.
+/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 209 clips, 2.9 MB. Do not edit by hand.
    Each piece of a line (see shared/voice.js) → its recorded clip in this folder. */
 var VOICE_CLIPS={"a bare tree with white on its branches":"b3aa9ff38e.mp3",
 "a clear blue sky and the tree makes a dark shadow":"294cac4df7.mp3",
 "a clear blue sky over the house with bright warm light":"309d3deabe.mp3",
-"a dark sharp shadow":"b747e6c01d.mp3",
+"a dark":"0b81ea32c2.mp3",
 "a grey sky over the garden":"a392042bdb.mp3",
 "a kite flies up high and the flowers lean over":"b0778e7aff.mp3",
 "a kite flying high":"1c8a62df69.mp3",
@@ -110,6 +110,7 @@ var VOICE_CLIPS={"a bare tree with white on its branches":"b3aa9ff38e.mp3",
 "sandals":"5e8b9154e4.mp3",
 "sandals let your feet stay cool":"69f4ffad2b.mp3",
 "scarf":"1076eaece8.mp3",
+"sharp shadow":"06b56f1f08.mp3",
 "shorts":"76c9fbb025.mp3",
 "snow boots":"ab0831cc68.mp3",
 "snow boots keep your feet warm and dry in the snow":"a69bed03fe.mp3",

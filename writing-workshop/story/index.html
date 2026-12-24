@@ -4,10 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Make Your Own Story · Writing Workshop</title>
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" href="../../shared/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../shared/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Academy">
 <link href="../../shared/fonts/fonts.css" rel="stylesheet">
 <link rel="stylesheet" href="../shared/academy.css">
 <link rel="stylesheet" href="../shared/writing.css">
 <script src="../../shared/profiles.js"></script>
+<script src="../../shared/voice.js"></script>
+<script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
 <script src="../shared/writing.js"></script>
 <style>
@@ -109,7 +117,7 @@ try{speechSynthesis.getVoices()}catch(e){}
 function speak(text,o={}){if(!o.typed)return A.say(text,o);
   if(!A.soundOn()||!A.canSpeak())return false;const v=localVoice();
   if(!v){const n=$('#voiceNote');if(n){n.hidden=false;n.textContent='Reading aloud needs a voice that is built into this device, so typed words never leave it. This device only has online voices, so the story is not read aloud.'}return false}
-  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=o.rate||A.get('rate',0.9);u.pitch=1.05;
+  if(window.Voice)Voice.stop();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=o.rate||A.get('rate',0.9);u.pitch=1.05;
   if(o.onend){u.onend=o.onend;u.onerror=o.onend}speechSynthesis.speak(u);return true}
 let readTok=0;
 function stopReading(){reading=false;readTok++;A.hush()}

@@ -4,10 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Safe Online · Code Quest</title>
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" href="../../shared/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../shared/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Academy">
 <link href="../../shared/fonts/fonts.css" rel="stylesheet">
 <link rel="stylesheet" href="../shared/academy.css">
 <link rel="stylesheet" href="../shared/code.css">
 <script src="../../shared/profiles.js"></script>
+<script src="../../shared/voice.js"></script>
+<script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
 <script src="../shared/bolt.js"></script>
 <script src="stories.js"></script>
@@ -120,7 +128,7 @@ function question(el,q,o){const x=S.view(q);let done=false;
     const lead=ok?A.pick(['Yes!','You got it!','Good thinking!','That’s right!']):`The best answer is ${ABC[x.at]}.`,then=x.then?` ${x.then}`:'';
     $$('#fb').innerHTML=`<p class="${ok?'yes':'explain'}"${ok?'':' style="font-weight:700"'}>${lead}</p><p class="explain">${esc(x.why)}</p>${x.then?`<p class="line">${esc(x.then)}</p>`:''}${o.next?`<button class="btn acc" id="next">${o.next} &rarr;</button>`:''}`;
     A.say(plain(`${ok?lead:`The best answer is ${ABC[x.at]}: ${x.of[x.at]}.`} ${x.why}${then}`));o.onAnswer&&o.onAnswer(ok);
-    const nx=$$('#next');if(nx){nx.onclick=o.onNext;nx.focus({preventScroll:true});near(nx)}else{$$('#ask').focus({preventScroll:true});near($$('#fb'))}};
+    const nx=$$('#next'),fb=$$('#fb');if(nx){nx.onclick=o.onNext;nx.focus({preventScroll:true});near(fb&&fb.offsetHeight<=innerHeight-16?fb:nx)}else{$$('#ask').focus({preventScroll:true});near($$('#fb'))}};
   return words}
 
 /* ---------- Learn ---------- */
@@ -166,7 +174,7 @@ function play(lv,api){const list=lv.play,got=[],tid=api.tokenId();let i=0,j=0,sl
   function over(){const s=S.stars(slips),fb=api.$('#fb');if(!fb)return;got[i]=s;C.Sfx.play('win');
     const best=A.get('safe-best',{}),id=list[i].id,up=s-(best[id]||0);if(up>0){best[id]=s;A.set('safe-best',best);A.addStars(up);add+=up}
     fb.insertAdjacentHTML('beforeend',`<div class="row" id="nextRow"><span class="bigstars" id="pstars" role="img" aria-label="The end. ${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</span><button class="btn acc" id="next">${i<list.length-1?'Next story':'See my stars'} &rarr;</button></div>`);
-    const b=api.$('#next');b.onclick=()=>{i++;j=0;slips=0;if(i<list.length)show();else end()};b.focus({preventScroll:true});near(b)}
+    const b=api.$('#next');b.onclick=()=>{i++;j=0;slips=0;if(i<list.length)show();else end()};b.focus({preventScroll:true});near(fb.offsetHeight<=innerHeight-16?fb:b)}
   function end(){const s=Math.max(1,Math.round(got.reduce((x,y)=>x+y,0)/list.length)),title='The end. Thank you for helping Bolt!';
     api.finishPlay({s,add:0,title,extra:`<p>${list.map((_,k)=>`Story ${k+1}: ${'★'.repeat(got[k])}${'☆'.repeat(3-got[k])}`).join(' · ')}</p><p>${add?`You earned ${add} new star${add>1?'s':''}!`:'No new stars this time. Your best stories are saved.'}</p>`,say:`${title} ${add?`You earned ${add} new star${add>1?'s':''}.`:''}`})}
   show(true)}

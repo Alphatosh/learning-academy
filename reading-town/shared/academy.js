@@ -23,7 +23,7 @@ if(PR&&PR.isAdopted(W))try{const me=PR.prefix(W);
     if(nv==null)continue;localStorage.setItem(to,nv);if(localStorage.getItem(to)===nv)localStorage.removeItem(k)}}catch(e){}
 const P=k=>DEVICE.includes(k)||!PR?W:PR.prefix(W);
 const get=(k,d)=>{try{const v=localStorage.getItem(P(k)+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
-const set=(k,v)=>{try{localStorage.setItem(P(k)+k,JSON.stringify(v))}catch(e){}};
+const set=(k,v)=>{try{localStorage.setItem(P(k)+k,JSON.stringify(v))}catch(e){}try{if(PR&&PR.played&&!DEVICE.includes(k))PR.played(W,k)}catch(e){}};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -55,14 +55,20 @@ function voiceCheck(){const was=noVoices,on=soundOn();noVoices=!synth.getVoices(
   if(noVoices!==was){paintSound();if(soundOn()!==on)document.dispatchEvent(new CustomEvent('academy-sound',{detail:soundOn()}))}}
 if(synth&&synth.getVoices&&!synth.getVoices().length){setTimeout(voiceCheck,1000);if(synth.addEventListener)synth.addEventListener('voiceschanged',voiceCheck)}
 const canSpeak=()=>!!synth&&typeof SpeechSynthesisUtterance!=='undefined'&&!noVoices;
-const soundOn=()=>canSpeak()&&get('sound',true);
+/* A room with recorded clips (shared/voice.js and its voice/clips.js) can play sound even where the browser has no voice. */
+const VO=window.Voice||null,clipsHere=()=>!!VO&&VO.ready(),RATE0=0.85;
+const soundOn=()=>(canSpeak()||clipsHere())&&get('sound',true);
 function voices(){return canSpeak()?synth.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang)):[]}
 function voice(){const vs=voices(),want=get('voice','');
   return vs.find(v=>v.name===want)||best(vs)}
 /* a Canadian voice first, then American, then any English one, built-in before online */
 function best(vs){const f=re=>vs.find(v=>re.test(v.lang)&&v.localService)||vs.find(v=>re.test(v.lang));
   return f(/en[-_]CA/i)||f(/en[-_]US/i)||vs.find(v=>v.localService)||vs[0]||null}
-function say(text,o={}){if(!soundOn()&&!o.force)return false;if(!canSpeak())return false;
+/* say(): the room's recorded voice (shared/voice.js) when every piece of the line has a clip, otherwise the built-in voice. */
+function say(text,o={}){if(!soundOn()&&!o.force)return false;
+  if(VO&&VO.play(text,{onend:o.onend,onstart:o.onstart,onboundary:o.onboundary,rate:(o.rate||get('rate',RATE0))/RATE0,fallback:t=>speak(t,o)})){if(canSpeak())synth.cancel();return true}
+  return speak(text,o)}
+function speak(text,o={}){if(!canSpeak())return false;if(VO)VO.stop();
   synth.cancel();const u=new SpeechSynthesisUtterance(text),v=voice();
   if(v){u.voice=v;u.lang=v.lang}else u.lang='en-CA';
   u.rate=o.rate||get('rate',0.85);u.pitch=1.05;
@@ -70,8 +76,8 @@ function say(text,o={}){if(!soundOn()&&!o.force)return false;if(!canSpeak())retu
   /* Story Library: onstart and onboundary (word positions) light up each word as it's read. Not every voice sends boundaries. */
   if(o.onstart)u.onstart=o.onstart;if(o.onboundary)u.onboundary=o.onboundary;
   synth.speak(u);return true}
-function hush(){if(canSpeak())synth.cancel()}
-function paintSound(){const on=soundOn(),can=canSpeak();document.documentElement.classList.toggle('nosound',!on);
+function hush(){if(VO)VO.stop();if(canSpeak())synth.cancel()}
+function paintSound(){const on=soundOn(),can=canSpeak()||clipsHere();document.documentElement.classList.toggle('nosound',!on);
   document.querySelectorAll('[data-sound]').forEach(b=>{b.setAttribute('aria-pressed',on);
     b.textContent=on?'🔊 Sound on':can?'🔇 Sound off':'🔇 No sound here';
     b.title=can?'Turn spoken words on or off':'This screen cannot speak. Tap to see how to get sound.'})}
@@ -91,7 +97,7 @@ function setSound(on){set('sound',on);if(!on)hush();paintSound();document.dispat
 const STAR='<svg viewBox="0 0 50 50" aria-hidden="true"><path fill="#fff7d1" stroke="#c98f00" stroke-width="2" d="M25 4l6.2 13.4 14.6 1.6-10.9 9.9 3 14.4L25 36l-12.9 7.3 3-14.4L4.2 19l14.6-1.6z"/></svg>';
 document.addEventListener('DOMContentLoaded',()=>{
   document.querySelectorAll('.badge[data-star]').forEach(b=>b.insertAdjacentHTML('afterbegin',STAR));paintStars();
-  document.querySelectorAll('[data-sound]').forEach(b=>b.addEventListener('click',()=>canSpeak()?setSound(!soundOn()):noSoundHelp()));paintSound();
+  document.querySelectorAll('[data-sound]').forEach(b=>b.addEventListener('click',()=>canSpeak()||clipsHere()?setSound(!soundOn()):noSoundHelp()));paintSound();
   if(canSpeak()&&synth.addEventListener)synth.addEventListener('voiceschanged',()=>document.dispatchEvent(new Event('academy-voices')))});
 return{get,set,rnd,pick,shuffle,addStars,paintStars,confetti,shake,miss,trained,tokens,useToken,weakest,
   say,hush,soundOn,setSound,canSpeak,noSoundHelp,speechInfo,voices,voice,reduce,STAR};
