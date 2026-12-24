@@ -393,7 +393,8 @@ function frame(){$('#stage').innerHTML=`<div class="card qcard">
   $('#qSay').onclick=speakQ;$('#qCh').onclick=e=>{const b=e.target.closest('button');if(b)answer(b,b.dataset.v)}}
 function paintDots(){const d=$('#dots');if(!d)return;d.setAttribute('aria-label',`Question ${Math.min(done+1,GOAL)} of ${GOAL}`);
   d.innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${res[i]===1?'on':res[i]===0?'try':''}"></i>`).join('')}
-/* the Grand Prix: a bar graph race. Your kart's bar grows with each right answer; the rivals' bars grow too, but stop at 7. */
+/* the Grand Prix: a bar graph race. Your kart's bar grows with each right answer; the rivals' bars grow too, but stop at 7,
+   so nobody loses the race: the stars say how it went (the karts face right, so the emoji is flipped). */
 function paintRace(){const t=$('#gp');if(!t)return;const names=['You','Zip','Dash','Bolt'],cols=['#e8412c','#1f6fc0','#f2b705','#2f8a3d'],v=[pos,...riv];
   const W=520,lh=46,left=70,len=W-left-40,x=k=>left+k/RACE*len;
   let b=`<rect width="${W}" height="${lh*4+40}" rx="14" class="gbg" style="fill:var(--card);stroke:var(--line);stroke-width:2"/>`;
@@ -401,7 +402,7 @@ function paintRace(){const t=$('#gp');if(!t)return;const names=['You','Zip','Das
   b+=`<path d="M${x(RACE)} 10 V${lh*4+12}" stroke="var(--ink)" stroke-width="3" stroke-dasharray="6 4"/>`;
   v.forEach((n,i)=>{const y=14+i*lh;b+=`<text x="${left-8}" y="${y+24}" text-anchor="end" style="font:800 16px 'Baloo 2';fill:var(--ink)">${names[i]}</text>
     <rect x="${left}" y="${y+6}" width="${Math.max(0,x(n)-left)}" height="26" rx="6" fill="${cols[i]}" opacity="${i?.55:1}"/>
-    <text x="${x(n)+16}" y="${y+20}" font-size="26" text-anchor="middle" dominant-baseline="central" style="font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif">🏎️</text>`});
+    <g transform="translate(${2*(x(n)+16)} 0) scale(-1 1)"><text x="${x(n)+16}" y="${y+20}" font-size="26" text-anchor="middle" dominant-baseline="central" style="font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif">🏎️</text></g>`});
   t.setAttribute('aria-label',pos>=RACE?'You crossed the finish line first!':`Grand Prix: you have ${pos} of ${RACE}`);
   t.innerHTML=`<svg viewBox="0 0 ${W} ${lh*4+40}" aria-hidden="true">${b}</svg>`}
 
