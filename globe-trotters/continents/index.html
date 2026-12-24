@@ -112,7 +112,8 @@ function later(fn,ms){const n=lv&&lv.n,m=mode;timers.push(setTimeout(()=>{if(lv&
 function stopTimers(){timers.forEach(clearTimeout);timers=[];sayId++}
 const band=()=>A.get('band','rookie')==='pro'?'pro':'rookie';
 const tokenId=()=>'geo.compass.cont.'+lv.n;
-const home=()=>G.spot(M,'na');
+/* Skye sits just above a place's name, so she never covers it */
+const above=p=>[p[0],p[1]-44],fly=id=>above(G.spot(M,id)),home=()=>fly('na');
 
 /* Speak the question, then each word choice while it lights up, so every name is tied to its button. */
 function speakQ(){const id=++sayId;if(!A.soundOn()||!q)return;const btns=[...$('#qCh').querySelectorAll('button')];
@@ -167,7 +168,7 @@ function globeView(){$('#stage').innerHTML=`<div class="card">
     <div id="gMap" style="margin-top:12px"></div>
     <div class="row lnext"><a class="btn" href="#4-practice">Start practice &rarr;</a></div></div>`;
   let cur=null;const svg=putMap($('#gMap'),{tap:true,label:'World map to explore',skye:home(),
-    onTap:r=>{cur=r;const p=X.PLACE[r],t=`${p.w}. ${p.learn}`;$('#gText').textContent=t;repaint(svg,{hl:[r],labels:[r],skye:G.spot(M,r)});A.say(t)}});
+    onTap:r=>{cur=r;const p=X.PLACE[r],t=`${p.w}. ${p.learn}`;$('#gText').textContent=t;repaint(svg,{hl:[r],labels:[r],skye:fly(r)});A.say(t)}});
   $('#gSay').onclick=()=>A.say($('#gText').textContent);A.say($('#gText').textContent)}
 
 /* ---------- Practice and Play share one question card ---------- */
@@ -210,7 +211,7 @@ function answer(v,el){if(busy)return;quiet();busy=true;
   const ok=v===q.ans,right=all.find(x=>x.dataset.v===q.ans);if(right)right.classList.add('good');
   if(ok){const p=A.pick(['Yes!','Great job!','You got it!','Super!']);$('#fb').innerHTML=`<p class="yes">${p} ${esc(cap(X.tapName(q.ans)||q.ans))}!</p>`;A.say(p);
     if(mode==='practice'){repaint(qsvg,{hl:q.show,labels:q.show});res[done]=1;done++;if(pr[q.skill]!=='miss')pr[q.skill]='ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1500)}
-    else{const s=X.stamp(q),to=s.place?G.spot(M,s.place):[M.w/2,M.h/2];qsvg.__at=to;repaint(qsvg,{hl:q.show,labels:q.show,skye:to});
+    else{const s=X.stamp(q),to=s.place?fly(s.place):above([M.w/2,M.h/2]);qsvg.__at=to;repaint(qsvg,{hl:q.show,labels:q.show,skye:to});
       stamps.push(s);fresh=stamps.length-1;paintPassport();later(stamps.length>=X.GOAL?finishPlay:nextQ,A.reduce?1200:1900)}}
   else{if(el&&el.tagName==='BUTTON')A.shake(el);A.miss(q.skill);
     if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
