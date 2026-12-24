@@ -102,6 +102,10 @@ store['academy-profiles']=JSON.stringify({v:1,list:[{id:'p1',avatar:'fox',name:'
   vm.runInContext(fs.readFileSync(path.join(ROOT,'shared/burrow.js'),'utf8'),box);const BR=box.window.Burrow;
   for(const [id,s] of Object.entries(BR.STICKERS)){ok(/^<svg[\s\S]*<\/svg>$/.test(s.svg)&&!/NaN|undefined/.test(s.svg),`${id} (${s.name}) draws`);
     ok(fs.existsSync(path.join(ROOT,s.room,'index.html')),`${id} comes from a room that exists`)}
+  /* spots are 11% of the 400-unit picture wide (44 units): no two may overlap, and each sits inside the room */
+  const SP=BR.SPOTS,close=[];for(let i=0;i<SP.length;i++)for(let j=i+1;j<SP.length;j++)if(Math.hypot(SP[i].x-SP[j].x,SP[i].y-SP[j].y)<48)close.push(i+'-'+j);
+  ok(!close.length,`the ${SP.length} burrow spots don't overlap${close.length?' ('+close.join(', ')+')':''}`);
+  ok(SP.every(s=>s.x-22>=28&&s.x+22<=372&&s.y-22>=46&&s.y+22<=250),'every spot is inside the burrow');
   const V=require(path.join(ROOT,'shared/voice.js'));
   for(const room of ['burrow','science-explorers/weather']){const clips=require(path.join(ROOT,room,'voice/clips.js')),lines=require(path.join(ROOT,room,'voice/lines.js'));
     const miss=lines.flatMap(l=>V.split(l)).filter(p=>!clips[V.key(p)]||!fs.existsSync(path.join(ROOT,room,'voice',clips[V.key(p)])));

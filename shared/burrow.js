@@ -41,8 +41,8 @@ const STICKERS={
 };
 
 /* Spots in the burrow page's picture (400 by 280 units): window, shelf, walls, table, rug, door */
-const SPOTS=[{x:95,y:110,w:'the window'},{x:190,y:98,w:'the shelf'},{x:248,y:98,w:'the shelf'},{x:296,y:84,w:'the wall'},{x:62,y:182,w:'the wall'},
-  {x:200,y:172,w:'the wall'},{x:120,y:188,w:'the table'},{x:166,y:226,w:'the rug'},{x:236,y:226,w:'the rug'},{x:334,y:184,w:'the door'},{x:150,y:72,w:'the wall'},{x:256,y:160,w:'the wall'}];
+const SPOTS=[{x:95,y:110,w:'the window'},{x:186,y:96,w:'the shelf'},{x:254,y:96,w:'the shelf'},{x:322,y:86,w:'the wall'},{x:58,y:186,w:'the wall'},
+  {x:200,y:168,w:'the wall'},{x:262,y:168,w:'the wall'},{x:120,y:190,w:'the table'},{x:160,y:226,w:'the rug'},{x:240,y:226,w:'the rug'},{x:334,y:192,w:'the door'}];
 
 function mine(){const v=load();return Object.keys(v.got).filter(id=>STICKERS[id]).sort((a,b)=>v.got[b]-v.got[a]).map(id=>({id,got:v.got[id],at:id in v.at?v.at[id]:null}))}
 function give(id){if(!STICKERS[id])return false;const v=load();if(v.got[id])return false;v.got[id]=Date.now();save(v);return true}

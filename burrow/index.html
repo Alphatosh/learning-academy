@@ -44,7 +44,7 @@ main{padding:clamp(18px,3vw,36px) max(5vw,16px) 40px}
 /* the burrow */
 .home{position:relative;margin-top:18px;border-radius:24px;overflow:hidden;box-shadow:0 6px 0 rgba(0,0,0,.18)}
 .home>svg{display:block;width:100%;height:auto}
-.spot{position:absolute;transform:translate(-50%,-50%);width:13%;aspect-ratio:1;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.spot{position:absolute;transform:translate(-50%,-50%);width:11%;aspect-ratio:1;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .spot svg{width:100%;height:100%;display:block;transition:transform .2s}
 .spot.empty{pointer-events:none}
 .holding .spot.empty{pointer-events:auto;border:3px dashed rgba(255,255,255,.95);background:rgba(255,207,61,.35);animation:glow 1.4s ease-in-out infinite}
@@ -136,7 +136,7 @@ function paint(){list=B.mine();const home=$('#home');home.classList.toggle('hold
   SPOTS.forEach((s,i)=>{const on=list.find(x=>x.at===i),b=document.createElement('button');b.type='button';b.className='spot'+(on?'':' empty')+(on&&on.id===held?' held':'');b.dataset.i=i;
     b.style.left=(s.x/4)+'%';b.style.top=(s.y/2.8)+'%';
     if(on){b.innerHTML=B.svg(on.id);b.setAttribute('aria-label',`${name(on.id)}, on ${s.w}. Tap to move it`)}
-    else{b.setAttribute('aria-label',`Empty spot: ${s.w}`);b.tabIndex=held?0:-1}
+    else{b.setAttribute('aria-label',`Empty spot: ${s.w}`);if(!held){b.tabIndex=-1;b.setAttribute('aria-hidden','true')}}
     home.appendChild(b)});
   $('#tray').innerHTML=list.map(x=>`<li><button class="stk${x.at==null?' new':' out'}" data-id="${x.id}" aria-pressed="${x.id===held}">${B.svg(x.id)}${esc(name(x.id))}<small>${x.at==null?'Not in the burrow yet':'In the burrow'}</small></button></li>`).join('')||
     '<li style="color:var(--soft)">No stickers yet.</li>';
