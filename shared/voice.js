@@ -31,7 +31,9 @@ const key=p=>String(p).toLowerCase().replace(/[\u2018\u2019]/g,"'").replace(/[^a
 const V={split,key};
 if(typeof window==='undefined'){if(typeof module!=='undefined')module.exports=V;return}
 
-let base='',clips=null,el=null,tok=0;
+let base='',clips=null,el=null,tok=0,timers=[];
+const LEAD=.06,TAIL=.30;   // the quiet make.py puts before and after each clip
+const clear=()=>{timers.forEach(clearTimeout);timers=[]};
 const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 /* iPads and iPhones only let a page play sound after a tap. One audio player, woken on the first tap, is then
    allowed to play every clip after it, also the line said when a new page opens. */
@@ -45,10 +47,20 @@ V.add=(b,c)=>{base=b;clips=Object.assign(clips||{},c)};
 V.ready=()=>!!clips&&!!player();
 V.has=text=>!!clips&&split(text).every(p=>clips[key(p)]);
 /* Play a line. o.onend: called when it's over (or stopped by an error). o.rate: 1 is normal.
+   o.onstart() and o.onboundary({name:'word',charIndex}) work as they do for the built-in voice.
    o.fallback(rest): say these words with the built-in voice if a clip fails. Returns false when a clip is missing. */
 V.play=(text,o={})=>{if(!V.ready())return false;const ps=split(text),files=ps.map(p=>clips[key(p)]);
   if(!files.length||files.some(f=>!f))return false;
-  const a=player(),me=++tok;let i=0;
+  const a=player(),me=++tok;let i=0,began=false;
+  /* Read-along (Story Library): clips carry no word timings, so each word is lit at the share of its piece's time that
+     the letters before it take, which is close for a calm, even voice. Each word's place is found in the line as given. */
+  const at=[],re=/\S+/g;let m;while((m=re.exec(String(text))))at.push(m.index);
+  const first=[];{let w=0;ps.forEach(p=>{first.push(w);w+=p==='or'?1:p.split(' ').length})}
+  const marks=j=>{clear();if(!o.onboundary)return;const p=ps[j],d=a.duration;if(!isFinite(d)||d<=LEAD+TAIL)return;
+    const ws=p==='or'?['or']:p.split(' '),n=ws.join('').length||1;let c=0;
+    ws.forEach((w,k)=>{const t=(LEAD+(d-LEAD-TAIL)*c/n)/(o.rate||1),ci=at[first[j]+k];c+=w.length;
+      if(ci!=null)timers.push(setTimeout(()=>{if(me===tok)o.onboundary({name:'word',charIndex:ci})},t*1000))})};
+  a.onplaying=()=>{if(me!==tok)return;if(!began){began=true;if(o.onstart)o.onstart({})}marks(i-1)};
   files.forEach(f=>{try{fetch(base+f).catch(()=>{})}catch(e){}});   // warm the cache so the pieces join up without a gap
   const end=()=>{if(me===tok&&o.onend)o.onend()};
   const fail=()=>{if(me!==tok)return;tok++;const rest=ps.slice(Math.max(0,i-1)).filter(p=>p!=='or').join(' ');
@@ -58,7 +70,7 @@ V.play=(text,o={})=>{if(!V.ready())return false;const ps=split(text),files=ps.ma
     const p=a.play();if(p&&p.catch)p.catch(e=>{if(e&&e.name==='NotAllowedError'){if(me===tok)end()}else fail()})};
   a.onended=()=>next();a.onerror=()=>fail();
   a.pause();next();return true};
-V.stop=()=>{tok++;if(el){el.onended=el.onerror=null;try{el.pause()}catch(e){}}};
+V.stop=()=>{tok++;clear();if(el){el.onended=el.onerror=el.onplaying=null;try{el.pause()}catch(e){}}};
 V.speaking=()=>!!el&&!el.paused&&!el.ended&&el.src!==SILENT;
 root.Voice=V;
 })(typeof window!=='undefined'?window:this);

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" data-world="chem" data-link="https://alphatosh.github.io/learning-academy/chemistry-lab/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chemistry Lab</title>
+<link href="../shared/fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="shared/academy.css">
+<link rel="stylesheet" href="shared/chemistry.css">
+<script src="../shared/profiles.js"></script>
+<script src="shared/academy.js"></script>
+<script src="states/states.js"></script>
+<script src="shared/chemistry.js"></script>
+<style>
+/* VOICE: a bright, safe kitchen-science lab; Ozzie the octopus is the guide. Predict, test, explain. Surprises are good. Safety first.
+   LAYOUT: hero; Ozzie's welcome with the lab rules (a player's first visit); the modules (open, then coming later); coach's pick;
+   the lab rules; notes for grown-ups. */
+.hero{background:var(--accent);color:#fff;overflow:hidden}
+.hero .up{display:inline-flex;align-items:center;min-height:44px;margin-bottom:2px;color:#fff;font-weight:700;opacity:.9;text-decoration:none}
+.hero .up:hover,.hero .up:focus-visible{opacity:1;text-decoration:underline}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
+.hero p{font-size:19px;opacity:.95;max-width:44ch;margin-top:12px}
+.hero .row{margin-top:16px}
+.hscene{width:100%;height:auto;display:block}
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px}
+.rm{display:grid;grid-template-rows:auto 1fr;border-radius:22px;overflow:hidden;background:var(--card);border:3px solid var(--line);color:var(--ink);text-decoration:none}
+a.rm:hover{border-color:var(--accent)}
+.rm .art{height:120px;display:grid;place-items:center;font-size:66px;line-height:1;background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.rm .txt{padding:12px 16px 16px;display:grid;gap:4px;align-content:start}
+.rm h3{font-size:24px;margin:0}
+.rm .go{font:800 17px 'Baloo 2',sans-serif;color:var(--accent2)}
+.rm.shut{opacity:.78;border-style:dashed;grid-template-rows:none;grid-template-columns:78px minmax(0,1fr)}.rm.shut .art{filter:grayscale(.5);font-size:40px;height:auto}
+.rm.shut .txt{padding:10px 14px}.rm.shut h3{font-size:20px}
+.rm .stars{color:light-dark(#a36f00,#ffcf3d);font-weight:800}
+.chip{justify-self:start;font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--line);color:var(--ink)}
+.chip.open{background:#2a7a36;color:#fff}
+.welcome{display:grid;gap:12px;margin-bottom:26px}
+.rulesband{border-top:2px solid var(--line)}
+.later{margin-top:30px}
+.coach{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:22px}
+.grown{border-top:2px solid var(--line)}
+.grown ul{max-width:78ch;padding-left:20px;margin:8px 0 0}
+.grown li{margin-bottom:6px}
+.unlock{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:700;min-height:44px}
+.unlock input{width:28px;height:28px;flex:none}
+@media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.hscene{max-width:440px;margin:0 auto}}
+</style>
+</head>
+<body>
+<header class="hero band"><div class="wrap">
+  <div>
+    <a class="up" href="../index.html">&larr; Learning Academy</a>
+    <h1>Chemistry Lab</h1>
+    <p>Meet Ozzie the octopus. Find out what stuff is made of and how it changes: melt it, freeze it, boil it, and watch its particles dance. Predict what will happen, test it, and find out why.</p>
+    <div class="row"><button data-player></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars collected</span><button class="sound" data-sound></button></div>
+  </div>
+  <svg class="hscene" viewBox="0 0 520 260" role="img" aria-label="Ozzie, a purple octopus in safety goggles holding two beakers, next to a lab bench with an ice cube, a beaker of water and a flask with little white clouds of tiny water drops above it">
+    <g opacity=".22" fill="#fff"><circle cx="470" cy="34" r="22"/><circle cx="40" cy="28" r="12"/></g>
+    <rect x="0" y="222" width="520" height="38" fill="rgba(255,255,255,.18)"/>
+    <rect x="230" y="196" width="280" height="12" rx="4" fill="#fff3d6"/><rect x="246" y="208" width="10" height="24" fill="#fff3d6"/><rect x="484" y="208" width="10" height="24" fill="#fff3d6"/>
+    <g><rect x="256" y="160" width="36" height="36" rx="6" fill="#d9f2ff" stroke="#fff" stroke-width="3" opacity=".95"/><path d="M262 168 l10 0" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>
+    <g><path d="M322 132 h44 v56 q0 8 -8 8 h-28 q-8 0 -8 -8z" fill="rgba(255,255,255,.25)" stroke="#fff" stroke-width="4"/><path d="M326 160 h36 v28 q0 4 -4 4 h-28 q-4 0 -4 -4z" fill="#6fb6ea"/></g>
+    <g><path d="M418 104 h16 v30 l26 50 q4 12 -8 12 h-52 q-12 0 -8 -12 l26 -50z" fill="rgba(255,255,255,.25)" stroke="#fff" stroke-width="4"/><path d="M404 168 h44 l8 16 q4 10 -6 10 h-48 q-10 0 -6 -10z" fill="#ffcf3d"/>
+      <circle cx="426" cy="86" r="6" fill="#fff" opacity=".7"/><circle cx="436" cy="66" r="8" fill="#fff" opacity=".5"/><circle cx="424" cy="44" r="10" fill="#fff" opacity=".35"/></g>
+    <g id="heroOz" transform="translate(4 74) scale(1.6)"></g>
+  </svg>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <div class="welcome" id="welcome" hidden></div>
+  <h2 style="margin-bottom:16px">The lab</h2>
+  <div class="rooms" id="rooms"></div>
+  <div class="coach" id="coach"></div>
+  <h2 class="later" id="laterHead" style="margin-bottom:16px">Coming later</h2>
+  <div class="rooms" id="later"></div>
+</div></main>
+
+<section class="band rulesband"><div class="wrap">
+  <div id="rules"></div>
+  <div class="row" style="margin-top:12px"><button class="btn alt" id="rulesSay">🔊 Hear Ozzie read the lab rules</button></div>
+</div></section>
+
+<section class="band grown"><div class="wrap">
+  <h3>For grown-ups</h3>
+  <ul>
+    <li><b>Ages 8 to 11.</b> Each module has levels that go from about age 8 to about age 11. In 🧊 Solids, Liquids &amp; Gases, levels 1 and 2 (the three states, melting and freezing) suit 8 and 9 year olds; levels 3 and 4 (the particle model, evaporating, boiling and condensing, the water cycle and salty ice) suit 10 and 11. More modules are coming: mixing and dissolving, changes, acids and bases, and the elements.</li>
+    <li><b>Safety first.</b> The lab rules above are on every Try it at home card, and Ozzie reads them the first time a child opens the lab. Home experiments use only the kitchen list, always with a grown-up, never with fire, and never with cleaning products or anything from under the sink, the garage or the medicine cabinet. Anything that's dangerous for real (like melting iron or making liquid nitrogen) appears only as a simulation, marked “Only real scientists in a real lab do this”, and the app never gives the steps or the ingredients to do it.</li>
+    <li><b>Predict, test, explain.</b> Every practice question is a small experiment. Children guess what will happen, run the simulation, then pick the reason. A wrong guess never costs anything (“chemists get surprised all the time”); the “why” question is where Coach's pick learns what was tricky.</li>
+    <li><b>The science stays true.</b> The pictures are simple, but they follow the real chemistry we teach: sand and salt pour but are solids; particles never melt or grow, only their spacing and speed change; water freezes at 0 °C and boils at 100 °C at sea level; water evaporates at any temperature; the drops on a cold glass come from the air; and salty water freezes at a lower temperature, which is why roads are salted.</li>
+    <li><b>If something goes wrong:</b> for a burn, hold it under room-temperature running water for about 20 minutes, with no ice or butter. If someone swallows or touches something they shouldn't, call the poison centre at 1-844-POISON-X (1-844-764-7669), or 1-800-463-5060 in Quebec. Call 911 if they are very sick, can't breathe or won't wake up.</li>
+    <li><b>Players:</b> each child taps their own animal on the “Who's playing?” screen and keeps their own stars and progress. The players are shared with the rest of the Academy.</li>
+    <li>Questions are read aloud with the device's built-in voice, with little sounds as things change. The 🔊 button turns both off; everything still works with pictures and words. Stars and progress are saved only on this device. Nothing is sent anywhere.</li>
+  </ul>
+  <label class="unlock"><input type="checkbox" id="unlock"> Unlock every level (skip the order)</label>
+</div></section>
+
+<script>
+/* Ask "Who's playing?" once each time the Chemistry Lab is opened (not on every page). */
+if(window.Profiles&&Profiles.canSave&&!Profiles.picked())Profiles.picker({required:true,reload:true});
+{
+const A=Academy,P=Chem,$=s=>document.querySelector(s);
+document.getElementById('heroOz').innerHTML=P.Ozzie.inner();
+$('#rules').innerHTML=P.rules({title:'🥽 Ozzie’s lab rules'});$('#rulesSay').onclick=()=>A.say(P.RULES_SAY,{force:true});
+/* A player's first visit: Ozzie welcomes them and reads the lab rules (the browser may wait for a tap before it speaks). */
+function welcome(){const w=$('#welcome');if(P.heardRules()){w.hidden=true;return}
+  w.hidden=false;w.innerHTML=P.Ozzie.says('<p><b>Welcome to my lab!</b> Chemists keep each other safe, so before we start, here are the lab rules. They’re at the bottom of this page too, and on every Try it at home card.</p>','happy')+P.rules()+
+    '<div class="row"><button class="btn alt" id="wSay">🔊 Hear Ozzie read them</button><button class="btn acc" id="wOk">✓ Got it, let’s go</button></div>';
+  $('#wSay').onclick=()=>A.say(P.RULES_SAY,{force:true});$('#wOk').onclick=()=>{P.markRules();A.hush();w.hidden=true;const f=document.querySelector('a.rm');if(f)f.focus()};
+  A.say(P.RULES_SAY)}
+function rooms(){$('#rooms').innerHTML=Object.values(P.ROOMS).map(R=>{const lvs=R.levels(),got=lvs.reduce((s,L)=>s+P.levelStars(R.id,L),0),max=lvs.reduce((s,L)=>s+R.playStars(L),0);
+    return`<a class="rm" href="${R.page}"><div class="art" aria-hidden="true">${R.icon}</div><div class="txt"><span class="chip open">Open · ages ${R.ages}</span><h3>${R.name}</h3><p class="muted" style="margin:0">${R.skill}. ${lvs.length} levels.</p>
+      <span class="stars">${got?`★ ${got} of ${max} game stars`:''}</span><span class="go">Go in &rarr;</span></div></a>`}).join('');
+  $('#laterHead').hidden=!P.LATER.length;$('#later').innerHTML=P.LATER.map(([i,n,s,a])=>`<div class="rm shut"><div class="art" aria-hidden="true">${i}</div><div class="txt"><span class="chip">🔜 Later · ages ${a}</span><h3>${n}</h3><p class="muted" style="margin:0">${s}.</p></div></div>`).join('')}
+function coach(){const c=P.coach();
+  $('#coach').innerHTML=c?`<p style="margin:0"><b>Coach's pick:</b> ${P.esc(c.what)} was tricky last time. A quick look in ${c.room.icon} ${c.room.name} helps.</p><a class="btn" href="${c.href}">Learn it again</a>`
+    :'<p class="muted" style="margin:0">New here? Start in 🧊 Solids, Liquids &amp; Gases.</p>'}
+$('#unlock').checked=A.get('unlock',false);
+/* Unlocking is for grown-ups: a sum to type first (shared/profiles.js). Locking again needs no check. */
+$('#unlock').onchange=async e=>{const on=e.target.checked;if(on){e.target.checked=false;
+  if(!await Profiles.grownUp({title:'Unlock every level?',why:'Every level opens for this player, so they can skip the order.',yes:'Unlock'}))return;e.target.checked=true}
+  A.set('unlock',on);coach()};
+rooms();coach();welcome();
+document.addEventListener('academy-profile',welcome);
+}
+</script>
+</body>
+</html>

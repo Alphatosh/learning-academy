@@ -30,6 +30,8 @@
      Runner.blocks(prog)  the same count for Block Builder: an if is 1 block plus the blocks in both its lists
      Runner.solveBlocks(p,{moves,counts,ifs,maxBody,maxBranch})  {blocks, prog}: the fewest blocks, with repeats and ifs
                             (Block Builder; see solveBlocks below for exactly which programs it searches)
+     Runner.fit(p)        how wide the board is drawn, as a share of its box (1 = full width; a tall board is narrower,
+                            so the whole board fits in a square and its squares are no bigger than on other boards)
    Browser part:
      Runner.board(el,p)   draws the grid with Bolt and plays a run step by step (see board() below). */
 (function(root){
@@ -221,9 +223,15 @@ function style(){if(document.getElementById('runner-css'))return;const s=documen
    (an if) outlines the square Bolt looks at.
      stop()                     stop a run that is playing
      busy                       true while a run is playing */
+/* How wide the board is drawn, as a share of its box (pure, works in Node). The whole board fits in a square the width of
+   its box, so every square on a board is about the same size: a tall, narrow board (Loop Land's 3×4 or 1×6) is drawn
+   narrower instead of filling the width and growing big squares. Wide and square boards still fill the width. */
+function fit(p){const g=grid(p),vw=g.w*S+8,vh=g.h*S+8;return vw/Math.max(vw,vh)}
+
 function board(el,p,o={}){style();const g=grid(p),W=g.w*S,H=g.h*S;let timers=[],busy=false;
   const cells=[];for(let y=0;y<g.h;y++)for(let x=0;x<g.w;x++)cells.push(`<rect class="cell${(x+y)%2?' alt':''}" data-c="${x},${y}" x="${x*S+3}" y="${y*S+3}" width="${S-6}" height="${S-6}" rx="14"/>`);
-  el.innerHTML=`<svg class="board" viewBox="-4 -4 ${W+8} ${H+8}" role="img" aria-label="${describe(p)}">
+  const wide=fit(p),size=wide<1?` style="width:${(wide*100).toFixed(2)}%;margin:0 auto"`:'';
+  el.innerHTML=`<svg class="board" viewBox="-4 -4 ${W+8} ${H+8}"${size} role="img" aria-label="${describe(p)}">
     <g>${cells.join('')}</g>
     <g class="goal" transform="translate(${g.goal.x*S} ${g.goal.y*S})">${PAD}</g>
     ${[...g.walls].map(k=>{const [x,y]=k.split(',');return`<g transform="translate(${x*S} ${y*S})">${ROCK}</g>`}).join('')}
@@ -260,6 +268,6 @@ function board(el,p,o={}){style();const g=grid(p),W=g.w*S,H=g.h*S;let timers=[],
       if(opt.onDone)opt.onDone(res)},res.steps.length*ms+(res.steps.length?250:0)))}
   const api={reset,play,trail,flash:(x,y,ms)=>flash(x,y,ms),stop,busy:false,svg,grid:g};reset();return api}
 
-const R={grid,flatten,run,solve,tiles,blocks:tiles,hasLoop,hasIf,solveTiles,solveBlocks,rockAhead:(p,s)=>rockAhead(grid(p),s),dist:(p,s,m)=>dist(grid(p),s,m),describe,board,MOVES,ARROWS,CAP};
+const R={grid,flatten,run,solve,tiles,blocks:tiles,hasLoop,hasIf,solveTiles,solveBlocks,rockAhead:(p,s)=>rockAhead(grid(p),s),dist:(p,s,m)=>dist(grid(p),s,m),describe,fit,board,MOVES,ARROWS,CAP};
 root.Runner=R;if(typeof module!=='undefined'&&module.exports)module.exports=R;
 })(typeof window!=='undefined'?window:globalThis);

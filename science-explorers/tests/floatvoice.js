@@ -43,7 +43,7 @@ class Audio{constructor(){this.paused=true;last=this}
   play(){if(this.src.startsWith('data:'))return Promise.resolve();played.push(this.src);this.paused=false;const s=this.src;
     if(auto)setTimeout(()=>{if(this.src!==s)return;this.paused=true;if(FAIL.has(s))this.onerror&&this.onerror();else this.onended&&this.onended()},1);return Promise.resolve()}
   pause(){this.paused=true}}
-const win={Audio,fetch:()=>Promise.resolve(),addEventListener(){},removeEventListener(){},setTimeout};win.window=win;
+const win={Audio,fetch:()=>Promise.resolve(),addEventListener(){},removeEventListener(){},setTimeout,clearTimeout};win.window=win;
 vm.createContext(win);vm.runInContext(fs.readFileSync(path.join(ROOT,'shared','voice.js'),'utf8'),win);
 vm.runInContext(fs.readFileSync(path.join(DIR,'voice','clips.js'),'utf8'),win);
 const W=win.Voice,wait=ms=>new Promise(r=>setTimeout(r,ms));

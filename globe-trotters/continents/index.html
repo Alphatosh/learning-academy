@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en" data-world="geo" data-link="https://alphatosh.github.io/learning-academy/globe-trotters/continents/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Continents &amp; Oceans · Globe Trotters</title>
+<link href="../../shared/fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="../shared/skye.js"></script>
+<script src="worldmap.js"></script>
+<script src="continents.js"></script>
+<style>
+/* VOICE: a trip around the world with Skye the snow goose: where is it, what's it called? No clock.
+   IDEA: one big world map. Learn lights places up; Practice asks you to tap a place or name the lit one; the trip stamps a passport.
+   PICTURE: the world map from Natural Earth (public domain) drawn in shared/skye.js, Skye drawn as SVG, emoji from Emoji 11 or older.
+   COLOUR and TYPE: Globe Trotters sienna, a blue sea, one colour per continent; Baloo 2 + Nunito.
+   LAYOUT: level list; a level is Learn (map cards) → Practice (5) → ✈️ Skye's Big Trip (8 right answers stamp the passport).
+   Level 4's Learn is the Free globe: tap anything to hear its name. */
+.intro{max-width:66ch;font-size:19px;margin-top:10px}
+.who{margin:18px 0 6px}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px;margin-top:18px}
+.lvl{display:grid;gap:4px;align-content:start;padding:18px;border-radius:20px;background:var(--card);border:2px solid var(--line);color:var(--ink);text-decoration:none}
+a.lvl:hover{border-color:var(--accent)}
+.lvl b{font:800 24px/1.1 'Baloo 2',sans-serif}
+.lvl.off{opacity:.6}
+.lvl .stars{font-size:26px;color:light-dark(#a36f00,#ffcf3d);letter-spacing:2px}
+.tag{justify-self:start;font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--sun);color:#2e2300}
+.tag.soon{background:var(--line);color:var(--ink)}
+.pick{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:16px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.steps a{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 18px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 19px 'Baloo 2',sans-serif;text-decoration:none}
+.steps a[aria-current]{background:var(--accent2);border-color:var(--accent2);color:light-dark(#fff,#2a1408)}
+.steps i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(127,127,127,.18)}
+.emo{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;line-height:1}
+/* the map */
+.mapbox{width:100%;max-width:920px;margin:0 auto;border-radius:16px;overflow:hidden;background:light-dark(#e8eef5,#202631);padding:4px}
+.wmap{display:block;width:100%;height:auto}
+.tapmap .rg{cursor:pointer}
+.tapmap .rg:hover{filter:brightness(1.08)}
+.wmap .rg:focus{outline:none}
+.wmap .rg:focus-visible{stroke:#1d1f24;stroke-width:4}
+.skye{transition:transform 1s ease-in-out}
+.skye-bird{transform:scale(1.25)}
+/* Learn */
+.ltabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.ltabs a{display:inline-flex;align-items:center;gap:6px;min-height:52px;padding:0 14px;border-radius:26px;border:2px solid var(--line);font:800 19px 'Baloo 2',sans-serif;color:var(--ink);text-decoration:none}
+.ltabs a[aria-current]{background:var(--accent2);border-color:var(--accent2);color:light-dark(#fff,#2a1408)}
+.lhead{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.lhead .big{font-size:clamp(48px,9vw,70px)}
+.lhead h2{color:var(--accent2)}
+.lsay{font-size:20px;margin:0;max-width:62ch}
+.lnext{margin-top:18px}
+.hint{margin:10px 0 0;font-weight:700}
+/* Questions */
+.qcard{display:grid;gap:12px;justify-items:center;text-align:center}
+.prompt{display:flex;align-items:center;gap:12px;justify-content:center}
+.prompt p{font:800 clamp(21px,3vw,27px)/1.2 'Baloo 2',sans-serif;margin:0;max-width:34ch}
+.choices.big{justify-content:center;gap:12px}
+.choice.nm{min-width:0;width:min(220px,42vw);height:auto;min-height:72px;padding:8px 10px;font-size:21px;line-height:1.15;display:grid;place-items:center}
+.choice.nm .emo{font-size:30px}
+.choice.saying{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent);transform:scale(1.04)}
+.note{margin:0;font-weight:700;color:var(--good)}
+.fb{display:grid;gap:12px;justify-items:center;min-height:30px;max-width:620px}
+.fb .yes{font:800 26px 'Baloo 2',sans-serif;color:var(--good);margin:0}
+.dots{display:flex;gap:8px}
+.dots i{width:24px;height:24px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--good)}.dots i.try{background:var(--sun)}
+/* ✈️ Skye's Big Trip: the passport */
+.passport{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;width:100%;max-width:620px;padding:10px;border-radius:16px;background:light-dark(#7a2e1a,#5b2414)}
+.passport span{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;border:2px dashed rgba(255,255,255,.45);font-size:clamp(20px,4.6vw,34px);background:rgba(255,255,255,.08)}
+.passport span.got{border:2px solid #ffcf3d;background:#fff4d6}
+.passport span.new{animation:stampin .5s}@keyframes stampin{0%{transform:scale(1.8) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}
+.done{display:grid;gap:12px;justify-items:center;background:var(--sun);color:#2e2300;border-radius:20px;padding:22px;width:100%;max-width:620px}
+.done h2{color:#2e2300}
+.done .btn.alt{background:#fff;color:#2e2300;border-color:#fff}
+.bigstars{font-size:54px;letter-spacing:6px;color:#6b4800}
+@media(max-width:600px){#lvTitle{font-size:28px}.steps{gap:6px;margin:10px 0}.steps a{min-height:44px;padding:2px 12px;font-size:16px}.passport{grid-template-columns:repeat(4,1fr);max-width:320px}}
+@media(prefers-reduced-motion:reduce){.skye{transition:none}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Globe Trotters</a><span class="ttl">🌍 Continents &amp; Oceans</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Continents &amp; Oceans</h1>
+    <p class="intro">Fly around the world with Skye the snow goose. Find the seven continents and the five oceans on the map, find out which is the biggest and the coldest, and see the three oceans around Canada. Then fill your passport on Skye's Big Trip.</p>
+    <div class="who row"><b>Play as:</b>
+      <div class="seg" id="band"><button data-b="rookie">Rookies (5–7)</button><button data-b="pro">Pros (8–11): more facts</button></div></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: every question is read aloud, so Rookies don't need to read. With the sound off, read the words together. Levels open in order; you can unlock them all at the bottom of the <a href="../index.html">Globe Trotters page</a>.</p>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,X=Continents,G=Globe,M=GeoMap.MAP,$=s=>document.querySelector(s),GOAL=5;
+let kb=false;addEventListener('keydown',()=>kb=true,true);addEventListener('pointerdown',()=>kb=false,true);
+let lv=null,mode='',q=null,busy=false,done=0,res=[],stamps=[],misses=0,qi=0,last=null,timers=[],compass=false,sayId=0,pr={},fresh=-1;
+const esc=G.esc;
+function later(fn,ms){const n=lv&&lv.n,m=mode;timers.push(setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
+function stopTimers(){timers.forEach(clearTimeout);timers=[];sayId++}
+const band=()=>A.get('band','rookie')==='pro'?'pro':'rookie';
+const tokenId=()=>'geo.compass.cont.'+lv.n;
+/* Skye sits just above a place's name, so she never covers it (or just below, when the name is at the very top) */
+const above=p=>[p[0],p[1]-44<30?p[1]+44:p[1]-44],fly=id=>above(G.spot(M,id)),home=()=>fly('na');
+
+/* Speak the question, then each word choice while it lights up, so every name is tied to its button. */
+function speakQ(){const id=++sayId;if(!A.soundOn()||!q)return;const btns=[...$('#qCh').querySelectorAll('button')];
+  const parts=[[q.say,null],...(q.choices||[]).map((o,i)=>[o.say,btns[i]])];let i=0;
+  const nx=()=>{btns.forEach(b=>b.classList.remove('saying'));if(id!==sayId||i>=parts.length)return;const [t,b]=parts[i++];if(b)b.classList.add('saying');
+    let gone=false;const go=()=>{if(gone)return;gone=true;if(id===sayId)setTimeout(nx,150)};
+    if(!A.say(t,{onend:go}))go();else setTimeout(go,3000+t.length*90)};nx()}
+const quiet=()=>{sayId++;document.querySelectorAll('.saying').forEach(b=>b.classList.remove('saying'))};
+
+function paintBand(){document.querySelectorAll('#band button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===band()))}
+$('#band').onclick=e=>{const b=e.target.closest('button');if(!b)return;A.set('band',b.dataset.b);paintBand();if(!lv)levels()};
+
+const isOpen=L=>L.n===1||A.get('unlock',false)||(A.get('cont-best',{})[L.n-1]||0)>0;
+function levels(){const best=A.get('cont-best',{}),tk=A.tokens();
+  $('#levels').innerHTML=X.LEVELS.map(L=>{
+    if(!isOpen(L))return`<div class="lvl off"><span class="tag soon">🔒 Finish level ${L.n-1}'s trip first</span><b>${L.n}. ${esc(L.name)}</b><span class="muted">${esc(L.blurb)}</span></div>`;
+    const b=best[L.n]||0,t=tk['geo.compass.cont.'+L.n]||0;
+    return`<a class="lvl" href="#${L.n}">${t?`<span class="tag">🧭 ${t} Compass</span>`:''}<b>${L.n}. ${esc(L.name)}</b><span class="muted">${esc(L.blurb)}</span><span class="stars" aria-label="Best: ${b} of 3 stars">${'★'.repeat(b)}${'☆'.repeat(3-b)}</span></a>`}).join('');
+  /* Coach's pick: the most-missed place or fact, back to the Learn card that teaches it (if its level is open). */
+  const w=X.coachPick(A.get('miss',{}),band()),k=w&&X.SKILLS[w],L=k&&X.levelOf(k.level);
+  $('#pick').innerHTML=k&&isOpen(L)?`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Coach's pick:</b> ${k.fact?`“${esc(k.name)}?”`:`<b>${esc(k.name)}</b>`} was tricky last time.</p><a class="btn" href="#${L.n}-learn-${k.card}">Look again</a>`:'';
+  const cs=$('#coachSay');if(cs)cs.onclick=()=>A.say(`Coach's pick: ${k.fact?k.name+'?':k.name} was tricky last time. Look again.`)}
+
+function steps(cur){const n=lv.n,s=[['learn',n===4?'Free globe':'Learn','#'+n],['practice','Practice','#'+n+'-practice'],['play',"Skye's Big Trip",'#'+n+'-play']];
+  $('#steps').innerHTML=s.map(([k,t,h],i)=>`<a href="${h}"${k===cur?' aria-current="step"':''}><i>${i+1}</i>${t}</a>`).join('')}
+
+/* The map on the page: built once per screen, then repainted. tap: shapes answer taps and keys. */
+function putMap(box,o){box.innerHTML=`<div class="mapbox${o.tap?' tapmap':''}">${G.map(M,X.PLACE,o)}</div>`;const svg=box.querySelector('svg');
+  if(o.onTap){const hit=e=>{const r=e.target.closest('.rg');if(r)o.onTap(r.dataset.r,r)};svg.addEventListener('click',hit);
+    svg.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.rg')){e.preventDefault();hit(e)}})}
+  return svg}
+const repaint=(svg,o)=>G.paint(svg,M,X.PLACE,o);
+
+/* ---------- Learn: one card per place or idea, with the map lit up ---------- */
+function learn(id){mode='learn';steps('learn');if(lv.n===4)return globeView();
+  const cards=lv.learn.filter(c=>!c.pro||band()==='pro'),c=cards.find(x=>x.id===id)||cards[0],i=cards.indexOf(c);
+  $('#stage').innerHTML=`<div class="card">
+    <div class="ltabs">${cards.map(x=>`<a href="#${lv.n}-learn-${x.id}"${x===c?' aria-current="true"':''}><span aria-hidden="true" class="emo">${x.e}</span>${esc(x.title)}</a>`).join('')}</div>
+    <div id="lMap"></div>
+    <div class="lhead"><span class="emo big" aria-hidden="true">${c.e}</span><h2>${esc(c.title)}</h2></div>
+    <div class="prompt" style="justify-content:start;margin-top:8px"><button class="spk" id="lSay" aria-label="Hear this card">🔊</button><p class="lsay">${esc(X.cardSay(c,band()))}</p></div>
+    <p class="hint">Tap the map to hear the name of any continent or ocean.</p>
+    <div class="row lnext">${i>0?`<a class="btn alt" href="#${lv.n}-learn-${cards[i-1].id}">&larr; ${esc(cards[i-1].title)}</a>`:''}${i<cards.length-1?`<a class="btn acc" href="#${lv.n}-learn-${cards[i+1].id}">Next: ${esc(cards[i+1].title)} &rarr;</a>`:`<a class="btn" href="#${lv.n}-practice">Start practice &rarr;</a>`}</div></div>`;
+  const svg=putMap($('#lMap'),{hl:c.hl,labels:c.hl,tap:true,label:'World map. '+c.title,
+    onTap:r=>{repaint(svg,{hl:c.hl.includes(r)?c.hl:[...c.hl,r],labels:c.hl.includes(r)?c.hl:[...c.hl,r]});A.say(cap(X.tapName(r)))}});
+  const line=`${c.title}. ${X.cardSay(c,band())}`;$('#lSay').onclick=()=>A.say(line);A.say(line)}
+const cap=t=>t[0].toUpperCase()+t.slice(1);
+
+/* Level 4's Learn: the Free globe. Tap anything to see its name and hear about it. */
+function globeView(){$('#stage').innerHTML=`<div class="card">
+    <div class="prompt" style="justify-content:start"><button class="spk" id="gSay" aria-label="Hear Skye">🔊</button><p class="lsay" id="gText">This is the free globe. Tap any continent or ocean to hear its name.</p></div>
+    <div id="gMap" style="margin-top:12px"></div>
+    <div class="row lnext"><a class="btn" href="#4-practice">Start practice &rarr;</a></div></div>`;
+  let cur=null;const svg=putMap($('#gMap'),{tap:true,label:'World map to explore',skye:home(),
+    onTap:r=>{cur=r;const p=X.PLACE[r],t=`${p.w}. ${band()==='pro'?p.learn:p.easy}`;$('#gText').textContent=t;repaint(svg,{hl:[r],labels:[r],skye:fly(r)});A.say(t)}});
+  $('#gSay').onclick=()=>A.say($('#gText').textContent);A.say($('#gText').textContent)}
+
+/* ---------- Practice and Play share one question card ---------- */
+function frame(){$('#stage').innerHTML=`<div class="card qcard">
+    ${mode==='practice'?'<div class="dots" id="dots" role="img"></div>':'<div class="passport" id="pp" role="img"></div>'}
+    <p class="note" id="note"></p>
+    <div class="prompt" id="qPrompt"><button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p id="qText"></p></div>
+    <div id="qMap" style="width:100%"></div>
+    <div class="choices big" id="qCh"></div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="done" id="done" hidden></div></div>`;
+  $('#qSay').onclick=speakQ;$('#qCh').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)answer(b.dataset.v,b)};
+  qsvg=putMap($('#qMap'),{tap:true,label:'World map',skye:mode==='play'?home():null,onTap:(r,el)=>{if(q&&q.mode==='tap'&&!busy)answer(r,el)}})}
+let qsvg=null;
+function paintDots(){const d=$('#dots');if(!d)return;d.setAttribute('aria-label',`Question ${Math.min(done+1,GOAL)} of ${GOAL}`);
+  d.innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${res[i]===1?'on':res[i]===0?'try':''}"></i>`).join('')}
+function paintPassport(){const t=$('#pp');if(!t)return;t.setAttribute('aria-label',`${Math.min(stamps.length,X.GOAL)} of ${X.GOAL} passport stamps`);
+  t.innerHTML=Array.from({length:X.GOAL},(_,i)=>{const s=stamps[i];return s?`<span class="got${i===fresh?' new':''}" title="${esc(s.w)}"><span class="emo" aria-hidden="true">${s.e}</span></span>`:'<span></span>'}).join('')}
+
+function startPractice(){mode='practice';steps('practice');done=0;res=[];pr={};qi=Math.floor(Math.random()*lv.types.length);last=null;frame();paintDots();nextQ()}
+function startPlay(){mode='play';steps('play');stamps=[];fresh=-1;misses=0;qi=0;last=null;frame();qsvg.__at=null;
+  /* The Compass is only used up when the passport is full, so leaving or reloading never wastes it. */
+  compass=(A.tokens()[tokenId()]||0)>0;if(compass){stamps=[{e:'🧭',w:'Compass'},{e:'🧭',w:'Compass'}];$('#note').textContent=`🧭 Compass: ${X.HEAD} pages are already stamped!`}
+  paintPassport();nextQ()}
+
+function nextQ(){busy=false;
+  const ts=lv.types,type=mode==='practice'&&ts.length>1?ts[qi%ts.length]:A.pick(ts);qi++;
+  q=X.question({type,n:4,last,band:band()});last=q.key;
+  $('#qText').textContent=q.ask;
+  repaint(qsvg,{hl:q.hl,labels:[],skye:mode==='play'?(qsvg.__at||home()):null});
+  qsvg.closest('.mapbox').classList.toggle('tapmap',q.mode==='tap');
+  /* Only a tap question's map is a set of buttons; otherwise it's a picture (its names would give the answer away) */
+  const tap=q.mode==='tap';qsvg.setAttribute('role',tap?'group':'img');qsvg.setAttribute('aria-label',tap?'World map: tap a place':q.hl.length?'A map of the world with one place lit up':'A map of the world');
+  qsvg.querySelectorAll('.rg').forEach(e=>{if(tap){e.setAttribute('tabindex','0');e.setAttribute('role','button');e.setAttribute('aria-label',X.PLACE[e.dataset.r].w)}else['tabindex','role','aria-label'].forEach(a=>e.removeAttribute(a))});
+  $('#qCh').innerHTML=(q.choices||[]).map(o=>`<button class="choice nm" data-v="${o.id}" aria-label="${esc(o.w)}">${X.PLACE[o.id]?`<span class="emo" aria-hidden="true">${X.PLACE[o.id].e}</span>`:''}<span aria-hidden="true">${esc(o.w)}</span></button>`).join('');
+  $('#fb').innerHTML='';
+  /* Move focus only for keyboard players; on a touch screen a ring looks like a picked answer. */
+  const f=q.mode==='tap'?qsvg.querySelector('.rg'):$('#qCh button');if(f&&kb)f.focus({preventScroll:true});speakQ()}
+
+function answer(v,el){if(busy)return;quiet();busy=true;
+  const all=[...$('#qCh').querySelectorAll('button')];all.forEach(x=>x.disabled=true);
+  const ok=v===q.ans,right=all.find(x=>x.dataset.v===q.ans);if(right)right.classList.add('good');
+  if(ok){const p=A.pick(['Yes!','Great job!','You got it!','Super!']);$('#fb').innerHTML=`<p class="yes">${p} ${esc(cap(X.tapName(q.ans)||q.ans))}!</p>`;A.say(p);
+    if(mode==='practice'){repaint(qsvg,{hl:q.show,labels:q.show});res[done]=1;done++;if(pr[q.skill]!=='miss')pr[q.skill]='ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1500)}
+    else{const s=X.stamp(q),to=s.place?fly(s.place):above([M.w/2,M.h/2]);qsvg.__at=to;repaint(qsvg,{hl:q.show,labels:q.show,skye:to});
+      stamps.push(s);fresh=stamps.length-1;paintPassport();later(stamps.length>=X.GOAL?finishPlay:nextQ,A.reduce?1200:1900)}}
+  else{if(el&&el.tagName==='BUTTON')A.shake(el);A.miss(q.skill);
+    if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
+    const tapped=q.mode==='tap'&&X.PLACE[v]?`That's ${X.tapName(v)}. `:'';
+    repaint(qsvg,{hl:q.show,labels:q.show,skye:mode==='play'?(qsvg.__at||home()):null});
+    $('#fb').innerHTML=`<p class="explain">Not quite. ${esc(tapped+q.explain)}</p><button class="btn acc" id="go">Next &rarr;</button>`;
+    A.say('Not quite. '+tapped+q.explainSay+' Tap Next.');
+    $('#go').onclick=()=>mode==='practice'&&done>=GOAL?finishPractice():nextQ();$('#go').focus({preventScroll:true})}}
+
+function finish(html,speak){['#qPrompt','#qCh','#fb','#note'].forEach(s=>$(s).hidden=true);
+  const d=$('#done');d.innerHTML=html;d.hidden=false;A.confetti();A.say(speak);d.querySelector('.btn').focus()}
+/* Misses are cleared only for places and facts answered right, with no slips, in this practice. */
+function finishPractice(){const got=A.trained(tokenId(),Object.keys(pr).filter(k=>pr[k]==='ok'),1);A.addStars(1);
+  const right=res.filter(x=>x===1).length;
+  finish(`<h2>Practice done!</h2><p>You got ${right} of ${GOAL}. You earned a ⭐ star${got?` and a 🧭 <b>Compass</b>.<br>The Compass stamps ${X.HEAD} passport pages for you when your next trip starts.`:'. You already have a 🧭 Compass waiting for this trip.'}</p>
+    <div class="row" style="justify-content:center"><a class="btn acc" href="#${lv.n}-play">Skye's Big Trip &rarr;</a><button class="btn alt" id="again">Practise again</button></div>`,
+    (got?'Practice done! You earned a star and a compass.':'Practice done! You earned a star.')+" Tap Skye's Big Trip to play.");
+  $('#again').onclick=()=>{startPractice();$('#stage').scrollIntoView({block:'start'})}}
+function finishPlay(){if(compass)A.useToken([tokenId()]);const s=misses<=1?3:misses<=3?2:1;A.addStars(s);
+  const best=A.get('cont-best',{});best[lv.n]=Math.max(best[lv.n]||0,s);A.set('cont-best',best);
+  const nx=X.LEVELS[lv.n];
+  finish(`<h2>Your passport is full!</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>
+    <p>Skye says thank you for the trip! You earned ${s} star${s>1?'s':''}.${s<3?' Practise again to finish with fewer tries.':''}</p>
+    <div class="row" style="justify-content:center">${nx?`<a class="btn acc" href="#${nx.n}">Next: ${esc(nx.name)} &rarr;</a>`:''}<button class="btn ${nx?'alt':'acc'}" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Back to Globe Trotters</a></div>`,
+    `Your passport is full! You earned ${s} star${s>1?'s':''}.`+(nx?' Tap Next to go on.':''));
+  $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}
+
+function route(){stopTimers();A.hush();const [n,step,arg]=location.hash.slice(1).split('-');const L=X.LEVELS.find(x=>String(x.n)===n&&isOpen(x));
+  if(!L){lv=null;mode='';$('#vLevel').hidden=true;$('#vLevels').hidden=false;levels()}
+  else{lv=L;$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').textContent=`Level ${L.n}: ${L.name}`;
+    if(step==='practice')startPractice();else if(step==='play')startPlay();else learn(arg)}
+  if(lv&&(step==='practice'||step==='play'))$('#stage').scrollIntoView({block:'start'});else scrollTo({top:0})}
+addEventListener('hashchange',route);paintBand();route();
+}
+</script>
+</body>
+</html>
