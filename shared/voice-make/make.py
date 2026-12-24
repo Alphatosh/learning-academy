@@ -2,7 +2,8 @@
 
 Usage, from the repo root:   python3 shared/voice-make/make.py science-explorers/float
 
-It runs <room>/voice/lines.js (every line the room can say), cuts each line into pieces with shared/voice.js (so the page
+It reads the room's lines from <room>/voice/heard.json (found by playing the room with harvest.js) and
+<room>/voice/lines.js (listed by hand, if the room has one), cuts each line into pieces with shared/voice.js (so the page
 and this script cut lines the same way), records each new piece once, and writes <room>/voice/clips.js (piece → file).
 A clip's file name comes from its words and the voice settings, so changing a line or the voice records it again and
 unchanged clips are kept. Clips nothing uses any more are deleted.
@@ -22,7 +23,12 @@ SAYAS = {}
 room = sys.argv[1].rstrip('/')
 here = os.path.dirname(os.path.abspath(__file__)); root = os.path.dirname(os.path.dirname(here))
 out = os.path.join(root, room, 'voice')
-lines = json.loads(subprocess.check_output(['node', os.path.join(out, 'lines.js')], cwd=root))
+lines = []
+if os.path.exists(os.path.join(out, 'heard.json')):          # found by playing the room: shared/voice-make/harvest.js
+    lines += json.load(open(os.path.join(out, 'heard.json')))
+if os.path.exists(os.path.join(out, 'lines.js')):            # listed by hand
+    lines += json.loads(subprocess.check_output(['node', os.path.join(out, 'lines.js')], cwd=root))
+lines = list(dict.fromkeys(lines))
 pieces = json.loads(subprocess.check_output(['node', '-e', '''
 const V=require(process.argv[1]),L=JSON.parse(require('fs').readFileSync(0,'utf8')),m=new Map();
 for(const l of L)for(const p of V.split(l)){const k=V.key(p);if(!m.has(k))m.set(k,p)}
