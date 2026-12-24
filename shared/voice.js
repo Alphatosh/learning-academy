@@ -14,14 +14,17 @@
    The same file runs in Node (require('shared/voice.js')) for the build script and the tests: split() and key() only. */
 (function(root){
 const OR='\u0001';
-/* A line → its pieces: each sentence, the "or" between choices, and a lead-in ending in ": " before a capital.
+/* A line → its pieces: each sentence, the "or" between choices, a lead-in ending in ": " before a capital, and each
+   word of a list of short choices.
    "Which one will sink? The coin, or, The foil boat, or, Both of them?" →
    ["Which one will sink?","The coin","or","The foil boat","or","Both of them?"]. No lookbehind, for older iPads. */
 function split(text){
   const t=String(text).replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/\s+/g,' ').trim()
     .replace(/,\s+or,\s+/gi,' '+OR+' ').replace(/(^|\s)Or,\s+/g,'$1'+OR+' ');
   const out=[];let cur='';
-  const push=()=>{const p=cur.trim();if(p)out.push(p);cur=''};
+  /* A list of short choices ("lemon, bus, elf?") is said word by word, so every order of the words is covered. */
+  const push=()=>{const p=cur.trim();cur='';if(!p)return;const bits=p.split(', ');
+    if(bits.length>1&&bits.every(b=>b.split(' ').length<=2))bits.forEach(b=>out.push(b));else out.push(p)};
   for(let i=0;i<t.length;i++){const c=t[i];
     if(c===OR){push();out.push('or');continue}
     cur+=c;if('.!?'.indexOf(c)>=0&&(i+1>=t.length||t[i+1]===' '))push();
