@@ -100,10 +100,10 @@ const LEARN={
     rig:{kind:'beak',setup:{beak:'cracker',food:'seeds'},controls:['beak','food'],button:'▶ Test the beak'}},
   tests:{label:'Blubber and camouflage',text:['<b>Blubber</b> is a thick layer of fat under the skin of seals and whales. It holds their body heat in, even in icy water. Press ▶ to dip two thermometers in ice water for a minute.','<b>Camouflage</b> is a colour or pattern that helps an animal blend in with what’s behind it, so it’s hard to see.'],
     pair:['warm',{layer:'none'},{layer:'thick'},['Bare','Wrapped in fat']]},
-  migrate:{label:'Migrate',text:['Winter in Canada is cold, and food is hard to find. Some animals <b>migrate</b>: they travel to a place with milder weather and more food, then come back in spring.'],facts:winterFacts(['monarch','snowgoose','tern','hummingbird'])},
+  migrate:{label:'Migrate',text:['Winter in Canada is cold, and food is hard to find. Some animals <b>migrate</b>: they travel to a place with milder weather and more food, and come back north (or their young do) when the weather warms up.'],facts:winterFacts(['monarch','snowgoose','tern','hummingbird'])},
   hibernate:{label:'Hibernate',text:['Some animals <b>hibernate</b>. They eat a lot in the fall and store fat. Then they go into a deep sleep: their body cools, and their heart and breathing slow right down, so the fat lasts until spring.','Press ▶ to see a ground squirrel’s fat through a 120-day winter. Then try it awake.'],
     facts:winterFacts(['gsquirrel','bat','woodchuck']),rig:{kind:'fat',setup:{strategy:'hibernate'},controls:['strategy'],button:'▶ Start the winter'}},
-  cope:{label:'Stay and cope',text:['Many animals stay active all winter. They have ways to keep warm and find food.','Some change with the seasons: a snowshoe hare grows a white coat every fall and a brown one every spring. That’s a seasonal change in one hare’s life, not a new adaptation.'],
+  cope:{label:'Stay and cope',text:['Many animals stay active all winter. They have ways to keep warm and find food.','Some change with the seasons: a snowshoe hare grows a white coat every fall and a brown one every spring. The coat changing colour is a seasonal change in one hare’s life. Being able to change colour is an adaptation snowshoe hares have had for many, many generations.'],
     facts:winterFacts(['moose','chickadee','hare','redsquirrel','lemming','beaver'])},
   different:{label:'Born a bit different',text:['No two animals are exactly alike, not even brothers and sisters. Some moths of the same kind are pale and some are dark.','Young animals are a lot like their parents: dark moths tend to have dark young, and pale moths have pale young.'],
     facts:[['👪','Like their parents','Young animals get many of their features from their parents.'],['🔀','A bit different','Each one is a little different from the others, too.'],['🦋','Pale and dark moths','They are the same kind of moth, just different colours.']]},
@@ -154,7 +154,7 @@ function hop(lv,api){const G=H.GAMES.hop,chs=lv.play,got=[];let r=0;const dial=c
       <div class="dots" aria-hidden="true" style="margin:8px 0">${ch.cards.map(()=>'<i></i>').join('')}</div><div id="hcard"></div><div class="row hintbox" id="hint" style="margin:10px 0"></div><div id="hopts"></div><p class="msg" id="hmsg" aria-live="polite"></p></div>`;
     function card(){const cd=ch.cards[c],winter=cd.season==='winter',ids=H.cardChoices(cd),a=H.ANIMALS[cd.a];let done=false,gone=[];
       document.querySelectorAll('#game .dots i').forEach((d,k)=>d.classList.toggle('now',k===c));
-      const q=winter?`It’s winter. How does the ${a.name.toLowerCase()} get through it?`:`Where does the ${a.name.toLowerCase()} live?`;
+      const q=winter?`It’s winter. How does the ${H.lname(cd.a)} get through it?`:`Where does the ${H.lname(cd.a)} live?`;
       $('#hcard').innerHTML=`${dial?`<div class="dial ${winter?'winter':'summer'}" role="img" aria-label="Season dial: ${winter?'winter':'summer'}"><span>☀️ Summer</span><i></i><span>❄️ Winter</span></div>`:''}
         <div class="prompt"><button class="spk" id="hSay" aria-label="Hear the question">🔊</button><p class="ask" tabindex="-1">${esc(q)}</p></div>${S.animal(cd.a,{season:dial?cd.season:undefined,clue:!winter})}`;
       const opt=id=>winter?`<button class="hopt way" data-id="${id}"><span class="bigic" aria-hidden="true">${H.WAYS[id].icon}</span><b>${H.WAYS[id].name}</b><span class="sub">${esc(cap(H.WAYS[id].about))}</span></button>`
@@ -165,14 +165,14 @@ function hop(lv,api){const G=H.GAMES.hop,chs=lv.play,got=[];let r=0;const dial=c
         if(!take.length)return false;if(test)return true;take.forEach(x=>{gone.push(x);const b=$(`#hopts [data-id="${x}"]`);b.disabled=true;b.classList.add('gone')});
         $('#hint').innerHTML=P.Wren.says(`<p>I took away ${take.length} wrong answer${take.length>1?'s':''}. Now you choose.</p>`,'happy');A.say('Doctor Wren took away some wrong answers.');return true});
       $('#hopts').onclick=e=>{const b=e.target.closest('.hopt');if(!b||b.disabled||done)return;const id=b.dataset.id;
-        if(H.cardRight(cd,id)){done=true;b.classList.add('good');P.Sfx.play('good');$('#hopts').querySelectorAll('.hopt').forEach(x=>x.disabled=true);
+        if(H.cardRight(cd,id)){done=true;$('#hint').innerHTML='';b.classList.add('good');P.Sfx.play('good');$('#hopts').querySelectorAll('.hopt').forEach(x=>x.disabled=true);
           const why=winter?H.WINTER[cd.a].how:`It eats ${a.eats}, and its home is ${a.home}.`;
           $('#hmsg').className='msg good';$('#hmsg').innerHTML=`<b>Yes!</b> ${esc(why)} <button class="btn acc" id="hNext" style="margin-left:8px">${c===ch.cards.length-1?'Finish':'Next'} &rarr;</button>`;
           document.querySelectorAll('#game .dots i')[c].classList.add('on');A.say('Yes! '+why);$('#hNext').focus();
           $('#hNext').onclick=()=>{c++;if(c<ch.cards.length)card();else{got[r]=H.hopStars(slips);r++;if(r<chs.length)round();else endGame(api,G,got,chs)}}}
-        else{slips++;$('#tries').textContent=`Slips: ${slips}`;b.disabled=true;b.classList.add('miss');A.shake(b);P.Sfx.play('oops');
+        else{slips++;gone.push(id);$('#tries').textContent=`Slips: ${slips}`;b.disabled=true;b.classList.add('miss');A.shake(b);P.Sfx.play('oops');
           const t=winter?`Not that one. Think: can it find food in a Canadian winter? Is it awake or asleep?`:`Not the ${H.HABITATS[id].name.toLowerCase()}. Read the clue again: what does it need?`;
-          $('#hmsg').className='msg oops';$('#hmsg').textContent=t;A.say(t)}}}
+          $('#hmsg').className='msg oops';$('#hmsg').textContent=t;A.say(t);const f=$('#hopts .hopt:not(:disabled)');if(f)f.focus()}}}
     card()}
   round()}
 
@@ -195,10 +195,10 @@ function buffet(lv,api){const G=H.GAMES.beak,chs=lv.play,got=[];let i=0;
     $('#bgo').onclick=async()=>{if(!pick||busy||solved)return;busy=true;$('#bgo').disabled=true;$('#game .beaks').querySelectorAll('button').forEach(x=>x.disabled=true);P.Sfx.play('go');
       const cur=sc,ok=await cur.run();busy=false;if(!ok||!$('#bgo'))return;tries++;$('#tries').textContent=`Tries: ${tries}`;const n=cur.model.n;
       if(n>=ch.target){solved=true;const s=H.buffetStars(tries);got[i]=s;P.Sfx.play('good');A.confetti();$('#hint').innerHTML='';
-        $('#bmsg').className='msg good';$('#bmsg').innerHTML=`<b>${n} ${esc(unit)}!</b> ${'★'.repeat(s)}${'☆'.repeat(3-s)} The ${esc(H.BEAKS[pick].name.toLowerCase())} suits this food. <button class="btn acc" id="gNext" style="margin-left:8px">${i===chs.length-1?'Finish':'Next'} &rarr;</button>`;
+        $('#bmsg').className='msg good';$('#bmsg').innerHTML=`<b>${n} ${esc(unit)}!</b> ${'★'.repeat(s)}${'☆'.repeat(3-s)} The ${esc(H.BEAKS[pick].name.toLowerCase())} suits this food.${lv.n===4?' Birds with beaks like this would get the most food here, so over many generations more and more birds here would have them.':''} <button class="btn acc" id="gNext" style="margin-left:8px">${i===chs.length-1?'Finish':'Next'} &rarr;</button>`;
         A.say(`${n} ${unit}! ${s} star${s>1?'s':''}.`);$('#gNext').focus();$('#gNext').onclick=()=>{i++;if(i<chs.length)one();else endGame(api,G,got,chs)}}
       else{P.Sfx.play('oops');const t=`Only ${n} ${unit}. ${single?`Look at the beak’s shape: which one suits ${H.FOODS[Object.keys(m)[0]].name.toLowerCase()}?`:'Look at which food there is the most of here, and pick the beak that suits it.'}`;
-        $('#bmsg').className='msg oops';$('#bmsg').textContent=t;A.say(t);$('#game .beaks').querySelectorAll('button').forEach(x=>{if(!gone.includes(x.dataset.b))x.disabled=false});$('#bgo').disabled=false;$('#bgo').textContent='▶ Test again'}};
+        $('#bmsg').className='msg oops';$('#bmsg').textContent=t;A.say(t);$('#game .beaks').querySelectorAll('button').forEach(x=>{if(!gone.includes(x.dataset.b))x.disabled=false});$('#bgo').disabled=false;$('#bgo').textContent='▶ Test again';$('#bgo').focus()}};
     tokenBtn(api,'Dr. Wren takes away two beaks that won’t work',test=>{if(solved||busy)return false;const wrong=H.BEAK_IDS.filter(b=>H.beakCatch(b,ch.food).n<ch.target&&!gone.includes(b)),take=wrong.slice(0,2);
       if(!take.length)return false;if(test)return true;take.forEach(b=>{gone.push(b);const x=$(`#game .beaks [data-b="${b}"]`);x.disabled=true;x.classList.add('gone');if(pick===b){pick=null;x.setAttribute('aria-pressed','false');$('#bgo').disabled=true}});
       $('#hint').innerHTML=P.Wren.says(`<p>Those ${take.length} beaks won’t gather enough here. Now you choose.</p>`,'happy');A.say('Doctor Wren took away two beaks.');return true});}

@@ -24,12 +24,12 @@ const HABITATS={
   boreal:{id:'boreal',name:'Boreal forest',icon:'🌲',about:'Huge forests of spruce, pine and fir trees with long, snowy winters. It stretches right across Canada.'},
   prairie:{id:'prairie',name:'Prairie',icon:'🌾',about:'Wide, open grassland with very few trees, hot summers and cold, windy winters.'},
   tundra:{id:'tundra',name:'Tundra',icon:'❄️',about:'The cold Arctic land where trees can’t grow. Under the top layer of soil, the ground stays frozen all year.'},
-  wetland:{id:'wetland',name:'Wetland',icon:'💧',about:'A marsh, slough or pond with shallow water, cattails and reeds.'},
+  wetland:{id:'wetland',name:'Wetland',icon:'💧',about:'A marsh, slough or pond with shallow water, cattails and reeds. Wetlands are found in forests and on the prairie, but a wetland is a habitat of its own.'},
   coast:{id:'coast',name:'Ocean coast',icon:'🌊',about:'Where the land meets the salty sea: rocky shores, beaches and tide pools.'}};
 const HAB_IDS=Object.keys(HABITATS);
 /* What every habitat gives the animals that live there. */
 const NEEDS={food:{name:'Food',icon:'🍓',about:'something to eat'},water:{name:'Water',icon:'💧',about:'something to drink'},
-  shelter:{name:'Shelter',icon:'🏠',about:'a safe place to rest, hide and raise young'},space:{name:'Space',icon:'↔️',about:'enough room to find food and a mate'}};
+  shelter:{name:'Shelter',icon:'🏠',about:'a safe place to rest, hide and raise young'},space:{name:'Space',icon:'↔️',about:'enough room to roam and find enough food'}};
 
 /* ---------- Animals (only clear cases) ----------
    lives: where it lives. not: habitats it clearly doesn't live in. A question only offers habitats from these two lists,
@@ -37,36 +37,33 @@ const NEEDS={food:{name:'Food',icon:'🍓',about:'something to eat'},water:{name
    kind: what sort of animal it is, for the card's little symbol. eats, home: what the habitat gives it. */
 const ANIMALS={
   pronghorn:{name:'Pronghorn',kind:'mammal',lives:['prairie'],not:['boreal','tundra','wetland','coast'],
-    eats:'grasses, sagebrush and other low plants',home:'wide open land, where it can see a coyote coming from far away',
+    eats:'grasses and other low plants',home:'wide open land, where it can see a coyote coming from far away',
     clue:'The fastest runner in North America. It needs wide, open grassland where it can see far.'},
   owl:{name:'Burrowing owl',kind:'bird',icon:'🦉',lives:['prairie'],not:['boreal','tundra','wetland','coast'],
     eats:'insects and mice',home:'an old burrow dug by a ground squirrel or a badger',
     clue:'A small owl that lives in a hole in the ground on open grassland.'},
-  gsquirrel:{name:'Richardson’s ground squirrel',kind:'mammal',lives:['prairie'],not:['boreal','tundra','wetland','coast'],
+  gsquirrel:{name:'Richardson’s ground squirrel',lower:'Richardson’s ground squirrel',kind:'mammal',lives:['prairie'],not:['boreal','tundra','wetland','coast'],
     eats:'seeds, grasses and roots',home:'burrows it digs under the grassland',
     clue:'Often called a gopher. It digs its burrows in open grassland.'},
   redsquirrel:{name:'Red squirrel',kind:'mammal',lives:['boreal'],not:['prairie','tundra','wetland','coast'],
     eats:'seeds from spruce and pine cones',home:'a nest high up in a tree',
     clue:'It chatters from the treetops and stores spruce cones for the winter.'},
-  lynx:{name:'Canada lynx',kind:'mammal',lives:['boreal'],not:['prairie','tundra','wetland','coast'],
+  lynx:{name:'Canada lynx',lower:'Canada lynx',kind:'mammal',lives:['boreal'],not:['prairie','tundra','wetland','coast'],
     eats:'mostly snowshoe hares',home:'a den under fallen trees',
     clue:'A wild cat with big, furry paws that work like snowshoes in the deep forest snow.'},
   muskox:{name:'Muskox',kind:'mammal',lives:['tundra'],not:['boreal','prairie','wetland','coast'],
-    eats:'grasses, sedges and willow leaves',home:'no den at all: its long, woolly coat keeps it warm out in the open',
+    eats:'grasses and willow leaves',home:'no den at all: its long, woolly coat keeps it warm out in the open',
     clue:'Shaggy and woolly, it lives where no trees grow and the winters are long and dark.'},
   lemming:{name:'Collared lemming',kind:'mammal',lives:['tundra'],not:['boreal','prairie','wetland','coast'],
-    eats:'sedges and low willow plants',home:'tunnels under the snow in winter',
+    eats:'grasses and low willow plants',home:'tunnels under the snow in winter',
     clue:'A small, round rodent of the treeless Arctic. In winter its coat turns white.'},
-  arcticfox:{name:'Arctic fox',kind:'mammal',lives:['tundra'],not:['prairie','wetland'],
-    eats:'lemmings, birds and eggs',home:'a den dug into a low hill',
-    clue:'Its thick coat turns white in winter, and it lives where no trees grow.'},
   turtle:{name:'Painted turtle',kind:'reptile',icon:'🐢',lives:['wetland'],not:['boreal','prairie','tundra','coast'],
     eats:'water plants, insects and snails',home:'a pond or marsh, with logs to bask on in the sun',
     clue:'It warms up on logs in the sun and needs a pond or marsh with fresh water.'},
   muskrat:{name:'Muskrat',kind:'mammal',lives:['wetland'],not:['boreal','prairie','tundra','coast'],
     eats:'cattails and other marsh plants',home:'a little lodge it builds from cattails, out in the water',
     clue:'It swims well and builds a little house of cattails in the marsh.'},
-  puffin:{name:'Atlantic puffin',kind:'bird',lives:['coast'],not:['boreal','prairie','tundra','wetland'],
+  puffin:{name:'Atlantic puffin',lower:'Atlantic puffin',kind:'bird',lives:['coast'],not:['boreal','prairie','tundra','wetland'],
     eats:'small fish from the sea',home:'a burrow on a rocky island by the sea',
     clue:'A seabird with a colourful beak that dives into the sea for small fish.'},
   seastar:{name:'Sea star',kind:'sea animal',lives:['coast'],not:['boreal','prairie','tundra','wetland'],
@@ -83,13 +80,15 @@ const ANIMALS={
   beaver:{name:'Beaver',kind:'mammal',icon:'🦫',lives:['wetland'],not:[],eats:'bark, twigs and water plants',home:'a lodge of sticks and mud in a pond'},
   monarch:{name:'Monarch butterfly',kind:'insect',icon:'🦋',lives:[],not:[],eats:'nectar (its caterpillars eat milkweed)',home:'fields with milkweed and flowers'},
   snowgoose:{name:'Snow goose',kind:'bird',lives:[],not:[],eats:'grasses, roots and grain',home:'nests on the Arctic tundra in summer'},
-  tern:{name:'Arctic tern',kind:'bird',lives:[],not:[],eats:'small fish',home:'nests on Arctic shores in summer'},
+  tern:{name:'Arctic tern',lower:'Arctic tern',kind:'bird',lives:[],not:[],eats:'small fish',home:'nests on Arctic shores in summer'},
   hummingbird:{name:'Ruby-throated hummingbird',kind:'bird',lives:[],not:[],eats:'nectar and tiny insects',home:'woods and gardens with flowers'},
   loon:{name:'Common loon',kind:'bird',lives:['wetland'],not:[],eats:'fish',home:'lakes'},
   crossbill:{name:'White-winged crossbill',kind:'bird',lives:['boreal'],not:[],eats:'seeds from inside spruce cones',home:'spruce forests'},
   seal:{name:'Harp seal',kind:'mammal',lives:['coast'],not:[],eats:'fish',home:'sea ice and cold seas'}};
 const KIND_ICON={mammal:'🐾',bird:'🪶',reptile:'🐢',insect:'🦋','sea animal':'🐚'};
 const icon=id=>ANIMALS[id].icon||KIND_ICON[ANIMALS[id].kind];
+/* The animal's name inside a sentence: lower case, except names like Canada lynx and Arctic tern. */
+const lname=id=>ANIMALS[id].lower||ANIMALS[id].name.toLowerCase();
 /* An animal "fits" a habitat if it's in lives, "doesn't fit" if it's in not, and is unknown otherwise. */
 const fits=(a,h)=>ANIMALS[a].lives.includes(h)?true:ANIMALS[a].not.includes(h)?false:null;
 const hopReady=a=>HAB_IDS.every(h=>fits(a,h)!==null)&&ANIMALS[a].lives.length===1;
@@ -97,12 +96,12 @@ const hopReady=a=>HAB_IDS.every(h=>fits(a,h)!==null)&&ANIMALS[a].lives.length===
 /* ---------- Getting through winter ----------
    Only clear cases: most of the group migrates (no robins or Canada geese, which often stay), true hibernators (no bears,
    whose winter sleep scientists describe in different ways), and animals that stay active all winter. */
-const WAYS={migrate:{id:'migrate',name:'Migrates',icon:'🧭',about:'travels to a warmer place with more food, then comes back in spring'},
+const WAYS={migrate:{id:'migrate',name:'Migrates',icon:'🧭',about:'travels to a warmer place with more food for the winter'},
   hibernate:{id:'hibernate',name:'Hibernates',icon:'💤',about:'goes into a deep, cold sleep, using very little energy until spring'},
   stay:{id:'stay',name:'Stays and copes',icon:'🧣',about:'stays active all winter, with ways to keep warm and find food'}};
 const WAY_IDS=Object.keys(WAYS);
 const WINTER={
-  monarch:{way:'migrate',how:'Monarchs from eastern Canada fly thousands of kilometres to mountain forests in Mexico, where the winter is mild enough for them to rest until spring.'},
+  monarch:{way:'migrate',how:'Monarchs from eastern Canada fly thousands of kilometres to mountain forests in Mexico, where the winter is mild enough for them to rest. In spring they start back north, and their great-grandchildren reach Canada in summer.'},
   snowgoose:{way:'migrate',how:'Snow geese fly south in huge flocks to places where the water and the plants aren’t frozen.'},
   tern:{way:'migrate',how:'Arctic terns fly all the way to the seas around Antarctica, the longest trip of any bird.'},
   hummingbird:{way:'migrate',how:'Ruby-throated hummingbirds fly south, because there are no flowers or flying insects to eat in a Canadian winter.'},
@@ -125,7 +124,7 @@ const FEATURES={
   loon:{feature:'webbed feet',line:'Its webbed feet push it through the water when it swims and dives.'},
   lynx:{feature:'big, furry paws',line:'Its big, furry paws work like snowshoes, so it can walk on top of deep snow.'},
   hummingbird:{feature:'a long, thin beak',line:'Its long, thin beak reaches deep inside flowers to sip nectar.'},
-  beaver:{feature:'big front teeth that never stop growing',line:'Its big front teeth never stop growing, so it can keep chewing through trees.'},
+  beaver:{feature:'big front teeth that never stop growing',line:'Its big front teeth never stop growing, so they don’t wear away, even though it chews through trees.'},
   seal:{feature:'a thick layer of fat called blubber',line:'A thick layer of fat called blubber keeps it warm in icy water.'}};
 
 /* ---------- Models ---------- */
@@ -208,7 +207,7 @@ function sortKey(it){if(it.sort==='habitat'){const r=it.opts.filter(h=>fits(it.a
   if(it.sort==='winter')return WINTER[it.animal]?WINTER[it.animal].way:null;return null}
 /* The reason shown after a sort question. */
 function sortWhy(it){if(it.why)return it.why;const a=ANIMALS[it.animal];
-  if(it.sort==='habitat')return`The ${a.name.toLowerCase()} eats ${a.eats} and needs ${a.home}. The ${HABITATS[sortKey(it)].name.toLowerCase()} gives it all of that.`;
+  if(it.sort==='habitat')return`The ${lname(it.animal)} eats ${a.eats} and needs ${a.home}. The ${HABITATS[sortKey(it)].name.toLowerCase()} gives it all of that.`;
   if(it.sort==='winter')return WINTER[it.animal].how;return''}
 
 /* ---------- Levels ----------
@@ -239,7 +238,7 @@ const LEVELS=[
    result:'The short, thick beak gathered far more seeds. The straw couldn’t pick up any.',
    why:{q:'Why did the short, thick beak do better with seeds?',opts:['A short, strong beak can pick up hard seeds and crack them open','A thick beak is better for every kind of food','The straw was too heavy to lift'],a:0}},
   {kind:'beak',what:'more',a:{beak:'straw',food:'nectar'},b:{beak:'tweezers',food:'nectar'},key:'a',labels:['Beak A gets more nectar','Beak B gets more nectar','About the same'],
-   ask:'Nectar is a sweet drink deep inside a flower. Beak A is long and thin, like a straw. Beak B is short and pointed, like tweezers. Which gets more nectar in 20 seconds?',
+   ask:'Nectar is a sweet drink deep inside a flower. Beak A is long and thin, like a straw. Beak B is thin and pointed, like tweezers. Which gets more nectar in 20 seconds?',
    result:'The long, thin beak sipped far more nectar.',
    why:{q:'Why is a long, thin beak good for nectar?',opts:['It reaches deep inside a flower, where the nectar is','It can crack the flower open like a seed','Nectar sticks to long beaks by magic'],a:0}},
   {kind:'warm',what:'warmer',a:{layer:'none'},b:{layer:'thick'},key:'b',
@@ -322,7 +321,7 @@ const buffetStars=tries=>tries<=1?3:tries===2?2:1;
 const OPTIONS={beak:BEAK_IDS,food:Object.keys(FOODS),layer:Object.keys(LAYERS),plume:Object.keys(PLUMES),animal:Object.keys(SPOTTERS),bg:Object.keys(BACKS),
   strategy:Object.keys(STRATS),bark:['birch','darkbark','mixed'],start:[0.1,0.5,0.9]};
 
-const Habitats={HABITATS,HAB_IDS,NEEDS,ANIMALS,KIND_ICON,icon,fits,hopReady,WAYS,WAY_IDS,WINTER,FEATURES,
+const Habitats={HABITATS,HAB_IDS,NEEDS,ANIMALS,KIND_ICON,icon,lname,fits,hopReady,WAYS,WAY_IDS,WINTER,FEATURES,
   BEAKS,FOODS,RATE,BEAK_SECS,LAYERS,WATER,START,DIP,PLUMES,NIGHT,SPOTTERS,BACKS,HIDE_MATCH,HIDE_MISS,STRATS,FAT,WINTER_DAYS,SURVIVE,
   beakCatch,warm,feathers,spot,fat,moths,mothResult,run,MEASURE,outcome,choices,sortChoices,sortKey,sortWhy,
   LEVELS,GAMES,gameOf,cardChoices,cardRight,hopStars,BEAK_IDS,buffetWins,buffetStars,OPTIONS};

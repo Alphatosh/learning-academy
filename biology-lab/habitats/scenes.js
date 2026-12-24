@@ -110,7 +110,7 @@ function fat(setup,o){const m=H.fat(setup),hib=setup.strategy==='hibernate',lab=
     <text x="300" y="104" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">Fat stored</text>
     <rect x="250" y="112" width="100" height="16" rx="8" fill="#5e4128"/><rect x="250" y="112" width="100" height="16" rx="8" fill="#ffcf3d" data-bar="f" data-w="100"/>
     <text x="300" y="150" text-anchor="middle" font-size="18" font-weight="800" fill="#fff" font-family="Baloo 2,sans-serif" data-v="d">Day 0</text>
-    <text class="sc-text" x="${W-14}" y="60" text-anchor="end" font-size="15" font-weight="700">${hib?'💤 Hibernates':'👀 Stays awake'}</text>`;
+    <text x="${W-14}" y="60" text-anchor="end" font-size="15" font-weight="700" fill="#1d1f24">${hib?'💤 Hibernates':'👀 Stays awake'}</text>`;
   let el=null;
   return{model:m,html:svg(lab,body),mount(x){el=x;setBar(el,'f',1)},
     run:()=>Sim.play(m.end,d=>{if(!el)return;setBar(el,'f',m.at(d)/H.FAT);setText(el,'d',m.at(d)<=0?`Out of fat on day ${Math.ceil(m.lasts)}`:`Day ${Math.round(d)}`)},{speed:45,maxMs:3000}),
