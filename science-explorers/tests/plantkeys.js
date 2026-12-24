@@ -31,7 +31,7 @@ const GROWN_WORDS={oak:/oak tree/,sunflower:/sunflower/,pumpkin:/pumpkin/,apple:
 const PARTS='roots stem leaves flower';
 const JOB_TRUTH={water:['roots','seeds'],hold:['roots'],up:['stem'],carry:['stem'],food:['leaves','stem'],bees:['flower'],makes:['flower']};
 /* Emoji from Emoji 11.0 (2018) or older, so they show on older tablets. */
-const EMOJI='☀️ 💧 💨 🌱 🍃 🧦 🧸 ⚽ ✏️ 👟 🚗 🌳 🌻 🎃 🍎 🌽 🌰 🔄 🐝 🔊 ⭐ ★ ☆ 🔒'.split(' ');
+const EMOJI='☀️ 💧 💨 🌱 🍃 🧦 🧸 ⚽ ✏️ 👟 🚗 🌻 🔄 🐝 🔊 ⭐ ★ ☆ 🔒'.split(' ');
 const strip=e=>e.replace(/\uFE0F/g,'');const OKEMO=new Set(EMOJI.map(strip));
 
 /* ---------- Needs, missing, food ---------- */
@@ -64,14 +64,19 @@ for(const s of X.STAGES)ok(s.w&&s.learn&&X.svg('stage-'+s.id).startsWith('<svg')
 {/* the stages are drawn growing: more green each time, a stem from the sprout on, a flower only at the end */
  const g=id=>X.svg('stage-'+id),green=id=>(g(id).match(/#(4f9e3f|6dbb55|3f8a30)/g)||[]).length,petals=id=>(g(id).match(/#ffcf3d/g)||[]).length;
  ok(green('seed')===0,'the seed has no green yet');ok(green('seed')<green('sprout')&&green('sprout')<green('plant')&&green('plant')<=green('flower'),'each stage is greener than the one before');
- ok(petals('flower')>=12&&petals('plant')===0&&petals('sprout')===0,'only the flower stage has petals')}
+ ok(petals('flower')>=12&&petals('plant')===0&&petals('sprout')===0,'only the flower stage has petals');
+ /* the seed is drawn only until the sprout comes up; it doesn't stay under the grown plant */
+ const seedIn=x=>/fill="#3a3a3a"/.test(x);ok(seedIn(g('seed'))&&seedIn(g('sprout'))&&!seedIn(g('plant'))&&!seedIn(g('flower')),'the seed shows in the seed and sprout pictures only');
+ for(let i=0;i<=8;i++)ok(seedIn(X.grow(i))===(i<=2),`Bea's Sunflower step ${i}: the seed should show only in steps 0 to 2`)}
 ok(/root grows down/.test(X.STAGE.sprout.learn)&&/shoot/.test(X.STAGE.sprout.learn),'the sprout card: a root grows down, then a shoot grows up');
 ok(/water and warmth/.test(X.STAGE.seed.learn)&&/tiny plant inside/.test(X.STAGE.seed.learn),'the seed card: a tiny plant inside, and water and warmth');
 ok(/new seeds/.test(X.STAGE.flower.learn)&&/makes new seeds/.test(X.CYCLE_SAY),'the flower makes new seeds');
 ok(Object.keys(SEED_TRUTH).length===X.SEEDS.length,'seeds and the table differ');
 for(const s of X.SEEDS){const w=`seed ${s.id}`;ok(SEED_TRUTH[s.id]===s.grows,`${w}: grows into ${s.grows}, should be ${SEED_TRUTH[s.id]}`);
   ok(GROWN_WORDS[s.grows].test(s.why),`${w}: the reason should name ${s.grows}`);ok(X.svg(s.pic.slice(4)).startsWith('<svg'),`${w}: no picture`)}
-for(const g of X.GROWN)ok(GROWN_WORDS[g.id]&&GROWN_WORDS[g.id].test(g.w),`grown ${g.id}: words "${g.w}"`);
+for(const g of X.GROWN){ok(GROWN_WORDS[g.id]&&GROWN_WORDS[g.id].test(g.w),`grown ${g.id}: words "${g.w}"`);ok(/^svg:/.test(g.pic)&&X.svg(g.pic.slice(4)).startsWith('<svg'),`grown ${g.id}: draw the plant (an emoji shows only the fruit, or a carved pumpkin)`)}
+/* each plant shows what it makes: acorns on the oak, red apples on the apple tree, an orange pumpkin, a yellow cob, a sunflower */
+ok(/c98a3c/.test(X.svg('oak'))&&/e8412c/.test(X.svg('appletree'))&&!/e8412c/.test(X.svg('oak'))&&/f28c28/.test(X.svg('pumpvine'))&&/ffcf3d/.test(X.svg('cornplant'))&&/ffcf3d/.test(X.svg('sunplant')),'each grown plant shows what it makes');
 
 /* ---------- Parts and jobs ---------- */
 ok(X.PARTS.map(p=>p.id).join(' ')===PARTS,`the parts should be ${PARTS}`);
@@ -95,8 +100,7 @@ for(const[k,v]of Object.entries(X.SVGS))ok(/^<svg viewBox="[\d ]+" role="img" ar
 {const a=X.pic('svg:dry','a label'),b=X.pic('svg:dry',''),c=X.pic('💧','water'),d=X.pic('💧','');
  ok(a.includes('aria-label="a label"')&&b.includes('aria-hidden="true"')&&!b.includes('aria-label')&&c.includes('aria-label="water"')&&d.includes('aria-hidden')&&!d.includes('aria-label'),'pictures should be labelled, or hidden inside a named button')}
 for(let i=0;i<=X.GOAL;i++)ok(/^<svg viewBox="0 0 200 170" aria-hidden="true">/.test(X.grow(i)),`Bea's Sunflower step ${i}: no picture`);
-ok(!X.grow(X.GOAL-1).includes('stroke="#ffb400"')&&X.grow(X.GOAL).includes('stroke="#ffb400"'),"Bea's Sunflower: the sun comes out only at the end");
-ok(X.GROW_SAY.length===X.GOAL+1,"Bea's Sunflower: a line for every step");
+for(let i=0;i<=X.GOAL;i++)ok(X.grow(i).includes('stroke="#ffb400"'),`Bea's Sunflower step ${i}: the sun shines the whole time (plants need it to grow)`);
 
 /* ---------- Levels, Learn and skills ---------- */
 ok(X.LEVELS.map(L=>L.n).join()==='1,2,3,4','there should be levels 1 to 4');
@@ -117,7 +121,7 @@ const truthAns=q=>{switch(q.type){
   case'food':{const named=FOOD_FROM.filter(k=>NAME[k].test(q.ask));return named.length===2?FOOD_FROM.find(k=>!named.includes(k)):'(question names '+named+')'}
   case'next':{const m=/comes right (after|before) the (\w+)/.exec(q.ask),id={seed:'seed',sprout:'sprout',young:'plant',flower:'flower'}[m&&m[2]];return m&&(m[1]==='after'?AFTER:BEFORE)[id]}
   case'seed':return SEED_TRUTH[q.key];
-  case'part':{const m=/shows the (\w+)\?$/.exec(q.ask);return m&&m[1]}
+  case'part':{const m=/^Which sunflower has the (\w+) lit up\?$/.exec(q.ask);return m&&m[1]}
   case'job':return JOB_TRUTH[q.key][0]}};
 for(const L of X.LEVELS)for(const n of[3,4])for(const type of L.types)for(let i=0;i<2500;i++){
   const q=X.question({type,n,last:i%5?null:lastKey[type]});lastKey[type]=q.key;made++;seen.add(type+':'+q.key);const w=`level ${L.n} ${type} ${q.key} (${n} choices)`;
@@ -133,7 +137,8 @@ for(const L of X.LEVELS)for(const n of[3,4])for(const type of L.types)for(let i=
   if(type==='missing'){const t=MISSING_TRUTH[q.key];ok(wrong.every(id=>t.has.includes(id)||NOT_NEEDED.includes(id)),`${w}: a wrong choice that could be missing (${wrong})`);
     ok(!q.choices.some(c=>c.id==='air'),`${w}: air is never a choice here`);ok(q.T&&q.T.pic==='svg:'+q.key,`${w}: wrong picture`);ok(q.skill==='sci.plants.'+t.ans,`${w}: skill`)}
   if(type==='food'){ok(wrong.every(id=>id==='soil'||NOT_NEEDED.includes(id)),`${w}: a wrong choice a plant makes food from`);ok(wrong.includes('soil'),`${w}: soil should be a wrong choice (plants don't make food from soil)`)}
-  if(type==='next')ok(q.choices.every(c=>X.STAGE[c.id]&&c.say===c.w),`${w}: choices should be stages, read aloud`);
+  if(type==='next'){ok(q.choices.every(c=>X.STAGE[c.id]&&c.say===c.w),`${w}: choices should be stages, read aloud`);
+    ok(!(n===3&&/before the seed/.test(q.ask)),`${w}: Sprouts aren't asked what comes before the seed (to them the seed is the start)`)}
   if(type==='seed'){ok(q.choices.every(c=>X.GROW[c.id]),`${w}: a choice that isn't a plant`);ok(q.T&&q.T.pic===X.SEED[q.key].pic,`${w}: wrong seed picture`)}
   if(type==='part'){ok(q.choices.every(c=>!c.say&&c.pic==='svg:part-'+c.id),`${w}: part choices are pictures, not read aloud`);
     ok(q.choices.every(c=>!/\b(roots?|stems?|lea[fv]\w*|flowers?)\b/i.test(c.w)),`${w}: a picture's label names its part (that would tell)`);ok(q.skill==='sci.plants.'+q.ans,`${w}: skill`)}

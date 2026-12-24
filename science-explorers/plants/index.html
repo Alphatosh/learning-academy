@@ -180,18 +180,18 @@ function learn(id){mode='learn';steps('learn');if(lv.n===4)return growView();
 function growView(){let st=0,gave={};
   $('#stage').innerHTML=`<div class="card"><div class="gwin">
       <div class="view" id="gView"></div>
-      <div><p class="gstage" id="gStage"></p><div class="prompt" style="justify-content:start"><button class="spk" id="gSay" aria-label="Hear Bea">🔊</button><p class="lsay" id="gText" aria-live="polite"></p></div>
+      <div><p class="gstage" id="gStage"></p><div class="prompt" style="justify-content:start"><button class="spk" id="gSay" aria-label="Hear Bea">🔊</button><p class="lsay" id="gText"></p></div>
         <div class="gbtns" role="group" aria-label="Help the plant grow">
           <button data-g="water" aria-pressed="false"><span class="emo" aria-hidden="true">💧</span>Water</button>
           <button data-g="light" aria-pressed="false"><span class="emo" aria-hidden="true">☀️</span>Sunshine</button>
-          <button id="gAgain"><span class="emo" aria-hidden="true">🌰</span>Plant a new seed</button></div></div></div>
+          <button id="gAgain"><span class="emo" aria-hidden="true">🌱</span>Plant a new seed</button></div></div></div>
     <div class="row lnext"><a class="btn" href="#4-practice">Start practice &rarr;</a></div></div>`;
   let line='This is the grow window. A sunflower seed is in the soil. What does it need to sprout?';
   const paint=speak=>{const s=X.STAGES[st];$('#gView').innerHTML=P('svg:stage-'+s.id,X.svg('stage-'+s.id).match(/aria-label="([^"]*)"/)[1]);
     $('#gStage').textContent=s.w[0].toUpperCase()+s.w.slice(1);$('#gText').textContent=line;
     document.querySelectorAll('.gbtns [data-g]').forEach(b=>b.setAttribute('aria-pressed',!!gave[b.dataset.g]));if(speak)A.say(line)};
   const tap=g=>{const s=X.STAGES[st].id;
-    if(s==='flower'){line='The sunflower is all grown! Its big flower is full of new seeds. Tap "Plant a new seed" to start again.';gave={}}
+    if(s==='flower'){line='The sunflower is all grown! After the bees visit, its big middle fills up with new seeds. Tap "Plant a new seed" to start again.';gave={}}
     else if(s==='seed'){if(g==='water'){st=1;gave={};line='The seed drinks up the water and sprouts! '+X.STAGE.sprout.learn+' Now it needs water and sunshine to grow.'}
       else line='The seed is under the soil, so it doesn\'t need sunshine yet. Give it water, and it will sprout.'}
     else{gave[g]=true;if(gave.water&&gave.light){st++;gave={};line=X.STAGES[st].learn+(st<3?' Give it more water and sunshine.':'')}
@@ -217,7 +217,7 @@ function paintDots(){const d=$('#dots');if(!d)return;d.setAttribute('aria-label'
   d.innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${res[i]===1?'on':res[i]===0?'try':''}"></i>`).join('')}
 /* The sunflower: each right answer grows it one step, from a seed (0) to a big flower (8), then the sun comes out. */
 function paintGarden(){const t=$('#gd');if(!t)return;
-  t.setAttribute('aria-label',grown>=X.GOAL?'The sunflower is all grown, the sun is out, and Bea is on the flower':`The sunflower has grown ${grown} of ${X.GOAL} steps`);
+  t.setAttribute('aria-label',grown>=X.GOAL?'The sunflower is all grown, and Bea is on the flower':`The sunflower has grown ${grown} of ${X.GOAL} steps`);
   t.innerHTML=X.grow(grown)+'<span class="bea emo" aria-hidden="true">🐝</span>';
   const b=t.querySelector('.bea'),p=X.beaAt(grown);b.style.left=p.left+'%';b.style.top=p.top+'%'}
 
@@ -232,7 +232,7 @@ function nextQ(){busy=false;
   q=X.question({type,n:nCh(),last});last=q.key;
   $('#qText').textContent=q.ask;
   $('#qShow').innerHTML=q.T?`<button class="target" aria-label="Hear: ${esc(q.T.w)}">${P(q.T.pic,'')}<span class="lbl">${esc(q.T.w)}</span></button>`:'';
-  const kind=q.choices[0].say?'':shape(q.choices[0].pic);
+  const kind=q.choices[0].say?'':shape(q.choices[0].pic)||'wide';
   $('#qCh').innerHTML=q.choices.map(o=>`<button class="choice pc ${kind}" data-v="${o.id}" aria-label="${esc(o.w)}">${P(o.pic,'')}${o.say?`<span class="lbl" aria-hidden="true">${esc(o.w)}</span>`:''}</button>`).join('');
   $('#qCh').classList.toggle('four',q.choices.length===4);
   $('#fb').innerHTML='';

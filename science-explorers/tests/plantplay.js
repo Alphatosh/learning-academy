@@ -31,7 +31,7 @@ const browser=await chromium.launch(process.env.CHROME?{executablePath:process.e
 for(const v of VIEWS){console.log(`\n${v.name}`);const W=v.name;
   const ctx=await browser.newContext({viewport:{width:v.width,height:v.height},colorScheme:v.scheme,reducedMotion:v.motion});
   /* No real voice in the test browser: speechSynthesis is replaced by one with one pretend voice that finishes at once. */
-  await ctx.addInitScript(()=>{const fake={speak(u){setTimeout(()=>u.onend&&u.onend(),5)},cancel(){},getVoices:()=>[{name:'Test voice',lang:'en-CA',localService:true}]};
+  await ctx.addInitScript(()=>{const fake={speak(u){try{sessionStorage.said=(sessionStorage.said||'')+u.text+'\n'}catch(e){}setTimeout(()=>u.onend&&u.onend(),5)},cancel(){},getVoices:()=>[{name:'Test voice',lang:'en-CA',localService:true}]};
     Object.defineProperty(window,'speechSynthesis',{value:fake,configurable:true});
     window.SpeechSynthesisUtterance=function(t){this.text=t}});
   const page=await ctx.newPage(),errs=[];page.on('pageerror',e=>errs.push(e.message));
@@ -62,6 +62,9 @@ for(const v of VIEWS){console.log(`\n${v.name}`);const W=v.name;
     else{await page.waitForSelector('.gbtns');const seen=[await page.locator('#gStage').textContent()];
       /* sunshine alone doesn't sprout the seed; water does; then each stage needs both */
       await page.locator('.gbtns [data-g=light]').click();if(await page.locator('#gStage').textContent()!==seen[0])bad(W,'the seed sprouted with sunshine alone');
+      await page.locator('.gbtns [data-g=water]').click();const sprout=await page.locator('#gStage').textContent();
+      await page.locator('.gbtns [data-g=water]').click();if(await page.locator('#gStage').textContent()!==sprout)bad(W,'the sprout grew with water alone (it needs sunshine too)');
+      await page.locator('#gAgain').click();
       for(let i=0;i<4;i++){await page.locator('.gbtns [data-g=water]').click();await page.locator('.gbtns [data-g=light]').click();seen.push(await page.locator('#gStage').textContent())}
       if(new Set(seen).size!==4||!/flower/i.test(seen[seen.length-1]))bad(W,`the Grow window should go seed, sprout, young plant, flower (saw ${seen})`);
       await page.locator('#gAgain').click();if(!/seed/i.test(await page.locator('#gStage').textContent()))bad(W,'"Plant a new seed" should start again');await wide(where+' grow window');
@@ -84,7 +87,7 @@ for(const v of VIEWS){console.log(`\n${v.name}`);const W=v.name;
       if(wrongOnce){wrongOnce=false;const w=await wrongButton(page);if(w){await w.click();await page.locator('#go').click()}}
       await answerRight(page);await page.waitForTimeout(v.motion==='reduce'?1400:2000)}
     if(!await page.locator('#done').isVisible()){bad(W,`${where}: the sunflower never finished`);continue}
-    if(!/sun is out/.test(await page.locator('#gd').getAttribute('aria-label')))bad(W,`${where}: the sun didn't come out`);
+    if(!/all grown/.test(await page.locator('#gd').getAttribute('aria-label')))bad(W,`${where}: the sunflower didn't finish growing`);
     const st=await page.evaluate(()=>Academy.get('plants-best',{}));if(!(st[L.n]>=1))bad(W,`${where}: best stars not saved`);
     const tk=await page.evaluate(n=>Academy.tokens()['sci.sun.plants.'+n]||0,L.n);if(tk)bad(W,`${where}: Sunshine was not spent`);
     await wide(where);await page.goto(BASE+'plants/index.html')}
@@ -94,6 +97,8 @@ for(const v of VIEWS){console.log(`\n${v.name}`);const W=v.name;
   await page.goto(BASE+'index.html');if(!await page.locator('#coach .btn').count())bad(W,'no coach\'s pick on the world page');
   if(!/★/.test(await page.locator('a.rm[href="plants/index.html"] .stars').textContent()))bad(W,'world page shows no stars');
   const stars=await page.evaluate(()=>Academy.get('stars',0));if(stars<X.LEVELS.length*2)bad(W,`only ${stars} stars saved`);
+  /* picture choices are never read aloud: their labels say which part is lit up */
+  const said=await page.evaluate(()=>(sessionStorage.said||'').split('\n'));if(said.some(t=>/ lit up$/.test(t)))bad(W,'a part picture\'s label was read aloud (that tells the answer)');
   if(errs.length)bad(W,'script errors: '+errs.slice(0,3).join(' | '));
   console.log(`  played ${X.LEVELS.length} levels, ${stars} stars`);await ctx.close()}
 await browser.close();server.close();
@@ -108,7 +113,7 @@ async function rightId(page){return page.evaluate(()=>{const X=Plants,t=document
   const f=X.FOOD.find(x=>x.ask===t);if(f)return f.ans;
   if((m=t.match(/^What comes right (after|before) (.+)\?$/))){const s=X.STAGES.find(x=>x.w===m[2]).id;return m[1]==='after'?X.after(s):X.before(s)}
   if((m=t.match(/^If you plant (.+), what will grow\?$/)))return X.SEEDS.find(x=>x.w===m[1]).grows;
-  if((m=t.match(/^Which picture shows the (\w+)\?$/)))return m[1];
+  if((m=t.match(/^Which sunflower has the (\w+) lit up\?$/)))return m[1];
   return X.JOBS.find(j=>j.ask===t).ans})}
 async function answerRight(page){const id=await rightId(page);
   /* keyboard: focus starts on the first choice; Tab across, then Enter */
