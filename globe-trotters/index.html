@@ -16,6 +16,7 @@
 <script src="shared/academy.js"></script>
 <script src="shared/skye.js"></script>
 <script src="continents/continents.js"></script>
+<script src="canada/canada.js"></script>
 <style>
 /* VOICE: a friendly trip around the world with Skye the snow goose. No clock.
    IDEA: five rooms in teaching order: continents and oceans, Canada, countries, flags, a globe quest.
@@ -83,7 +84,8 @@ a.rm:hover{border-color:var(--accent)}
     <li><b>Rookies</b> (about ages 5 to 7) get the main facts in one or two short sentences, with everything read aloud. <b>Pros</b> (about ages 8 to 11) also get facts like which continent has the most countries and which ocean lies between two continents. There are no timers, and a wrong answer lights up the right place with a one-sentence reason.</li>
     <li><b>The facts:</b> there are 7 continents on our map: North America, South America, Europe, Africa, Asia, Australia and Oceania, and Antarctica. Books in Canada call the seventh "Australia" or "Oceania"; we say both. There are 5 oceans: the Pacific (the biggest), the Atlantic, the Indian, the Southern (all the way around Antarctica; some older maps show only four oceans) and the Arctic (the smallest). Canada is in North America and touches three oceans: the Pacific, the Arctic and the Atlantic.</li>
     <li><b>About the map:</b> Europe and Asia are one big piece of land. The map divides them with a simple line along the Ural Mountains; the usual dividing line follows the Ural Mountains, the Ural River and the Caucasus Mountains, and some countries, like Russia and Türkiye, are in both. No question asks about those countries. The whole island of New Guinea is shown with Australia and Oceania (the west half belongs to Indonesia, in Asia), and so is Hawaii, out in the Pacific. The map uses the Equal Earth projection, which shows the continents at their true sizes compared with each other. Map data: Natural Earth (public domain).</li>
-    <li><b>Try it for real:</b> find the continents and oceans on a globe or a paper map together. Trace Canada's coast with a finger from the Pacific, across the Arctic, to the Atlantic.</li>
+    <li><b>🍁 Canada</b> (ages about 6 to 11) has four levels: the 10 provinces and 3 territories, region by region; biggest, smallest and coasts (Nunavut is the biggest, Quebec the biggest province, Prince Edward Island the smallest, and only British Columbia is on the Pacific); the capital cities, with Ottawa, Canada's capital, in Ontario; and neighbours with a mix and a free map. Each level ends with the Cross-Canada Train (8 right answers fill 8 wagons). Capital cities are new for most Rookies, so the Learn cards teach each one first. The map uses the same projection as Statistics Canada's maps of the whole country.</li>
+    <li><b>Try it for real:</b> find the continents and oceans on a globe or a paper map together. Trace Canada's coast with a finger from the Pacific, across the Arctic, to the Atlantic. Find your own province or territory and its capital, and the places where family and friends live.</li>
     <li><b>Players:</b> each child taps their own animal on the "Who's playing?" screen and keeps their own stars and progress. The players are shared with the rest of the Academy.</li>
     <li>Words are read in a recorded voice that sounds the same on every device (a line without a recording uses the device's built-in voice), and the 🔊 button turns it off. Stars and progress are saved only in this browser on this device. No names or accounts are collected.</li>
   </ul>
@@ -94,11 +96,10 @@ a.rm:hover{border-color:var(--accent)}
 /* Ask "Who's playing?" once each time the world is opened (not on every page). */
 if(window.Profiles&&Profiles.canSave&&!Profiles.picked())Profiles.picker({required:true,reload:true});
 {
-const A=Academy,X=Continents,$=s=>document.querySelector(s);
+const A=Academy,X=Continents,C=Canada,$=s=>document.querySelector(s);
 $('#skyeHero').innerHTML=Globe.SKYE;
 const band=()=>A.get('band','rookie')==='pro'?'pro':'rookie';
 const LATER=[
- {icon:'🍁',name:'Canada',skill:'The provinces and territories, and their capitals'},
  {icon:'🗺️',name:'Countries of the World',skill:'Countries one continent at a time, and a map puzzle'},
  {icon:'🚩',name:'Flags',skill:"Canada's flag, then flags from around the world"},
  {icon:'🧳',name:'Globe Quest',skill:'Capitals and a mix of everything'}];
@@ -109,13 +110,17 @@ const room=(href,icon,name,skill,levels,key)=>{const b=A.get(key,{}),got=levels.
       <span class="stars" aria-label="${got} of ${max} trip stars">${got?'★'.repeat(got):''}</span><span class="go">Fly there &rarr;</span></div></a>`};
 function rooms(){
   $('#rooms').innerHTML=room('continents/index.html','🌍','Continents &amp; Oceans','The 7 continents, the 5 oceans, and Canada\'s three coasts.',X.LEVELS,'cont-best')
+   +room('canada/index.html','🍁','Canada','The 10 provinces and 3 territories, their capitals and neighbours.',C.LEVELS,'can-best')
    +LATER.map(r=>`<div class="rm shut"><div class="art" aria-hidden="true">${r.icon}</div><div class="txt"><span class="chip">🚧 Being built</span><h3>${r.name}</h3><p class="muted" style="margin:0">${r.skill}.</p></div></div>`).join('')}
-/* the coach's pick only points to a level that's open for this player */
-const isOpen=n=>n===1||A.get('unlock',false)||(A.get('cont-best',{})[n-1]||0)>0;
-function coach(){const w=X.coachPick(A.get('miss',{}),band()),k=w&&X.SKILLS[w]&&isOpen(X.SKILLS[w].level)?X.SKILLS[w]:null;
-  $('#coach').innerHTML=k?`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Coach's pick:</b> ${k.fact?`“${k.name}?”`:`<b>${k.name}</b>`} was tricky last time. A quick look in 🌍 Continents &amp; Oceans helps.</p><a class="btn" href="continents/index.html#${k.level}-learn-${k.card}">Learn it again</a>`
+/* the coach's pick: the most-missed skill in any room, pointing only to a level that's open for this player */
+const ROOMS=[{X,href:'continents/index.html',name:'🌍 Continents &amp; Oceans',say:'Continents and Oceans',best:'cont-best'},
+  {X:C,href:'canada/index.html',name:'🍁 Canada',say:'Canada',best:'can-best'}];
+const isOpen=(r,n)=>n===1||A.get('unlock',false)||(A.get(r.best,{})[n-1]||0)>0;
+function coach(){const miss=A.get('miss',{});let r=null,k=null,most=0;
+  for(const R of ROOMS){const w=R.X.coachPick(miss,band()),s=w&&R.X.SKILLS[w];if(s&&isOpen(R,s.level)&&miss[w]>most){most=miss[w];r=R;k=s}}
+  $('#coach').innerHTML=k?`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Coach's pick:</b> ${k.fact?`“${k.name}?”`:`<b>${k.name}</b>`} was tricky last time. A quick look in ${r.name} helps.</p><a class="btn" href="${r.href}#${k.level}-learn-${k.card}">Learn it again</a>`
     :'<p class="muted" style="margin:0">New here? Start with 🌍 Continents &amp; Oceans, level 1.</p>';
-  const cs=$('#coachSay');if(cs)cs.onclick=()=>A.say(`Coach's pick: ${k.fact?k.name+'?':k.name} was tricky last time. Learn it again in Continents and Oceans.`)}
+  const cs=$('#coachSay');if(cs)cs.onclick=()=>A.say(`Coach's pick: ${k.fact?k.name+'?':k.name} was tricky last time. Learn it again in ${r.say}.`)}
 function paintBand(){document.querySelectorAll('#band button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===band()))}
 $('#band').onclick=e=>{const b=e.target.closest('button');if(!b)return;A.set('band',b.dataset.b);paintBand();coach()};
 $('#unlock').checked=A.get('unlock',false);
