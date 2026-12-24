@@ -41,7 +41,7 @@ const STICKERS={
 };
 
 /* Spots in the burrow page's picture (400 by 280 units): window, shelf, walls, table, rug, door */
-const SPOTS=[{x:95,y:110,w:'the window'},{x:186,y:96,w:'the shelf'},{x:254,y:96,w:'the shelf'},{x:322,y:86,w:'the wall'},{x:58,y:186,w:'the wall'},
+const SPOTS=[{x:95,y:110,w:'the window'},{x:186,y:100,w:'the shelf'},{x:254,y:100,w:'the shelf'},{x:322,y:86,w:'the wall'},{x:58,y:186,w:'the wall'},
   {x:200,y:168,w:'the wall'},{x:262,y:168,w:'the wall'},{x:120,y:190,w:'the table'},{x:160,y:226,w:'the rug'},{x:240,y:226,w:'the rug'},{x:334,y:192,w:'the door'}];
 
 function mine(){const v=load();return Object.keys(v.got).filter(id=>STICKERS[id]).sort((a,b)=>v.got[b]-v.got[a]).map(id=>({id,got:v.got[id],at:id in v.at?v.at[id]:null}))}
