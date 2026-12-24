@@ -57,16 +57,18 @@ for f in json.load(open(sys.argv[3]))['features']:
     ps=[poly for poly in polys(f['geometry']) if min(c[1] for c in poly[0])>41 and -142<min(c[0] for c in poly[0])<-50]
     lakes+=path(ps,0.5,3)
 # name spots (longitude, latitude), placed by hand inside each province or territory; small ones get a pointer from the water
-LAB={'BC':(-124,54.5),'AB':(-114.5,55),'SK':(-105.8,54.5),'MB':(-97.5,55.5),'ON':(-86,50.5),'QC':(-72,52),
+LAB={'BC':(-124,54.5),'AB':(-114.5,55),'SK':(-105.8,52.5),'MB':(-97.5,57),'ON':(-86,50.5),'QC':(-72,54),
      'NB':(-66.2,46.6),'NS':(-63.3,45.1),'PE':(-63.2,46.4),'NL':(-60.5,53.5),'YT':(-135.5,63.5),'NT':(-119,65),'NU':(-92,67.5)}
 # where a name sits when the place is too small to hold it, and the water labels
-OUTSIDE={'NB':(-70.5,44.6),'NS':(-62.5,43.4),'PE':(-62.6,48.9)}
-WATER={'Pacific Ocean':(-129.5,49.2),'Arctic Ocean':(-128,74.5),'Atlantic Ocean':(-54,43),'Hudson Bay':(-86,59.5)}
+OUTSIDE={'NB':(-68,43.3),'NS':(-61.3,42.9),'PE':(-62.6,48.9)}
+WATER={'Pacific Ocean':(-129.5,49.2),'Arctic Ocean':(-128,74.5),'Atlantic Ocean':(-62.5,38.8),'Hudson Bay':(-86,59.5)}
 # capital cities (longitude, latitude), the same as `at` in canada/canada.js (the check script compares them)
 CAPS={'BC':(-123.37,48.43),'AB':(-113.49,53.55),'SK':(-104.62,50.45),'MB':(-97.14,49.9),'ON':(-79.38,43.65),'QC':(-71.21,46.81),
       'NB':(-66.64,45.96),'NS':(-63.57,44.65),'PE':(-63.13,46.24),'NL':(-52.71,47.56),'YT':(-135.06,60.72),'NT':(-114.37,62.45),'NU':(-68.52,63.75)}
 OTTAWA=(-75.7,45.42)
-OUT={'w':W,'h':H,'prov':prov,'caps':{k:P(*v) for k,v in CAPS.items()},'ottawa':P(*OTTAWA),'capsll':CAPS,'ctx':ctx,'lakes':lakes,
+# where each capital's name sits beside its dot: [text anchor, x step, y step]; the rest sit up and to the right
+CITY={'QC':['end',-9,-8],'NS':['start',9,18],'NL':['end',-9,-8],'ON':['end',-9,18],'OTTAWA':['end',-10,-12]}
+OUT={'w':W,'h':H,'prov':prov,'caps':{k:P(*v) for k,v in CAPS.items()},'ottawa':P(*OTTAWA),'capsll':CAPS,'city':CITY,'ctx':ctx,'lakes':lakes,
      'label':{k:P(*v) for k,v in LAB.items()},'outside':{k:P(*v) for k,v in OUTSIDE.items()},
      'water':{k:P(*v) for k,v in WATER.items()}}
 js=('/* Map of Canada for 🍁 Canada. MADE BY A SCRIPT (globe-trotters/tools/build_canada.py): do not edit by hand.\n'

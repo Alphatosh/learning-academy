@@ -241,7 +241,7 @@ function finishPlay(){if(compass)A.useToken([tokenId()]);const s=misses<=1?3:mis
     `Your passport is full! You earned ${s} star${s>1?'s':''}.`+(nx?' Tap Next to go on.':''));
   $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}
 
-function route(){stopTimers();A.hush();const [n,step,arg]=location.hash.slice(1).split('-');const L=X.LEVELS.find(x=>String(x.n)===n&&isOpen(x));
+function route(){stopTimers();A.hush();const [n,step,...more]=location.hash.slice(1).split('-'),arg=more.join('-');const L=X.LEVELS.find(x=>String(x.n)===n&&isOpen(x));
   if(!L){lv=null;mode='';$('#vLevel').hidden=true;$('#vLevels').hidden=false;levels()}
   else{lv=L;$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').textContent=`Level ${L.n}: ${L.name}`;
     if(step==='practice')startPractice();else if(step==='play')startPlay();else learn(arg)}

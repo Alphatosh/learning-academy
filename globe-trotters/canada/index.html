@@ -113,12 +113,14 @@ const M={w:CM.w,h:CM.h,cont:CM.prov,ocean:{},sphere:`M0 0 H${CM.w} V${CM.h} H0Z`
 const pin=(id,[x,y])=>{const [a,b]=CM.label[id];return`<path d="M${x} ${y} L${a} ${b}" stroke="#1d1f24" stroke-width="1.6" stroke-dasharray="3 3" pointer-events="none"/><circle cx="${a}" cy="${b}" r="3.5" fill="#1d1f24" pointer-events="none"/>`};
 const MO={lakeOver:true,fs:22,
   under:`<path d="${CM.ctx}" fill="#e4dfd3" stroke="#c4bca9" stroke-width=".8" pointer-events="none"/>`,
-  over:Object.entries(CM.outside).map(([id,p])=>pin(id,p)).join('')+Object.entries(CM.water).map(([t,[x,y]])=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="19" font-style="italic" font-family="Nunito,sans-serif" fill="#1f4f7a" pointer-events="none">${t}</text>`).join('')+'<g class="extra"></g>'};
+  over:'<g class="pins"></g>'+Object.entries(CM.water).map(([t,[x,y]])=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="19" font-style="italic" font-family="Nunito,sans-serif" fill="#1f4f7a" pointer-events="none">${t}</text>`).join('')+'<g class="extra"></g>'};
 const LL=CM.label;
+/* where each capital's name sits beside its dot: [anchor, x step, y step]; the check script tests that none overlap */
+const CITY=CM.city;
 /* a city on the map: a dot and its name (capitals in Learn and when a capital question is explained); Ottawa gets a star */
 function cities(svg,ids,ottawa){const g=svg.querySelector('.extra');if(!g)return;
-  g.innerHTML=ids.map(id=>{const c=CM.caps[id];return`<circle cx="${c[0]}" cy="${c[1]}" r="6" fill="#ffffff" stroke="#1d1f24" stroke-width="2.5"/><text x="${c[0]+9}" y="${c[1]-8}" font-size="19" font-weight="800" font-family="'Baloo 2',Nunito,sans-serif" paint-order="stroke" stroke="#ffffff" stroke-width="5" fill="#1d1f24">${esc(X.PROV[id].cap)}</text>`}).join('')
-   +(ottawa?`<text x="${CM.ottawa[0]}" y="${CM.ottawa[1]+7}" text-anchor="middle" font-size="22" fill="#c4301d" stroke="#ffffff" stroke-width="1">★</text><text x="${CM.ottawa[0]-10}" y="${CM.ottawa[1]+24}" text-anchor="end" font-size="19" font-weight="800" font-family="'Baloo 2',Nunito,sans-serif" paint-order="stroke" stroke="#ffffff" stroke-width="5" fill="#c4301d">Ottawa</text>`:'')}
+  g.innerHTML=ids.map(id=>{const c=CM.caps[id],[an,dx,dy]=CITY[id]||['start',9,-8];return`<circle cx="${c[0]}" cy="${c[1]}" r="6" fill="#ffffff" stroke="#1d1f24" stroke-width="2.5"/><text x="${c[0]+dx}" y="${c[1]+dy}" text-anchor="${an}" font-size="19" font-weight="800" font-family="'Baloo 2',Nunito,sans-serif" paint-order="stroke" stroke="#ffffff" stroke-width="5" fill="#1d1f24">${esc(X.PROV[id].cap)}</text>`}).join('')
+   +(ottawa?`<text x="${CM.ottawa[0]}" y="${CM.ottawa[1]+7}" text-anchor="middle" font-size="22" fill="#c4301d" stroke="#ffffff" stroke-width="1">★</text><text x="${CM.ottawa[0]+CITY.OTTAWA[1]}" y="${CM.ottawa[1]+CITY.OTTAWA[2]}" text-anchor="${CITY.OTTAWA[0]}" font-size="19" font-weight="800" font-family="'Baloo 2',Nunito,sans-serif" paint-order="stroke" stroke="#ffffff" stroke-width="5" fill="#c4301d">Ottawa</text>`:'')}
 let kb=false;addEventListener('keydown',()=>kb=true,true);addEventListener('pointerdown',()=>kb=false,true);
 let lv=null,mode='',q=null,busy=false,done=0,res=[],stamps=[],misses=0,qi=0,last=null,timers=[],compass=false,sayId=0,pr={},fresh=-1;
 const esc=G.esc;
@@ -127,7 +129,7 @@ function stopTimers(){timers.forEach(clearTimeout);timers=[];sayId++}
 const band=()=>A.get('band','rookie')==='pro'?'pro':'rookie';
 const tokenId=()=>'geo.ticket.can.'+lv.n;
 /* Skye sits just above a place's name, so she never covers it (or just below, when the name is at the very top) */
-const above=p=>[p[0],p[1]-40<30?p[1]+40:p[1]-40],fly=id=>above(LL[id]),home=()=>fly('MB');
+const above=p=>[p[0],p[1]-40<30?p[1]+40:p[1]-40],fly=id=>above(M.label[id]),home=()=>fly('MB');
 const nm=id=>X.PROV[id]?X.PROV[id].w:id;
 
 /* Speak the question, then each word choice while it lights up, so every name is tied to its button. */
@@ -156,11 +158,13 @@ function steps(cur){const n=lv.n,s=[['learn',n===4?'Free map':'Learn','#'+n],['p
   $('#steps').innerHTML=s.map(([k,t,h],i)=>`<a href="${h}"${k===cur?' aria-current="step"':''}><i>${i+1}</i>${t}</a>`).join('')}
 
 /* The map on the page: built once per screen, then repainted. tap: shapes answer taps and keys. */
-function putMap(box,o){o={...MO,...o};box.innerHTML=`<div class="mapbox${o.tap?' tapmap':''}">${G.map(M,X.PROV,o)}</div>`;const svg=box.querySelector('svg');
+function putMap(box,o){o={...MO,...o};box.innerHTML=`<div class="mapbox${o.tap?' tapmap':''}">${G.map(M,X.PROV,o)}</div>`;const svg=box.querySelector('svg');pins(svg,o.labels);
   if(o.onTap){const hit=e=>{const r=e.target.closest('.rg');if(r)o.onTap(r.dataset.r,r)};svg.addEventListener('click',hit);
     svg.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.rg')){e.preventDefault();hit(e)}})}
   return svg}
-const repaint=(svg,o)=>G.paint(svg,M,X.PROV,{fs:MO.fs,...o});
+const repaint=(svg,o)=>{G.paint(svg,M,X.PROV,{fs:MO.fs,...o});pins(svg,o.labels)};
+/* a dashed pointer from a small place's name, drawn only while that name is shown */
+const pins=(svg,ids)=>{const g=svg.querySelector('.pins');if(g)g.innerHTML=(ids||[]).filter(id=>CM.outside[id]).map(id=>pin(id,CM.outside[id])).join('')};
 
 /* ---------- Learn: one card per place or idea, with the map lit up ---------- */
 function learn(id){mode='learn';steps('learn');if(lv.n===4)return globeView();
@@ -177,15 +181,14 @@ function learn(id){mode='learn';steps('learn');if(lv.n===4)return globeView();
     onTap:r=>{const h=c.hl.includes(r)?c.hl:[...c.hl,r];repaint(svg,{hl:h,labels:c.caps?[]:h});town();A.say(c.caps?`${nm(r)}. Its capital is ${X.PROV[r].cap}.`:nm(r))}});
   town();
   const line=`${c.title}. ${X.cardSay(c,band())}`;$('#lSay').onclick=()=>A.say(line);A.say(line)}
-const cap=t=>t[0].toUpperCase()+t.slice(1);
 
 /* Level 4's Learn: the Free globe. Tap anything to see its name and hear about it. */
 function globeView(){$('#stage').innerHTML=`<div class="card">
     <div class="prompt" style="justify-content:start"><button class="spk" id="gSay" aria-label="Hear Skye">🔊</button><p class="lsay" id="gText">This is the free map. Tap any province or territory to hear about it.</p></div>
     <div id="gMap" style="margin-top:12px"></div>
     <div class="row lnext"><a class="btn" href="#4-practice">Start practice &rarr;</a></div></div>`;
-  let cur=null;const svg=putMap($('#gMap'),{tap:true,label:'Map of Canada to explore',skye:home(),
-    onTap:r=>{cur=r;const p=X.PROV[r],t=`${p.w}. ${p.easy} Its capital is ${p.cap}.`;$('#gText').textContent=t;repaint(svg,{hl:[r],labels:[r],skye:fly(r)});cities(svg,[r],r==='ON');A.say(t)}});
+  const svg=putMap($('#gMap'),{tap:true,label:'Map of Canada to explore',skye:home(),
+    onTap:r=>{const p=X.PROV[r],t=`${p.w}. ${p.easy} Its capital is ${p.cap}.`;$('#gText').textContent=t;repaint(svg,{hl:[r],labels:[r],skye:fly(r)});cities(svg,[r],r==='ON');A.say(t)}});
   $('#gSay').onclick=()=>A.say($('#gText').textContent);A.say($('#gText').textContent)}
 
 /* ---------- Practice and Play share one question card ---------- */
@@ -205,14 +208,14 @@ function paintDots(){const d=$('#dots');if(!d)return;d.setAttribute('aria-label'
 function paintPassport(){const t=$('#pp');if(!t)return;t.setAttribute('aria-label',`${Math.min(stamps.length,X.GOAL)} of ${X.GOAL} train wagons filled`);
   t.innerHTML='<span class="loco emo" aria-hidden="true">🚂</span>'+Array.from({length:X.GOAL},(_,i)=>{const s=stamps[i];return s?`<span class="got${i===fresh?' new':''}" title="${esc(s.w)}"><span class="emo" aria-hidden="true">${s.e}</span></span>`:'<span></span>'}).join('')}
 
-function startPractice(){mode='practice';steps('practice');done=0;res=[];pr={};qi=Math.floor(Math.random()*lv.types.length);last=null;frame();paintDots();nextQ()}
+function startPractice(){mode='practice';steps('practice');done=0;res=[];pr={};qi=Math.floor(Math.random()*X.typesFor(lv,band()).length);last=null;frame();paintDots();nextQ()}
 function startPlay(){mode='play';steps('play');stamps=[];fresh=-1;misses=0;qi=0;last=null;frame();qsvg.__at=null;
   /* The Ticket is only used up when the train is full, so leaving or reloading never wastes it. */
   compass=(A.tokens()[tokenId()]||0)>0;if(compass){stamps=[{e:'🎫',w:'Ticket'},{e:'🎫',w:'Ticket'}];$('#note').textContent=`🎫 Ticket: ${X.HEAD} wagons are already filled!`}
   paintPassport();nextQ()}
 
 function nextQ(){busy=false;
-  const ts=lv.types,type=mode==='practice'&&ts.length>1?ts[qi%ts.length]:A.pick(ts);qi++;
+  const ts=X.typesFor(lv,band()),type=mode==='practice'&&ts.length>1?ts[qi%ts.length]:A.pick(ts);qi++;
   q=X.question({type,n:4,last,band:band()});last=q.key;
   $('#qText').textContent=q.ask;
   repaint(qsvg,{hl:q.hl,labels:[],skye:mode==='play'?(qsvg.__at||home()):null});
@@ -258,7 +261,7 @@ function finishPlay(){if(compass)A.useToken([tokenId()]);const s=misses<=1?3:mis
     `All aboard! The train is full! You earned ${s} star${s>1?'s':''}.`+(nx?' Tap Next to go on.':''));
   $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}
 
-function route(){stopTimers();A.hush();const [n,step,arg]=location.hash.slice(1).split('-');const L=X.LEVELS.find(x=>String(x.n)===n&&isOpen(x));
+function route(){stopTimers();A.hush();const [n,step,...more]=location.hash.slice(1).split('-'),arg=more.join('-');const L=X.LEVELS.find(x=>String(x.n)===n&&isOpen(x));
   if(!L){lv=null;mode='';$('#vLevel').hidden=true;$('#vLevels').hidden=false;levels()}
   else{lv=L;$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').textContent=`Level ${L.n}: ${L.name}`;
     if(step==='practice')startPractice();else if(step==='play')startPlay();else learn(arg)}
