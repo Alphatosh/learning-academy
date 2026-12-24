@@ -13,7 +13,7 @@ def lcc(lon,lat):
     r=rho(math.radians(lat)); t=n*(math.radians(lon)-L0)
     return r*math.sin(t), R0-r*math.cos(t)
 # the view: all of Canada with a little room around it
-pts=[lcc(lo,la) for lo,la in [(-141,60),(-141,69.6),(-123.3,48.2),(-95,49),(-82.5,41.6),(-67,44.5),(-52.6,46.6),(-55.6,52),(-64.5,60.4),(-62,83.1),(-95,83.1),(-120,77),(-50,43)]]
+pts=[lcc(lo,la) for lo,la in [(-141,60),(-141,69.6),(-123.3,48.2),(-95,49),(-82.5,41.6),(-67,44.5),(-52.6,46.6),(-55.6,52),(-64.5,60.4),(-62,83.1),(-95,83.1),(-120,77),(-50,43),(-136,50)]]
 X0=min(p[0] for p in pts); X1=max(p[0] for p in pts); Y0=min(p[1] for p in pts); Y1=max(p[1] for p in pts)
 padx=(X1-X0)*0.03; pady=(Y1-Y0)*0.03; X0-=padx; X1+=padx; Y0-=pady; Y1+=pady
 W=1000.0; S=W/(X1-X0); H=round((Y1-Y0)*S,1)
