@@ -164,7 +164,7 @@ for(const L of X.LEVELS)for(const type of L.types){const all=new Set();for(let i
 
 /* ---------- Words a child sees ---------- */
 const dir=path.join(__dirname,'../plants');
-const words=fs.readdirSync(dir).map(f=>fs.readFileSync(path.join(dir,f),'utf8')).join('\n')
+const words=fs.readdirSync(dir).filter(f=>fs.statSync(path.join(dir,f)).isFile()).map(f=>fs.readFileSync(path.join(dir,f),'utf8')).join('\n')
   .replace(/\/\*[\s\S]*?\*\//g,'').replace(/<style>[\s\S]*?<\/style>/g,'');
 for(const m of words.matchAll(/(?:^|[^:\w-])(color|colors|favorite|center|centered|gray|meter|meters|practicing)(?![\w:-])/gi))ok(false,`uses "${m[1]}": Canadian spelling, please (colour, favourite, centre, grey, practising)`);
 for(const m of words.matchAll(/\p{Extended_Pictographic}\uFE0F?/gu))ok(OKEMO.has(strip(m[0])),`emoji ${m[0]} isn't on the Emoji 11 list`);
