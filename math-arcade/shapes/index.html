@@ -75,7 +75,7 @@ a.lvl:hover{border-color:var(--pip)}
 .pcard:hover{border-color:var(--pip)}
 .pcard .pic{width:96px;height:96px}
 .ramp{width:100%;max-width:420px;height:auto;overflow:visible}
-.ramp .obj{transition:transform 1.4s cubic-bezier(.45,.05,.55,.95)}
+.ramp .obj{transition:transform 1.4s cubic-bezier(.45,.05,.55,.95);transform-box:fill-box;transform-origin:center}
 .ramp .lid{transition:transform .9s ease-in}
 .slots{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
 .slot{width:64px;height:64px;border-radius:14px;border:3px dashed var(--line);display:grid;place-items:center}
@@ -220,16 +220,18 @@ const TOOLS={
    el.innerHTML=`<div class="tool"><div class="bench"><svg class="ramp" viewBox="0 0 300 200" id="ramp" role="img" aria-label="A ramp"><path d="M10 70 L250 170 H10 Z" fill="#c9a77c" stroke="#8b6b4a" stroke-width="3"/><rect x="0" y="170" width="300" height="8" fill="#8b6b4a"/><g id="obj" class="obj"></g><g id="lid" class="lid"></g></svg></div>
      <div><div class="btns" role="group" aria-label="Pick a thing">${X.TKINDS.map(t=>`<button class="pbtn" data-k="${t}" aria-pressed="false">${P({pic:'thing',k:t})}${esc(X.THING[t].w)}</button>`).join('')}</div>
      <div class="btns"><button class="btn" id="roll">🛝 Roll it</button><button class="btn alt" id="stack">🧱 Stack a block on it</button></div></div></div>`;
-   const g=el.querySelector('#obj'),lid=el.querySelector('#lid'),reset=()=>{g.style.transition='none';lid.style.transition='none';
-       g.setAttribute('transform','');g.style.transform='translate(20px,22px)';lid.style.transform='translate(20px,-80px)';lid.innerHTML='';void g.getBoundingClientRect();g.style.transition='';lid.style.transition=''};
+   const g=el.querySelector('#obj'),lid=el.querySelector('#lid'),reset=roll=>{g.style.transition='none';lid.style.transition='none';
+       g.setAttribute('transform','');g.style.transform=`translate(20px,40px)${roll?side():''}`;lid.style.transform='translate(29px,-80px)';lid.innerHTML='';void g.getBoundingClientRect();g.style.transition='';lid.style.transition=''};
+   /* a can rolls on its side, so it lies down on the ramp */
+   const side=()=>X.THING[k].solid==='cylinder'?' rotate(90deg)':'';
    const paint=()=>{g.innerHTML=`<g transform="scale(.5)">${X.thing(k).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g>`;reset();
      el.querySelectorAll('.pbtn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))};
    el.querySelectorAll('.pbtn').forEach(b=>b.onclick=()=>{k=b.dataset.k;paint();pip(`The ${X.THING[k].w}. Will it roll? Can you stack a block on it? Try it!`)});
-   el.querySelector('#roll').onclick=()=>{reset();const t=X.THING[k];
-     requestAnimationFrame(()=>{g.style.transform=t.rolls?'translate(205px,118px) rotate(540deg)':'translate(26px,24px)';g.style.transformOrigin='25px 25px';g.style.transformBox='fill-box'});
+   el.querySelector('#roll').onclick=()=>{reset(true);const t=X.THING[k];
+     requestAnimationFrame(()=>{g.style.transform=t.rolls?`translate(205px,124px)${side()} rotate(540deg)`:`translate(22px,41px)${side()}`});
      pip(t.rolls?`Whee! The ${t.w} rolls, because it has a curved side.`:`The ${t.w} stays put. It has flat sides, so it can’t roll.`)};
    el.querySelector('#stack').onclick=()=>{reset();const t=X.THING[k];lid.innerHTML=`<g transform="scale(.32)">${X.thing('block').replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g>`;
-     requestAnimationFrame(()=>{lid.style.transform=t.stacks?'translate(28px,0px)':'translate(70px,40px) rotate(60deg)'});
+     requestAnimationFrame(()=>{lid.style.transform=t.stacks?`translate(29px,${t.solid==='cylinder'?20:24}px)`:'translate(90px,70px) rotate(70deg)'});
      pip(t.stacks?`The block sits on top! The ${t.w} has a flat top, so you can stack on it.`:`Oops, the block slides off! The ${t.w} has no flat top.`)};
    paint();pip('This is my test bench. Pick a thing, then roll it down the ramp, or stack a block on it.')},
 

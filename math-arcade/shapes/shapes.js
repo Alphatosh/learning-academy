@@ -99,8 +99,8 @@ function solidBody(k,col,deco){const c=COLOURS[col]||col||COLOURS.blue,lt=shade(
   switch(k){
   case'cube':return`<polygon points="22,38 58,38 58,86 22,86" fill="${c}" ${ST}/><polygon points="22,38 40,24 76,24 58,38" fill="${lt}" ${ST}/><polygon points="58,38 76,24 76,72 58,86" fill="${dk}" ${ST}/>`+
     (deco==='block'?`<text x="40" y="72" font-size="30" font-weight="800" text-anchor="middle" fill="#fff" font-family="Baloo 2,sans-serif">A</text>`:'');
-  case'box':return`<polygon points="14,42 60,42 60,88 14,88" fill="${c}" ${ST}/><polygon points="14,42 30,28 76,28 60,42" fill="${lt}" ${ST}/><polygon points="60,42 76,28 76,74 60,88" fill="${dk}" ${ST}/>`+
-    (deco==='box'?`<rect x="33" y="42" width="8" height="46" fill="#fff" opacity=".85"/><polygon points="33,42 49,28 57,28 41,42" fill="#fff" opacity=".85"/>`:'');
+  case'box':return`<polygon points="12,50 66,50 66,86 12,86" fill="${c}" ${ST}/><polygon points="12,50 28,34 82,34 66,50" fill="${lt}" ${ST}/><polygon points="66,50 82,34 82,70 66,86" fill="${dk}" ${ST}/>`+
+    (deco==='box'?`<rect x="35" y="50" width="8" height="36" fill="#fff" opacity=".85"/><polygon points="35,50 51,34 59,34 43,50" fill="#fff" opacity=".85"/>`:'');
   case'sphere':return`<circle cx="50" cy="52" r="36" fill="${c}" ${ST}/><ellipse cx="38" cy="38" rx="11" ry="7" fill="#fff" opacity=".45"/>`+
     (deco==='ball'?`<path d="M14 52 Q50 70 86 52" fill="none" stroke="#fff" stroke-width="6"/><path d="M50 16 Q34 52 50 88" fill="none" stroke="#fff" stroke-width="6"/>`:'')+
     (deco==='orange'?`<path d="M50 16 q4 -8 12 -8" stroke="#3f9b3a" stroke-width="4" fill="none"/><ellipse cx="60" cy="10" rx="8" ry="4" fill="#3f9b3a"/>`:'');
@@ -130,14 +130,14 @@ function print(k,label){const o=outline(k,k==='rectangle'?'wide':'');
 /* ---------- pictures made of shapes (Grade 1 copies them) ---------- */
 /* each part: [kind, colour, x, y, scale, turned]; x and y are the shape's middle in a 100 × 100 box */
 const PICTURES={
-  house:{w:'a house',parts:[['square','yellow',50,66,.42,0],['triangle','red',50,30,.5,0]]},
-  icecream:{w:'an ice cream cone',parts:[['triangle','orange',50,66,.42,180],['circle','purple',50,32,.36,0]]},
-  boat:{w:'a sailboat',parts:[['triangle','yellow',50,40,.44,0],['rectangle','red',50,80,.48,0]]},
-  robot:{w:'a robot',parts:[['square','blue',50,30,.32,0],['rectangle','green',50,70,.4,90]]},
-  tree:{w:'a tree',parts:[['triangle','green',50,34,.48,0],['rectangle','orange',50,82,.24,90]]},
-  car:{w:'a car',parts:[['rectangle','red',50,52,.46,0],['circle','blue',28,78,.18,0],['circle','blue',72,78,.18,0]]},
-  snowman:{w:'a snowman',parts:[['circle','blue',50,72,.36,0],['circle','blue',50,34,.26,0],['triangle','orange',50,10,.14,0]]},
-  rocket:{w:'a rocket',parts:[['rectangle','blue',50,58,.38,90],['triangle','red',50,18,.26,0],['circle','yellow',50,58,.12,0]]}};
+  house:{w:'a house',parts:[['square','yellow',50,68,.44,0],['triangle','red',50,35,.5,0]]},
+  icecream:{w:'an ice cream cone',parts:[['triangle','orange',50,66,.42,180],['circle','purple',50,40,.36,0]]},
+  boat:{w:'a sailboat',parts:[['triangle','yellow',50,40,.44,0],['rectangle','red',50,66,.48,0]]},
+  robot:{w:'a robot',parts:[['square','blue',50,30,.32,0],['rectangle','green',50,64,.5,90]]},
+  tree:{w:'a tree',parts:[['triangle','green',50,34,.48,0],['rectangle','orange',50,60,.24,90]]},
+  car:{w:'a car',parts:[['rectangle','red',50,52,.46,0],['circle','blue',28,66,.18,0],['circle','blue',72,66,.18,0]]},
+  snowman:{w:'a snowman',parts:[['circle','blue',50,72,.36,0],['circle','blue',50,47,.26,0],['triangle','orange',50,30,.16,0]]},
+  rocket:{w:'a rocket',parts:[['rectangle','blue',50,58,.38,90],['triangle','red',50,32,.26,0],['circle','yellow',50,58,.12,0]]}};
 const pkinds=P=>P.parts.map(p=>p[0]).sort();
 function picture(id,label){const P=PICTURES[id];
   return`<svg viewBox="0 0 100 100" ${label?`role="img" aria-label="${label}"`:'aria-hidden="true"'}>${P.parts.map(([k,c,x,y,s,r])=>
