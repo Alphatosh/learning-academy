@@ -1,0 +1,64 @@
+/* 🎙️ The Academy voice: recorded clips, so a room sounds the same on every tablet, phone and computer.
+   The browser's built-in voice (speechSynthesis) uses whatever voices the device has, so it changes from device to device
+   and is sometimes robotic or missing. A room with clips plays one recorded voice instead: Kokoro (an open-source voice
+   model, Apache 2.0), voice af_heart, the same voice as Pip in the films. Clips are made ahead of time by
+   shared/voice-make/make.py; nothing is sent anywhere when a child plays, and no account or key is needed.
+
+   How a line is played: it is cut into pieces (each sentence, and the "or" between choices), and each piece is looked up.
+   If every piece has a clip, they play one after another. If any piece is missing, play() returns false and the room
+   uses the built-in voice for the whole line, so one line never mixes two voices. If a clip can't load (offline before
+   it was ever heard, say), the rest of the line goes to the built-in voice.
+
+   Clips load only when they are first said, then the browser keeps them, so a family downloads only what they hear.
+   Load this file, then the room's voice/clips.js (which calls Voice.add), then the world's academy.js.
+   The same file runs in Node (require('shared/voice.js')) for the build script and the tests: split() and key() only. */
+(function(root){
+const OR='\u0001';
+/* A line → its pieces. "Which one will sink? The coin, or, The foil boat, or, Both of them?" →
+   ["Which one will sink?","The coin","or","The foil boat","or","Both of them?"]. No lookbehind, for older iPads. */
+function split(text){
+  const t=String(text).replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/\s+/g,' ').trim()
+    .replace(/,\s+or,\s+/gi,' '+OR+' ').replace(/(^|\s)Or,\s+/g,'$1'+OR+' ');
+  const out=[];let cur='';
+  const push=()=>{const p=cur.trim();if(p)out.push(p);cur=''};
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(c===OR){push();out.push('or');continue}
+    cur+=c;if('.!?'.indexOf(c)>=0&&(i+1>=t.length||t[i+1]===' '))push()}
+  push();return out}
+/* A piece → its lookup key: lower case, letters, numbers and apostrophes only. */
+const key=p=>String(p).toLowerCase().replace(/[\u2018\u2019]/g,"'").replace(/[^a-z0-9']+/g,' ').trim();
+
+const V={split,key};
+if(typeof window==='undefined'){if(typeof module!=='undefined')module.exports=V;return}
+
+let base='',clips=null,el=null,tok=0;
+const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+/* iPads and iPhones only let a page play sound after a tap. One audio player, woken on the first tap, is then
+   allowed to play every clip after it, also the line said when a new page opens. */
+function player(){if(!el&&typeof Audio!=='undefined'){el=new Audio();el.preload='auto'}return el}
+function wake(){const a=player();if(a&&!a.src){a.src=SILENT;const p=a.play();if(p&&p.catch)p.catch(()=>{})}
+  removeEventListener('pointerdown',wake,true);removeEventListener('keydown',wake,true)}
+addEventListener('pointerdown',wake,true);addEventListener('keydown',wake,true);
+
+/* clips: {key: file name}. b: where the files are, from the page (usually 'voice/'). */
+V.add=(b,c)=>{base=b;clips=Object.assign(clips||{},c)};
+V.ready=()=>!!clips&&!!player();
+V.has=text=>!!clips&&split(text).every(p=>clips[key(p)]);
+/* Play a line. o.onend: called when it's over (or stopped by an error). o.rate: 1 is normal.
+   o.fallback(rest): say these words with the built-in voice if a clip fails. Returns false when a clip is missing. */
+V.play=(text,o={})=>{if(!V.ready())return false;const ps=split(text),files=ps.map(p=>clips[key(p)]);
+  if(!files.length||files.some(f=>!f))return false;
+  const a=player(),me=++tok;let i=0;
+  files.forEach(f=>{try{fetch(base+f).catch(()=>{})}catch(e){}});   // warm the cache so the pieces join up without a gap
+  const end=()=>{if(me===tok&&o.onend)o.onend()};
+  const fail=()=>{if(me!==tok)return;tok++;const rest=ps.slice(Math.max(0,i-1)).filter(p=>p!=='or').join(' ');
+    if(o.fallback&&rest)o.fallback(rest);else if(o.onend)o.onend()};
+  const next=()=>{if(me!==tok)return;if(i>=files.length){end();return}
+    a.src=base+files[i++];a.playbackRate=o.rate||1;try{a.preservesPitch=true}catch(e){}
+    const p=a.play();if(p&&p.catch)p.catch(e=>{if(e&&e.name==='NotAllowedError'){if(me===tok)end()}else fail()})};
+  a.onended=()=>next();a.onerror=()=>fail();
+  a.pause();next();return true};
+V.stop=()=>{tok++;if(el){el.onended=el.onerror=null;try{el.pause()}catch(e){}}};
+V.speaking=()=>!!el&&!el.paused&&!el.ended&&el.src!==SILENT;
+root.Voice=V;
+})(typeof window!=='undefined'?window:this);

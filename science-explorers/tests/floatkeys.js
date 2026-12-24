@@ -153,7 +153,7 @@ for(const L of F.LEVELS)for(let r=0;r<2000;r++){const w=`level ${L.n} game`;
 
 /* ---------- Words a child sees ---------- */
 const dir=path.join(__dirname,'../float');
-const words=fs.readdirSync(dir).map(f=>fs.readFileSync(path.join(dir,f),'utf8')).join('\n')
+const words=fs.readdirSync(dir).filter(f=>fs.statSync(path.join(dir,f)).isFile()).map(f=>fs.readFileSync(path.join(dir,f),'utf8')).join('\n')
   .replace(/\/\*[\s\S]*?\*\//g,'').replace(/<style>[\s\S]*?<\/style>/g,'').replace(/Grown-ups:[\s\S]*?<\/p>/g,'');
 /* (CSS such as text-align:center and color: is skipped: a word right after ':' or '-', or right before ':' or '-'.) */
 for(const m of words.matchAll(/(?:^|[^:\w-])(color|colors|favorite|center|centered|meter|meters|aluminum|aluminium)(?![\w:-])/gi))ok(false,`uses "${m[1]}": Canadian spelling, please (colour, favourite, centre, metre), and say "foil" rather than naming the metal`);
