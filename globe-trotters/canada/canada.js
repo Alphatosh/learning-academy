@@ -66,7 +66,7 @@ const NEXT={BC:['YT','NT','AB'],AB:['BC','NT','SK'],SK:['AB','NT','MB'],MB:['SK'
 const CORNER=[['SK','NU'],['MB','NT'],['NL','NU']];
 const corner=(a,b)=>CORNER.some(([x,y])=>x===a&&y===b||x===b&&y===a);
 /* "Which one is between A and B?": exactly one place touches both */
-const BETWEEN=[['SK','ON','MB'],['AB','MB','SK'],['BC','SK','AB'],['YT','NU','NT'],['QC','NS','NB'],['ON','NL','QC']];
+const BETWEEN=[['SK','ON','MB'],['AB','MB','SK'],['YT','NU','NT'],['QC','NS','NB'],['ON','NL','QC']];
 
 /* ---------- Facts. pool: the choices; not: never offered as a wrong answer; pro: Pros only; card: its Learn card ---------- */
 const ALL=IDS,PROVINCES=IDS.filter(id=>!PROV[id].terr);
