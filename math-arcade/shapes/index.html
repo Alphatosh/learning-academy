@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shape Lab · Math Arcade</title>
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" href="../../shared/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../shared/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Academy">
+<link href="../../shared/fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="../shared/arcade.css">
+<link rel="stylesheet" href="../shared/lab.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../../shared/voice.js"></script>
+<script src="voice/clips.js"></script>
+<script src="../shared/arcade.js"></script>
+<script src="../shared/lab.js"></script>
+<script src="shapes.js"></script>
+<style>
+/* VOICE: a bright workbench where Pip the owl shows you shapes you can turn, roll, stack, build with and press in paint. No clock.
+   IDEA: one level per school grade (Preschool and Pre-K, Kindergarten, Grade 1, Grade 2; Grades 3 to 6 next). Each level's
+         Learn has a hands-on tool: tap a shape's corners to count them, roll and stack everyday things, copy a picture
+         from shapes, press solids in paint. Then 5 practice questions, then 🏰 Pip's Block Castle (8 right answers build it).
+   STARS: the castle gives 1 to 3 stars. 3 stars is mastered and opens the next grade; 2 is getting there. Only a new best
+          adds stars, so playing an easy level again doesn't pile them up.
+   PICTURE: flat shapes, solids and everyday things drawn in shapes/shapes.js.
+   COLOUR and TYPE: arcade palette with Pip's purple; Baloo 2 + Nunito.
+   LAYOUT: level cards by grade; a level is Learn → Practice → Pip's Block Castle. */
+:root{--pip:#8a5ae0;--pip2:light-dark(#6c3fc4,#b89af0)}
+.intro{max-width:68ch;font-size:19px;margin-top:10px}
+.hello{display:flex;gap:14px;align-items:center;margin-top:16px;max-width:76ch}
+.hello svg{flex:none;width:64px;height:64px}
+.hello p{margin:0}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;margin-top:18px}
+.lvl{display:grid;gap:4px;align-content:start;padding:18px;border-radius:20px;background:var(--card);border:2px solid var(--line);color:var(--ink);text-decoration:none}
+a.lvl:hover{border-color:var(--pip)}
+.lvl b{font:800 24px/1.1 'Baloo 2',sans-serif}
+.lvl.off{opacity:.62}
+.lvl .stars{font-size:26px;color:light-dark(#a36f00,#ffcf3d);letter-spacing:2px}
+.grade{justify-self:start;font:800 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--pip);color:#fff}
+.tag{justify-self:start;font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--sun);color:#2e2300}
+.tag.soon{background:var(--line);color:var(--ink)}
+.tag.ok{background:var(--good);color:#fff}
+.pick{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:16px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.steps a{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 18px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 19px 'Baloo 2',sans-serif;text-decoration:none}
+.steps a[aria-current]{background:var(--pip);border-color:var(--pip);color:#fff}
+.steps i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(127,127,127,.18)}
+.vtop{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.vtop .lp-voice{margin-left:auto}
+.pic{display:inline-grid;place-items:center}
+.pic svg{width:100%;height:100%;display:block}
+.spk{flex:none;min-width:48px;min-height:48px;border-radius:50%;border:0;background:var(--bg);color:var(--ink);font-size:22px;cursor:pointer}
+.say{display:flex;gap:10px;align-items:center}
+.say p{margin:0;font-size:20px;max-width:56ch}
+/* Learn */
+.ltabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.ltabs a{display:inline-flex;align-items:center;gap:6px;min-height:52px;padding:0 16px;border-radius:26px;border:2px solid var(--line);font:800 19px 'Baloo 2',sans-serif;color:var(--ink);text-decoration:none}
+.ltabs a[aria-current]{background:var(--pip);border-color:var(--pip);color:#fff}
+.tool{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:start;margin-top:14px}
+@media(max-width:760px){.tool{grid-template-columns:minmax(0,1fr)}}
+.bench{position:relative;background:light-dark(#f6f1ff,#221a33);border:2px solid var(--line);border-radius:22px;padding:12px;display:grid;place-items:center;min-height:240px}
+.bench .big{width:min(100%,300px);aspect-ratio:1}
+@media(max-width:600px){.bench .big{width:min(100%,230px)}.bench{min-height:0}}
+.cdot{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;border:3px dashed var(--pip2);background:rgba(255,255,255,.55);font:800 22px 'Baloo 2',sans-serif;color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.cdot.on{background:var(--sun);border-style:solid;border-color:#7a5a00}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.pbtn{display:grid;justify-items:center;gap:2px;min-width:96px;min-height:96px;padding:6px 8px;border-radius:18px;border:3px solid var(--line);background:var(--card);color:var(--ink);font:800 16px/1.1 'Baloo 2',sans-serif;cursor:pointer}
+.pbtn .pic{width:56px;height:56px}
+.pbtn[aria-pressed=true]{border-color:var(--pip);box-shadow:0 0 0 3px var(--pip)}
+.pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:14px}
+.pcard{display:grid;justify-items:center;gap:6px;padding:10px 8px;border-radius:18px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font:700 16px/1.25 Nunito,sans-serif;text-align:center}
+.pcard:hover{border-color:var(--pip)}
+.pcard .pic{width:96px;height:96px}
+.ramp{width:100%;max-width:420px;height:auto;overflow:visible}
+.ramp .obj{transition:transform 1.4s cubic-bezier(.45,.05,.55,.95);transform-box:fill-box;transform-origin:center}
+.ramp .lid{transition:transform .9s ease-in}
+.slots{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+.slot{width:64px;height:64px;border-radius:14px;border:3px dashed var(--line);display:grid;place-items:center}
+.slot.next{border-color:var(--pip)}
+.slot .pic{width:52px;height:52px}
+.paper{width:min(100%,240px);aspect-ratio:1;display:grid;place-items:center;border-radius:14px;border:2px dashed var(--line)}
+.paper .pic{width:100%;height:100%}
+.lnext{margin-top:20px}
+/* questions */
+.qcard{display:grid;gap:14px;justify-items:center;text-align:center}
+.prompt{display:flex;align-items:center;gap:12px;justify-content:center}
+.prompt p{font:800 clamp(21px,3vw,27px)/1.2 'Baloo 2',sans-serif;margin:0;max-width:34ch}
+.qshow{display:grid;place-items:center;width:100%}
+.qshow:empty{display:none}
+.target{border:0;color:var(--ink);font:inherit;display:grid;justify-items:center;gap:6px;padding:12px 16px;border-radius:20px;background:light-dark(#f1eaff,#241c35)}
+.target .pic{width:min(180px,40vw,24vh);height:min(180px,40vw,24vh)}
+.target .pic.wide{width:min(360px,80vw);height:min(120px,27vw)}
+.choices.big{justify-content:center;gap:14px}
+.choice.pc{min-width:0;width:clamp(104px,26vw,150px);height:auto;min-height:clamp(104px,26vw,150px);padding:8px;display:grid;place-items:center;gap:4px}
+.choice.pc .pic{width:clamp(80px,20vw,118px);height:clamp(80px,20vw,118px)}
+.choice.pc.tw .pic{height:clamp(110px,28vw,160px)}
+.choice.pc.row .pic{width:clamp(110px,28vw,170px);height:clamp(40px,10vw,60px)}
+.choice.pc.row{width:clamp(130px,32vw,200px);min-height:0}
+.choice.txt{height:auto;min-height:64px;font-size:22px;padding:8px 22px}
+.choice.pc .lbl{font:800 17px 'Baloo 2',sans-serif}
+.fb{display:grid;gap:12px;justify-items:center;min-height:30px;max-width:620px}
+.fb .yes{font:800 26px 'Baloo 2',sans-serif;color:var(--good);margin:0}
+.dots{display:flex;gap:8px}
+.dots i{width:24px;height:24px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--good)}.dots i.try{background:var(--sun)}
+.castle{width:min(260px,60vw,28vh)}
+.castle svg{width:100%;height:auto;display:block}
+.done{display:grid;gap:12px;justify-items:center;background:var(--sun);color:#2e2300;border-radius:20px;padding:22px;width:100%;max-width:620px}
+.done h2{color:#2e2300}
+.done .btn.alt{background:#fff;color:#2e2300;border-color:#fff}
+.bigstars{font-size:54px;letter-spacing:6px;color:#6b4800}
+.grown{border-top:2px solid var(--line);margin-top:34px;padding-top:20px}
+.grown ul{max-width:80ch;padding-left:20px;margin:8px 0 0}
+.grown label{display:inline-flex;gap:10px;align-items:center;font-weight:700;margin-top:12px;min-height:44px}
+.grown input{width:24px;height:24px}
+@media(max-width:600px){#lvTitle{font-size:28px}.steps{gap:6px;margin:10px 0}.steps a{min-height:44px;padding:2px 12px;font-size:16px}.choices.big{gap:10px}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Arcade</a><span class="ttl">🔷 Shape Lab</span><button data-player></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Shape Lab</h1>
+    <p class="intro">Count a triangle’s corners, roll a can down a ramp, build a picture out of shapes and press a cube in paint. Each level is one school grade. Get 3 stars in Pip’s Block Castle and the next grade opens.</p>
+    <div class="hello" id="hello"></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <section class="grown">
+      <h3>For grown-ups</h3>
+      <ul>
+        <li><b>One level per grade,</b> following Saskatchewan’s Shape and Space outcomes and what other provinces and the US teach in common. <b>Shape Friends</b> (Preschool and Pre-K): circle, square, triangle and rectangle, and counting corners. <b>Roll or Stack?</b> (Kindergarten, SSK.2 and SSK.3): sorting everyday things by one attribute, and towers that stand. <b>Sort and Build</b> (Grade 1, SS1.2 to SS1.4): finding a sorting rule, copying a picture made of shapes, and finding flat shapes on solid things. <b>Solids and Prints</b> (Grade 2, SS2.3 to SS2.5): cube, sphere, cone, cylinder and pyramid, shapes that are turned or stretched, and the print each solid makes in paint.</li>
+        <li><b>Stars:</b> Pip’s Block Castle gives 3 stars for at most one slip (mastered), 2 stars for two or three (getting there) and 1 star for more. Three stars open the next grade. Only a new best adds stars.</li>
+        <li><b>Every level starts with something to do,</b> not a worksheet: tap each corner to count it, roll things down a ramp and stack blocks on them, fill in a picture shape by shape, and press solids into paint to see their faces.</li>
+        <li><b>Every question is read aloud</b> with the 🔊 buttons, and nothing needs reading for Shape Friends. A wrong answer shows the right one and says why. There’s no clock.</li>
+        <li><b>A square is a special rectangle,</b> so the Lab never asks a child to pick “the rectangle” with a square on screen.</li>
+        <li>Nice to try at home: hunt for circles, squares, triangles and rectangles in the kitchen, see which cans and boxes roll, or press a toy block and a cup in a little paint.</li>
+        <li>Grades 3 to 6 come next: faces, edges and polygons; symmetry and prisms; quadrilaterals, slides, flips and turns; angles and points on a grid, with Bolt from Code Quest’s Turtle Art.</li>
+        <li>Everything is saved only in this browser on this device.</li>
+      </ul>
+      <label><input type="checkbox" id="unlock"> Open every level for this player</label>
+    </section>
+  </section>
+
+  <section id="vLevel" hidden>
+    <div class="vtop"><a class="btn alt" href="#">&larr; All levels</a><div class="lp-voice" id="vbar"></div></div>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Arcade,X=Shapes,$=s=>document.querySelector(s),GOAL=5;
+let kb=false;addEventListener('keydown',()=>kb=true,true);addEventListener('pointerdown',()=>kb=false,true);
+let lv=null,mode='',q=null,busy=false,done=0,res=[],built=0,misses=0,qi=0,last=null,timers=[],pr={},lastSaid='';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const later=(fn,ms)=>{const n=lv&&lv.n,m=mode;timers.push(setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))};
+const stopTimers=()=>{timers.forEach(clearTimeout);timers=[]};
+const say=t=>{lastSaid=t;Lab.say(t)};
+const P=(o,label,cls='')=>`<span class="pic ${cls}">${X.pic(o,label?esc(label):'')}</span>`;
+const best=()=>A.get('shapes-best',{});
+const isOpen=L=>L.n===1||A.get('shapes-unlock',false)||(best()[L.n-1]||0)>=X.MASTERED;
+const starRow=b=>`${'★'.repeat(b)}${'☆'.repeat(3-b)}`;
+/* misses for the grown-ups' page live with the arcade's (shape.<skill>); a clean practice clears them */
+const clearMiss=ks=>{if(!ks.length)return;const m=A.get('miss',{});ks.forEach(k=>delete m[k]);A.set('miss',m)};
+
+/* ---------- the level list ---------- */
+function levels(){const b=best();
+  $('#hello').innerHTML=`${Lab.OWL}<p><b>Hoo! I’m Pip.</b> Shapes are everywhere: in windows, wheels, boxes and pizza. Pick a level, and I’ll show you.</p>`;
+  $('#levels').innerHTML=X.LEVELS.map(L=>{const s=b[L.n]||0,head=`<span class="grade">${esc(L.grade)}</span><b>${L.n}. ${esc(L.name)}</b><span class="muted">${esc(L.blurb)}</span>`;
+    if(!isOpen(L)){const pv=X.levelOf(L.n-1);return`<div class="lvl off">${head}<span class="tag soon">🔒 Get 3 stars in ${esc(pv.name)} to open</span></div>`}
+    return`<a class="lvl" href="#${L.n}">${head}<span class="stars" aria-label="Best: ${s} of 3 stars">${starRow(s)}</span>${s>=3?'<span class="tag ok">✓ Mastered</span>':s===2?'<span class="tag">Getting there</span>':''}</a>`}).join('')+
+    X.LATER.map(L=>`<div class="lvl off"><span class="grade">${esc(L.grade)}</span><b>${esc(L.name)}</b><span class="muted">${esc(L.blurb)}</span><span class="tag soon">Coming soon</span></div>`).join('');
+  /* coach's pick: the most-missed Shape Lab skill whose level is open, back to its Learn */
+  const m=A.get('miss',{}),w=Object.entries(m).filter(([k,n])=>X.SKILLS[k]&&n>0&&isOpen(X.levelOf(X.SKILLS[k].level))).sort((a,b)=>b[1]-a[1])[0];
+  $('#pick').innerHTML=w?`<p style="margin:0"><b>Pip’s pick:</b> <b>${esc(X.SKILLS[w[0]].name)}</b> was tricky last time.</p><a class="btn" href="#${X.SKILLS[w[0]].level}">Look again</a>`:'';
+  const u=$('#unlock');u.checked=!!A.get('shapes-unlock',false)}
+$('#unlock').onchange=async e=>{const on=e.target.checked;
+  if(on){e.target.checked=false;if(!await Profiles.grownUp({title:'Open every level?',why:'Every grade opens for this player, so they can start at their own grade.',yes:'Open them'}))return;e.target.checked=true}
+  A.set('shapes-unlock',on);levels()};
+
+function steps(cur){const n=lv.n,s=[['learn','Learn','#'+n],['practice','Practice','#'+n+'-practice'],['play','Pip’s Block Castle','#'+n+'-play']];
+  $('#steps').innerHTML=s.map(([k,t,h],i)=>`<a href="${h}"${k===cur?' aria-current="step"':''}><i>${i+1}</i>${t}</a>`).join('')}
+
+/* ---------- Learn: each level's cards, each with a hands-on tool ---------- */
+const LEARN={
+ 1:X.FKINDS.map(k=>({id:k,title:X.cap(k),tool:'corners',k})),
+ 2:[{id:'bench',title:'Roll or stack?',tool:'bench'},{id:'tower',title:'Towers',tool:'towers'}],
+ 3:[{id:'sort',title:'Sorting rules',tool:'sort'},{id:'build',title:'Copy a picture',tool:'build'},{id:'faces',title:'Shapes on things',tool:'faces'}],
+ 4:[{id:'solids',title:'Meet the solids',tool:'solids'},{id:'turn',title:'Turn it',tool:'turn'},{id:'stamp',title:'Paint prints',tool:'stamp'}]};
+function learn(id){mode='learn';steps('learn');const cards=LEARN[lv.n],c=cards.find(x=>x.id===id)||cards[0],i=cards.indexOf(c);
+  $('#stage').innerHTML=`<div class="card">
+    <div class="ltabs">${cards.map(x=>`<a href="#${lv.n}-learn-${x.id}"${x===c?' aria-current="true"':''}>${esc(x.title)}</a>`).join('')}</div>
+    <div class="lp-tutor"><div class="lp-owl">${Lab.OWL}</div><div class="say"><button class="spk" id="lSay" aria-label="Hear Pip again">🔊</button><p id="lText" aria-live="polite"></p></div></div>
+    <div id="tool"></div>
+    <div class="row lnext">${i>0?`<a class="btn alt" href="#${lv.n}-learn-${cards[i-1].id}">&larr; ${esc(cards[i-1].title)}</a>`:''}${i<cards.length-1?`<a class="btn" href="#${lv.n}-learn-${cards[i+1].id}">Next: ${esc(cards[i+1].title)} &rarr;</a>`:`<a class="btn" href="#${lv.n}-practice">Start practice &rarr;</a>`}</div></div>`;
+  $('#lSay').onclick=()=>Lab.say(lastSaid,true);
+  TOOLS[c.tool](c,$('#tool'))}
+const pip=t=>{$('#lText').innerHTML=esc(t);say(t)};
+
+const TOOLS={
+ /* Level 1: a big shape; tap each corner to count it. A circle has none: go around it instead. */
+ corners(c,el){const F=X.FLAT[c.k],it={k:c.k,v:c.k==='triangle'?'eq':c.k==='rectangle'?'wide':'',c:{circle:'red',triangle:'blue',square:'yellow',rectangle:'green'}[c.k],s:'big'};
+   const cs=X.corners(it);let n=0;
+   el.innerHTML=`<div class="tool"><div class="bench"><div class="big" style="position:relative">${P({pic:'flat',item:it},'a '+F.name)}${cs.map(([x,y],j)=>`<button class="cdot" style="left:${x}%;top:${y}%" data-j="${j}" aria-label="Corner ${j+1}"></button>`).join('')}</div></div>
+     <div><p style="font-size:19px">${esc(F.learn)}</p><p class="muted">You can see ${esc(F.name==='circle'?'circles':F.name+'s')} in ${esc(F.see)}.</p>
+     ${cs.length?'':'<button class="btn alt" id="around">✋ Go around the circle</button>'}</div></div>`;
+   pip(cs.length?`This is ${X.an(F.name)}. Tap each corner to count it.`:`This is a circle. Does it have corners? Tap the button and go around it.`);
+   el.querySelectorAll('.cdot').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;b.classList.add('on');b.textContent=++n;
+     pip(n<cs.length?String(n)+'.':`${n}! ${X.cap(X.an(F.name))} has ${n} corners and ${F.sides} straight sides.`)});
+   const ar=el.querySelector('#around');if(ar)ar.onclick=()=>pip('Round and round, and no corners anywhere! A circle has one curved side and no corners.')},
+
+ /* Level 2: the test bench. Roll a thing down the ramp, or put a block on top of it. */
+ bench(c,el){let k='ball';
+   el.innerHTML=`<div class="tool"><div class="bench"><svg class="ramp" viewBox="0 0 300 200" id="ramp" role="img" aria-label="A ramp"><path d="M10 70 H62 L250 170 H10 Z" fill="#c9a77c" stroke="#8b6b4a" stroke-width="3"/><rect x="0" y="170" width="300" height="8" fill="#8b6b4a"/><g id="obj" class="obj"></g><g id="lid" class="lid"></g></svg></div>
+     <div><div class="btns" role="group" aria-label="Pick a thing">${X.TKINDS.map(t=>`<button class="pbtn" data-k="${t}" aria-pressed="false">${P({pic:'thing',k:t})}${esc(X.THING[t].w)}</button>`).join('')}</div>
+     <div class="btns"><button class="btn" id="roll">🛝 Roll it</button><button class="btn alt" id="stack">🧱 Stack a block on it</button></div></div></div>`;
+   const g=el.querySelector('#obj'),lid=el.querySelector('#lid'),reset=roll=>{g.style.transition='none';lid.style.transition='none';
+       g.setAttribute('transform','');g.style.transform=`translate(16px,${26+(roll&&side()?4:0)}px)${roll?side():''}`;lid.style.transform='translate(25px,-80px)';lid.innerHTML='';void g.getBoundingClientRect();g.style.transition='';lid.style.transition=''};
+   /* a can rolls on its side, so it lies down on the ramp */
+   const side=()=>X.THING[k].solid==='cylinder'?' rotate(90deg)':'';
+   const paint=()=>{g.innerHTML=`<g transform="scale(.5)">${X.thing(k).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g>`;reset();
+     el.querySelectorAll('.pbtn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))};
+   el.querySelectorAll('.pbtn').forEach(b=>b.onclick=()=>{k=b.dataset.k;paint();pip(`The ${X.THING[k].w}. Will it roll? Can you stack a block on it? Try it!`)});
+   el.querySelector('#roll').onclick=()=>{reset(true);const t=X.THING[k];
+     requestAnimationFrame(()=>{g.style.transform=t.rolls?`translate(205px,124px)${side()} rotate(540deg)`:`translate(18px,26px)${side()}`});
+     pip(t.rolls?`Whee! The ${t.w} rolls, because it has a curved side.`:`The ${t.w} stays put. It has flat sides, so it can’t roll.`)};
+   el.querySelector('#stack').onclick=()=>{reset();const t=X.THING[k];lid.innerHTML=`<g transform="scale(.32)">${X.thing('block').replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g>`;
+     requestAnimationFrame(()=>{lid.style.transform=t.stacks?`translate(25px,${(26+X.SEAT[t.solid]*.5-86*.32).toFixed(1)}px)`:'translate(90px,70px) rotate(70deg)'});
+     pip(t.stacks?`The block sits on top! The ${t.w} has a flat top, so you can stack on it.`:`Oops, the block slides off! The ${t.w} has no flat top.`)};
+   paint();pip('This is my test bench. Pick a thing, then roll it down the ramp, or stack a block on it.')},
+
+ /* Level 2: build a tower, one thing at a time. Anything with no flat top makes the next thing fall off. */
+ towers(c,el){let t=[],fell='';
+   el.innerHTML=`<div class="tool"><div class="bench"><div class="big" id="tw"></div></div>
+     <div><div class="btns" role="group" aria-label="Add to the tower">${X.TKINDS.map(k=>`<button class="pbtn" data-k="${k}">${P({pic:'thing',k})}${esc(X.THING[k].w)}</button>`).join('')}</div>
+     <div class="btns"><button class="btn alt" id="clear">Start a new tower</button></div></div></div>`;
+   const paint=()=>{el.querySelector('#tw').innerHTML=P({pic:'tower',ks:t},t.length?'a tower: '+t.slice().reverse().map(k=>X.an(X.THING[k].w)).join(' on '):'an empty shelf')};
+   el.querySelectorAll('.pbtn').forEach(b=>b.onclick=()=>{const k=b.dataset.k,top=t[t.length-1];
+     if(top&&!X.THING[top].stacks){pip(`The ${X.THING[k].w} falls off! The ${X.THING[top].w} has no flat top. Start a new tower, or put it on top.`);return}
+     if(t.length>=4){pip('What a tall tower! Start a new one to try again.');return}
+     t.push(k);paint();pip(t.length===1?`The ${X.THING[k].w} is at the bottom. What goes on top?`:X.THING[k].stacks?`The ${X.THING[k].w} has a flat top. Add another!`:`The ${X.THING[k].w} is on top. It has no flat top, so nothing more can go on it.`)});
+   el.querySelector('#clear').onclick=()=>{t=[];paint();pip('A new tower. What goes at the bottom?')};
+   paint();pip('Let’s build a tower! Tap things to stack them. Which ones can hold something on top?')},
+
+ /* Level 3: a sorting machine. Pip picks a rule; tap the shapes that follow it. */
+ sort(c,el){let rule,items,got;
+   const RULES=[['k','circle','all circles'],['k','triangle','all triangles'],['c','red','all red'],['c','blue','all blue'],['s','big','all big'],['s','small','all small']];
+   const fresh=()=>{rule=RULES[Math.floor(Math.random()*RULES.length)];got=0;items=[];
+     const fits=it=>rule[0]==='k'?it.k===rule[1]:it[rule[0]]===rule[1];
+     while(items.length<8){const k=X.FKINDS[Math.floor(Math.random()*4)],it={k,v:k==='rectangle'?'wide':k==='triangle'?'eq':'',c:['red','blue','yellow','green'][Math.floor(Math.random()*4)],s:Math.random()<.5?'big':'small'};
+       if(items.filter(fits).length>=3&&fits(it))continue;if(items.length>=5&&items.filter(fits).length<3&&!fits(it))continue;items.push(it)}
+     items.forEach(it=>it.fit=fits(it));
+     el.querySelector('#sbox').innerHTML=items.map((it,j)=>`<button class="pbtn" data-j="${j}" aria-label="${esc(it.s+' '+it.c+' '+it.k)}">${P({pic:'flat',item:it})}</button>`).join('');
+     el.querySelectorAll('#sbox .pbtn').forEach(b=>b.onclick=()=>{const it=items[+b.dataset.j];if(b.disabled)return;
+       if(it.fit){b.disabled=true;b.setAttribute('aria-pressed','true');got++;pip(got<3?`Yes, that one is ${rule[0]==='k'?X.an(rule[1]):rule[1]}.`:`You found all 3! The sorting rule was “${rule[2]}”. Tap New rule to play again.`)}
+       else{A.shake(b);pip(`Not that one: it isn’t ${rule[0]==='k'?X.an(rule[1]):rule[1]}. The rule is “${rule[2]}”.`)}});
+     pip(`My rule is “${rule[2]}”. Tap the 3 shapes that follow my rule.`)};
+   el.innerHTML=`<div><div class="btns" id="sbox" role="group" aria-label="Shapes to sort"></div><div class="btns"><button class="btn alt" id="newr">New rule</button></div></div>`;
+   el.querySelector('#newr').onclick=fresh;fresh()},
+
+ /* Level 3: copy a picture. Fill each empty spot with the right shape. */
+ build(c,el){const ids=Object.keys(X.PICTURES);let id=ids[0],fill=[];
+   el.innerHTML=`<div class="tool"><div class="bench"><div class="big" id="pic"></div><div class="slots" id="slots"></div></div>
+     <div><div class="btns" role="group" aria-label="Pick a picture">${ids.map(p=>`<button class="pbtn" data-p="${p}" aria-pressed="false">${P({pic:'picture',id:p})}${esc(X.PICTURES[p].w.replace(/^an? /,''))}</button>`).join('')}</div>
+     <p style="font-weight:700;margin-top:12px">Shapes to build with:</p><div class="btns" role="group" aria-label="Shapes">${X.FKINDS.map(k=>`<button class="pbtn" data-k="${k}">${P({pic:'flat',item:{k,c:'blue',v:k==='rectangle'?'wide':'eq'}})}${k}</button>`).join('')}</div></div></div>`;
+   const parts=()=>X.PICTURES[id].parts,paint=()=>{el.querySelector('#pic').innerHTML=P({pic:'picture',id},X.PICTURES[id].w);
+     el.querySelector('#slots').innerHTML=parts().map((p,j)=>`<div class="slot${j===fill.length?' next':''}">${j<fill.length?P({pic:'flat',item:{k:p[0],c:p[1],v:p[0]==='rectangle'?'wide':'eq'}}):''}</div>`).join('');
+     el.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===id))};
+   const start=()=>{fill=[];paint();pip(`Let’s copy ${X.PICTURES[id].w}. Which shape do we need first? Look at the ${parts()[0][1]} part.`)};
+   el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{id=b.dataset.p;start()});
+   el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const need=parts()[fill.length];if(!need){start();return}
+     if(b.dataset.k!==need[0]){A.shake(b);pip(`That one doesn’t fit. The ${need[1]} part ${X.FLAT[need[0]].corners?`has ${X.FLAT[need[0]].corners} corners`:'is round, with no corners'}.`);return}
+     fill.push(need[0]);paint();const nx=parts()[fill.length];
+     pip(nx?`Yes, ${X.an(need[0])}! Now the ${nx[1]} part.`:`You built ${X.PICTURES[id].w} from ${X.listWords(parts().map(p=>p[0]))}! Pick another picture.`)});
+   start()},
+
+ /* Level 3: flat shapes on solid things: tap a part to see its shape */
+ faces(c,el){const F=X.FACES_ON;
+   el.innerHTML=`<div class="pcards">${F.map(([k,part,s],j)=>`<button class="pcard" data-j="${j}">${P({pic:'thing',k})}<span>The ${esc(part)} of the ${esc(X.THING[k].w)}</span></button>`).join('')}</div>`;
+   el.querySelectorAll('.pcard').forEach(b=>b.onclick=()=>{const [k,part,s]=F[+b.dataset.j];pip(`The ${part} of the ${X.THING[k].w} is ${X.an(s)}. Flat shapes are hiding on solid things!`)});
+   pip('Solid things have flat shapes on them. Tap a card to find the flat shape.')},
+
+ /* Level 4: the five solids, with things shaped like them */
+ solids(c,el){el.innerHTML=`<div class="pcards">${X.NAMED.map(k=>`<button class="pcard" data-k="${k}">${P({pic:'solid',k,col:{cube:'blue',sphere:'red',cone:'purple',cylinder:'green',pyramid:'orange'}[k]})}<b>${esc(X.cap(k))}</b><span class="muted">like ${esc(X.SOLID[k].like)}</span></button>`).join('')}</div>`;
+   el.querySelectorAll('.pcard').forEach(b=>b.onclick=()=>pip(`${X.cap(X.an(b.dataset.k))}. ${X.SOLID[b.dataset.k].learn}`));
+   pip('Solids are shapes you can hold. Tap each one to meet it: cube, sphere, cone, cylinder and pyramid.')},
+
+ /* Level 4: turn a shape. It's still the same shape. */
+ turn(c,el){let k='triangle',r=0;
+   el.innerHTML=`<div class="tool"><div class="bench"><div class="big" id="tshape"></div></div>
+     <div><div class="btns" role="group" aria-label="Pick a shape">${['triangle','square','rectangle'].map(x=>`<button class="pbtn" data-k="${x}" aria-pressed="false">${P({pic:'flat',item:{k:x,c:'purple',v:x==='rectangle'?'wide':'right'}})}${x}</button>`).join('')}</div>
+     <div class="btns"><button class="btn" id="spin">↻ Turn it</button></div></div></div>`;
+   const paint=()=>{el.querySelector('#tshape').innerHTML=P({pic:'flat',item:{k,c:'purple',v:k==='rectangle'?'wide':'right',r}},X.an(k));
+     el.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))};
+   el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{k=b.dataset.k;r=0;paint();pip(`${X.cap(X.an(k))}. Tap Turn it.`)});
+   el.querySelector('#spin').onclick=()=>{r=(r+45)%360;paint();pip(`I turned it. Is it still ${X.an(k)}? Yes! It still has ${X.FLAT[k].sides} straight sides and ${X.FLAT[k].corners} corners.${k==='square'&&r%90?' A square on its corner is still a square.':''}`)};
+   paint();pip('Turning a shape doesn’t change it. Pick a shape and turn it.')},
+
+ /* Level 4: the stamp pad. Press a flat face in paint and see its print. */
+ stamp(c,el){let k='cube',face=0;const SL=['cube','cylinder','cone','pyramid','sphere'];
+   el.innerHTML=`<div class="tool"><div class="bench"><div class="paper" id="paper"></div></div>
+     <div><div class="btns" role="group" aria-label="Pick a solid">${SL.map(x=>`<button class="pbtn" data-k="${x}" aria-pressed="false">${P({pic:'solid',k:x,col:'blue'})}${x}</button>`).join('')}</div>
+     <div class="btns"><button class="btn" id="press">🎨 Press it in paint</button><button class="btn alt" id="face" hidden>Use another face</button></div></div></div>`;
+   const paint=()=>{el.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));el.querySelector('#face').hidden=k!=='pyramid';el.querySelector('#paper').innerHTML=''};
+   el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{k=b.dataset.k;face=0;paint();pip(`The ${k}. What print will it make? Press it and see.`)});
+   el.querySelector('#face').onclick=()=>{face=1-face;el.querySelector('#paper').innerHTML='';pip(face?'Now we’ll press a side of the pyramid.':'Now we’ll press the bottom of the pyramid.')};
+   el.querySelector('#press').onclick=()=>{const fs=X.SOLID[k].faces;
+     if(!fs.length){el.querySelector('#paper').innerHTML='';pip('The sphere has no flat face. It just rolls away, and there’s no print!');return}
+     const f=fs[k==='pyramid'?face:0];el.querySelector('#paper').innerHTML=P({pic:'print',k:f},'a print of '+X.an(f));
+     pip(`The ${k} made ${X.an(f)}! ${k==='pyramid'?(face?'Its sides are triangles.':'Its bottom is a square. Tap Use another face to press a side.'):`Its flat face is ${X.an(f)}.`}`)};
+   paint();pip('This is my stamp pad. Pick a solid, press it in paint, and see what flat shape it prints.')}};
+
+/* ---------- Practice and the castle share one question card ---------- */
+function frame(){$('#stage').innerHTML=`<div class="card qcard">
+    ${mode==='practice'?'<div class="dots" id="dots" role="img"></div>':'<div class="castle" id="castle" role="img"></div>'}
+    <div class="prompt" id="qPrompt"><button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p id="qText"></p></div>
+    <div class="qshow" id="qShow"></div>
+    <div class="choices big" id="qCh"></div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="done" id="done" hidden></div></div>`;
+  $('#qSay').onclick=()=>Lab.say(spoken(),true);$('#qCh').onclick=answer}
+/* the question, with any word choices read out after it ("All red, or, All big, or, All triangles?") */
+const spoken=()=>{const t=q.say||q.ask,w=q.choices.filter(o=>o.say).map(o=>o.say);return w.length?`${t} ${w.join(', or, ')}?`:t};
+function paintDots(){const d=$('#dots');if(!d)return;d.setAttribute('aria-label',`Question ${Math.min(done+1,GOAL)} of ${GOAL}`);
+  d.innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${res[i]===1?'on':res[i]===0?'try':''}"></i>`).join('')}
+function paintCastle(){const t=$('#castle');if(!t)return;t.setAttribute('aria-label',built>=X.GOAL?'The castle is built, with a flag on top':`The castle has ${built} of ${X.GOAL} pieces`);t.innerHTML=X.castle(built)}
+
+function startPractice(){mode='practice';steps('practice');done=0;res=[];pr={};qi=Math.floor(Math.random()*lv.types.length);last=null;frame();paintDots();nextQ()}
+function startPlay(){mode='play';steps('play');built=0;misses=0;qi=Math.floor(Math.random()*lv.types.length);last=null;frame();paintCastle();nextQ()}
+const kindOf=o=>o.pic==='tower'?'pc tw':o.pic==='row'?'pc row':o.pic==='none'?'txt':'pc';
+function nextQ(){busy=false;const type=lv.types[qi++%lv.types.length];q=X.question({type,n:lv.nCh,last});last=q.key;
+  $('#qText').textContent=q.ask;
+  $('#qShow').innerHTML=q.T?`<div class="target">${P(q.T,q.T.w,q.T.pic==='group'||q.T.pic==='things'?'wide':'')}</div>`:'';
+  $('#qCh').innerHTML=q.choices.map(o=>`<button class="choice ${kindOf(o)}" data-v="${o.id}" aria-label="${esc(o.w)}">${o.pic==='none'?esc(o.w):P(o,'')}${o.pic==='row'?`<span class="lbl" aria-hidden="true">${esc(o.w)}</span>`:''}</button>`).join('');
+  $('#fb').innerHTML='';const f=$('#qCh button');if(f&&kb)f.focus({preventScroll:true});say(spoken());
+  requestAnimationFrame(()=>{const c=$('#qCh');if(c&&c.getBoundingClientRect().bottom>innerHeight)$('#stage').scrollIntoView({block:'start',behavior:A.reduce?'auto':'smooth'})})}
+
+function answer(e){const b=e.target.closest('button');if(!b||b.disabled||busy)return;
+  const all=[...$('#qCh').querySelectorAll('button')];busy=true;all.forEach(x=>x.disabled=true);
+  const ok=b.dataset.v===q.ans,right=all.find(x=>x.dataset.v===q.ans);right.classList.add('good');
+  if(ok){const p=A.pick(Lab.PRAISE);$('#fb').innerHTML=`<p class="yes">${p}</p>`;say(p);
+    if(mode==='practice'){res[done]=1;done++;if(pr[q.skill]!=='miss')pr[q.skill]='ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1200)}
+    else{built++;paintCastle();later(built>=X.GOAL?finishPlay:nextQ,A.reduce?900:1500)}}
+  else{A.shake(b);A.miss(q.skill);if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
+    $('#fb').innerHTML=`<p class="explain">Not quite. ${esc(q.explain)}</p><button class="btn" id="go">Next &rarr;</button>`;
+    say('Not quite. '+q.explainSay+' Tap Next.');
+    $('#go').onclick=()=>mode==='practice'&&done>=GOAL?finishPractice():nextQ();$('#go').focus({preventScroll:true})}}
+
+function finish(html,speak){['#qPrompt','#qShow','#qCh','#fb'].forEach(s=>$(s).hidden=true);const d=$('#done');d.innerHTML=html;d.hidden=false;A.confetti();say(speak);d.querySelector('.btn').focus({preventScroll:true})}
+function finishPractice(){clearMiss(Object.keys(pr).filter(k=>pr[k]==='ok'));const right=res.filter(x=>x===1).length;
+  finish(`<h2>Practice done!</h2><p>You got ${right} of ${GOAL} right the first time. Now build Pip’s Block Castle.</p>
+    <div class="row" style="justify-content:center"><a class="btn" href="#${lv.n}-play">🏰 Pip’s Block Castle &rarr;</a><button class="btn alt" id="again">Practise again</button></div>`,
+    `Practice done! You got ${right} of ${GOAL}. Now build Pip’s Block Castle.`);
+  $('#again').onclick=()=>{startPractice();$('#stage').scrollIntoView({block:'start'})}}
+function finishPlay(){const s=X.starsFor(misses),b=best(),was=b[lv.n]||0;if(s>was){A.addStars(s-was);b[lv.n]=s;A.set('shapes-best',b)}
+  const nx=X.LEVELS[lv.n],opened=s>=X.MASTERED&&was<X.MASTERED&&nx&&!A.get('shapes-unlock',false),mastered=Math.max(s,was)>=X.MASTERED;
+  const word=s>=3?'Mastered!':s===2?'Getting there!':'Keep building!';
+  const more=s>was?` You earned ${s-was} more star${s-was>1?'s':''}.`:'';
+  const tip=s<3?' Get 3 stars, with one slip or none, to master it'+(nx?' and open the next grade.':'.'):'';
+  finish(`<h2>The castle is built! ${word}</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${starRow(s)}</div>
+    <p>${opened?`🎉 <b>${esc(nx.grade)}: ${esc(nx.name)}</b> is open now!`:''}${more}${tip}</p>
+    <div class="row" style="justify-content:center">${nx&&mastered?`<a class="btn" href="#${nx.n}">Next: ${esc(nx.name)} &rarr;</a>`:''}<button class="btn ${nx&&mastered?'alt':''}" id="again">Build it again</button><a class="btn alt" href="#${lv.n}">Learn again</a><a class="btn alt" href="#">All levels</a></div>`,
+    `The castle is built! ${word}${opened?` ${nx.name} is open now!`:''}${more}${tip}`);
+  $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}
+
+function route(){stopTimers();Lab.hush();const [n,step,arg]=location.hash.slice(1).split('-');const L=X.LEVELS.find(x=>String(x.n)===n&&isOpen(x));
+  if(!L){lv=null;mode='';$('#vLevel').hidden=true;$('#vLevels').hidden=false;levels()}
+  else{lv=L;$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').textContent=`${L.grade}: ${L.name}`;
+    if(step==='practice')startPractice();else if(step==='play')startPlay();else learn(arg)}
+  if(lv&&(step==='practice'||step==='play'))$('#stage').scrollIntoView({block:'start'});else scrollTo({top:0})}
+Lab.voiceBar($('#vbar'),()=>lastSaid);
+addEventListener('hashchange',route);route();
+}
+</script>
+</body>
+</html>
