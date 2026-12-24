@@ -14,7 +14,8 @@
    The same file runs in Node (require('shared/voice.js')) for the build script and the tests: split() and key() only. */
 (function(root){
 const OR='\u0001';
-/* A line → its pieces. "Which one will sink? The coin, or, The foil boat, or, Both of them?" →
+/* A line → its pieces: each sentence, the "or" between choices, and a lead-in ending in ": " before a capital.
+   "Which one will sink? The coin, or, The foil boat, or, Both of them?" →
    ["Which one will sink?","The coin","or","The foil boat","or","Both of them?"]. No lookbehind, for older iPads. */
 function split(text){
   const t=String(text).replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/\s+/g,' ').trim()
@@ -23,7 +24,9 @@ function split(text){
   const push=()=>{const p=cur.trim();if(p)out.push(p);cur=''};
   for(let i=0;i<t.length;i++){const c=t[i];
     if(c===OR){push();out.push('or');continue}
-    cur+=c;if('.!?'.indexOf(c)>=0&&(i+1>=t.length||t[i+1]===' '))push()}
+    cur+=c;if('.!?'.indexOf(c)>=0&&(i+1>=t.length||t[i+1]===' '))push();
+    /* "Here is the reason: It is made of wood." → two pieces, so the reason is recorded once, not once per lead-in. */
+    else if(c===':'&&t[i+1]===' '&&/[A-Z0-9]/.test(t[i+2]||''))push()}
   push();return out}
 /* A piece → its lookup key: lower case, letters, numbers and apostrophes only. */
 const key=p=>String(p).toLowerCase().replace(/[\u2018\u2019]/g,"'").replace(/[^a-z0-9']+/g,' ').trim();
@@ -34,11 +37,12 @@ if(typeof window==='undefined'){if(typeof module!=='undefined')module.exports=V;
 let base='',clips=null,el=null,tok=0,timers=[];
 const LEAD=.06,TAIL=.30;   // the quiet make.py puts before and after each clip
 const clear=()=>{timers.forEach(clearTimeout);timers=[]};
-const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+const SILENT='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';   // a twentieth of a second of quiet
 /* iPads and iPhones only let a page play sound after a tap. One audio player, woken on the first tap, is then
    allowed to play every clip after it, also the line said when a new page opens. */
 function player(){if(!el&&typeof Audio!=='undefined'){el=new Audio();el.preload='auto'}return el}
-function wake(){const a=player();if(a&&!a.src){a.src=SILENT;const p=a.play();if(p&&p.catch)p.catch(()=>{})}
+let woke=false;
+function wake(){const a=player();if(a&&!woke&&a.paused){woke=true;tok++;clear();a.onended=a.onerror=a.onplaying=null;a.src=SILENT;const p=a.play();if(p&&p.catch)p.catch(()=>{})}
   removeEventListener('pointerdown',wake,true);removeEventListener('keydown',wake,true)}
 addEventListener('pointerdown',wake,true);addEventListener('keydown',wake,true);
 
@@ -62,7 +66,7 @@ V.play=(text,o={})=>{if(!V.ready())return false;const ps=split(text),files=ps.ma
       if(ci!=null)timers.push(setTimeout(()=>{if(me===tok)o.onboundary({name:'word',charIndex:ci})},t*1000))})};
   a.onplaying=()=>{if(me!==tok)return;if(!began){began=true;if(o.onstart)o.onstart({})}marks(i-1)};
   files.forEach(f=>{try{fetch(base+f).catch(()=>{})}catch(e){}});   // warm the cache so the pieces join up without a gap
-  const end=()=>{if(me===tok&&o.onend)o.onend()};
+  const end=()=>{if(me!==tok)return;a.onended=a.onerror=a.onplaying=null;if(o.onend)o.onend()};
   const fail=()=>{if(me!==tok)return;tok++;const rest=ps.slice(Math.max(0,i-1)).filter(p=>p!=='or').join(' ');
     if(o.fallback&&rest)o.fallback(rest);else if(o.onend)o.onend()};
   const next=()=>{if(me!==tok)return;if(i>=files.length){end();return}

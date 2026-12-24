@@ -62,19 +62,24 @@ async function run(heard,seed){
     beforeParse:w=>stubs(w,heard)});
   const w=dom.window;await new Promise(r=>{w.addEventListener('load',r);setTimeout(r,3000)});await sleep(30);
   /* Open every level, and the grown-up's choices, the way the unlock box does. */
-  try{if(w.Academy&&w.Academy.set){w.Academy.set('unlock',true);w.dispatchEvent(new w.HashChangeEvent('hashchange'))}}catch(e){}
+  /* Every save key with "unlock" in it that the page's scripts read (each world names its own). */
+  let src=html;for(const sc of w.document.querySelectorAll('script[src]')){try{src+=fs.readFileSync(path.join(ROOT,decodeURIComponent(new URL(sc.src).pathname.replace('/learning-academy/',''))),'utf8')}catch(e){}}
+  const keys=new Set(['unlock',...[...src.matchAll(/get\(['"]([\w-]*unlock[\w-]*)['"]/g)].map(m=>m[1])]);
+  try{const A=w.Academy||w.Lab||w.Arcade;if(A&&A.set)keys.forEach(k=>A.set(k,true));w.dispatchEvent(new w.HashChangeEvent('hashchange'))}catch(e){}
   let rnd=seed;const R=n=>{rnd=(rnd*1103515245+12345)%2147483648;return rnd%n};
-  const routes=new Set();
+  const routes=new Set();for(let n=1;n<=9;n++)for(const x of ['','-practice','-play','-learn'])routes.add('#'+n+x);
   for(let i=0;i<TAPS;i++){
     const d=w.document;
     d.querySelectorAll('a[href^="#"]').forEach(a=>routes.add(a.getAttribute('href')));
     if(R(40)===0&&routes.size){w.location.hash=[...routes][R(routes.size)];await sleep(6);continue}
-    const all=[...d.querySelectorAll('button,a[href^="#"],[role=button],[tabindex="0"],.it,.tile,.card[data-id],[data-id],input[type=checkbox],input[type=radio],select,input[type=text],input:not([type]),textarea')]
+    const all=[...d.querySelectorAll('button,a[href^="#"],[role=button],[tabindex="0"],.it,.tile,.card[data-id],[data-id],input[type=checkbox],input[type=radio],input[type=range],input[type=number],select,input[type=text],input:not([type]),textarea')]
       .filter(e=>!e.disabled&&!e.closest('[hidden]')&&!e.hasAttribute('hidden'));
     if(!all.length){await sleep(10);continue}
     const e=all[R(all.length)];
     try{
-      if(e.tagName==='SELECT'){if(e.options.length){e.selectedIndex=R(e.options.length);e.dispatchEvent(new w.Event('change',{bubbles:true}))}}
+      if(e.tagName==='INPUT'&&/^(range|number)$/.test(e.type)){const lo=+(e.min||0),hi=+(e.max||100),st=+(e.step)||1;
+        e.value=String(lo+st*R(Math.floor((hi-lo)/st)+1));e.dispatchEvent(new w.Event('input',{bubbles:true}));e.dispatchEvent(new w.Event('change',{bubbles:true}))}
+      else if(e.tagName==='SELECT'){if(e.options.length){e.selectedIndex=R(e.options.length);e.dispatchEvent(new w.Event('change',{bubbles:true}))}}
       else if(e.tagName==='TEXTAREA'||(e.tagName==='INPUT'&&/^(text|)$/.test(e.type||''))){e.value=['cat','The dog ran.','Sam','a',''][R(5)];e.dispatchEvent(new w.Event('input',{bubbles:true}));e.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true}))}
       else{const P=w.PointerEvent||w.MouseEvent;e.dispatchEvent(new P('pointerdown',{bubbles:true,pointerId:1}));e.dispatchEvent(new P('pointerup',{bubbles:true,pointerId:1}));e.click()}
     }catch(err){}
