@@ -249,8 +249,8 @@ function make(t){
    const others=shuffle(Object.keys(RULES).filter(k=>k!==rk&&(R.shapes?true:!RULES[k].shapes||true))).slice(0,2);
    const choices=shuffle([rk,...others]).map(k=>({id:k,w:RULES[k].name,say:RULES[k].say}));
    return{skill:'data.sort.rule',topic:rk,key:rk+A.map(x=>x.key).join(),ask:'How were these sorted?',say:'How were these sorted?',
-     show:groupsHtml([{w:g[0].w,items:A},{w:g[1].w,items:B}]),choices,ans:rk,
-     explain:`The rule is “${RULES[rk].name.toLowerCase()}”. Look at the group names: ${g[0].w} and ${g[1].w}.`,explainSay:'Look at the names of the groups.'}}
+     show:groupsHtml([{w:'Group A',items:A},{w:'Group B',items:B}]),choices,ans:rk,
+     explain:`The rule is “${RULES[rk].name.toLowerCase()}”: group A is ${g[0].w.toLowerCase()}, and group B is ${g[1].w.toLowerCase()}.`,explainSay:'Look at what is the same in each group.'}}
  case'sortodd':{const rk=pick(Object.keys(RULES)),R=RULES[rk],g=R.groups(),n=rnd(3,4);
    const A=things(g[0],n),B=things(g[1],n),wrong=things(g[1],1).find(x=>!B.some(y=>y.key===x.key))||B.pop();
    const items=shuffle([...A,wrong]);const show=groupsHtml([{w:g[0].w,items,pickable:true},{w:g[1].w,items:B}]);
