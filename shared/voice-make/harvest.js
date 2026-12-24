@@ -65,7 +65,7 @@ async function run(heard,seed){
   /* Every save key with "unlock" in it that the page's scripts read (each world names its own). */
   let src=html;for(const sc of w.document.querySelectorAll('script[src]')){try{src+=fs.readFileSync(path.join(ROOT,decodeURIComponent(new URL(sc.src).pathname.replace('/learning-academy/',''))),'utf8')}catch(e){}}
   const keys=new Set(['unlock',...[...src.matchAll(/get\(['"]([\w-]*unlock[\w-]*)['"]/g)].map(m=>m[1])]);
-  try{const A=w.Academy||w.Lab||w.Arcade;if(A&&A.set)keys.forEach(k=>A.set(k,true));w.dispatchEvent(new w.HashChangeEvent('hashchange'))}catch(e){}
+  try{const A=[w.Academy,w.Arcade,w.Lab].find(x=>x&&x.set);if(A)keys.forEach(k=>A.set(k,true));w.dispatchEvent(new w.HashChangeEvent('hashchange'))}catch(e){}
   let rnd=seed;const R=n=>{rnd=(rnd*1103515245+12345)%2147483648;return rnd%n};
   const routes=new Set();for(let n=1;n<=9;n++)for(const x of ['','-practice','-play','-learn'])routes.add('#'+n+x);
   for(let i=0;i<TAPS;i++){

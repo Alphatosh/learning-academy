@@ -57,8 +57,11 @@ function outline(k,v){switch(k){
   case'opencircle':return{t:'open',d:'M24 -32 A40 40 0 1 0 34 20'};
   case'curvyrect':return{t:'path',d:'M-44 -25 H44 V25 Q0 10 -44 25 Z'}}}
 const ptsStr=(pts,s,rot)=>{const a=rot*Math.PI/180,c=Math.cos(a),n=Math.sin(a);return pts.map(([x,y])=>{x*=s;y*=s;return`${(50+x*c-y*n).toFixed(1)},${(50+x*n+y*c).toFixed(1)}`}).join(' ')};
+/* sizes: big and small are for sorting by size (Grade 1), where they have to look clearly different; mid is a size
+   that's still easy to see and tap, for everything else, so no question shows a tiny shape to a 3-year-old */
+const SIZE=s=>s==='small'?.5:s==='mid'?.78:1;
 /* a flat shape as SVG. item: {k, v, c (colour name), s ('big'|'small'), r (turned, degrees)}. label '' hides it from readers */
-function flat(item,label){const r=item.r||0,o=outline(item.k,item.v),s=(item.s==='small'?.5:1)*(r%90?.85:1),fill=COLOURS[item.c]||COLOURS.blue;
+function flat(item,label){const r=item.r||0,o=outline(item.k,item.v),s=SIZE(item.s)*(r%90?.85:1),fill=COLOURS[item.c]||COLOURS.blue;
   const st=`fill="${fill}" stroke="#1d1f24" stroke-width="3" stroke-linejoin="round"`;let body;
   if(o.t==='c')body=`<circle cx="50" cy="50" r="${o.r*s}" ${st}/>`;
   else if(o.t==='e')body=`<ellipse cx="50" cy="50" rx="${o.rx*s}" ry="${o.ry*s}" transform="rotate(${r} 50 50)" ${st}/>`;
@@ -67,9 +70,9 @@ function flat(item,label){const r=item.r||0,o=outline(item.k,item.v),s=(item.s==
   else body=`<path d="${o.d}" transform="translate(50 50) rotate(${r}) scale(${s})" fill="none" stroke="${fill}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
   return`<svg viewBox="0 0 100 100" ${label?`role="img" aria-label="${label}"`:'aria-hidden="true"'}>${body}</svg>`}
 /* where a flat shape's corners are (for the corner counter in Learn), in the same 100 × 100 box */
-function corners(item){const o=outline(item.k,item.v),s=(item.s==='small'?.5:1)*((item.r||0)%90?.85:1);if(o.t!=='p')return[];
+function corners(item){const o=outline(item.k,item.v),s=SIZE(item.s)*((item.r||0)%90?.85:1);if(o.t!=='p')return[];
   return ptsStr(o.pts,s,item.r||0).split(' ').map(p=>p.split(',').map(Number))}
-const fdesc=it=>`${it.s?it.s+' ':''}${it.c?it.c+' ':''}${FLAT[it.k]?FLAT[it.k].name:'shape'}`;
+const fdesc=it=>`${it.s&&it.s!=='mid'?it.s+' ':''}${it.c?it.c+' ':''}${FLAT[it.k]?FLAT[it.k].name:'shape'}`;
 
 /* ---------- solids (3-D) and everyday things ---------- */
 const SOLID={
@@ -185,7 +188,7 @@ const SKILLS={
   'shape.solids':{name:'Naming solids',level:4},'shape.turned':{name:'Turned and stretched shapes',level:4},'shape.prints':{name:'The prints solids make',level:4}};
 
 /* ---------- making questions ---------- */
-const randFlatAny=(k,o={})=>({k,v:k==='triangle'?pick(['eq','right','tall']):k==='rectangle'?pick(['wide','tall']):'',c:o.c||pick(CNAMES),s:o.s||pick(['big','small']),r:o.r!=null?o.r:0});
+const randFlatAny=(k,o={})=>({k,v:k==='triangle'?pick(['eq','right','tall']):k==='rectangle'?pick(['wide','tall']):'',c:o.c||pick(CNAMES),s:o.s||pick(['big','mid']),r:o.r!=null?o.r:0});
 const randFlat=randFlatAny;
 const fc=(item,id,w,f)=>({id,pic:'flat',item,w,f:f||{k:item.k}});
 
@@ -243,7 +246,7 @@ function make(type,n){switch(type){
  case'rule':case'belongs':{/* three shapes that share exactly one thing: the shape, the colour or the size */
    const fam=pick(['k','c','s']),val=fam==='k'?pick(FKINDS):fam==='c'?pick(CNAMES):pick(['big','small']);let g;
    /* sizes have to be easy to tell apart across kinds, so these use the even triangle and the wide rectangle only */
-   const randFlat=(k,o)=>{const it=randFlatAny(k,o);if(k==='triangle')it.v='eq';if(k==='rectangle')it.v='wide';return it};
+   const randFlat=(k,o={})=>{const it=randFlatAny(k,{...o,s:o.s||pick(['big','small'])});if(k==='triangle')it.v='eq';if(k==='rectangle')it.v='wide';return it};
    for(;;){g=[0,1,2].map(()=>{const it=randFlat(fam==='k'?val:pick(FKINDS));if(fam==='c')it.c=val;if(fam==='s')it.s=val;return it});
      const share=f=>f==='k'?FKINDS.some(v=>g.every(x=>alsoIs(x.k,v))):g.every(x=>x[f]===g[0][f]);
      if(['k','c','s'].filter(share).length===1)break}
