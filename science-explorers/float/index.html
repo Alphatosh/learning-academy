@@ -17,6 +17,10 @@
 <script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
 <script src="float.js"></script>
+<script src="../../shared/fx.js"></script>
+<script src="../../shared/buddy.js"></script>
+<script src="../../shared/burrow.js"></script>
+<script src="../shared/bea.js"></script>
 <style>
 /* VOICE: a splashy bath-time science test with Bea the bee: guess first, then see; surprises are part of science. No clock.
    IDEA: a tub of water; every experiment is Predict → Test → Explain; the game is Bath-time Sort (8 things into Floats or Sinks).
@@ -45,6 +49,8 @@ a.lvl:hover{border-color:var(--accent)}
 /* Bea's speech bubble */
 .bea{display:flex;gap:10px;align-items:flex-start;max-width:640px;text-align:left}
 .bea .me{font-size:40px;flex:none;line-height:1}
+.bea .me.buddy{--bs:58px;cursor:default}
+.done>.buddy{--bs:84px;cursor:default}
 .bea .says{background:light-dark(#fff8d6,#3a3214);border:2px solid light-dark(#f0d77a,#6b5a20);border-radius:4px 18px 18px 18px;padding:10px 14px;font-size:18px}
 .bea .says p{margin:0}
 /* The tub */
@@ -116,6 +122,10 @@ a.lvl:hover{border-color:var(--accent)}
 .bigstars{font-size:54px;letter-spacing:6px;color:#6b4800}
 .sprout .gpick .pic{width:64px;height:64px;font-size:52px}
 @media(max-width:600px){#lvTitle{font-size:28px}.steps{gap:6px;margin:10px 0}.steps a{min-height:44px;padding:2px 12px;font-size:16px}.tub{height:220px}.gpick{min-width:0;flex:1 1 40%}.heap .it{width:88px}.bin{font-size:19px}}
+.lvl .stk{justify-self:end;margin-top:-34px;width:52px;height:52px}.lvl .stk svg{width:100%;height:100%;display:block}
+.newstk{width:min(150px,40vw);animation:stk-in .9s cubic-bezier(.2,1.4,.4,1)}.newstk svg{width:100%;height:auto;display:block}
+@keyframes stk-in{0%{transform:scale(.2) rotate(-30deg);opacity:0}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.newstk{animation:none}}
 </style>
 </head>
 <body>
@@ -128,6 +138,7 @@ a.lvl:hover{border-color:var(--accent)}
     <div class="who row"><b>Play as:</b>
       <div class="seg" id="band"><button data-b="sprout">Sprouts (4–5): 2 reasons</button><button data-b="rookie">Rookies (5–8): 3 reasons</button></div></div>
     <div class="pick" id="pick"></div>
+    <p style="margin:14px 0 0"><a class="btn alt" href="../../burrow/index.html"><span aria-hidden="true">🏡</span> My Burrow</a> <span class="muted">Get 3 stars in a level and Bea gives you a sticker for your burrow.</span></p>
     <div class="levels" id="levels"></div>
     <p class="muted" style="margin-top:22px">Grown-ups: everything is read aloud, so Sprouts don't need to read. With the sound off, read the words together. Every thing here does the same in your own sink in plain tap water, so try some for real together (stay close whenever there's water, and keep marbles, coins and other small things from little ones). Levels open in order; you can unlock them all at the bottom of the <a href="../index.html">Science Explorers page</a>.</p>
   </section>
@@ -143,6 +154,8 @@ a.lvl:hover{border-color:var(--accent)}
 <script>
 {
 const A=Academy,F=Float,$=s=>document.querySelector(s),GOAL=5,HEAD=2;
+Fx.use(()=>A.soundOn());
+const stickerId=n=>'float-'+n;
 let kb=false;addEventListener('keydown',()=>kb=true,true);addEventListener('pointerdown',()=>kb=false,true);
 let lv=null,mode='',timers=[],done=0,res=[],pr={},used=[],sunny=false,game=null,sel=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -151,7 +164,9 @@ function stopTimers(){timers.forEach(clearTimeout);timers=[]}
 const band=()=>A.get('band','sprout')==='rookie'?'rookie':'sprout',nWhy=()=>band()==='sprout'?2:3;
 const tokenId=()=>'sci.sun.float.'+lv.n;
 const P=(id,label)=>`<span class="pic">${F.pic(id,label)}</span>`;
-const bea=(html,id)=>`<div class="bea"${id?` id="${id}"`:''}><span class="me emo" aria-hidden="true">🐝</span><div class="says">${html}</div></div>`;
+/* Bea in her speech bubble, drawn (shared/bea.js) with a face that fits: happy for a right answer, thinking for a surprise
+   or a "not quite". shared/buddy.js gives the faces and moves. */
+const bea=(html,id,face='idle')=>`<div class="bea"${id?` id="${id}"`:''}><span class="me buddy${face!=='idle'?' bd-go':''}" data-face="${face}" aria-hidden="true">${BEA}</span><div class="says">${html}</div></div>`;
 
 function paintBand(){document.querySelectorAll('#band button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===band()));document.body.classList.toggle('sprout',band()==='sprout')}
 $('#band').onclick=e=>{const b=e.target.closest('button');if(!b)return;A.set('band',b.dataset.b);paintBand()};
@@ -161,7 +176,7 @@ function levels(){const best=A.get('float-best',{}),tk=A.tokens();
   $('#levels').innerHTML=F.LEVELS.map(L=>{
     if(!isOpen(L))return`<div class="lvl off"><span class="tag soon">🔒 Finish level ${L.n-1}'s Bath-time Sort first</span><b>${L.n}. ${L.name}</b><span class="muted">${L.blurb}</span></div>`;
     const b=best[L.n]||0,t=tk['sci.sun.float.'+L.n]||0;
-    return`<a class="lvl" href="#${L.n}">${t?`<span class="tag">☀️ ${t} Sunshine</span>`:''}<b>${L.n}. ${L.name}</b><span class="muted">${L.blurb}</span><span class="stars" aria-label="Best: ${b} of 3 stars">${'★'.repeat(b)}${'☆'.repeat(3-b)}</span></a>`}).join('');
+    return`<a class="lvl" href="#${L.n}">${t?`<span class="tag">☀️ ${t} Sunshine</span>`:''}<b>${L.n}. ${L.name}</b><span class="muted">${L.blurb}</span><span class="stars" aria-label="Best: ${b} of 3 stars">${'★'.repeat(b)}${'☆'.repeat(3-b)}</span>${Burrow.has(stickerId(L.n))?`<span class="stk" role="img" aria-label="Sticker earned: ${esc(Burrow.STICKERS[stickerId(L.n)].name)}">${Burrow.svg(stickerId(L.n))}</span>`:''}</a>`}).join('');
   /* Coach's pick: the most-missed idea, back to the level that teaches it (if it's open). */
   const w=A.weakest('sci.float.'),t=w&&F.TOPIC[w.split('.')[2]],L=t&&F.levelOf(t.n);
   $('#pick').innerHTML=t&&isOpen(L)?`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Coach's pick:</b> <b>${t.name}</b> was tricky last time.</p><a class="btn" href="#${L.n}">Look at level ${L.n} again</a>`:'';
@@ -259,7 +274,7 @@ function experiment(box,q,onDone){let guess=null,missed=false;const one=q.kind==
   function explain(){const right=guess===q.ans,ans=q.choices.find(c=>c.id===q.ans).label;
     box.querySelectorAll('.gpick').forEach(x=>{if(x.dataset.id===q.ans)x.classList.add('good');else if(x.dataset.id===guess)x.classList.add('miss')});
     const head=right?'<b>You predicted it!</b> ':`<b>Surprise!</b> The answer was: ${esc(ans)}. `,tail=right?'':' Scientists get surprised all the time. That’s how they learn.';
-    $$('#xOut').innerHTML=bea(`<p>${head}${esc(q.result)}${tail}</p>`);
+    $$('#xOut').innerHTML=bea(`<p>${head}${esc(q.result)}${tail}</p>`,'',right?'happy':'think');if(right)Fx.right(done);
     const w=q.why;$$('#xWhy').hidden=false;
     $$('#xWhy').innerHTML=`<div class="prompt"><button class="spk" id="wSay" aria-label="Hear the question">🔊</button><p>${esc(w.q)}</p></div>
       <div class="whys" role="group" aria-label="Pick the reason">${w.opts.map((t,i)=>`<button class="why" data-i="${i}">${esc(t)}</button>`).join('')}</div><div id="wFb" aria-live="polite"></div>`;
@@ -268,7 +283,7 @@ function experiment(box,q,onDone){let guess=null,missed=false;const one=q.kind==
     $$('.why').focus({preventScroll:true});
     $$('.whys').onclick=e=>{const b=e.target.closest('.why');if(!b||b.disabled)return;const i=+b.dataset.i,ok=i===w.a,good=box.querySelector(`.why[data-i="${w.a}"]`);
       box.querySelectorAll('.why').forEach(x=>x.disabled=true);good.classList.add('good');
-      if(!ok){missed=true;A.miss(q.skill);b.classList.add('miss');A.shake(b)}
+      if(!ok){missed=true;A.miss(q.skill);b.classList.add('miss');A.shake(b);Fx.wrong()}else Fx.right(done+1);
       $$('#wFb').innerHTML=`<p class="explain"><b>${missed?'Not quite. Here’s the reason:':'Yes!'}</b> ${esc(w.opts[w.a])}</p><div class="row" style="margin-top:12px;justify-content:center"><button class="btn acc" id="wNext">Next &rarr;</button></div>`;
       A.say((missed?'Not quite. Here is the reason: ':'Yes! ')+w.opts[w.a]);$$('#wNext').focus({preventScroll:true});$$('#wNext').onclick=()=>onDone(!missed)}}}
 
@@ -277,7 +292,8 @@ function finishPractice(){const got=A.trained(tokenId(),Object.keys(pr).filter(k
   const right=res.filter(x=>x===1).length;$('#xBox').hidden=true;const d=$('#done');d.hidden=false;
   d.innerHTML=`<h2>Practice done!</h2><p>You explained ${right} of ${GOAL} on the first try. You earned a ⭐ star${got?` and ☀️ <b>Sunshine</b>.<br>Sunshine puts ${HEAD} things in for you when your next Bath-time Sort starts.`:'. You already have ☀️ Sunshine waiting for this game.'}</p>
     <div class="row" style="justify-content:center"><a class="btn acc" href="#${lv.n}-play">Bath-time Sort &rarr;</a><button class="btn alt" id="again">Practice again</button></div>`;
-  A.confetti();A.say((got?'Practice done! You earned a star and some sunshine.':'Practice done! You earned a star.')+' Tap Bath-time Sort to play.');
+  d.insertAdjacentHTML('afterbegin',Buddy.html(BEA,'Bea the bee, dancing').replace('<button','<button id="doneBea" tabindex="-1"'));Buddy.mood($('#doneBea'),'dance');
+  A.confetti();Fx.done();A.say((got?'Practice done! You earned a star and some sunshine.':'Practice done! You earned a star.')+' Tap Bath-time Sort to play.');
   d.querySelector('.btn').focus();$('#again').onclick=()=>{startPractice();$('#stage').scrollIntoView({block:'start'})}}
 
 /* ---------- 🛁 Bath-time Sort: tap a thing, then Floats or Sinks (or drag it there). 8 right to finish. ---------- */
@@ -299,7 +315,7 @@ function startPlay(){mode='play';steps('play');game=F.sortGame(lv.n);sel=null;
   $('#heap').onclick=e=>{const b=e.target.closest('.it');if(!b||dragged)return;sel=sel===b.dataset.id?null:b.dataset.id;paintSel();if(sel)A.say(F.ITEM[sel].short)};
   document.querySelectorAll('.bin').forEach(b=>b.onclick=()=>{if(!sel){A.shake($('#heap'));gSay('First tap a thing in the heap. Then tap Floats or Sinks.');return}tryDrop(sel,b.dataset.bin)});
   dragSetup()}
-function gSay(t,html){$('#gFb').innerHTML=bea(html||`<p>${esc(t)}</p>`);A.say(t)}
+function gSay(t,html){$('#gFb').innerHTML=bea(html||`<p>${esc(t)}</p>`,'',/^Yes/.test(t)?'happy':/^(Not quite|First)/.test(t)?'think':'idle');A.say(t)}
 function paintSel(){document.querySelectorAll('#heap .it').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===sel))}
 function paintGame(){const b=$('#bub');b.setAttribute('aria-label',`${game.right} of ${F.GOAL} sorted`);
   b.innerHTML=Array.from({length:F.GOAL},(_,i)=>`<i class="${i<game.right?'on':''}"></i>`).join('');
@@ -308,10 +324,10 @@ function paintGame(){const b=$('#bub');b.setAttribute('aria-label',`${game.right
   document.querySelector('.bin[data-bin=float]').setAttribute('aria-label',`Floats: ${game.placed.filter(p=>p.bin==='float').length} things`);
   document.querySelector('.bin[data-bin=sink]').setAttribute('aria-label',`Sinks: ${game.placed.filter(p=>p.bin==='sink').length} things`)}
 function tryDrop(id,bin){if(game.done)return;const r=game.drop(id,bin);if(r.gone)return;const binEl=document.querySelector(`.bin[data-bin=${bin}]`);sel=null;
-  if(r.ok){paintGame();
+  if(r.ok){paintGame();Fx.right(game.right-1);
     if(r.done){later(finishPlay,A.reduce?600:1000);gSay(`Yes! ${r.result}`);return}
     gSay(`Yes! ${r.result}`);const f=$('#heap .it');if(f&&kb)f.focus({preventScroll:true})}
-  else{A.miss(r.skill);A.shake(binEl);paintSel();
+  else{A.miss(r.skill);A.shake(binEl);paintSel();Fx.wrong();
     gSay(`Not quite. ${r.result} ${r.why} Try it in the other one.`,`<p><b>Not quite.</b> ${P(id,F.ITEM[id].short)} ${esc(r.result)} ${esc(r.why)}</p><p style="margin-top:6px">Try it in the other one.</p>`)}}
 /* Dragging: press a thing and move it; let go over Floats or Sinks. A press without moving is a tap. */
 let dragged=false;
@@ -329,12 +345,18 @@ function binAt(x,y){return[...document.querySelectorAll('.bin')].find(b=>{const 
 
 function finishPlay(){if(sunny)A.useToken([tokenId()]);const s=game.stars();A.addStars(s);
   const best=A.get('float-best',{});best[lv.n]=Math.max(best[lv.n]||0,s);A.set('float-best',best);
-  const nx=F.LEVELS[lv.n];['.heap','.bins','#gFb','#note'].forEach(x=>$(x).hidden=true);document.querySelector('#stage .prompt').hidden=true;
+  const nx=F.LEVELS[lv.n],sid=stickerId(lv.n),stk=s===3&&Burrow.give(sid),SK=Burrow.STICKERS[sid];
+  /* 3 stars is mastered: the first time, Bea gives this level's sticker for My Burrow */
+  const gift=stk?`<div class="newstk" role="img" aria-label="A new sticker: ${esc(SK.name)}">${Burrow.svg(sid)}</div><p><b>Bea gives you a sticker for your burrow: the ${esc(SK.name)}!</b></p>`:
+    s<3&&!Burrow.has(sid)?'<p>Get 3 stars and Bea gives you a sticker for your burrow.</p>':'';
+  ['.heap','.bins','#gFb','#note'].forEach(x=>$(x).hidden=true);document.querySelector('#stage .prompt').hidden=true;
   const d=$('#done');d.hidden=false;
   d.innerHTML=`<h2>All ${F.GOAL} sorted!</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>
-    <p>Bea says thank you! You earned ${s} star${s>1?'s':''}.${s<3?' Play again to finish with fewer tries.':''}</p>
-    <div class="row" style="justify-content:center">${nx?`<a class="btn acc" href="#${nx.n}">Next: ${nx.name} &rarr;</a>`:''}<button class="btn ${nx?'alt':'acc'}" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Back to Explorers</a></div>`;
-  A.confetti();A.say(`All ${F.GOAL} sorted! You earned ${s} star${s>1?'s':''}.`+(nx?' Tap Next to go on.':''));d.querySelector('.btn').focus();
+    <p>Bea says thank you! You earned ${s} star${s>1?'s':''}.${s<3?' Play again to finish with fewer tries.':''}</p>${gift}
+    <div class="row" style="justify-content:center">${stk?`<a class="btn acc" href="../../burrow/index.html"><span aria-hidden="true">🏡</span> Put it in my burrow</a>`:''}${nx?`<a class="btn ${stk?'alt':'acc'}" href="#${nx.n}">Next: ${nx.name} &rarr;</a>`:''}<button class="btn ${nx||stk?'alt':'acc'}" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Back to Explorers</a></div>`;
+  d.insertAdjacentHTML('afterbegin',Buddy.html(BEA,'Bea the bee, dancing').replace('<button','<button id="doneBea" tabindex="-1"'));Buddy.mood($('#doneBea'),'dance');
+  A.confetti();Fx.done();if(stk)setTimeout(()=>Fx.sticker(),900);
+  A.say(`All ${F.GOAL} sorted! You earned ${s} star${s>1?'s':''}.`+(stk?' Bea gives you a sticker for your burrow!':s<3&&!Burrow.has(sid)?' Get three stars to earn a sticker for your burrow.':'')+(nx&&!stk?' Tap Next to go on.':''));d.querySelector('.btn').focus();
   $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}
 
 function route(){stopTimers();A.hush();const [n,step,arg]=location.hash.slice(1).split('-');const L=F.LEVELS.find(x=>String(x.n)===n&&isOpen(x));

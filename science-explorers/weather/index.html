@@ -17,13 +17,21 @@
 <script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
 <script src="weather.js"></script>
+<script src="../../shared/fx.js"></script>
+<script src="../../shared/buddy.js"></script>
+<script src="../../shared/burrow.js"></script>
+<script src="../shared/bea.js"></script>
 <style>
 /* VOICE: a curious look out of the window with Bea the bee: what's the weather, what do we wear, what season is it? No clock.
    IDEA: little windows onto a tree, a house with a flag and a garden, in five weathers; the maple tree through the four seasons.
    PICTURE: small SVG windows and trees drawn in weather/weather.js, and emoji from Emoji 11 or older.
    COLOUR and TYPE: Science Explorers green, sunny yellow, rainbow stripes; Baloo 2 + Nunito.
    LAYOUT: level list; a level is Learn (picture cards) → Practice (5) → 🌈 Bea's Rainbow (8 right answers paint 7 stripes,
-   then the sun comes out). Level 4's Learn is the Weather window: tap a weather and see it. */
+   then the sun comes out). Level 4's Learn is the Weather window: tap a weather and see it.
+   GAME FEEL: Bea (science-explorers/shared/bea.js, moved by shared/buddy.js) sits by each practice question and flies along
+   the rainbow: a happy hop for a right answer, a kind thinking tilt for "not quite", a dance at the end. Little browser-made
+   sounds (shared/fx.js) follow the Sound switch: each stripe's chime climbs a note higher. 3 stars in a level (mastered)
+   gives that level's sticker for My Burrow (shared/burrow.js, burrow/index.html). */
 .intro{max-width:66ch;font-size:19px;margin-top:10px}
 .who{margin:18px 0 6px}
 .levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px;margin-top:18px}
@@ -100,12 +108,17 @@ button.target{border:0;cursor:pointer;color:var(--ink);font:inherit;display:grid
 /* 🌈 Bea's Rainbow */
 .rainbow{position:relative;width:100%;max-width:min(420px,46vh)}
 .rainbow svg{width:100%;height:auto;display:block}
-.rainbow .bea{position:absolute;font-size:34px;transform:translate(-50%,-50%);transition:left .7s ease-in-out,top .7s ease-in-out}
+.rainbow .bea{position:absolute;--bs:54px;transform:translate(-50%,-62%);transition:left .7s ease-in-out,top .7s ease-in-out}
+.qcard .prompt .buddy{--bs:clamp(64px,9vw,84px)}
+.lvl .stk{justify-self:end;margin-top:-34px;width:52px;height:52px}.lvl .stk svg{width:100%;height:100%;display:block}
+.newstk{width:min(150px,40vw);animation:stk-in .9s cubic-bezier(.2,1.4,.4,1)}.newstk svg{width:100%;height:auto;display:block}
+@keyframes stk-in{0%{transform:scale(.2) rotate(-30deg);opacity:0}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.newstk{animation:none}.rainbow .bea{transition:none}}
 .done{display:grid;gap:12px;justify-items:center;background:var(--sun);color:#2e2300;border-radius:20px;padding:22px;width:100%;max-width:560px}
 .done h2{color:#2e2300}
 .done .btn.alt{background:#fff;color:#2e2300;border-color:#fff}
 .bigstars{font-size:54px;letter-spacing:6px;color:#6b4800}
-@media(max-width:600px){#lvTitle{font-size:28px}.steps{gap:6px;margin:10px 0}.steps a{min-height:44px;padding:2px 12px;font-size:16px}.rainbow .bea{font-size:28px}}
+@media(max-width:600px){#lvTitle{font-size:28px}.steps{gap:6px;margin:10px 0}.steps a{min-height:44px;padding:2px 12px;font-size:16px}.rainbow .bea{--bs:44px}}
 </style>
 </head>
 <body>
@@ -118,6 +131,7 @@ button.target{border:0;cursor:pointer;color:var(--ink);font:inherit;display:grid
     <div class="who row"><b>Play as:</b>
       <div class="seg" id="band"><button data-b="sprout">Sprouts (4–5): 3 choices</button><button data-b="rookie">Rookies (5–8): 4 choices</button></div></div>
     <div class="pick" id="pick"></div>
+    <p style="margin:14px 0 0"><a class="btn alt" href="../../burrow/index.html"><span aria-hidden="true">🏡</span> My Burrow</a> <span class="muted">Get 3 stars in a level and Bea gives you a sticker for your burrow.</span></p>
     <div class="levels" id="levels"></div>
     <p class="muted" style="margin-top:22px">Grown-ups: everything is read aloud, so Sprouts don't need to read. With the sound off, read the words together. Seasons are different from place to place; this room shows a place with four seasons, like most of Canada. Levels open in order; you can unlock them all at the bottom of the <a href="../index.html">Science Explorers page</a>.</p>
   </section>
@@ -133,6 +147,8 @@ button.target{border:0;cursor:pointer;color:var(--ink);font:inherit;display:grid
 <script>
 {
 const A=Academy,X=Weather,$=s=>document.querySelector(s),GOAL=5,HEAD=2;
+Fx.use(()=>A.soundOn());
+const stickerId=n=>'weather-'+n,bea=()=>$('#rb .buddy')||$('#qBea');
 let kb=false;addEventListener('keydown',()=>kb=true,true);addEventListener('pointerdown',()=>kb=false,true);
 let asked={},lv=null,mode='',q=null,busy=false,done=0,res=[],painted=0,misses=0,qi=0,last=null,timers=[],sunny=false,sayId=0,pr={};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -160,7 +176,7 @@ function levels(){const best=A.get('weather-best',{}),tk=A.tokens();
   $('#levels').innerHTML=X.LEVELS.map(L=>{
     if(!isOpen(L))return`<div class="lvl off"><span class="tag soon">🔒 Finish level ${L.n-1}'s rainbow first</span><b>${L.n}. ${esc(L.name)}</b><span class="muted">${esc(L.blurb)}</span></div>`;
     const b=best[L.n]||0,t=tk['sci.sun.weather.'+L.n]||0;
-    return`<a class="lvl" href="#${L.n}">${t?`<span class="tag">☀️ ${t} Sunshine</span>`:''}<b>${L.n}. ${esc(L.name)}</b><span class="muted">${esc(L.blurb)}</span><span class="stars" aria-label="Best: ${b} of 3 stars">${'★'.repeat(b)}${'☆'.repeat(3-b)}</span></a>`}).join('');
+    return`<a class="lvl" href="#${L.n}">${t?`<span class="tag">☀️ ${t} Sunshine</span>`:''}<b>${L.n}. ${esc(L.name)}</b><span class="muted">${esc(L.blurb)}</span><span class="stars" aria-label="Best: ${b} of 3 stars">${'★'.repeat(b)}${'☆'.repeat(3-b)}</span>${Burrow.has(stickerId(L.n))?`<span class="stk" role="img" aria-label="Sticker earned: ${esc(Burrow.STICKERS[stickerId(L.n)].name)}">${Burrow.svg(stickerId(L.n))}</span>`:''}</a>`}).join('');
   /* Coach's pick: the most-missed idea, back to the Learn card that teaches it (if its level is open). */
   const w=A.weakest('sci.weather.'),k=w&&X.SKILLS[w],L=k&&X.levelOf(k.level);
   $('#pick').innerHTML=k&&isOpen(L)?`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Coach's pick:</b> <b>${esc(k.name)}</b> ${k.be} tricky last time.</p><a class="btn" href="#${L.n}-learn-${k.card}">Look again</a>`:'';
@@ -203,27 +219,28 @@ function windowView(){let k='sunny',v='tree';const places=['tree','house','garde
 
 /* ---------- Practice and Play share one question card ---------- */
 function frame(){$('#stage').innerHTML=`<div class="card qcard">
-    ${mode==='practice'?'<div class="dots" id="dots" role="img"></div>':'<div class="rainbow" id="rb" role="img"></div>'}
+    ${mode==='practice'?'<div class="dots" id="dots" role="img"></div>':`<div class="rainbow" id="rb"><div id="rbArt" role="img"></div>${Buddy.html(BEA,'Bea the bee: hear the question again','bea')}</div>`}
     <p class="note" id="note"></p>
-    <div class="prompt" id="qPrompt"><button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p id="qText"></p></div>
+    <div class="prompt" id="qPrompt">${mode==='practice'?Buddy.html(BEA,'Bea the bee: hear the question again').replace('<button','<button id="qBea"'):''}<button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p id="qText"></p></div>
     <div class="qshow" id="qShow"></div>
     <div class="choices big" id="qCh"></div>
     <div class="fb" id="fb" aria-live="polite"></div>
     <div class="done" id="done" hidden></div></div>`;
   $('#qSay').onclick=speakQ;$('#qCh').onclick=answer;
+  const bb=bea();if(bb)bb.onclick=()=>{Fx.pop();Buddy.mood(bb,'happy',900);speakQ()};
   $('#qShow').onclick=e=>{if(e.target.closest('.target')){quiet();A.say(q.T.say)}}}
 function paintDots(){const d=$('#dots');if(!d)return;d.setAttribute('aria-label',`Question ${Math.min(done+1,GOAL)} of ${GOAL}`);
   d.innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${res[i]===1?'on':res[i]===0?'try':''}"></i>`).join('')}
 /* The rainbow: 7 stripes, outside (red) to inside (violet). Each right answer paints one; the 8th brings out the sun. */
-function paintRainbow(){const t=$('#rb');if(!t)return;const n=X.STRIPES.length;
+function paintRainbow(){const box=$('#rb'),t=$('#rbArt');if(!t)return;const n=X.STRIPES.length;
   t.setAttribute('aria-label',painted>n?`The rainbow is finished and the sun is out`:`${Math.min(painted,n)} of ${n} rainbow stripes painted`);
   const R=i=>128-i*13,arc=(i,c)=>`<path d="M${150-R(i)} 156 A${R(i)} ${R(i)} 0 0 1 ${150+R(i)} 156" fill="none" stroke="${c}" stroke-width="12"/>`;
   const sun=painted>n?`<g><circle cx="262" cy="34" r="20" fill="#ffcf3d"/>${[0,45,90,135,180,225,270,315].map(a=>{const r=a*Math.PI/180;return`<path d="M${(262+25*Math.cos(r)).toFixed(1)} ${(34+25*Math.sin(r)).toFixed(1)} L${(262+33*Math.cos(r)).toFixed(1)} ${(34+33*Math.sin(r)).toFixed(1)}" stroke="#ffb400" stroke-width="4" stroke-linecap="round"/>`}).join('')}</g>`:`<g fill="#ffffff" opacity=".9"><circle cx="248" cy="40" r="14"/><circle cx="264" cy="32" r="17"/><circle cx="282" cy="40" r="13"/><rect x="248" y="40" width="34" height="12" rx="6"/></g>`;
   t.innerHTML=`<svg viewBox="0 0 300 170" aria-hidden="true"><rect width="300" height="170" rx="18" fill="${painted>n?'#8fd3ff':'#cfe3f2'}"/>${sun}
     ${X.STRIPES.map((c,i)=>arc(i,i<painted?c:'#ffffff')).join('')}${X.STRIPES.map((c,i)=>i<painted?'':`<path d="M${150-R(i)} 156 A${R(i)} ${R(i)} 0 0 1 ${150+R(i)} 156" fill="none" stroke="#b9c6d2" stroke-width="1.5" stroke-dasharray="4 5"/>`).join('')}
-    <path d="M0 156 H300 V170 H0Z" fill="#7cc76a"/></svg><span class="bea emo" aria-hidden="true">🐝</span>`;
+    <path d="M0 156 H300 V170 H0Z" fill="#7cc76a"/></svg>`;
   /* Bea sits on the left foot of the newest stripe, or by the sun at the end */
-  const b=t.querySelector('.bea'),i=Math.min(painted,n)-1;
+  const b=box.querySelector('.bea'),i=Math.min(painted,n)-1;
   if(painted>n){b.style.left='76%';b.style.top='22%'}else if(i<0){b.style.left='6%';b.style.top='80%'}else{b.style.left=((150-R(i))/3)+'%';b.style.top='78%'}}
 
 function startPractice(){mode='practice';asked={};steps('practice');done=0;res=[];pr={};qi=Math.floor(Math.random()*lv.types.length);last=null;frame();paintDots();nextQ()}
@@ -232,7 +249,7 @@ function startPlay(){mode='play';asked={};steps('play');painted=0;misses=0;qi=0;
   sunny=(A.tokens()[tokenId()]||0)>0;if(sunny){painted=HEAD;$('#note').textContent=`☀️ Sunshine: ${HEAD} stripes are already painted!`}
   paintRainbow();nextQ()}
 
-function nextQ(){busy=false;
+function nextQ(){busy=false;Buddy.mood(bea(),'idle');
   const ts=lv.types,type=mode==='practice'&&ts.length>1?ts[qi%ts.length]:A.pick(ts);qi++;
   /* asked: the topics asked so far this round, by question kind, so the same answer doesn't keep coming back */
   const av=asked[type]||(asked[type]=[]);q=X.question({type,n:nCh(),last,avoid:av});last=q.key;
@@ -252,16 +269,20 @@ function answer(e){const b=e.target.closest('button');if(!b||b.disabled||busy)re
   const all=[...$('#qCh').querySelectorAll('button')];quiet();busy=true;all.forEach(x=>x.disabled=true);
   const ok=b.dataset.v===q.ans,right=all.find(x=>x.dataset.v===q.ans);right.classList.add('good');
   if(ok){const p=A.pick(['Yes!','Great job!','You got it!','Super!']);$('#fb').innerHTML=`<p class="yes">${p}</p>`;A.say(p);
+    Fx.right(mode==='practice'?done:painted);Buddy.mood(bea(),'happy');
     if(mode==='practice'){res[done]=1;done++;if(pr[q.skill]!=='miss')pr[q.skill]='ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1200)}
     else{painted++;paintRainbow();later(painted>=X.GOAL?finishPlay:nextQ,A.reduce?900:1500)}}
-  else{A.shake(b);A.miss(q.skill);
+  else{A.shake(b);A.miss(q.skill);Fx.wrong();Buddy.mood(bea(),'think',60000);
     if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
     $('#fb').innerHTML=`<div class="exp">${q.show.map(o=>P(o.pic,o.w)).join('')}<p class="explain">Not quite. ${esc(q.explain)}</p></div><button class="btn acc" id="go">Next &rarr;</button>`;
     A.say('Not quite. '+q.explainSay+' Tap Next.');
     $('#go').onclick=()=>mode==='practice'&&done>=GOAL?finishPractice():nextQ();$('#go').focus()}}
 
 function finish(html,speak){['#qPrompt','#qShow','#qCh','#fb','#note'].forEach(s=>$(s).hidden=true);
-  const d=$('#done');d.innerHTML=html;d.hidden=false;A.confetti();A.say(speak);d.querySelector('.btn').focus()}
+  const d=$('#done');d.innerHTML=html;d.hidden=false;A.confetti();Fx.done();
+  /* after practice the question (and Bea beside it) is hidden, so she comes to dance on the card; on the rainbow she dances where she is */
+  if(mode==='practice')d.insertAdjacentHTML('afterbegin',Buddy.html(BEA,'Bea the bee, dancing').replace('<button','<button id="doneBea" tabindex="-1"'));
+  Buddy.mood($('#doneBea')||bea(),'dance');A.say(speak);d.querySelector('.btn').focus()}
 /* Misses are cleared only for ideas answered right, with no slips, in this practice. */
 function finishPractice(){const got=A.trained(tokenId(),Object.keys(pr).filter(k=>pr[k]==='ok'),1);A.addStars(1);
   const right=res.filter(x=>x===1).length;
@@ -271,11 +292,15 @@ function finishPractice(){const got=A.trained(tokenId(),Object.keys(pr).filter(k
   $('#again').onclick=()=>{startPractice();$('#stage').scrollIntoView({block:'start'})}}
 function finishPlay(){if(sunny)A.useToken([tokenId()]);const s=misses<=1?3:misses<=3?2:1;A.addStars(s);
   const best=A.get('weather-best',{});best[lv.n]=Math.max(best[lv.n]||0,s);A.set('weather-best',best);
-  const nx=X.LEVELS[lv.n];
+  const nx=X.LEVELS[lv.n],sid=stickerId(lv.n),stk=s===3&&Burrow.give(sid),S=Burrow.STICKERS[sid];
+  /* 3 stars is mastered: the first time, Bea gives this level's sticker for My Burrow */
+  const gift=stk?`<div class="newstk" role="img" aria-label="A new sticker: ${esc(S.name)}">${Burrow.svg(sid)}</div><p><b>Bea gives you a sticker for your burrow: the ${esc(S.name)}!</b></p>`:
+    s<3&&!Burrow.has(sid)?'<p>Get 3 stars and Bea gives you a sticker for your burrow.</p>':'';
   finish(`<h2>The rainbow is finished, and the sun is out!</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>
-    <p>Bea says thank you! You earned ${s} star${s>1?'s':''}.${s<3?' Practise again to finish with fewer tries.':''}</p>
-    <div class="row" style="justify-content:center">${nx?`<a class="btn acc" href="#${nx.n}">Next: ${esc(nx.name)} &rarr;</a>`:''}<button class="btn ${nx?'alt':'acc'}" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Back to Explorers</a></div>`,
-    `The rainbow is finished, and the sun is out! You earned ${s} star${s>1?'s':''}.`+(nx?' Tap Next to go on.':''));
+    <p>Bea says thank you! You earned ${s} star${s>1?'s':''}.${s<3?' Practise again to finish with fewer tries.':''}</p>${gift}
+    <div class="row" style="justify-content:center">${stk?`<a class="btn acc" href="../../burrow/index.html"><span aria-hidden="true">🏡</span> Put it in my burrow</a>`:''}${nx?`<a class="btn ${stk?'alt':'acc'}" href="#${nx.n}">Next: ${esc(nx.name)} &rarr;</a>`:''}<button class="btn ${nx||stk?'alt':'acc'}" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Back to Explorers</a></div>`,
+    `The rainbow is finished, and the sun is out! You earned ${s} star${s>1?'s':''}.`+(stk?' Bea gives you a sticker for your burrow!':s<3&&!Burrow.has(sid)?' Get three stars to earn a sticker for your burrow.':'')+(nx&&!stk?' Tap Next to go on.':''));
+  if(stk)setTimeout(()=>Fx.sticker(),900);
   $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}
 
 function route(){stopTimers();A.hush();const [n,step,arg]=location.hash.slice(1).split('-');const L=X.LEVELS.find(x=>String(x.n)===n&&isOpen(x));

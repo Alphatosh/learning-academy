@@ -34,7 +34,7 @@ const SIZE={balls:'same',ppgolf:'about',spoons:'same',blocks:'same',rulers:'same
 /* How each reason ends, and the material word it must name. */
 const RWORD={wood:'wood',metal:'metal',stone:'stone',glass:'glass',air:'air',cells:'air',boat:'boat',solid:'no air',lump:'no air',filled:'Water'};
 /* Emoji from Emoji 11.0 (2018) or older, so they show on older tablets. 1 = Emoji 1.0 (2015). */
-const EMOJI={'⬆️':1,'⬇️':1,'🤔':1,'💡':1,'⚖️':1,'🔍':1,'📏':1,'✊':1,'⛵':1,'💧':1,'🚢':1,'✏️':1,'🍎':1,'🍋':1,'🍁':1,'🧽':11,'⚽':1,
+const EMOJI={'🏡':1,'⬆️':1,'⬇️':1,'🤔':1,'💡':1,'⚖️':1,'🔍':1,'📏':1,'✊':1,'⛵':1,'💧':1,'🚢':1,'✏️':1,'🍎':1,'🍋':1,'🍁':1,'🧽':11,'⚽':1,
   '🔑':1,'🔩':1,'🔒':1,'🐝':1,'🛁':1,'🔊':1,'☀️':1,'⭐':1};
 const strip=e=>e.replace(/\uFE0F/g,'');const OKEMO=new Set(Object.keys(EMOJI).map(strip));
 
