@@ -52,7 +52,7 @@ async function run(browser,v){console.log(`\n${v.name}`);
     /* Learn */
     for(const id of L.learn){await hash(page,`#${L.n}-learn-${id}`);await page.waitForSelector('#lbody h2');
       const go=page.locator('#ggo, #cyNext').first();if(await go.count()){await go.click();await page.waitForFunction(()=>{const b=document.querySelector('#ggo, #cyNext');return !b||!b.disabled||document.querySelector('.lres:not(:empty)')},null,{timeout:15000})}
-      const up=page.locator('#lpic [data-t=up]');if(await up.count()&&await up.isEnabled()){await up.click();await page.waitForTimeout(v.motion==='reduce'?50:2400);if(!await page.locator('#lpic .rmsg').textContent())bad(w,`learn ${id}: no message after changing the temperature`)}
+      const up=page.locator('#lpic [data-t=up]');if(await up.count()&&await up.isEnabled()){await up.click();await page.waitForFunction(()=>{const m=document.querySelector('#lpic .rmsg');return m&&m.textContent},null,{timeout:4000}).catch(()=>{});if(!await page.locator('#lpic .rmsg').textContent())bad(w,`learn ${id}: no message after changing the temperature`);await page.waitForTimeout(v.motion==='reduce'?50:2800)}
       await check(page,w,`learn ${id}`)}
     /* Experiments */
     await hash(page,`#${L.n}-practice`);await page.waitForSelector('#xbox .gpick');
