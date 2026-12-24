@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" data-world="geo" data-link="https://alphatosh.github.io/learning-academy/globe-trotters/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Globe Trotters</title>
+<link href="../shared/fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="shared/academy.css">
+<script src="../shared/profiles.js"></script>
+<script src="shared/academy.js"></script>
+<script src="shared/skye.js"></script>
+<script src="continents/continents.js"></script>
+<style>
+/* VOICE: a friendly trip around the world with Skye the snow goose. No clock.
+   IDEA: five rooms in teaching order: continents and oceans, Canada, countries, flags, a globe quest.
+   PICTURE: a globe with Skye flying past and a dotted flight path.
+   COLOUR and TYPE: Globe Trotters sienna, sea blue; Baloo 2 + Nunito.
+   LAYOUT: hero; the rooms; coach's pick; notes for grown-ups. */
+.hero{background:var(--accent);color:#fff;overflow:hidden}
+.hero .up{display:inline-flex;align-items:center;min-height:44px;margin-bottom:2px;color:#fff;font-weight:700;text-decoration:none}
+.hero .up:hover,.hero .up:focus-visible{text-decoration:underline}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
+.hero p{font-size:19px;max-width:44ch;margin-top:12px}
+.hero .row{margin-top:16px}
+.scene{width:100%;max-width:440px;height:auto;display:block;justify-self:center}
+.who{margin:0 0 20px}
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px}
+.rm{display:grid;grid-template-rows:auto 1fr;border-radius:22px;overflow:hidden;background:var(--card);border:3px solid var(--line);color:var(--ink);text-decoration:none}
+a.rm:hover{border-color:var(--accent)}
+.rm .art{height:120px;display:grid;place-items:center;font-size:66px;line-height:1;background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.rm .txt{padding:12px 16px 16px;display:grid;gap:4px;align-content:start}
+.rm h3{font-size:24px;margin:0}
+.rm .go{font:800 17px 'Baloo 2',sans-serif;color:var(--accent2)}
+.rm.shut{opacity:.72;border-style:dashed}.rm.shut .art{filter:grayscale(.5)}
+.rm .stars{color:light-dark(#a36f00,#ffcf3d);font-size:20px;letter-spacing:2px;overflow-wrap:anywhere}
+.chip{justify-self:start;font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--line);color:var(--ink)}
+.chip.open{background:#2a7a36;color:#fff}
+.coach{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:22px}
+.grown{border-top:2px solid var(--line)}
+.grown ul{max-width:78ch;padding-left:20px;margin:8px 0 0}
+.grown li{margin-bottom:6px}
+.unlock{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:700;min-height:44px}
+.unlock input{width:28px;height:28px;flex:none}
+@media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="hero band"><div class="wrap">
+  <div>
+    <a class="up" href="../index.html">&larr; Learning Academy</a>
+    <h1>Globe Trotters</h1>
+    <p>Fly around the world with Skye the snow goose. Find the continents and oceans, then Canada's provinces and territories, the countries of the world and their flags.</p>
+    <div class="row"><button data-player></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars collected</span><button class="sound" data-sound></button></div>
+  </div>
+  <svg class="scene" viewBox="0 0 440 260" role="img" aria-label="A globe with blue oceans and green land, and Skye the snow goose flying past along a dotted path">
+    <circle cx="200" cy="140" r="104" fill="#4f8fcc"/>
+    <g fill="#6cbf5a"><path d="M130 70 q30 -14 58 0 q10 20 -6 34 q-20 6 -26 26 q-14 10 -30 -4 q-18 -24 4 -56Z"/><path d="M176 150 q22 -6 30 16 q4 30 -14 54 q-14 -6 -16 -30 q-12 -20 0 -40Z"/>
+      <path d="M232 76 q30 -6 52 14 q8 24 -8 32 q-26 4 -34 -10 q-20 -14 -10 -36Z"/><path d="M246 170 q24 -8 36 6 q0 20 -22 22 q-18 -6 -14 -28Z"/></g>
+    <circle cx="200" cy="140" r="104" fill="none" stroke="#ffffff" stroke-opacity=".5" stroke-width="3"/>
+    <path d="M40 210 Q120 20 300 40 T420 120" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>
+    <g transform="translate(330 58) scale(1.3)" id="skyeHero"></g>
+  </svg>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <div class="who row"><b>Who's exploring?</b>
+    <div class="seg" id="band"><button data-b="rookie">Rookies (5–7)</button><button data-b="pro">Pros (8–11)</button></div></div>
+  <h2 style="margin-bottom:16px">Where to?</h2>
+  <div class="rooms" id="rooms"></div>
+  <div class="coach" id="coach"></div>
+</div></main>
+
+<section class="band grown"><div class="wrap">
+  <h3>For grown-ups</h3>
+  <ul>
+    <li><b>🌍 Continents &amp; Oceans</b> (ages about 5 to 8) has four levels: the seven continents; the five oceans; biggest, coldest and home (the biggest and smallest continent and ocean, the poles, and Canada's three oceans); and a mix with a Free globe to explore. Each level is Learn, then 5 practice questions (tap a place on the map, name the place that's lit up, or a fact with one right answer), then Skye's Big Trip (8 right answers fill a passport with stamps).</li>
+    <li><b>Rookies</b> (about ages 5 to 7) get the main facts with everything read aloud. <b>Pros</b> (about ages 8 to 11) also get facts like which continent has the most countries and which ocean lies between two continents. There are no timers, and a wrong answer lights up the right place with a one-sentence reason.</li>
+    <li><b>The facts:</b> there are 7 continents on our map: North America, South America, Europe, Africa, Asia, Australia and Oceania, and Antarctica. Books in Canada call the seventh "Australia" or "Oceania"; we say both. There are 5 oceans: the Pacific (the biggest), the Atlantic, the Indian, the Southern (all the way around Antarctica; some older maps show only four oceans) and the Arctic (the smallest). Canada is in North America and touches three oceans: the Pacific, the Arctic and the Atlantic.</li>
+    <li><b>About the map:</b> Europe and Asia are one big piece of land. The map divides them with a simple line along the Ural Mountains; the usual dividing line follows the Ural Mountains, the Ural River and the Caucasus Mountains, and some countries, like Russia and Türkiye, are in both. No question asks about those countries. The map uses the Equal Earth projection, which shows the continents at their true sizes compared with each other. Map data: Natural Earth (public domain).</li>
+    <li><b>Try it for real:</b> find the continents and oceans on a globe or a paper map together. Trace Canada's coast with a finger from the Pacific, across the Arctic, to the Atlantic.</li>
+    <li><b>Players:</b> each child taps their own animal on the "Who's playing?" screen and keeps their own stars and progress. The players are shared with the rest of the Academy.</li>
+    <li>Words are read with the device's built-in voice, and the 🔊 button turns it off. Stars and progress are saved only in this browser on this device. No names or accounts are collected.</li>
+  </ul>
+  <label class="unlock"><input type="checkbox" id="unlock"> Unlock every level (skip the order)</label>
+</div></section>
+
+<script>
+/* Ask "Who's playing?" once each time the world is opened (not on every page). */
+if(window.Profiles&&Profiles.canSave&&!Profiles.picked())Profiles.picker({required:true,reload:true});
+{
+const A=Academy,X=Continents,$=s=>document.querySelector(s);
+$('#skyeHero').innerHTML=Globe.SKYE;
+const band=()=>A.get('band','rookie')==='pro'?'pro':'rookie';
+const LATER=[
+ {icon:'🍁',name:'Canada',skill:'The provinces and territories, and their capitals'},
+ {icon:'🗺️',name:'Countries of the World',skill:'Countries one continent at a time, and a map puzzle'},
+ {icon:'🚩',name:'Flags',skill:"Canada's flag, then flags from around the world"},
+ {icon:'🧳',name:'Globe Quest',skill:'Capitals and a mix of everything'}];
+/* An open room's card: its stars are the best trip stars of each level. */
+const room=(href,icon,name,skill,levels,key)=>{const b=A.get(key,{}),got=levels.reduce((s,L)=>s+(b[L.n]||0),0),max=levels.length*3;
+  return`<a class="rm" href="${href}"><div class="art" aria-hidden="true">${icon}</div><div class="txt"><span class="chip open">Open</span><h3>${name}</h3>
+      <p class="muted" style="margin:0">${skill} ${levels.length} levels.</p>
+      <span class="stars" aria-label="${got} of ${max} trip stars">${got?'★'.repeat(got):''}</span><span class="go">Fly there &rarr;</span></div></a>`};
+function rooms(){
+  $('#rooms').innerHTML=room('continents/index.html','🌍','Continents &amp; Oceans','The 7 continents, the 5 oceans, and Canada\'s three coasts.',X.LEVELS,'cont-best')
+   +LATER.map(r=>`<div class="rm shut"><div class="art" aria-hidden="true">${r.icon}</div><div class="txt"><span class="chip">🚧 Being built</span><h3>${r.name}</h3><p class="muted" style="margin:0">${r.skill}.</p></div></div>`).join('')}
+function coach(){const w=A.weakest('geo.'),k=w&&X.SKILLS[w];
+  $('#coach').innerHTML=k?`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Coach's pick:</b> ${k.fact?`“${k.name}?”`:`<b>${k.name}</b>`} was tricky last time. A quick look in 🌍 Continents &amp; Oceans helps.</p><a class="btn" href="continents/index.html#${k.level}-learn-${k.card}">Learn it again</a>`
+    :'<p class="muted" style="margin:0">New here? Start with 🌍 Continents &amp; Oceans, level 1.</p>';
+  const cs=$('#coachSay');if(cs)cs.onclick=()=>A.say(`Coach's pick: ${k.fact?k.name+'?':k.name} was tricky last time. Learn it again in Continents and Oceans.`)}
+function paintBand(){document.querySelectorAll('#band button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===band()))}
+$('#band').onclick=e=>{const b=e.target.closest('button');if(!b)return;A.set('band',b.dataset.b);paintBand()};
+$('#unlock').checked=A.get('unlock',false);
+/* Unlocking is for grown-ups: a sum to type first (shared/profiles.js). Locking again needs no check. */
+$('#unlock').onchange=async e=>{const on=e.target.checked;if(on){e.target.checked=false;
+  if(!await Profiles.grownUp({title:'Unlock every level?',why:'Every level opens for this player, so they can skip the order.',yes:'Unlock'}))return;e.target.checked=true}
+  A.set('unlock',on);rooms()};
+paintBand();rooms();coach();
+}
+</script>
+</body>
+</html>
