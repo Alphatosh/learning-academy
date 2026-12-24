@@ -10,10 +10,12 @@
    it was ever heard, say), the rest of the line goes to the built-in voice.
 
    Clips load only when they are first said, then the browser keeps them, so a family downloads only what they hear.
+   With sw.js (registered here) a page or clip that was used once also works offline, and the grown-ups' page can save
+   every clip at once. Talking speed (Slow, Normal, Fast) is one setting for the whole device, set on the grown-ups' page.
    Load this file, then the room's voice/clips.js (which calls Voice.add), then the world's academy.js.
    The same file runs in Node (require('shared/voice.js')) for the build script and the tests: split() and key() only. */
 (function(root){
-const OR='\u0001';
+const OR='\u0001',ABBR=/(^|\s)(St|Ms|Mr|Mrs|Dr|Mt)\.$/;   // "St. John's" and "Ms. Cog" stay one piece
 /* A line → its pieces: each sentence, the "or" between choices, a lead-in ending in ": " before a capital, and each
    word of a list of short choices.
    "Which one will sink? The coin, or, The foil boat, or, Both of them?" →
@@ -27,17 +29,33 @@ function split(text){
     if(bits.length>1&&bits.every(b=>b.split(' ').length<=2))bits.forEach(b=>out.push(b));else out.push(p)};
   for(let i=0;i<t.length;i++){const c=t[i];
     if(c===OR){push();out.push('or');continue}
-    cur+=c;if('.!?'.indexOf(c)>=0&&(i+1>=t.length||t[i+1]===' '))push();
+    cur+=c;if('.!?'.indexOf(c)>=0&&(i+1>=t.length||t[i+1]===' ')&&!(c==='.'&&ABBR.test(cur)))push();
     /* "Here is the reason: It is made of wood." → two pieces, so the reason is recorded once, not once per lead-in. */
     else if(c===':'&&t[i+1]===' '&&/[A-Z0-9]/.test(t[i+2]||''))push()}
   push();return out}
 /* A piece → its lookup key: lower case, letters, numbers and apostrophes only. */
 const key=p=>String(p).toLowerCase().replace(/[\u2018\u2019]/g,"'").replace(/[^a-z0-9']+/g,' ').trim();
+/* Talking speed, for the whole device (not per player): how much faster or slower than normal clips and the built-in voice talk. */
+const SPEEDS={slow:.8,normal:1,fast:1.15},SPEED_KEY='voice-speed',CACHE='academy-voice-v1';   // CACHE is sw.js's clip store
 
-const V={split,key};
+const V={split,key,SPEEDS,SPEED_KEY,CACHE};
 if(typeof window==='undefined'){if(typeof module!=='undefined')module.exports=V;return}
 
 let base='',clips=null,el=null,tok=0,timers=[];
+V.speedName=()=>{try{const v=localStorage.getItem(SPEED_KEY);return SPEEDS[v]?v:'normal'}catch(e){return 'normal'}};
+V.speed=()=>SPEEDS[V.speedName()];
+V.setSpeed=n=>{try{localStorage.setItem(SPEED_KEY,SPEEDS[n]?n:'normal')}catch(e){}};
+/* Each clip is fetched, then played from memory: the same few lines join up without a gap, and the offline copy
+   (sw.js) needs no special handling for audio. The newest 60 are kept in memory. */
+const blobs=new Map();
+function load(url){if(blobs.has(url)){const b=blobs.get(url);blobs.delete(url);blobs.set(url,b);return b}
+  const b=fetch(url).then(r=>{if(!r.ok)throw new Error('clip '+r.status);return r.blob()}).then(x=>URL.createObjectURL(x));
+  b.catch(()=>blobs.delete(url));blobs.set(url,b);
+  while(blobs.size>60){const [k,v]=blobs.entries().next().value;blobs.delete(k);v.then(u=>URL.revokeObjectURL(u),()=>{})}
+  return b}
+/* Offline copies: sw.js, next to the shared folder, keeps every page and clip once it has been used. */
+try{const me=document.currentScript&&document.currentScript.src;V.sharedUrl=me?new URL('./',me).href:'';
+  if(me&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register(new URL('../sw.js',me).href).catch(()=>{})}catch(e){}
 const LEAD=.06,TAIL=.30;   // the quiet make.py puts before and after each clip
 const clear=()=>{timers.forEach(clearTimeout);timers=[]};
 const SILENT='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';   // a twentieth of a second of quiet
@@ -46,8 +64,8 @@ const SILENT='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAAC
 function player(){if(!el&&typeof Audio!=='undefined'){el=new Audio();el.preload='auto'}return el}
 let woke=false;
 function wake(){const a=player();if(a&&!woke&&a.paused){woke=true;tok++;clear();a.onended=a.onerror=a.onplaying=null;a.src=SILENT;const p=a.play();if(p&&p.catch)p.catch(()=>{})}
-  removeEventListener('pointerdown',wake,true);removeEventListener('keydown',wake,true)}
-addEventListener('pointerdown',wake,true);addEventListener('keydown',wake,true);
+  if(typeof removeEventListener==='function'){removeEventListener('pointerdown',wake,true);removeEventListener('keydown',wake,true)}}
+if(typeof addEventListener==='function'){addEventListener('pointerdown',wake,true);addEventListener('keydown',wake,true)}   // (test pages run without them)
 
 /* clips: {key: file name}. b: where the files are, from the page (usually 'voice/'). */
 V.add=(b,c)=>{base=b;clips=Object.assign(clips||{},c)};
@@ -58,26 +76,40 @@ V.has=text=>!!clips&&split(text).every(p=>clips[key(p)]);
    o.fallback(rest): say these words with the built-in voice if a clip fails. Returns false when a clip is missing. */
 V.play=(text,o={})=>{if(!V.ready())return false;const ps=split(text),files=ps.map(p=>clips[key(p)]);
   if(!files.length||files.some(f=>!f))return false;
-  const a=player(),me=++tok;let i=0,began=false;
+  const a=player(),me=++tok,rate=(o.rate||1)*V.speed();let i=0,began=false;
   /* Read-along (Story Library): clips carry no word timings, so each word is lit at the share of its piece's time that
      the letters before it take, which is close for a calm, even voice. Each word's place is found in the line as given. */
   const at=[],re=/\S+/g;let m;while((m=re.exec(String(text))))at.push(m.index);
   const first=[];{let w=0;ps.forEach(p=>{first.push(w);w+=p==='or'?1:p.split(' ').length})}
   const marks=j=>{clear();if(!o.onboundary)return;const p=ps[j],d=a.duration;if(!isFinite(d)||d<=LEAD+TAIL)return;
     const ws=p==='or'?['or']:p.split(' '),n=ws.join('').length||1;let c=0;
-    ws.forEach((w,k)=>{const t=(LEAD+(d-LEAD-TAIL)*c/n)/(o.rate||1),ci=at[first[j]+k];c+=w.length;
+    ws.forEach((w,k)=>{const t=(LEAD+(d-LEAD-TAIL)*c/n)/rate,ci=at[first[j]+k];c+=w.length;
       if(ci!=null)timers.push(setTimeout(()=>{if(me===tok)o.onboundary({name:'word',charIndex:ci})},t*1000))})};
   a.onplaying=()=>{if(me!==tok)return;if(!began){began=true;if(o.onstart)o.onstart({})}marks(i-1)};
-  files.forEach(f=>{try{fetch(base+f).catch(()=>{})}catch(e){}});   // warm the cache so the pieces join up without a gap
+  files.forEach(f=>load(base+f));   // start fetching every piece now, so they join up without a gap
   const end=()=>{if(me!==tok)return;a.onended=a.onerror=a.onplaying=null;if(o.onend)o.onend()};
   const fail=()=>{if(me!==tok)return;tok++;const rest=ps.slice(Math.max(0,i-1)).filter(p=>p!=='or').join(' ');
     if(o.fallback&&rest)o.fallback(rest);else if(o.onend)o.onend()};
   const next=()=>{if(me!==tok)return;if(i>=files.length){end();return}
-    a.src=base+files[i++];a.playbackRate=o.rate||1;try{a.preservesPitch=true}catch(e){}
-    const p=a.play();if(p&&p.catch)p.catch(e=>{if(e&&e.name==='NotAllowedError'){if(me===tok)end()}else fail()})};
+    load(base+files[i++]).then(u=>{if(me!==tok)return;a.src=u;a.playbackRate=rate;a.defaultPlaybackRate=rate;
+      try{a.preservesPitch=true;a.webkitPreservesPitch=true}catch(e){}
+      const p=a.play();if(p&&p.catch)p.catch(e=>{if(e&&e.name==='NotAllowedError'){if(me===tok)end()}else if(me===tok)fail()})},
+      ()=>fail())};
   a.onended=()=>next();a.onerror=()=>fail();
   a.pause();next();return true};
 V.stop=()=>{tok++;clear();if(el){el.onended=el.onerror=el.onplaying=null;try{el.pause()}catch(e){}}};
 V.speaking=()=>!!el&&!el.paused&&!el.ended&&el.src!==SILENT;
+/* The grown-ups' page: save every clip of every room on this device (list in shared/voice-files.json), or remove them.
+   onstep(done,total) reports progress. Resolves to {saved, failed}. */
+V.saveAll=async(onstep,signal)=>{
+  const listUrl=new URL('voice-files.json',V.sharedUrl).href,files=await (await fetch(listUrl)).json();
+  const c=await caches.open(CACHE),root=new URL('../',V.sharedUrl).href;let done=0,failed=0,k=0,full=false;
+  async function worker(){while(k<files.length){if(signal&&signal.aborted)return;const u=root+files[k++];
+    try{if(!(await c.match(u))){const r=await fetch(u);if(r.ok)await c.put(u,r);else failed++}}
+    catch(e){failed++;if(e&&e.name==='QuotaExceededError'){full=true;k=files.length}}   // the device is full: stop
+    done++;if(onstep)onstep(done,files.length)}}
+  await Promise.all([worker(),worker(),worker(),worker()]);return{saved:done-failed,failed,full,total:files.length}};
+V.removeAll=async()=>{try{return await caches.delete(CACHE)}catch(e){return false}};
+V.savedCount=async()=>{try{const c=await caches.open(CACHE);return (await c.keys()).filter(r=>/\/voice\/[0-9a-f]{10}\.mp3$/.test(r.url)).length}catch(e){return 0}};
 root.Voice=V;
 })(typeof window!=='undefined'?window:this);

@@ -13,7 +13,9 @@ for(const room of walk(ROOT)){rooms++;const dir=path.join(room,'voice'),name=pat
   let L=[];if(fs.existsSync(path.join(dir,'heard.json')))L=L.concat(JSON.parse(fs.readFileSync(path.join(dir,'heard.json'),'utf8')));
   if(fs.existsSync(path.join(dir,'lines.js')))L=L.concat(require(path.join(dir,'lines.js')));lines+=L.length;
   for(const l of L)if(!V.split(l).every(p=>C[V.key(p)]))fails.push(`${name}: no clip for a piece of: ${l}`);
-  const html=fs.readFileSync(path.join(room,'index.html'),'utf8'),iv=html.indexOf('shared/voice.js"'),ic=html.indexOf('"voice/clips.js"'),ia=html.search(/shared\/academy\.js"|shared\/arcade\.js"|shared\/lab\.js"/);
+  const html=fs.readFileSync(path.join(room,room===ROOT?'grown-ups.html':'index.html'),'utf8'),iv=html.indexOf('shared/voice.js"'),ic=html.indexOf('"voice/clips.js"'),ia=html.search(/shared\/academy\.js"|shared\/arcade\.js"|shared\/lab\.js"/);
   if(iv<0||ic<0||iv>ic||(ia>=0&&ic>ia))fails.push(`${name}: index.html must load shared/voice.js, then voice/clips.js, before the world's academy.js`)}
+{const want=JSON.stringify(require('./offline-list.js')());let have='';try{have=fs.readFileSync(path.join(ROOT,'shared','voice-files.json'),'utf8').trim()}catch(e){}
+  if(have!==want)fails.push('shared/voice-files.json is out of date: run node shared/voice-make/offline-list.js')}
 console.log(`Recorded voice: ${rooms} rooms, ${clips} clips, ${lines} lines. ${fails.length} problems.`);
 if(fails.length){console.log(fails.slice(0,60).join('\n'));process.exit(1)}

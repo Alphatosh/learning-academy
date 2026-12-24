@@ -45,7 +45,7 @@ function say(text,force){const c=voiceCfg();if(!c.on&&!force)return;const t=spok
   speak(t,c)}
 function speak(t,c){if(!canSpeak())return;if(VO)VO.stop();
   synth.cancel();const u=new SpeechSynthesisUtterance(t),v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-CA';
-  u.rate=RATES[c.rate]||.9;u.pitch=1.05;synth.speak(u)}
+  u.rate=(RATES[c.rate]||.9)*(window.Voice?Voice.speed():1);u.pitch=1.05;synth.speak(u)}
 const hush=()=>{if(VO)VO.stop();if(canSpeak())synth.cancel()};
 
 const OWL=`<svg viewBox="0 0 80 80" role="img" aria-label="Pip the owl"><ellipse cx="40" cy="48" rx="27" ry="28" fill="#8a5ae0"/><ellipse cx="40" cy="56" rx="16" ry="16" fill="#e7dcff"/>

@@ -43,7 +43,10 @@ class Audio{constructor(){this.paused=true;last=this}
   play(){if(this.src.startsWith('data:'))return Promise.resolve();played.push(this.src);this.paused=false;const s=this.src;
     if(auto)setTimeout(()=>{if(this.src!==s)return;this.paused=true;if(FAIL.has(s))this.onerror&&this.onerror();else this.onended&&this.onended()},1);return Promise.resolve()}
   pause(){this.paused=true}}
-const win={Audio,fetch:()=>Promise.resolve(),addEventListener(){},removeEventListener(){},setTimeout,clearTimeout};win.window=win;
+/* Clips are fetched, then played from memory (a blob URL); here a clip's "blob URL" is its own path. */
+const LS={};
+const win={Audio,fetch:u=>Promise.resolve({ok:true,blob:()=>Promise.resolve(u)}),URL:{createObjectURL:b=>b,revokeObjectURL(){}},
+  localStorage:{getItem:k=>k in LS?LS[k]:null,setItem:(k,v)=>{LS[k]=String(v)}},addEventListener(){},removeEventListener(){},setTimeout,clearTimeout};win.window=win;
 vm.createContext(win);vm.runInContext(fs.readFileSync(path.join(ROOT,'shared','voice.js'),'utf8'),win);
 vm.runInContext(fs.readFileSync(path.join(DIR,'voice','clips.js'),'utf8'),win);
 const W=win.Voice,wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -54,10 +57,16 @@ const W=win.Voice,wait=ms=>new Promise(r=>setTimeout(r,ms));
   ok(played.join()===V.split(q).map(p=>'voice/'+CLIPS[V.key(p)]).join(),'player: plays the pieces in order: '+played.join());
   ok(ended===1,'player: onend once at the end');
   ok(W.play('A line nobody recorded.')===false,'player: returns false when a piece has no clip');
-  played.length=0;ended=0;auto=false;W.play(q,{onend:()=>ended++});W.stop();last.onended&&last.onended();await wait(10);
+  played.length=0;ended=0;auto=false;W.play(q,{onend:()=>ended++});await wait(5);W.stop();last.onended&&last.onended();await wait(10);
   ok(played.length===1&&ended===0,'player: stop() stops the line');
   auto=true;played.length=0;const t='Good prediction! Now tap Into the tub to find out.';FAIL=new Set(['voice/'+CLIPS[V.key('Now tap Into the tub to find out.')]]);
   W.play(t,{fallback:r=>spoken.push(r)});await wait(40);
   ok(spoken.join('|')==='Now tap Into the tub to find out.','player: a clip that fails is said by the built-in voice: '+spoken.join('|'));
+  /* Talking speed (grown-ups' page) sets how fast clips play, on top of a room's own rate. */
+  ok(W.speedName()==='normal'&&W.speed()===1,'speed: normal when nothing is set');
+  W.setSpeed('slow');auto=true;played.length=0;W.play('Yes!',{rate:1});await wait(10);
+  ok(W.speedName()==='slow'&&last.playbackRate===0.8,'speed: Slow plays clips at 0.8 ('+last.playbackRate+')');
+  W.setSpeed('fast');W.play('Yes!',{rate:.5});await wait(10);ok(Math.abs(last.playbackRate-.575)<1e-9,'speed: Fast times the room rate ('+last.playbackRate+')');
+  W.setSpeed('nonsense');ok(W.speedName()==='normal','speed: an unknown name falls back to Normal');
   console.log(`Sink or Float voice: ${Object.keys(CLIPS).length} clips for ${LINES.length} lines. ${checks} checks, ${fails.length} failed.`);
   if(fails.length){console.log(fails.join('\n'));process.exit(1)}})();

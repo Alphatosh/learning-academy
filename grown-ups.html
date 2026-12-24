@@ -38,7 +38,8 @@ main .wrap{padding-top:22px;padding-bottom:40px;display:grid;gap:22px}
 .tabs{display:flex;flex-wrap:wrap;gap:10px}
 .tab{display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:3px 16px 3px 4px;border-radius:999px;border:3px solid var(--line);background:var(--card);color:inherit;font-size:19px;cursor:pointer}
 .tab[aria-selected=true]{border-color:var(--sun);background:color-mix(in srgb,var(--sun) 18%,var(--card))}
-.tab .pf-face{width:40px;height:40px;font-size:24px}
+.tab .speeds{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.speeds label.btn{cursor:pointer}.speeds input{margin:0 4px 0 0;width:18px;height:18px}
+.pf-face{width:40px;height:40px;font-size:24px}
 .card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px 20px}
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:12px}
 .fact{background:var(--bg);border-radius:16px;padding:12px 14px}
@@ -78,6 +79,27 @@ main .wrap{padding-top:22px;padding-bottom:40px;display:grid;gap:22px}
   <div class="tabs" id="tabs" role="tablist" aria-label="Players"></div>
   <p class="said card" id="said" role="status" tabindex="-1"></p>
   <div id="view" tabindex="0"></div>
+  <section class="card" id="voice-card">
+    <h2>Voices</h2>
+    <p class="note" style="margin-top:0">Pip and the other guides read aloud from recordings, so they sound the same on every device.</p>
+    <h3 style="margin:14px 0 6px;font-size:17px">Talking speed</h3>
+    <div class="speeds" role="radiogroup" aria-label="Talking speed">
+      <label class="btn"><input type="radio" name="vspeed" value="slow"> Slow</label>
+      <label class="btn"><input type="radio" name="vspeed" value="normal"> Normal</label>
+      <label class="btn"><input type="radio" name="vspeed" value="fast"> Fast</label>
+      <button class="btn" type="button" id="vtry">🔊 Try it</button>
+    </div>
+    <p class="note">This changes how fast every guide talks on this device, for every player.</p>
+    <h3 style="margin:14px 0 6px;font-size:17px">Use without internet</h3>
+    <p class="note" id="vsaved" style="margin-top:0">Checking what’s saved…</p>
+    <div class="speeds">
+      <button class="btn" type="button" id="vsave">Save every voice on this device (about <span id="vsize">146</span> MB)</button>
+      <button class="btn" type="button" id="vstop" hidden>Stop saving</button>
+      <button class="btn" type="button" id="vremove" hidden>Remove saved voices</button>
+    </div>
+    <progress id="vprog" max="1" value="0" hidden style="width:100%;margin-top:10px"></progress>
+    <p class="note" id="vmsg" role="status" style="margin-bottom:0">Rooms you open are kept on this device anyway, so they keep talking when the internet drops. Saving every voice is best before a trip.</p>
+  </section>
   <section class="card">
     <h2>About these numbers</h2>
     <ul class="note" style="margin:0;padding-left:20px">
@@ -95,6 +117,8 @@ main .wrap{padding-top:22px;padding-bottom:40px;display:grid;gap:22px}
 <script src="shared/academy-map.js"></script>
 <script src="shared/skill-names.js"></script>
 <script src="shared/burrow.js"></script>
+<script src="shared/voice.js"></script>
+<script src="voice/clips.js"></script>
 <script>
 const P=window.Profiles,MAP=window.AcademyMap,$=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -173,6 +197,31 @@ tabs();
    seconds, and keep the grown-up's place. */
 let redraw=0;window.addEventListener('storage',e=>{if(e.key&&!/^academy-profiles$|^hub-|\.(stars|miss|tokens|learned|stickers)$|-(stars|miss|tokens|learned)$/.test(e.key))return;
   clearTimeout(redraw);redraw=setTimeout(()=>{const f=document.activeElement,id=f&&f.id,y=scrollY;tabs();scrollTo(0,y);if(id&&document.getElementById(id))document.getElementById(id).focus({preventScroll:true})},3000)});
+/* Voices: one talking speed for the whole device, and saving every recording for use without internet (sw.js
+   serves them from the saved copy). */
+(()=>{const V=window.Voice;if(!V)return;const card=$('#voice-card'),msg=$('#vmsg'),prog=$('#vprog'),
+    save=$('#vsave'),stop=$('#vstop'),rm=$('#vremove'),saved=$('#vsaved');
+  card.querySelectorAll('input[name=vspeed]').forEach(r=>{r.checked=r.value===V.speedName();
+    r.onchange=()=>{V.setSpeed(r.value);sample()}});
+  function sample(){V.stop();const t='Hello! This is how fast I will talk.';
+    if(!V.play(t,{})&&'speechSynthesis'in window){const u=new SpeechSynthesisUtterance(t);u.rate=.9*V.speed();speechSynthesis.cancel();speechSynthesis.speak(u)}}
+  $('#vtry').onclick=sample;
+  const can='caches'in window&&isSecureContext;let total=0,job=null;
+  async function count(){if(!can){saved.textContent='This browser can’t save voices for use without internet.';save.hidden=true;return}
+    if(!total)try{total=(await (await fetch('shared/voice-files.json')).json()).length}catch(e){}
+    const n=await V.savedCount();rm.hidden=!n||!!job;
+    saved.textContent=!n?'No voices saved yet.':total&&n>=total?'Every voice is saved on this device.':`${n.toLocaleString()} of ${total?total.toLocaleString():'all'} voices saved on this device.`;
+    save.hidden=!!job||(total&&n>=total)}
+  save.onclick=async()=>{if(job)return;job=new AbortController();save.hidden=true;stop.hidden=false;rm.hidden=true;prog.hidden=false;
+    try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
+    msg.textContent='Saving voices. You can keep using the Academy while this runs.';
+    try{const r=await V.saveAll((d,t)=>{prog.max=t;prog.value=d},job.signal);
+      msg.textContent=r.full?'This device ran out of space, so not every voice was saved. The ones saved so far stay saved.':job.signal.aborted?'Stopped. The voices saved so far stay saved.':r.failed?`Saved, but ${r.failed} voice${r.failed===1?'':'s'} didn’t download. Try again on a better connection.`:'Done. Every room can talk without internet now.'}
+    catch(e){msg.textContent='Saving stopped because the connection dropped or the device is out of space. Try again later.'}
+    job=null;stop.hidden=true;prog.hidden=true;count()};
+  stop.onclick=()=>job&&job.abort();
+  rm.onclick=async()=>{await V.removeAll();msg.textContent='Saved voices removed. Rooms still talk when you’re online.';count()};
+  count()})();
 </script>
 </body>
 </html>
