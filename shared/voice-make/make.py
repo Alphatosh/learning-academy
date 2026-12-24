@@ -45,7 +45,9 @@ if todo:
     d = os.environ.get('KOKORO_DIR', '/tmp/voices')
     K = Kokoro(d + '/kokoro-v1.0.onnx', d + '/voices-v1.0.bin')
     SR = 24000
+    import random; random.shuffle(todo)                    # two runs on one room share the work instead of doing it twice
     for p in todo:
+        if os.path.exists(os.path.join(out, name(p['k']))): continue
         t = p['t']
         for a, b in SAYAS.items(): t = t.replace(a, b)
         t = re.sub('[\U0001F000-\U0001FFFF\u2190-\u21FF\u2600-\u27BF\u2B00-\u2BFF\uFE0F]', '', t).strip() or t   # emoji aren't said
@@ -66,7 +68,7 @@ keep = {name(p['k']) for p in pieces}
 for f in os.listdir(out):
     if f.endswith('.mp3') and f not in keep: os.remove(os.path.join(out, f))
 clips = {p['k']: name(p['k']) for p in sorted(pieces, key=lambda p: p['k'])}
-size = sum(os.path.getsize(os.path.join(out, f)) for f in keep)
+size = sum(os.path.getsize(os.path.join(out, f)) for f in keep if os.path.exists(os.path.join(out, f)))
 with open(os.path.join(out, 'clips.js'), 'w') as f:
     f.write(f'/* Made by shared/voice-make/make.py ({VOICE}, speed {SPEED}): {len(clips)} clips, {size/1e6:.1f} MB. Do not edit by hand.\n'
             '   Each piece of a line (see shared/voice.js) → its recorded clip in this folder. */\n'
