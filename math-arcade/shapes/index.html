@@ -37,6 +37,7 @@
 .intro{max-width:68ch;font-size:19px;margin-top:10px}
 .hello{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:16px;max-width:76ch}
 .hello .buddy{--bs:64px;cursor:default}
+.hello>p:not(.hb){flex:1 1 240px}.hello .hb{flex-basis:100%}
 .hello svg{flex:none;width:64px;height:64px}
 .hello p{margin:0}
 .levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;margin-top:18px}
@@ -180,7 +181,7 @@ const clearMiss=ks=>{if(!ks.length)return;const m=A.get('miss',{});ks.forEach(k=
 
 /* ---------- the level list ---------- */
 function levels(){const b=best();
-  $('#hello').innerHTML=`${Lab.OWL}<p><b>Hoo! I’m Pip.</b> Shapes are everywhere: in windows, wheels, boxes and pizza. Pick a level, and I’ll show you.</p><p style="margin:0"><a class="btn alt" href="../../burrow/index.html"><span aria-hidden="true">🏡</span> My Burrow</a> <span class="muted">Get 3 stars in a level and Pip gives you a sticker for your burrow.</span></p>`;
+  $('#hello').innerHTML=`${Lab.OWL}<p><b>Hoo! I’m Pip.</b> Shapes are everywhere: in windows, wheels, boxes and pizza. Pick a level, and I’ll show you.</p><p class="hb"><a class="btn alt" href="../../burrow/index.html"><span aria-hidden="true">🏡</span> My Burrow</a> <span class="muted">Get 3 stars in a level and Pip gives you a sticker for your burrow.</span></p>`;
   $('#levels').innerHTML=X.LEVELS.map(L=>{const s=b[L.n]||0,head=`<span class="grade">${esc(L.grade)}</span><b>${L.n}. ${esc(L.name)}</b><span class="muted">${esc(L.blurb)}</span>`;
     if(!isOpen(L)){const pv=X.levelOf(L.n-1);return`<div class="lvl off">${head}<span class="tag soon">🔒 Get 3 stars in ${esc(pv.name)} to open</span></div>`}
     return`<a class="lvl" href="#${L.n}">${head}<span class="stars" aria-label="Best: ${s} of 3 stars">${starRow(s)}</span>${s>=3?'<span class="tag ok">✓ Mastered</span>':s===2?'<span class="tag">Getting there</span>':''}${window.Burrow&&Burrow.has('shapes-'+L.n)?`<span class="stk" role="img" aria-label="Sticker earned: ${esc(Burrow.STICKERS['shapes-'+L.n].name)}">${Burrow.svg('shapes-'+L.n)}</span>`:''}</a>`}).join('')+
