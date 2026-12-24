@@ -1,4 +1,4 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 526 clips, 6.9 MB. Do not edit by hand.
+/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 530 clips, 7.0 MB. Do not edit by hand.
    Each piece of a line (see shared/voice.js) → its recorded clip in this folder. */
 var VOICE_CLIPS={"1":"3efa52e02f.mp3",
 "2":"35141dac7b.mp3",
@@ -196,6 +196,10 @@ var VOICE_CLIPS={"1":"3efa52e02f.mp3",
 "pick a solid press it in paint and see what flat shape it prints":"cd14e7b61b.mp3",
 "pick a thing then roll it down the ramp or stack a block on it":"0c8ef327b6.mp3",
 "pick another picture":"8487c3995e.mp3",
+"pip gives you a sticker for your burrow the block tower":"1ecdaa20d0.mp3",
+"pip gives you a sticker for your burrow the happy triangle":"533b3ecf53.mp3",
+"pip gives you a sticker for your burrow the pyramid":"7ef8cd3dd3.mp3",
+"pip gives you a sticker for your burrow the shape house":"5abfcaa747.mp3",
 "pip pressed a flat face of this box in paint":"fe22ef4110.mp3",
 "pip pressed a flat face of this cone in paint":"abbe61f4f3.mp3",
 "pip pressed a flat face of this cube in paint":"071d073c79.mp3",

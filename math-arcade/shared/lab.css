@@ -311,3 +311,9 @@ button.cn-c{cursor:pointer}button.cn-c:hover{filter:brightness(1.06)}
 .cn-ghost{position:fixed;left:0;top:0;z-index:70;pointer-events:none;filter:drop-shadow(0 6px 6px rgba(0,0,0,.3))}
 .cn-row{width:100%}
 @media(max-width:420px){.cn-5{width:52px;height:52px}.cn-10{width:46px;height:46px}.cn-25{width:58px;height:58px}.cn-100{width:60px;height:60px}.cn-200{width:64px;height:64px}}
+
+/* My Burrow: a new sticker on a mini-game's last card, and Pip sized as a buddy */
+.lp-owl .buddy{--bs:72px;cursor:default}
+.newstk{width:min(140px,38vw);margin:8px auto 0;animation:stk-in .9s cubic-bezier(.2,1.4,.4,1)}.newstk svg{width:100%;height:auto;display:block}
+@keyframes stk-in{0%{transform:scale(.2) rotate(-30deg);opacity:0}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.newstk{animation:none}}

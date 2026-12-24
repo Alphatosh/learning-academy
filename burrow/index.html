@@ -142,7 +142,7 @@ function paint(){list=B.mine();const home=$('#home');home.classList.toggle('hold
     '<li style="color:var(--soft)">No stickers yet.</li>';
   const rooms=[...new Set(Object.values(B.STICKERS).map(s=>s.room))];
   $('#find').innerHTML='<h2 style="margin-top:10px">Where stickers come from</h2>'+rooms.map(r=>{const ids=B.inRoom(r),got=ids.filter(id=>list.some(x=>x.id===id)).length,S=B.STICKERS[ids[0]];
-    return`<p><a href="../${r}index.html">${esc(S.roomName)}</a>: ${got} of ${ids.length} stickers, one for each level with 3 stars.</p>`}).join('');
+    return`<p><a href="../${r}index.html">${esc(S.roomName)}</a>: ${got} of ${ids.length} stickers, one for each ${S.per||"level"} with 3 stars.</p>`}).join('');
   const held_=held&&list.find(x=>x.id===held);$('#toTray').hidden=!(held_&&held_.at!=null);$('#cancel').hidden=!held}
 
 function pickUp(id){held=id;paint();tell(`${name(id)}. Now tap a spot in your burrow.`);
