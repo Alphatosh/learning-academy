@@ -95,11 +95,15 @@ for(const[world,mod,file,G,folder]of[['bio','habitats','biology-lab/habitats/hab
   const c=load([file]),levels=c[G]&&c[G].LEVELS;if(!levels){bad(`${world}: no LEVELS in ${file}`);continue}
   for(const L of levels){put(L.skill,folder,lvName(L));put(`${world}.${mod}.${L.n}`,folder,`${lvName(L)}, game`)}}
 
-/* ---------- Globe Trotters: skill names are in Continents.SKILLS; tokens are geo.compass.cont.<level> ---------- */
+/* ---------- Globe Trotters: skill names are in Continents.SKILLS and Canada.SKILLS; tokens are geo.compass.cont.<level> and geo.ticket.can.<level> ---------- */
 {const C=load(['globe-trotters/continents/continents.js']).Continents,ROOM='globe-trotters/continents/';
   if(!C||!C.SKILLS)bad('Globe Trotters: no SKILLS in continents.js');
   else{for(const[id,x]of Object.entries(C.SKILLS))put(id,ROOM,x.fact?`${x.name}?`:cap(x.name));
     for(const L of C.LEVELS)put('geo.compass.cont.'+L.n,ROOM,`Continents & Oceans level ${L.n} (${L.name.toLowerCase()})`)}}
+{const C=load(['globe-trotters/canada/canada.js']).Canada,ROOM='globe-trotters/canada/';
+  if(!C||!C.SKILLS)bad('Globe Trotters: no SKILLS in canada.js');
+  else{for(const[id,x]of Object.entries(C.SKILLS))put(id,ROOM,x.fact?`${x.name}?`:cap(x.name));
+    for(const L of C.LEVELS)put('geo.ticket.can.'+L.n,ROOM,`Canada level ${L.n} (${L.name.toLowerCase()})`)}}
 
 /* ---------- Every skill id a world saves must belong to a room on the map ---------- */
 const map=load(['shared/academy-map.js'],{SKILL_NAMES:N}).AcademyMap;

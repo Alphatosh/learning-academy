@@ -61,7 +61,8 @@ const ROOMS=[
   R('phys','machines/','⚙️','Simple Machines','Levers, pulleys, and swapping force for distance',['phys.machines.']),
   R('bio','habitats/','🦊','Habitats & Adaptations','Where animals live, body features that help, and getting through winter',['bio.habitats.']),
   R('chem','states/','🧊','Solids, Liquids & Gases','Melting, freezing, evaporating, the particle model and the water cycle',['chem.states.']),
-  R('geo','continents/','🌍','Continents & Oceans','The seven continents, the five oceans, and Canada’s three coasts',['geo.cont.','geo.ocean.','geo.fact.','geo.compass.cont.'])];
+  R('geo','continents/','🌍','Continents & Oceans','The seven continents, the five oceans, and Canada’s three coasts',['geo.cont.','geo.ocean.','geo.fact.','geo.compass.cont.']),
+  R('geo','canada/','🍁','Canada','The provinces and territories, their capitals, and their neighbours',['geo.can.','geo.cap.','geo.canfact.','geo.ticket.can.'])];
 ROOMS.forEach(r=>{r.path=WORLDS.find(w=>w.id===r.world).folder+r.folder});
 const world=id=>WORLDS.find(w=>w.id===id);
 const roomAt=path=>ROOMS.find(r=>r.path===path)||null;
