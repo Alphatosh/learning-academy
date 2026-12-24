@@ -1,4 +1,4 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 539 clips, 7.4 MB. Do not edit by hand.
+/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 547 clips, 7.6 MB. Do not edit by hand.
    Each piece of a line (see shared/voice.js) → its recorded clip in this folder. */
 var VOICE_CLIPS={"1":"3efa52e02f.mp3",
 "10":"3f526cec84.mp3",
@@ -369,6 +369,14 @@ var VOICE_CLIPS={"1":"3efa52e02f.mp3",
 "sunny":"9b8845e82b.mp3",
 "super":"e17704048a.mp3",
 "tails":"03bc435999.mp3",
+"tally gives you a sticker for your burrow the apple pictograph":"d07aa47c67.mp3",
+"tally gives you a sticker for your burrow the bar graph":"5bb63ea6b5.mp3",
+"tally gives you a sticker for your burrow the double bars":"3ebcb58626.mp3",
+"tally gives you a sticker for your burrow the marble bag":"ee8ce1a228.mp3",
+"tally gives you a sticker for your burrow the sorting buttons":"f0cb574daa.mp3",
+"tally gives you a sticker for your burrow the spinner":"ddb5c9398d.mp3",
+"tally gives you a sticker for your burrow the sunflower line graph":"4b684ed621.mp3",
+"tally gives you a sticker for your burrow the tally card":"4a70832fab.mp3",
 "tally marks":"9b9d9a4565.mp3",
 "tally's pick bar graphs that count by 2s 5s or 10s was tricky last time":"3e6cbae222.mp3",
 "tally's pick chance as a fraction was tricky last time":"7348e62803.mp3",

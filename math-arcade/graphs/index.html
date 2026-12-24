@@ -17,6 +17,10 @@
 <script src="voice/clips.js"></script>
 <script src="../shared/arcade.js"></script>
 <script src="graphs.js"></script>
+<script src="../../shared/fx.js"></script>
+<script src="../../shared/buddy.js"></script>
+<script src="../../shared/burrow.js"></script>
+<script src="../shared/tally.js"></script>
 <style>
 /* VOICE: Tally the raccoon sorts, counts and graphs the Academy's science results. Calm and clear; no clock anywhere.
    IDEA: kids build graphs with their hands (sort, tap tally marks, set bars, spin a spinner, slide along a line),
@@ -35,8 +39,15 @@ a{color:var(--teal2)}
 .btn.acc{background:var(--teal);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.3)}
 .emo{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;line-height:1;font-style:normal}
 .intro{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:10px}
-.intro p{max-width:62ch;font-size:19px;margin:0}
+.intro p{max-width:62ch;font-size:19px;margin:0;flex:1 1 280px}
 .tally-face{font-size:64px}
+.intro .buddy{--bs:80px;cursor:default}
+.qcard .prompt .buddy{--bs:clamp(64px,9vw,84px)}
+.done>.buddy{--bs:84px;cursor:default}
+.lvl .stk{display:block;width:48px;height:48px;margin-top:4px}.lvl .stk svg{width:100%;height:100%;display:block}
+.newstk{width:min(140px,38vw);margin:8px auto 0;animation:stk-in .9s cubic-bezier(.2,1.4,.4,1)}.newstk svg{width:100%;height:auto;display:block}
+@keyframes stk-in{0%{transform:scale(.2) rotate(-30deg);opacity:0}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.newstk{animation:none}}
 .levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;margin-top:18px}
 .lvl{display:grid;gap:4px;align-content:start;padding:18px;border-radius:20px;background:var(--card);border:2px solid var(--line);color:var(--ink);text-decoration:none}
 a.lvl:hover{border-color:var(--teal)}
@@ -181,7 +192,7 @@ button.sthing{cursor:pointer}button.sthing:hover{border-color:var(--sun)}
 <main class="band"><div class="wrap">
   <section id="vLevels">
     <h1>Graph Lab</h1>
-    <div class="intro"><span class="emo tally-face" aria-hidden="true">🦝</span><p>Tally the raccoon loves to sort, count and graph. Help Tally sort things, count with tally marks, build picture graphs and bar graphs, test your luck with marbles and spinners, and follow a sunflower as it grows.</p></div>
+    <div class="intro"><span class="emo tally-face" aria-hidden="true">🦝</span><p>Tally the raccoon loves to sort, count and graph. Help Tally sort things, count with tally marks, build picture graphs and bar graphs, test your luck with marbles and spinners, and follow a sunflower as it grows. Get ★★★ in a level's Grand Prix and Tally gives you a sticker for <a href="../../burrow/index.html">🏡 My Burrow</a>.</p></div>
     <div class="pick" id="pick"></div>
     <div class="levels" id="levels"></div>
   </section>
@@ -230,6 +241,11 @@ function paintSound(){const on=soundOn(),can=canSound();document.documentElement
   document.querySelectorAll('[data-sound]').forEach(b=>{b.setAttribute('aria-pressed',on);b.textContent=on?'🔊 Sound on':can?'🔇 Sound off':'🔇 No sound here'})}
 document.querySelectorAll('[data-sound]').forEach(b=>b.onclick=()=>{if(!canSound())return;A.set('graphs-voice',!soundOn());if(!soundOn())hush();paintSound()});
 A.paintStars();paintSound();
+/* Tally who reacts (shared/buddy.js, math-arcade/shared/tally.js): a happy hop for a right answer, a thinking tilt for a slip,
+   a dance at the end. Little sounds (shared/fx.js) follow the Sound switch. 3 stars in a Grand Prix gives the level's sticker. */
+const BUD=!!(window.Buddy&&window.TALLY),fx=(k,n)=>{if(window.Fx)Fx[k](n)};if(window.Fx)Fx.use(soundOn);
+const tally=(m,ms)=>{if(BUD)Buddy.mood($('#doneBuddy')||$('#qTally'),m,ms)};
+if(BUD){const f=document.querySelector('#vLevels .tally-face');if(f)f.outerHTML=`<span class="buddy" data-face="idle" role="img" aria-label="Tally the raccoon">${TALLY}</span>`}
 /* Ask "Who's playing?" if this tab hasn't picked a player yet (opened straight from a link) */
 if(window.Profiles&&Profiles.canSave&&!Profiles.picked())Profiles.picker({required:true,reload:true});
 
@@ -249,7 +265,7 @@ function levels(){const b=best(),tk=A.tokens();
     if(!isOpen(L))return`<div class="lvl off">${g}<b>${L.n}. ${esc(L.name)}</b><span class="muted">${esc(L.blurb)}</span><span class="tag soon">🔒 Get ★★★ in level ${L.n-1}'s Grand Prix first</span></div>`;
     const s=b[L.n]||0,t=tk['data.lv.'+L.n]||0;
     return`<a class="lvl" href="#${L.n}">${g}${t?`<span class="tag">🚀 Head start ready</span>`:''}<b>${L.n}. ${esc(L.name)}</b><span class="muted">${esc(L.blurb)}</span>
-      <span class="stars" aria-label="Best: ${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</span>${s?`<span class="how">${WORD[s]}</span>`:''}</a>`}).join('');
+      <span class="stars" aria-label="Best: ${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</span>${s?`<span class="how">${WORD[s]}</span>`:''}${window.Burrow&&Burrow.has('graphs-'+L.n)?`<span class="stk" role="img" aria-label="Sticker earned: ${esc(Burrow.STICKERS['graphs-'+L.n].name)}">${Burrow.svg('graphs-'+L.n)}</span>`:''}</a>`}).join('');
   /* coach's pick: the most-missed Graph Lab skill, back to the Learn card that teaches it */
   const w=A.weakest?Object.entries(A.get('miss',{})).filter(([k,n])=>k.startsWith('data.')&&n>0).sort((a,b)=>b[1]-a[1])[0]:null,k=w&&X.SKILLS[w[0]],L=k&&X.levelOf(k.level);
   $('#pick').innerHTML=k&&isOpen(L)?`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Tally's pick:</b> <b>${esc(k.name)}</b> was tricky last time.</p><a class="btn" href="#${L.n}-learn-${k.card}">Look again</a>`:'';
@@ -385,12 +401,12 @@ function builder(el,b,onRight,above){bv=b.start?b.start.slice():b.want.map(()=>0
 function frame(){$('#stage').innerHTML=`<div class="card qcard">
     ${mode==='practice'?'<div class="dots" id="dots" role="img"></div>':'<div class="gp" id="gp" role="img"></div>'}
     <p class="note" id="note"></p>
-    <div class="prompt" id="qPrompt"><button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p id="qText"></p></div>
+    <div class="prompt" id="qPrompt">${BUD?Buddy.html(TALLY,'Tally the raccoon: hear the question again').replace('<button','<button id="qTally"'):''}<button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p id="qText"></p></div>
     <div class="qshow" id="qShow"></div>
     <div class="choices" id="qCh" style="justify-content:center"></div>
     <div class="fb" id="fb" aria-live="polite"></div>
     <div class="done" id="done" hidden></div></div>`;
-  $('#qSay').onclick=speakQ;$('#qCh').onclick=e=>{const b=e.target.closest('button');if(b)answer(b,b.dataset.v)}}
+  $('#qSay').onclick=speakQ;const tb=$('#qTally');if(tb)tb.onclick=()=>{fx('pop');tally('happy',900);speakQ()};$('#qCh').onclick=e=>{const b=e.target.closest('button');if(b)answer(b,b.dataset.v)}}
 function paintDots(){const d=$('#dots');if(!d)return;d.setAttribute('aria-label',`Question ${Math.min(done+1,GOAL)} of ${GOAL}`);
   d.innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${res[i]===1?'on':res[i]===0?'try':''}"></i>`).join('')}
 /* the Grand Prix: a bar graph race. Your kart's bar grows with each right answer; the rivals' bars grow too, but stop at 7,
@@ -412,7 +428,7 @@ function startPlay(){mode='play';asked={};steps('play');pos=0;riv=[0,0,0];misses
   turbo=(A.tokens()[tokenId()]||0)>0;if(turbo){pos=HEAD;$('#note').textContent=`🚀 Head start: you begin ${HEAD} squares ahead!`}
   paintRace();nextQ()}
 
-function nextQ(){busy=false;const ts=lv.types,type=mode==='practice'?ts[qi%ts.length]:X.pick(ts);qi++;
+function nextQ(){busy=false;tally('idle');const ts=lv.types,type=mode==='practice'?ts[qi%ts.length]:X.pick(ts);qi++;
   const av=asked[type]||(asked[type]=[]);q=X.question({type,avoid:av});if(av.includes(q.topic))asked[type]=[q.topic];else av.push(q.topic);
   $('#qText').textContent=q.ask;$('#fb').innerHTML='';const show=$('#qShow'),ch=$('#qCh');
   if(q.build){show.innerHTML='';ch.innerHTML='';builder(show,q.build,null,q.show);ch.innerHTML='<button class="btn acc" data-v="check">Check my graph</button>'}
@@ -428,10 +444,10 @@ function answer(b,v){if(busy||!b||b.disabled)return;quiet();
   busy=true;const all=[...document.querySelectorAll('#qCh button,#qShow button.sthing')];all.forEach(x=>x.disabled=true);
   document.querySelectorAll('#qShow .hit').forEach(h=>h.onclick=null);document.querySelectorAll('#qShow .stp button').forEach(x=>x.disabled=true);
   if(!q.build){const right=all.find(x=>x.dataset.v===q.ans);if(right)right.classList.add('good')}
-  if(ok){const p=X.pick(['Yes!','Great job!','You got it!','Super!']);$('#fb').innerHTML=`<p class="yes">${p}</p>`;say(p);
+  if(ok){const p=X.pick(['Yes!','Great job!','You got it!','Super!']);$('#fb').innerHTML=`<p class="yes">${p}</p>`;say(p);tally('happy');fx('right',mode==='practice'?done:pos);
     if(mode==='practice'){res[done]=1;done++;if(pr[q.skill]!=='miss')pr[q.skill]='ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1200)}
     else{pos++;riv=riv.map(r=>Math.min(RACE-1,r+(Math.random()<.45?1:0)));paintRace();later(pos>=RACE?finishPlay:nextQ,A.reduce?900:1500)}}
-  else{A.shake(b);A.miss(q.skill);
+  else{A.shake(b);A.miss(q.skill);tally('think',60000);fx('wrong');
     if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else{misses++;riv=riv.map(r=>Math.min(RACE-1,r+(Math.random()<.6?1:0)));paintRace()}
     if(q.build){const B=q.build;bv=B.want.slice();const g=$('#qShow .gwrap');g.innerHTML=B.kind==='bar'?X.svg.barSvg(B.D,{build:bv,step:B.step,max:B.max}):B.kind==='picto'?X.svg.pictoSvg(B.D,{build:bv,rows:B.max}):X.svg.lineSvg(B.P,{hide:B.i,build:bv,max:B.max});
       document.querySelectorAll('#qShow .stp > span').forEach((s,i)=>s.innerHTML=`${B.kind==='point'?'':`<span class="emo" aria-hidden="true">${B.D.kinds[i].e}</span> `}${bv[i]}${B.kind==='point'?' cm':''}`)}
@@ -439,7 +455,10 @@ function answer(b,v){if(busy||!b||b.disabled)return;quiet();
     say('Not quite. '+q.explainSay+' Tap Next.');$('#go').onclick=()=>mode==='practice'&&done>=GOAL?finishPractice():nextQ();$('#go').focus()}}
 
 function finish(html,speakLine){['#qPrompt','#qShow','#qCh','#fb','#note'].forEach(s=>$(s).hidden=true);
-  const d=$('#done');d.innerHTML=html;d.hidden=false;A.confetti();say(speakLine);d.querySelector('.btn').focus()}
+  const d=$('#done');d.innerHTML=html;d.hidden=false;A.confetti();fx('done');
+  /* the question (and Tally beside it) is hidden now, so Tally comes to dance on the card */
+  if(BUD){d.insertAdjacentHTML('afterbegin',Buddy.html(TALLY,'Tally the raccoon, dancing').replace('<button','<button id="doneBuddy" tabindex="-1"'));tally('dance')}
+  say(speakLine);d.querySelector('.btn').focus()}
 /* misses are cleared only for skills answered right, with no slips, in this practice */
 function finishPractice(){const t=A.tokens(),had=(t[tokenId()]||0)>0;
   Object.keys(pr).filter(k=>pr[k]==='ok').forEach(k=>{const m=A.get('miss',{});if(m[k]){delete m[k];A.set('miss',m)}});
@@ -450,10 +469,13 @@ function finishPractice(){const t=A.tokens(),had=(t[tokenId()]||0)>0;
   $('#again').onclick=()=>{startPractice();$('#stage').scrollIntoView({block:'start'})}}
 function finishPlay(){if(turbo)A.useToken([tokenId()]);const s=misses<=1?3:misses<=3?2:1;A.addStars(s);
   const b=best(),was=b[lv.n]||0;b[lv.n]=Math.max(was,s);A.set('graphs-best',b);const nx=X.LEVELS[lv.n],opened=nx&&s>=3&&was<3&&!A.get('graphs-unlock',false);
+  /* 3 stars is mastered: the first time, Tally gives this level's sticker for My Burrow */
+  const sid='graphs-'+lv.n,stk=s===3&&window.Burrow&&Burrow.STICKERS[sid]&&Burrow.give(sid),SK=stk&&Burrow.STICKERS[sid];if(stk)setTimeout(()=>fx('sticker'),900);
   const msg=s===3?(nx?(opened?`Mastered! Level ${nx.n} is open.`:'Mastered!'):'Mastered! That is every level of the Graph Lab.'):s===2?'Progressing! Win with one slip or none to master it.':'You finished! Practise again, then race for more stars.';
   finish(`<h2>You won the Graph Grand Prix!</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div><p>${msg}</p>
-    <div class="row" style="justify-content:center">${nx&&isOpen(nx)?`<a class="btn acc" href="#${nx.n}">Next: ${esc(nx.name)} &rarr;</a>`:''}<button class="btn ${nx&&isOpen(nx)?'alt':'acc'}" id="again">Race again</button><a class="btn alt" href="#">All levels</a></div>`,
-    `You won the Graph Grand Prix! ${s===3?'Mastered!':s===2?'Progressing!':'You finished!'}`+(opened?' The next level is open.':''));
+    ${stk?`<div class="newstk" role="img" aria-label="A new sticker: ${esc(SK.name)}">${Burrow.svg(sid)}</div><p><b>Tally gives you a sticker for your burrow: the ${esc(SK.name)}!</b></p>`:''}
+    <div class="row" style="justify-content:center">${stk?'<a class="btn acc" href="../../burrow/index.html"><span aria-hidden="true">🏡</span> Put it in my burrow</a>':''}${nx&&isOpen(nx)?`<a class="btn ${stk?'alt':'acc'}" href="#${nx.n}">Next: ${esc(nx.name)} &rarr;</a>`:''}<button class="btn ${nx&&isOpen(nx)?'alt':'acc'}" id="again">Race again</button><a class="btn alt" href="#">All levels</a></div>`,
+    `You won the Graph Grand Prix! ${s===3?'Mastered!':s===2?'Progressing!':'You finished!'}`+(opened?' The next level is open.':'')+(stk?` Tally gives you a sticker for your burrow: the ${SK.name}!`:''));
   $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}
 
 function route(){stopTimers();hush();const[n,step,arg]=location.hash.slice(1).split('-');const L=X.LEVELS.find(x=>String(x.n)===n&&isOpen(x));

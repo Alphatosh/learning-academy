@@ -125,10 +125,26 @@ store['academy-profiles']=JSON.stringify({v:1,list:[{id:'p1',avatar:'fox',name:'
     ok(r.moods.includes('dance'),'Pip dances at the end of the game');
     w.close()}
 
+  console.log('Math Arcade: Tally in the Graph Lab');
+  {const r={whole:'Graphs'};w=await open('math-arcade/graphs/index.html','#1-practice',r);
+    ok(d().querySelector('#qTally.buddy')&&d().querySelector('#vLevels .buddy'),'Tally sits by the question and says hello on the level list');
+    const pick=()=>{const q=r.q;return[...d().querySelectorAll('#qCh button,#qShow button.sthing')].find(b=>b.dataset.v===q.ans)};
+    await tap([...d().querySelectorAll('#qCh button,#qShow button.sthing')].find(b=>b.dataset.v!==r.q.ans),w);
+    ok(r.moods.slice(-1)[0]==='think','a slip: Tally thinks');
+    w.location.hash='#1-play';await sleep(60);
+    for(let i=0;i<40&&d().querySelector('#done').hidden;i++){const b=pick();if(b)await tap(b,w);await sleep(30)}
+    const dn=d().querySelector('#done');
+    ok(!dn.hidden&&/3 of 3 stars/.test(dn.innerHTML)&&stickers('p1').got['graphs-1']&&/Sorting Buttons/.test(dn.innerHTML)&&dn.querySelector('a[href="../../burrow/index.html"]'),
+      'a Grand Prix with no slips: 3 stars, the Sorting Buttons and a way to the burrow');
+    ok(r.moods.includes('happy')&&r.moods.includes('dance')&&dn.querySelector('#doneBuddy'),'Tally hops and dances');
+    ok(r.said.filter(x=>/sticker/i.test(x.t)).every(x=>x.voice==='clip')&&r.said.some(x=>/sticker/i.test(x.t)),'the sticker line plays in the recorded voice');
+    w.location.hash='';await sleep(60);ok(d().querySelector('.lvl .stk'),'the level card shows the sticker');
+    w.close()}
+
   console.log('My Burrow');
   const b={};w=await open('burrow/index.html','',b);
   let tray=[...d().querySelectorAll('#tray .stk')];const sun=d().querySelector('.stk[data-id="weather-1"]');
-  ok(tray.length===6&&tray.every(t=>t.classList.contains('new')),'the 6 new stickers wait in the tray');
+  ok(tray.length===7&&tray.every(t=>t.classList.contains('new')),'the 7 new stickers wait in the tray');
   ok(/new sticker/.test(d().querySelector('#msg').textContent),'the page says there is a new sticker');
   await tap(sun,w);ok(d().querySelector('#home').classList.contains('holding'),'tapping a sticker picks it up');
   await tap(d().querySelector('.spot[data-i="1"]'),w);
@@ -159,7 +175,7 @@ store['academy-profiles']=JSON.stringify({v:1,list:[{id:'p1',avatar:'fox',name:'
   ok(!close.length,`the ${SP.length} burrow spots don't overlap${close.length?' ('+close.join(', ')+')':''}`);
   ok(SP.every(s=>s.x-22>=28&&s.x+22<=372&&s.y-22>=46&&s.y+22<=250),'every spot is inside the burrow');
   const V=require(path.join(ROOT,'shared/voice.js'));
-  for(const room of ['burrow','science-explorers/weather','science-explorers/senses','science-explorers/plants','science-explorers/float','math-arcade/lab','math-arcade/shapes']){const clips=require(path.join(ROOT,room,'voice/clips.js')),lines=require(path.join(ROOT,room,'voice/lines.js'));
+  for(const room of ['burrow','science-explorers/weather','science-explorers/senses','science-explorers/plants','science-explorers/float','math-arcade/lab','math-arcade/shapes','math-arcade/graphs']){const clips=require(path.join(ROOT,room,'voice/clips.js')),lines=require(path.join(ROOT,room,'voice/lines.js'));
     const miss=lines.flatMap(l=>V.split(l)).filter(p=>!clips[V.key(p)]||!fs.existsSync(path.join(ROOT,room,'voice',clips[V.key(p)])));
     ok(!miss.length,`${room}: every listed line has its clips${miss.length?' (missing: '+miss.slice(0,3).join(' | ')+')':''}`)}
   console.log(fails?`${fails} problem(s)`:'All good');process.exit(fails?1:0)})();
