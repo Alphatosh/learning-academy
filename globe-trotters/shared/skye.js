@@ -23,16 +23,18 @@ const outlines=(M,places,hl,sea)=>[...hl].filter(id=>sea?M.ocean[id]:M.cont[id])
 /* names, white-edged so they read on any colour; the Pacific is named on both edges of the map */
 const names=(M,places,ids,fs=26)=>ids.flatMap(id=>(id==='pacific'&&M.label.pacific2?[M.label.pacific,M.label.pacific2]:[M.label[id]]).map(pt=>[id,pt]))
   .map(([id,pt])=>!pt||!places[id]?'':`<text x="${pt[0]}" y="${pt[1]}" class="mlab" text-anchor="middle" dominant-baseline="middle" pointer-events="none" paint-order="stroke" stroke="#ffffff" stroke-width="6" stroke-linejoin="round" fill="#1d1f24" font-size="${fs}" font-weight="800" font-family="'Baloo 2',Nunito,sans-serif">${esc(places[id].w)}</text>`).join('');
-function map(M,places,o={}){const hl=new Set(o.hl||[]),tap=!!o.tap;
+/* o.under: extra drawing under the shapes (land that can't be tapped); o.over: on top of them (pointers, dots);
+   o.lakeOver: lakes drawn over the land (Canada's lakes), not under it (the Caspian Sea on the world map) */
+function map(M,places,o={}){const hl=new Set(o.hl||[]),tap=!!o.tap,lake=M.lake?`<path class="base" d="${M.lake}" fill="${hl.size?DIMSEA:SEA}" pointer-events="none"/>`:'';
   const shape=(id,d,ocean)=>{const f=fillOf(id,places,hl,ocean),a=tap?` role="button" tabindex="0" aria-label="${esc(places[id].w)}"`:'';
     return`<path class="rg${ocean?' sea':' land'}${hl.has(id)?' on':''}" data-r="${id}" d="${d}" fill="${f}"${ocean?'':` stroke="${f}" stroke-width="0.8" stroke-linejoin="round"`}${a}/>`};
   return`<svg class="wmap" viewBox="0 0 ${M.w} ${M.h}" role="${tap?'group':'img'}" aria-label="${esc(o.label||'A map of the world')}">`
     +`<path class="base" d="${M.sphere}" fill="${hl.size?DIMSEA:SEA}"/>`
     +Object.entries(M.ocean).map(([k,d])=>shape(k,d,true)).join('')+`<g class="hls">${outlines(M,places,hl,true)}</g>`
-    +`<path class="base" d="${M.lake}" fill="${hl.size?DIMSEA:SEA}" pointer-events="none"/>`
+    +(o.under||'')+(o.lakeOver?'':lake)
     +Object.entries(M.cont).map(([k,d])=>shape(k,d,false)).join('')
-    +`<g class="hll">${outlines(M,places,hl,false)}</g><path d="${M.sphere}" fill="none" stroke="#2c5f8f" stroke-width="2" pointer-events="none"/>`
-    +`<g class="labg">${names(M,places,o.labels||[],o.fs)}</g>`
+    +`<g class="hll">${outlines(M,places,hl,false)}</g>`+(o.lakeOver?lake:'')+`<path d="${M.sphere}" fill="none" stroke="#2c5f8f" stroke-width="2" pointer-events="none"/>`
+    +(o.over||'')+`<g class="labg">${names(M,places,o.labels||[],o.fs)}</g>`
     +(o.skye?`<g class="skye" style="transform:translate(${o.skye[0]}px,${o.skye[1]}px)" pointer-events="none">${SKYE}</g>`:'')+'</svg>'}
 function paint(svg,M,places,o={}){const hl=new Set(o.hl||[]);
   svg.querySelectorAll('.rg').forEach(e=>{const ocean=e.classList.contains('sea'),f=fillOf(e.dataset.r,places,hl,ocean);e.setAttribute('fill',f);if(!ocean)e.setAttribute('stroke',f);e.classList.toggle('on',hl.has(e.dataset.r))});
