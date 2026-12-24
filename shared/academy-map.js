@@ -24,6 +24,7 @@ const ROOMS=[
   R('arcade','arena/','🥊','Training Arena','Learning each racing skill with pictures and no clock',[]),
   R('arcade','pond/','🐸','Hoppy’s Number Pond','The number line, hopping to add and take away, and patterns',[]),
   R('arcade','lab/','🔬','Hands-on Lab','Counting, place value, fractions, arrays, balance and coins with things to move',[]),
+  R('arcade','graphs/','📊','Graph Lab','Sorting, tally marks, graphs and chance',['data.']),
   R('reading','garden/','🌻','Sound Garden','Which sound each letter makes',['read.letter.','read.sounds.']),
   R('reading','harbor/','⛵','Rhyme Harbour','Hearing words that rhyme',['read.rhyme.','read.wind.']),
   R('reading','yard/','🧱','Builder’s Yard','Blending sounds into short words',['read.build.','read.crane.']),

@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en" data-link="https://alphatosh.github.io/learning-academy/math-arcade/graphs/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graph Lab · Math Arcade</title>
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" href="../../shared/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../shared/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Academy">
+<link href="../../shared/fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="../shared/arcade.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../../shared/voice.js"></script>
+<script src="voice/clips.js"></script>
+<script src="../shared/arcade.js"></script>
+<script src="graphs.js"></script>
+<style>
+/* VOICE: Tally the raccoon sorts, counts and graphs the Academy's science results. Calm and clear; no clock anywhere.
+   IDEA: kids build graphs with their hands (sort, tap tally marks, set bars, spin a spinner, slide along a line),
+   then answer questions the graph helps with. Grade by grade, from Kindergarten sorting to Grade 6 line graphs.
+   PICTURE: graphs drawn in graphs.js as SVG with emoji from Emoji 11 or older; Grades 5 and 6 get plainer graph paper.
+   COLOUR and TYPE: arcade asphalt and red, data teal; Baloo 2 + Nunito.
+   LAYOUT: level list with grade chips; a level is Learn (hands-on cards) → Practice (5) → 🏁 Graph Grand Prix (8 right answers win;
+   your kart is a bar on a bar graph). 3 stars in the Grand Prix is "mastered" and opens the next level; 2 is "progressing". */
+:root{--teal:light-dark(#0f7d73,#4fd1c1);--teal2:light-dark(#0b5e57,#86e3d7);--b0:#e8412c;--b1:#1f6fc0;--b2:#f2b705;--b3:#2f8a3d;--ga:#1f6fc0;--gb:#f28c28}
+a{color:var(--teal2)}
+.spk{display:inline-grid;place-items:center;flex:none;width:52px;height:52px;border-radius:50%;border:0;background:var(--teal);color:#fff;font-size:24px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.spk:active{transform:translateY(2px);box-shadow:none}
+.nosound .spk{display:none}
+.sound{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:17px;font-weight:700;cursor:pointer}
+.sound[aria-pressed=false]{background:rgba(0,0,0,.3)}
+.btn.acc{background:var(--teal);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.emo{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;line-height:1;font-style:normal}
+.intro{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.intro p{max-width:62ch;font-size:19px;margin:0}
+.tally-face{font-size:64px}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;margin-top:18px}
+.lvl{display:grid;gap:4px;align-content:start;padding:18px;border-radius:20px;background:var(--card);border:2px solid var(--line);color:var(--ink);text-decoration:none}
+a.lvl:hover{border-color:var(--teal)}
+.lvl b{font:800 23px/1.1 'Baloo 2',sans-serif}
+.lvl.off{opacity:.62}
+.lvl .stars{font-size:26px;color:light-dark(#a36f00,#ffcf3d);letter-spacing:2px}
+.lvl .how{font-weight:700}
+.tag{justify-self:start;font:700 14px 'Baloo 2',sans-serif;padding:2px 10px;border-radius:999px;background:var(--sun);color:#2e2300}
+.tag.gr{background:light-dark(#d9f2ee,#123a36);color:var(--teal2)}
+.tag.soon{background:var(--line);color:var(--ink)}
+.pick{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:16px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.steps a{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 18px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 19px 'Baloo 2',sans-serif;text-decoration:none}
+.steps a[aria-current]{background:var(--teal);border-color:var(--teal);color:#fff}
+.steps i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(127,127,127,.18)}
+.grown{border-top:2px solid var(--line)}
+.grown ul{max-width:80ch;padding-left:20px;margin:8px 0 0}
+.unlock{display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:700}
+.unlock input{width:26px;height:26px}
+/* graphs (classes used inside graphs.js's SVGs) */
+svg .gbg{fill:var(--card);stroke:var(--line);stroke-width:2}
+svg .gtt{font:800 17px 'Baloo 2',sans-serif;fill:var(--ink)}
+svg .gl{font:700 13px Nunito,sans-serif;fill:var(--ink)}
+svg .gn{font:700 13px Nunito,sans-serif;fill:var(--soft)}
+svg .gk{font:700 13px Nunito,sans-serif;fill:var(--ink)}
+svg .gax{stroke:var(--ink);stroke-width:2.5}
+svg .ggr{stroke:var(--line);stroke-width:1.5}
+svg .gv{stroke-dasharray:2 4}
+svg .gbar.b0{fill:var(--b0)}svg .gbar.b1{fill:var(--b1)}svg .gbar.b2{fill:var(--b2)}svg .gbar.b3{fill:var(--b3)}
+svg .gbar.ga{fill:var(--ga)}svg .gbar.gb{fill:var(--gb)}
+svg .hit{fill:transparent;cursor:pointer}
+svg .hit:hover{fill:rgba(15,125,115,.12)}
+svg .gline{fill:none;stroke:var(--teal);stroke-width:4;stroke-linejoin:round}
+svg .gline.gdash{stroke-dasharray:8 7}
+svg .gdot{fill:var(--teal);stroke:var(--card);stroke-width:2.5}
+svg .gdot.gnew{fill:var(--gb)}
+svg .gmark{stroke:var(--gb);stroke-width:3;stroke-dasharray:6 5}
+svg .gext{fill:none;stroke:var(--gb);stroke-width:4;stroke-dasharray:8 7}
+svg .tl{stroke:var(--ink);stroke-width:3.5;stroke-linecap:round}
+svg .bag{fill:light-dark(#e9d3a8,#5a4630);stroke:light-dark(#9a7a4a,#c9a874);stroke-width:3}
+svg .bagtop{fill:none;stroke:light-dark(#9a7a4a,#c9a874);stroke-width:3}
+svg .bagtie{fill:none;stroke:#c4301d;stroke-width:4;stroke-linecap:round}
+svg .spedge{stroke:var(--ink);stroke-width:3}
+.needle{transition:transform .9s cubic-bezier(.2,.8,.3,1)}
+.lit-a .gbar.gb,.lit-b .gbar.ga{opacity:.15}
+/* question card */
+.qcard{display:grid;gap:14px;justify-items:center;text-align:center}
+.prompt{display:flex;align-items:center;gap:12px;justify-content:center}
+.prompt p{font:800 clamp(20px,3vw,26px)/1.2 'Baloo 2',sans-serif;margin:0;max-width:36ch}
+.qshow{display:grid;place-items:center;gap:8px;width:100%}
+.qshow svg{width:min(100%,440px);height:auto;display:block}
+.qshow .tally svg{width:auto;height:58px;max-width:100%}
+.bignum{font:800 64px/1 'Baloo 2',sans-serif;margin:0}.bignum.small{font-size:24px}
+.scene{font-size:64px;margin:0}
+.bagbox svg,.bags svg{width:150px;height:auto}
+.bags{display:flex;gap:20px;justify-content:center;flex-wrap:wrap}
+.bags figure{margin:0;display:grid;justify-items:center;gap:4px;font:800 19px 'Baloo 2',sans-serif}
+.spinbox svg{width:min(190px,48vw);height:auto}
+.tchart{border-collapse:collapse;background:var(--card);border:2px solid var(--line);border-radius:12px;font-size:18px;min-width:min(100%,280px)}
+.tchart caption{font:800 18px 'Baloo 2',sans-serif;padding:4px}
+.tchart th,.tchart td{border:2px solid var(--line);padding:6px 12px;text-align:left}
+.tchart td svg{height:26px;width:auto;display:block}
+.tchart td.num{font:800 22px 'Baloo 2',sans-serif;text-align:center}
+.groups2{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:560px}
+.sgroup{border:3px dashed var(--line);border-radius:18px;padding:8px;display:grid;gap:6px;align-content:start;background:var(--bg)}
+.sgroup.lit{border-color:var(--teal);border-style:solid}
+.sgroup b{font:800 19px 'Baloo 2',sans-serif}
+.sitems{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.sthing{display:inline-grid;place-items:center;width:56px;height:56px;border-radius:14px;background:var(--card);border:2px solid var(--line);font-size:36px;padding:0;color:var(--ink)}
+button.sthing{cursor:pointer}button.sthing:hover{border-color:var(--sun)}
+.sthing svg{width:44px;height:44px}
+.sthing.good{background:var(--good);border-color:var(--good)}
+.sthing.sel{border-color:var(--teal);box-shadow:0 0 0 4px var(--teal)}
+.choice.txt{font-size:22px;height:auto;min-height:64px;padding:8px 18px}
+.choice.pic{height:auto;min-height:72px;display:grid;justify-items:center;gap:2px;padding:6px 12px;font-size:17px}
+.choice.pic .emo{font-size:36px}
+.choice.pic svg{height:30px;width:auto}
+.choice.saying{border-color:var(--teal);box-shadow:0 0 0 4px var(--teal)}
+.fb{display:grid;gap:12px;justify-items:center;min-height:30px;max-width:600px}
+.fb .yes{font:800 26px 'Baloo 2',sans-serif;color:var(--good);margin:0}
+.dots{display:flex;gap:8px}
+.dots i{width:24px;height:24px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--good)}.dots i.try{background:var(--sun)}
+.note{margin:0;font-weight:700;color:var(--good)}
+/* building a graph */
+.build{display:grid;gap:10px;justify-items:center;width:100%}
+.build .gwrap svg{width:min(100%,440px);height:auto}
+.steppers{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.stp{display:grid;grid-template-columns:auto auto auto;align-items:center;gap:6px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:4px 8px}
+.stp button{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:800 22px 'Baloo 2',sans-serif;cursor:pointer}
+.stp span{min-width:3.6em;text-align:center;font:800 18px 'Baloo 2',sans-serif}
+/* learn */
+.ltabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.ltabs a{display:inline-flex;align-items:center;gap:6px;min-height:52px;padding:0 14px;border-radius:26px;border:2px solid var(--line);font:800 19px 'Baloo 2',sans-serif;color:var(--ink);text-decoration:none}
+.ltabs a[aria-current]{background:var(--teal);border-color:var(--teal);color:#fff}
+.lhead{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.lhead .big{font-size:clamp(56px,11vw,84px)}
+.lsay{font-size:20px;margin:0;max-width:60ch;text-align:left}
+.lwidget{display:grid;gap:12px;justify-items:center;margin-top:16px}
+.lwidget svg{width:min(100%,440px);height:auto}
+.lnext{margin-top:20px}
+.tray{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:64px;padding:8px;border-radius:18px;background:var(--bg);width:100%;max-width:560px}
+.bins{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:560px}
+.bin{border:3px dashed var(--teal);border-radius:18px;padding:8px;min-height:120px;background:var(--card);cursor:pointer;display:grid;align-content:start;gap:6px;color:var(--ink);font:inherit}
+.bin b{font:800 20px 'Baloo 2',sans-serif}
+.likeline{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%;max-width:560px}
+.likeline span{padding:8px 4px;border-radius:12px;background:var(--bg);font:800 17px 'Baloo 2',sans-serif;text-align:center}
+.likeline span.on{background:var(--teal);color:#fff}
+.mctl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.mctl .stp b{width:20px;height:20px;border-radius:50%;display:inline-block}
+.cmp{display:grid;gap:6px;justify-items:start}
+.cmp div{display:flex;gap:4px;font-size:30px;align-items:center}
+.cmp i{display:inline-block;width:34px;height:34px;border-radius:8px;border:3px dashed var(--line)}
+.cmp .x{outline:3px solid var(--gb);border-radius:8px}
+.rangebox{display:grid;gap:6px;width:min(100%,440px)}
+.rangebox input{width:100%;height:40px}
+.readout{font:800 22px 'Baloo 2',sans-serif;margin:0}
+.results{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:560px}
+.results span{padding:4px 10px;border-radius:10px;background:var(--bg);font-weight:800}
+/* 🏁 Graph Grand Prix */
+.gp svg{width:min(100%,520px);height:auto;display:block}
+.gp .kart{transition:transform .7s ease-in-out}
+.done{display:grid;gap:12px;justify-items:center;background:var(--sun);color:#2e2300;border-radius:20px;padding:22px;width:100%;max-width:600px}
+.done h2{color:#2e2300}
+.done .btn.alt{background:#fff;color:#2e2300;border-color:#fff}
+.bigstars{font-size:54px;letter-spacing:6px;color:#6b4800}
+/* Grades 5 and 6: a plainer, more grown-up look (graph paper, fewer cartoons) */
+.older .gwrap,.older .qshow svg,.older .lwidget svg{filter:saturate(.8)}
+.older svg .gbg{fill:light-dark(#fbfdff,#171a22);stroke:light-dark(#b8c4d6,#3a4252)}
+.older svg .ggr{stroke:light-dark(#c9d6e6,#2f3746)}
+.older .tally-face,.older .lhead .big{font-size:48px}
+.older .prompt p{font-family:Nunito,sans-serif;font-weight:800}
+@media(max-width:600px){#lvTitle{font-size:28px}.steps{gap:6px;margin:10px 0}.steps a{min-height:44px;padding:2px 12px;font-size:16px}.sthing{width:48px;height:48px;font-size:30px}.sthing svg{width:38px;height:38px}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Arcade</a><span class="ttl">📊 Graph Lab</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Graph Lab</h1>
+    <div class="intro"><span class="emo tally-face" aria-hidden="true">🦝</span><p>Tally the raccoon loves to sort, count and graph. Help Tally sort things, count with tally marks, build picture graphs and bar graphs, test your luck with marbles and spinners, and follow a sunflower as it grows.</p></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<section class="band grown" id="grown"><div class="wrap">
+  <h3>For grown-ups</h3>
+  <ul>
+    <li>Eight levels, in school-grade order: sorting (Kindergarten to Grade 1), tally marks and picture graphs and the words for chance (Grades 1 and 2), bar graphs (Grade 3), pictures and scales that count by 2s, 5s and 10s (Grade 4), double bar graphs and first-hand or second-hand data (Grade 5), and chance experiments and line graphs (Grades 5 and 6). They follow what Canadian curricula share, starting from Saskatchewan's.</li>
+    <li>Each level is Learn (hands-on: your child sorts, taps tally marks, sets bars, spins a spinner and slides along a line), 5 practice questions, then the Graph Grand Prix, where 8 right answers win the race. Nothing is timed.</li>
+    <li>Stars in the Grand Prix: ★★★ means mastered (one slip at most) and opens the next level; ★★ means progressing; ★ means started. Practice earns a head start for the next race.</li>
+    <li>The data comes from the Academy's science rooms: weather, sunflowers, things that float or sink, and the pond. Try a tally at home too: count the birds at a window for ten minutes, or the weather for a week.</li>
+    <li>Everything is read aloud, and saved only in this browser on this device.</li>
+  </ul>
+  <label class="unlock"><input type="checkbox" id="unlockAll"> Unlock every level for this player</label>
+</div></section>
+
+<script>
+{
+const A=Arcade,X=Graphs,$=s=>document.querySelector(s),GOAL=5,RACE=8,HEAD=2;
+let kb=false;addEventListener('keydown',()=>kb=true,true);addEventListener('pointerdown',()=>kb=false,true);
+let lv=null,mode='',q=null,busy=false,done=0,res=[],pos=0,riv=[0,0,0],misses=0,qi=0,asked={},timers=[],turbo=false,sayId=0,pr={},bv=[];
+const esc=X.esc;
+function later(fn,ms){const n=lv&&lv.n,m=mode;timers.push(setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
+function stopTimers(){timers.forEach(clearTimeout);timers=[];sayId++}
+
+/* ---------- speech: the room's recorded clips (shared/voice.js), else the browser's voice; always optional ---------- */
+const synth=window.speechSynthesis||null;let noVoices=false;
+if(synth&&synth.getVoices&&!synth.getVoices().length){setTimeout(()=>{noVoices=!synth.getVoices().length;paintSound()},1000);if(synth.addEventListener)synth.addEventListener('voiceschanged',()=>{noVoices=!synth.getVoices().length;paintSound()})}
+const canSpeak=()=>!!synth&&typeof SpeechSynthesisUtterance!=='undefined'&&!noVoices,VO=window.Voice||null;
+const canSound=()=>canSpeak()||(!!VO&&VO.ready()),soundOn=()=>canSound()&&A.get('graphs-voice',true);
+function pickVoice(){const vs=synth.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang)),f=re=>vs.find(v=>re.test(v.lang)&&v.localService)||vs.find(v=>re.test(v.lang));
+  return f(/en[-_]CA/i)||f(/en[-_]US/i)||vs.find(v=>v.localService)||vs[0]||null}
+function speak(t,o){if(!canSpeak())return false;if(VO)VO.stop();synth.cancel();const u=new SpeechSynthesisUtterance(t),v=pickVoice();
+  if(v){u.voice=v;u.lang=v.lang}else u.lang='en-CA';u.rate=.9;u.pitch=1.05;if(o&&o.onend){u.onend=o.onend;u.onerror=o.onend}synth.speak(u);return true}
+function say(t,o={}){if(!soundOn())return false;if(VO&&VO.play(t,{onend:o.onend,fallback:x=>speak(x,o)})){if(canSpeak())synth.cancel();return true}return speak(t,o)}
+function hush(){if(VO)VO.stop();if(canSpeak())synth.cancel()}
+function paintSound(){const on=soundOn(),can=canSound();document.documentElement.classList.toggle('nosound',!on);
+  document.querySelectorAll('[data-sound]').forEach(b=>{b.setAttribute('aria-pressed',on);b.textContent=on?'🔊 Sound on':can?'🔇 Sound off':'🔇 No sound here'})}
+document.querySelectorAll('[data-sound]').forEach(b=>b.onclick=()=>{if(!canSound())return;A.set('graphs-voice',!soundOn());if(!soundOn())hush();paintSound()});
+const STAR='<svg viewBox="0 0 50 50" aria-hidden="true"><path fill="#fff7d1" stroke="#c98f00" stroke-width="2" d="M25 4l6.2 13.4 14.6 1.6-10.9 9.9 3 14.4L25 36l-12.9 7.3 3-14.4L4.2 19l14.6-1.6z"/></svg>';
+document.querySelectorAll('.badge[data-star]').forEach(b=>b.insertAdjacentHTML('afterbegin',STAR));A.paintStars();paintSound();
+/* Ask "Who's playing?" if this tab hasn't picked a player yet (opened straight from a link) */
+if(window.Profiles&&Profiles.canSave&&!Profiles.picked())Profiles.picker({required:true,reload:true});
+
+/* say the question, then each spoken choice while it lights up */
+function speakQ(){const id=++sayId;if(!soundOn()||!q)return;const btns=[...$('#qCh').querySelectorAll('button')];
+  const parts=[[q.say,null],...q.choices.map((o,i)=>o.say&&!q.build?[o.say,btns[i]]:null).filter(Boolean)];let i=0;
+  const nx=()=>{btns.forEach(b=>b.classList.remove('saying'));if(id!==sayId||i>=parts.length)return;const[t,b]=parts[i++];if(b)b.classList.add('saying');
+    let gone=false;const go=()=>{if(gone)return;gone=true;if(id===sayId)setTimeout(nx,150)};if(!say(t,{onend:go}))go();else setTimeout(go,3000+t.length*90)};nx()}
+const quiet=()=>{sayId++;document.querySelectorAll('.saying').forEach(b=>b.classList.remove('saying'))};
+
+/* ---------- levels ---------- */
+const best=()=>A.get('graphs-best',{}),tokenId=()=>'data.lv.'+lv.n;
+const isOpen=L=>L.n===1||A.get('graphs-unlock',false)||(best()[L.n-1]||0)>=3;
+const WORD={3:'Mastered',2:'Progressing',1:'Started'};
+function levels(){const b=best(),tk=A.tokens();
+  $('#levels').innerHTML=X.LEVELS.map(L=>{const g=`<span class="tag gr">${esc(L.grade)}</span>`;
+    if(!isOpen(L))return`<div class="lvl off">${g}<b>${L.n}. ${esc(L.name)}</b><span class="muted">${esc(L.blurb)}</span><span class="tag soon">🔒 Get ★★★ in level ${L.n-1}'s Grand Prix first</span></div>`;
+    const s=b[L.n]||0,t=tk['data.lv.'+L.n]||0;
+    return`<a class="lvl" href="#${L.n}">${g}${t?`<span class="tag">🚀 Head start ready</span>`:''}<b>${L.n}. ${esc(L.name)}</b><span class="muted">${esc(L.blurb)}</span>
+      <span class="stars" aria-label="Best: ${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</span>${s?`<span class="how">${WORD[s]}</span>`:''}</a>`}).join('');
+  /* coach's pick: the most-missed Graph Lab skill, back to the Learn card that teaches it */
+  const w=A.weakest?Object.entries(A.get('miss',{})).filter(([k,n])=>k.startsWith('data.')&&n>0).sort((a,b)=>b[1]-a[1])[0]:null,k=w&&X.SKILLS[w[0]],L=k&&X.levelOf(k.level);
+  $('#pick').innerHTML=k&&isOpen(L)?`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Tally's pick:</b> <b>${esc(k.name)}</b> was tricky last time.</p><a class="btn" href="#${L.n}-learn-${k.card}">Look again</a>`:'';
+  const cs=$('#coachSay');if(cs)cs.onclick=()=>say(`Tally's pick: ${k.name} was tricky last time. Look again.`)}
+const un=$('#unlockAll');un.checked=!!A.get('graphs-unlock',false);
+un.onchange=async e=>{if(e.target.checked){e.target.checked=false;
+  if(!await Profiles.grownUp({title:'Unlock every level?',why:'Every Graph Lab level opens for this player, so they can skip the order.',yes:'Unlock'}))return;e.target.checked=true}
+  A.set('graphs-unlock',e.target.checked);route()};
+
+function steps(cur){const n=lv.n,s=[['learn','Learn','#'+n],['practice','Practice','#'+n+'-practice'],['play','Grand Prix','#'+n+'-play']];
+  $('#steps').innerHTML=s.map(([k,t,h],i)=>`<a href="${h}"${k===cur?' aria-current="step"':''}><i>${i+1}</i>${t}</a>`).join('')}
+
+/* ---------- Learn: hands-on cards ---------- */
+function learn(id){mode='learn';steps('learn');const cards=lv.learn,c=cards.find(x=>x.id===id)||cards[0],i=cards.indexOf(c);
+  $('#stage').innerHTML=`<div class="card">
+    <div class="ltabs">${cards.map(x=>`<a href="#${lv.n}-learn-${x.id}"${x===c?' aria-current="true"':''}><span aria-hidden="true" class="emo">${x.e}</span>${esc(x.title)}</a>`).join('')}</div>
+    <div class="lhead"><span class="emo big" aria-hidden="true">${c.e}</span><h2>${esc(c.title)}</h2></div>
+    <div class="prompt" style="justify-content:start;margin-top:12px"><button class="spk" id="lSay" aria-label="Hear this card">🔊</button><p class="lsay">${esc(c.say)}</p></div>
+    <div class="lwidget" id="lw"></div>
+    <div class="row lnext">${i>0?`<a class="btn alt" href="#${lv.n}-learn-${cards[i-1].id}">&larr; ${esc(cards[i-1].title)}</a>`:''}${i<cards.length-1?`<a class="btn acc" href="#${lv.n}-learn-${cards[i+1].id}">Next: ${esc(cards[i+1].title)} &rarr;</a>`:`<a class="btn" href="#${lv.n}-practice">Start practice &rarr;</a>`}</div></div>`;
+  const line=`${c.title}. ${c.say}`;$('#lSay').onclick=()=>say(line);(W[c.w]||(()=>{}))($('#lw'));say(line)}
+const tryAgain=()=>say('Try the other group.');
+/* each Learn widget fills el */
+const W={
+ /* tap a thing, then tap its group */
+ sort(el){const g=X.RULES.float.groups(),items=X.shuffle([...X.things(g[0],3),...X.things(g[1],3)]).map((t,k)=>({...t,g:k<0?0:(X.RULES.float.groups()[0].list.some(f=>f.w===t.w)?0:1)}));
+   sorter(el,g.map(x=>x.w),items,'All sorted! Floats in one group, sinks in the other.')},
+ source(el){const S=[['You count birds at your feeder','🐦',0],['You read a chart in a library book','📚',1],['You measure your sunflower','🌻',0],['You look at a weather website','🌨️',1],['You ask your class a question','🗳️',0],['Your teacher shows a graph from a newspaper','📰',1]];
+   sorter(el,['First-hand','Second-hand'],X.shuffle(S.map(([w,e,g])=>({w,e,g,key:w}))),'All sorted! Data you collect yourself is first-hand.',true)},
+ rule(el){const all=[];for(const col of['red','blue'])for(const shape of['circle','square'])for(const size of['big','small'])all.push({col,shape,size});
+   const by={colour:['col','red','blue','Red','Blue'],shape:['shape','circle','square','Circles','Squares'],size:['size','big','small','Big','Small']};let cur='colour';
+   const paint=()=>{const[f,a,b,na,nb]=by[cur],mk=t=>({...t,svg:X.svg.shapeSvg(t),w:`${t.size} ${t.col} ${t.shape}`,key:t.col+t.shape+t.size});
+     el.innerHTML=`<div class="seg" role="group" aria-label="Sort by">${Object.keys(by).map(k=>`<button data-k="${k}" aria-pressed="${k===cur}">By ${k}</button>`).join('')}</div>`+
+       X.groupsHtml([{w:na,items:all.filter(t=>t[f]===a).map(mk)},{w:nb,items:all.filter(t=>t[f]===b).map(mk)}]);
+     el.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{cur=x.dataset.k;paint();say('By '+cur+'.')})};paint()},
+ count(el){const g=X.RULES.living.groups(),A2=X.things(g[0],X.rnd(3,5)),B2=X.things(g[1],X.rnd(2,6));let n=[0,0];
+   el.innerHTML=X.groupsHtml([{w:g[0].w,items:A2,pickable:true},{w:g[1].w,items:B2,pickable:true}])+'<p class="readout" id="cnt">Tap each one to count it.</p>';
+   const grp=[...el.querySelectorAll('.sgroup')];grp.forEach((G,gi)=>G.querySelectorAll('button.sthing').forEach(b=>b.onclick=()=>{if(b.classList.contains('good'))return;b.classList.add('good');n[gi]++;
+     say(String(n[gi]));
+     const left=el.querySelectorAll('button.sthing:not(.good)').length;$('#cnt').textContent=left?`${g[0].w}: ${n[0]}. ${g[1].w}: ${n[1]}.`:`${g[0].w}: ${n[0]}. ${g[1].w}: ${n[1]}. ${n[0]>n[1]?g[0].w:n[1]>n[0]?g[1].w:'Neither group'} has more.`;
+     if(!left)say(n[0]===n[1]?'They are the same!':'Now you can see which group has more.')}))},
+ /* animals come one at a time; tap its row to add a tally mark */
+ tally(el){const S=X.SETS.pond,ks=S.kinds,line=X.shuffle(Array.from({length:12},()=>X.pick(ks))),cnt=ks.map(()=>0);let at=0;
+   const paint=()=>{el.innerHTML=`${at<line.length?`<p class="readout">Who came to the pond? <span class="emo" style="font-size:56px">${line[at].e}</span></p>`:'<p class="readout">That’s everyone! Count each row.</p>'}
+     <table class="tchart"><caption>${esc(S.title)}</caption>${ks.map((k,i)=>`<tr><th scope="row"><button class="btn alt" data-i="${i}" ${at>=line.length?'disabled':''}><span class="emo">${k.e}</span> ${esc(k.w)}</button></th><td>${X.svg.tallySvg(cnt[i],{h:26})}</td><td class="num">${at>=line.length?cnt[i]:''}</td></tr>`).join('')}</table>
+     ${at>=line.length?'<button class="btn alt" id="tAgain">Count again</button>':''}`;
+     el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(ks[i]!==line[at]){A.shake(b);say(`That one is ${line[at].one==='fish'?'a fish':'a '+line[at].one}.`);return}
+       cnt[i]++;at++;say(cnt[i]%5===0?'Five! The fifth line goes across.':ks[i].w+'.');paint()});
+     const ag=el.querySelector('#tAgain');if(ag)ag.onclick=()=>W.tally(el)};paint()},
+ picto(el){const D=X.dataset({set:X.SETS.pond,n:3,hi:6,distinct:false});builder(el,{kind:'picto',D,want:D.vals,step:1,max:8},()=>say('Your picture graph matches the tally chart!'),X.svg.tallyTable(D))},
+ more(el){const D=X.dataset({set:X.SETS.flowers,n:2,lo:2,hi:8});const[a,b]=D.vals[0]>D.vals[1]?[0,1]:[1,0],m=D.vals[a];
+   const row=(i,lit)=>`<div><span class="emo" style="width:110px;font-size:17px;font-family:Nunito">${esc(D.kinds[i].w)}</span>${Array.from({length:m},(_,j)=>j<D.vals[i]?`<span class="emo${lit&&j>=D.vals[b]?' x':''}">${D.kinds[i].e}</span>`:'<i></i>').join('')}</div>`;
+   el.innerHTML=`<div class="cmp">${row(a,true)}${row(b)}</div><p class="readout">${esc(D.kinds[a].w)}: ${D.vals[a]}. ${esc(D.kinds[b].w)}: ${D.vals[b]}. ${D.vals[a]-D.vals[b]} more ${esc(D.kinds[a].many)}.</p><button class="btn alt" id="mAgain">New flowers</button>`;
+   el.querySelector('#mAgain').onclick=()=>W.more(el)},
+ /* change the marbles; the word for "pick a red" follows */
+ bag(el){let r=2,b=6;const paint=()=>{const w=X.likeWord(r,r+b),half=2*r===r+b&&r>0;
+   el.innerHTML=`<div class="bagbox">${X.svg.bagSvg({red:r,blue:b})}</div><div class="mctl">${[['red',r],['blue',b]].map(([c,v])=>`<div class="stp"><button data-c="${c}" data-d="-1" aria-label="One less ${c}">−</button><span><b style="background:${X.MCOL[c]}"></b> ${v} ${c}</span><button data-c="${c}" data-d="1" aria-label="One more ${c}">+</button></div>`).join('')}</div>
+     <p class="readout">Picking red is ${half?'just as likely as blue':w.toLowerCase()}.</p><div class="likeline">${X.LIKE.map(x=>`<span class="${!half&&x===w?'on':''}">${x}</span>`).join('')}</div>`;
+   el.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>{const d=+x.dataset.d;if(x.dataset.c==='red')r=Math.max(0,Math.min(8,r+d));else b=Math.max(0,Math.min(8,b+d));if(r+b===0){if(x.dataset.c==='red')r=1;else b=1}
+     paint();const nw=X.likeWord(r,r+b);say(2*r===r+b&&r>0?'Just as likely as blue.':nw+'.')})};paint()},
+ bags(el){const q2=X.question({type:'chancebag'});el.innerHTML=q2.show+`<p class="readout">${esc(q2.explain)}</p><button class="btn alt" id="bAgain">New bags</button>`;el.querySelector('#bAgain').onclick=()=>W.bags(el)},
+ barread(el){const D=X.dataset({hi:10});el.innerHTML=`<div class="gwrap">${X.svg.barSvg(D,{max:10})}</div><div class="row" style="justify-content:center">${D.kinds.map((k,i)=>`<button class="btn alt" data-i="${i}"><span class="emo">${k.e}</span> ${esc(k.w)}</button>`).join('')}</div><p class="readout" id="rd">Tap a name to read its bar.</p>`;
+   el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;el.querySelectorAll('.gbar').forEach((g,j)=>g.style.opacity=j===i?1:.25);$('#rd').textContent=`${D.kinds[i].w}: ${D.vals[i]}`;say(D.kinds[i].w+'.')})},
+ barbuild(el){const D=X.dataset({n:3,hi:8,distinct:false});builder(el,{kind:'bar',D,want:D.vals,step:1,max:10},()=>say('Your bar graph matches the tally chart!'),X.svg.tallyTable(D))},
+ key(el){const D=X.dataset({set:X.SETS.flowers,n:4});D.vals=[6,10,4,8];let key=1;const paint=()=>{
+   el.innerHTML=`<div class="seg" role="group" aria-label="Each picture means">${[1,2].map(k=>`<button data-k="${k}" aria-pressed="${k===key}">Each picture means ${k}</button>`).join('')}</div><div class="gwrap">${X.svg.pictoSvg(D,{key,rows:key===1?10:5,id:'k'})}</div>
+     <p class="readout">${key===1?'Lots of pictures to count!':'Half as many pictures, and the same numbers.'}</p>`;
+   el.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{key=+x.dataset.k;paint();say(`Each picture means ${key===1?'one':'two'}.`)})};paint()},
+ scale(el){const D=X.dataset({set:X.SETS.fruit,n:4});D.vals=[15,25,10,30];let step=5;const paint=()=>{
+   el.innerHTML=`<div class="seg" role="group" aria-label="Count up the side by">${[5,10].map(k=>`<button data-k="${k}" aria-pressed="${k===step}">Count by ${k}s</button>`).join('')}</div><div class="gwrap">${X.svg.barSvg(D,{step,max:30})}</div>
+     <p class="readout">${step===5?'Every bar stops on a line.':'Apples and Bananas stop halfway between two lines: 15 and 25.'}</p>`;
+   el.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{step=+x.dataset.k;paint();say(`Count by ${step}s.`)})};paint()},
+ double(el){const D=X.dataset({set:X.SETS.weather});const v2=X.distinct(4,1,10);let show='both';const g=D.S.groups;const paint=()=>{
+   el.innerHTML=`<div class="seg" role="group" aria-label="Show">${[['both','Both'],['a',g[0]],['b',g[1]]].map(([k,t])=>`<button data-k="${k}" aria-pressed="${k===show}">${t}</button>`).join('')}</div><div class="gwrap ${show==='a'?'lit-a':show==='b'?'lit-b':''}">${X.svg.barSvg(D,{vals2:v2,max:10})}</div>`;
+   el.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{show=x.dataset.k;paint()})};paint()},
+ /* flip two coins and collect the results seen */
+ space(el){const seen={};let flips=0;const paint=r=>{el.innerHTML=`<p class="scene">${r?r.map(x=>x==='H'?'🙂':'🦝').join(' '):'🤔 🤔'}</p><p class="readout">${r?(r[0]==='H'?'Heads':'Tails')+', '+(r[1]==='H'?'heads':'tails'):'Two coins: heads 🙂 or tails 🦝'}</p>
+     <button class="btn acc" id="flip">Flip both coins</button><div class="results">${['HH','HT','TH','TT'].map(k=>`<span style="opacity:${seen[k]?1:.35}">${k.split('').map(x=>x==='H'?'heads':'tails').join(' ')}${seen[k]?` ✓ ${seen[k]}`:''}</span>`).join('')}</div>
+     <p class="muted">${Object.keys(seen).length===4?`You found all 4 results in ${flips} flips.`:'Can you find all 4 results?'}</p>`;
+   el.querySelector('#flip').onclick=()=>{const r2=[X.pick(['H','T']),X.pick(['H','T'])],k=r2.join('');seen[k]=(seen[k]||0)+1;flips++;paint(r2);
+     say((r2[0]==='H'?'Heads':'Tails')+', '+(r2[1]==='H'?'heads.':'tails.'))}};paint()},
+ /* spin a spinner many times and compare with 3 out of 8 */
+ spin(el){const parts=['blue','yellow','blue','red','yellow','blue','red','yellow'];let n=0,blue=0,turn=0;const paint=()=>{
+   el.innerHTML=`<div class="spinbox" id="sp">${X.svg.spinSvg(parts,null,turn)}</div><div class="row" style="justify-content:center"><button class="btn acc" id="s1">Spin once</button><button class="btn alt" id="s10">Spin 10 times</button><button class="btn alt" id="s0">Start over</button></div>
+     <p class="readout">Blue: ${blue} out of ${n} spin${n===1?'':'s'}${n?` (${Math.round(blue/n*100)}%)`:''}</p><p class="muted">Theory: 3 out of 8 parts are blue, so about ${Math.round(3/8*100)}% of spins. ${n>=40?'With lots of spins, the results get close to the theory.':''}</p>`;
+   const go=k=>{let last;for(let j=0;j<k;j++){last=X.rnd(0,7);n++;if(parts[last]==='blue')blue++}turn+=360*2+last*45+22.5-((turn%360))+X.rnd(-15,15);paint();if(k===1)say(X.cap(parts[last])+'.')};
+   el.querySelector('#s1').onclick=()=>go(1);el.querySelector('#s10').onclick=()=>go(10);el.querySelector('#s0').onclick=()=>{n=0;blue=0;paint()}};paint()},
+ /* slide along the days; read the height, also between the dots */
+ line(el){const P=X.plant(),steady=lv.n===8&&$('[aria-current="true"]')&&/next/.test(location.hash);
+   const Q=steady?Array.from({length:6},(_,i)=>3+i*4):P,last=(Q.length-1)*2;
+   const at=d=>{const i=Math.floor(d/2),f=d/2-i;return i>=Q.length-1?Q[Q.length-1]:Q[i]+(Q[i+1]-Q[i])*f};
+   const paint=(d,focus)=>{let svg=X.svg.lineSvg(Q,{mark:d,max:steady?30:undefined});
+     if(steady&&ext)svg=svg.replace('</svg>',`<path d="${ext}" class="gext"/></svg>`);
+     el.innerHTML=`<div class="gwrap">${svg}</div><div class="rangebox"><label for="day"><b>Day ${d}</b></label><input type="range" id="day" min="0" max="${last}" step="1" value="${d}"></div>
+       <p class="readout">${d%2?`About ${Math.round(at(d)*10)/10} cm (between two dots)`:`${at(d)} cm`}</p>${steady?'<button class="btn acc" id="ext">Extend the line to day 12</button>':''}`;
+     const r=el.querySelector('#day');r.oninput=()=>paint(+r.value,true);if(focus)r.focus({preventScroll:true});
+     const e=el.querySelector('#ext');if(e)e.onclick=()=>{const g=Q[1]-Q[0];ext=extPath(Q,g);paint(d);el.querySelector('.readout').textContent=`Day 12: about ${Q[Q.length-1]+g} cm`;say('If it keeps growing the same amount, extend the line to predict.')}};
+   let ext=null;paint(0)}};
+/* the extended dashed line from the last dot to day 12, in the line graph's own coordinates */
+function extPath(Q,g){const days=Q.map((_,i)=>i*2),max=30,left=44,top=34,ch=200,cw=Math.max(300,days.length*42),x=d=>left+d/days[days.length-1]*cw,y=v=>top+ch-v/max*ch;
+  const d1=days[days.length-1];return`M${x(d1)} ${y(Q[Q.length-1])} L${Math.min(x(d1+2),left+cw+12)} ${y(Q[Q.length-1]+g)}`}
+
+/* a tap-to-sort tray: tap a thing, then its group; wrong group gives a gentle nudge */
+function sorter(el,names,items,doneLine,words){let sel=null;
+  el.innerHTML=`<div class="tray" id="tray">${items.map((t,i)=>`<button class="sthing" data-i="${i}" aria-label="${esc(t.w)}" style="${words?'width:auto;height:auto;padding:6px 10px;font-size:16px;gap:4px;display:inline-flex':''}">${t.svg||`<span class="emo"${words?' style="font-size:26px"':''}>${t.e}</span>`}${words?esc(t.w):''}</button>`).join('')}</div>
+    <div class="bins">${names.map((n,g)=>`<button class="bin" data-g="${g}"><b>${esc(n)}</b><span class="sitems"></span></button>`).join('')}</div><p class="readout" id="srt">Tap a thing, then tap its group.</p>`;
+  el.querySelectorAll('#tray .sthing').forEach(b=>b.onclick=()=>{el.querySelectorAll('.sthing.sel').forEach(x=>x.classList.remove('sel'));sel=b;b.classList.add('sel');say(X.cap(items[+b.dataset.i].w)+'.')});
+  el.querySelectorAll('.bin').forEach(bin=>bin.onclick=()=>{if(!sel)return say('Tap a thing first.');const t=items[+sel.dataset.i];
+    if(t.g!==+bin.dataset.g){A.shake(sel);tryAgain();return}
+    sel.classList.remove('sel');sel.disabled=true;bin.querySelector('.sitems').appendChild(sel);sel=null;
+    if(!el.querySelector('#tray .sthing')){$('#srt').textContent=doneLine;say(doneLine)}})}
+
+/* ---------- building a graph: tap the graph or use the arrows ---------- */
+function builder(el,b,onRight,above){bv=b.want.map(()=>0);const max=b.max||10,n=b.want.length;
+  const draw=()=>{const g=el.querySelector('.gwrap');
+    g.innerHTML=b.kind==='bar'?X.svg.barSvg(b.D,{build:bv,step:b.step,max}):b.kind==='picto'?X.svg.pictoSvg(b.D,{build:bv,rows:max}):X.svg.lineSvg(b.P,{hide:b.i,build:bv});
+    el.querySelectorAll('.stp span').forEach((s,i)=>s.textContent=bv[i]);
+    g.querySelectorAll('.hit').forEach(h=>h.onclick=()=>{const c=+h.dataset.c,v=+h.dataset.v;bv[c]=bv[c]===v&&b.kind!=='point'?v-b.step:v;draw()})};
+  const label=i=>b.kind==='point'?`Day ${b.i*2}`:b.D.kinds[i].w;
+  el.innerHTML=`${above||''}<div class="build"><div class="gwrap"></div><div class="steppers">${b.want.map((_,i)=>`<div class="stp"><button data-i="${i}" data-d="-1" aria-label="${esc(label(i))}: lower">▼</button><span aria-live="polite"></span><button data-i="${i}" data-d="1" aria-label="${esc(label(i))}: higher">▲</button></div>`).join('')}</div>
+    ${onRight?'<button class="btn acc" id="bCheck">Check my graph</button><p class="readout" id="bMsg"></p>':''}</div>`;
+  el.querySelectorAll('.stp button').forEach(x=>x.onclick=()=>{const i=+x.dataset.i;bv[i]=Math.max(0,Math.min(max,bv[i]+(+x.dataset.d)*b.step));draw()});
+  draw();
+  if(onRight)el.querySelector('#bCheck').onclick=()=>{const off=b.want.map((v,i)=>v!==bv[i]?i:-1).filter(i=>i>=0);
+    if(!off.length){el.querySelector('#bMsg').textContent='It matches!';onRight()}else{el.querySelector('#bMsg').textContent=`Look again at ${off.map(label).join(' and ')}.`;say('Look again at the ones that do not match yet.')}};
+  return()=>b.want.every((v,i)=>v===bv[i])}
+
+/* ---------- Practice and the Grand Prix share one question card ---------- */
+function frame(){$('#stage').innerHTML=`<div class="card qcard">
+    ${mode==='practice'?'<div class="dots" id="dots" role="img"></div>':'<div class="gp" id="gp" role="img"></div>'}
+    <p class="note" id="note"></p>
+    <div class="prompt" id="qPrompt"><button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p id="qText"></p></div>
+    <div class="qshow" id="qShow"></div>
+    <div class="choices" id="qCh" style="justify-content:center"></div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="done" id="done" hidden></div></div>`;
+  $('#qSay').onclick=speakQ;$('#qCh').onclick=e=>{const b=e.target.closest('button');if(b)answer(b,b.dataset.v)}}
+function paintDots(){const d=$('#dots');if(!d)return;d.setAttribute('aria-label',`Question ${Math.min(done+1,GOAL)} of ${GOAL}`);
+  d.innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${res[i]===1?'on':res[i]===0?'try':''}"></i>`).join('')}
+/* the Grand Prix: a bar graph race. Your kart's bar grows with each right answer; the rivals' bars grow too, but stop at 7. */
+function paintRace(){const t=$('#gp');if(!t)return;const names=['You','Zip','Dash','Bolt'],cols=['#e8412c','#1f6fc0','#f2b705','#2f8a3d'],v=[pos,...riv];
+  const W=520,lh=46,left=70,len=W-left-40,x=k=>left+k/RACE*len;
+  let b=`<rect width="${W}" height="${lh*4+40}" rx="14" class="gbg" style="fill:var(--card);stroke:var(--line);stroke-width:2"/>`;
+  for(let k=0;k<=RACE;k++)b+=`<path d="M${x(k)} 10 V${lh*4+12}" stroke="var(--line)" stroke-width="1.5"/><text x="${x(k)}" y="${lh*4+32}" text-anchor="middle" style="font:700 13px Nunito;fill:var(--soft)">${k}</text>`;
+  b+=`<path d="M${x(RACE)} 10 V${lh*4+12}" stroke="var(--ink)" stroke-width="3" stroke-dasharray="6 4"/>`;
+  v.forEach((n,i)=>{const y=14+i*lh;b+=`<text x="${left-8}" y="${y+24}" text-anchor="end" style="font:800 16px 'Baloo 2';fill:var(--ink)">${names[i]}</text>
+    <rect x="${left}" y="${y+6}" width="${Math.max(0,x(n)-left)}" height="26" rx="6" fill="${cols[i]}" opacity="${i?.55:1}"/>
+    <text x="${x(n)+16}" y="${y+20}" font-size="26" text-anchor="middle" dominant-baseline="central" style="font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif">${i?'🏎️':'🏁'}</text>`});
+  t.setAttribute('aria-label',pos>=RACE?'You crossed the finish line first!':`Grand Prix: you have ${pos} of ${RACE}`);
+  t.innerHTML=`<svg viewBox="0 0 ${W} ${lh*4+40}" aria-hidden="true">${b}</svg>`}
+
+function startPractice(){mode='practice';asked={};steps('practice');done=0;res=[];pr={};qi=Math.floor(Math.random()*lv.types.length);frame();paintDots();nextQ()}
+function startPlay(){mode='play';asked={};steps('play');pos=0;riv=[0,0,0];misses=0;qi=0;frame();
+  /* the head start is used up only when the race is won, so leaving or reloading never wastes it */
+  turbo=(A.tokens()[tokenId()]||0)>0;if(turbo){pos=HEAD;$('#note').textContent=`🚀 Head start: you begin ${HEAD} squares ahead!`}
+  paintRace();nextQ()}
+
+function nextQ(){busy=false;const ts=lv.types,type=mode==='practice'?ts[qi%ts.length]:X.pick(ts);qi++;
+  const av=asked[type]||(asked[type]=[]);q=X.question({type,avoid:av});if(av.includes(q.topic))asked[type]=[q.topic];else av.push(q.topic);
+  $('#qText').textContent=q.ask;$('#fb').innerHTML='';const show=$('#qShow'),ch=$('#qCh');
+  if(q.build){show.innerHTML='';ch.innerHTML='';builder(show,q.build,null,q.show);ch.innerHTML='<button class="btn acc" data-v="check">Check my graph</button>'}
+  else{show.innerHTML=q.show;
+    if(q.pickInShow){ch.innerHTML='';show.querySelectorAll('button.sthing').forEach(b=>b.onclick=()=>answer(b,b.dataset.v))}
+    else ch.innerHTML=q.choices.map(o=>o.pic?`<button class="choice pic" data-v="${esc(o.id)}" aria-label="${esc(o.w)}">${o.pic}${/^\d/.test(o.w)?'':`<span>${esc(o.w)}</span>`}</button>`
+      :`<button class="choice txt" data-v="${esc(o.id)}">${esc(o.w)}</button>`).join('')}
+  const f=ch.querySelector('button')||show.querySelector('button');if(f&&kb)f.focus({preventScroll:true});speakQ();
+  requestAnimationFrame(()=>{const c=$('#qCh');if(c&&c.getBoundingClientRect().bottom>innerHeight)$('#stage').scrollIntoView({block:'start',behavior:A.reduce?'auto':'smooth'})})}
+
+function answer(b,v){if(busy||!b||b.disabled)return;quiet();
+  let ok;if(q.build){ok=q.build.want.every((w,i)=>w===bv[i]);if(!ok&&bv.every(x=>x===0)){say('Set the graph first, then check.');return}}else ok=v===q.ans;
+  busy=true;const all=[...document.querySelectorAll('#qCh button,#qShow button.sthing')];all.forEach(x=>x.disabled=true);
+  document.querySelectorAll('#qShow .hit').forEach(h=>h.onclick=null);
+  if(!q.build){const right=all.find(x=>x.dataset.v===q.ans);if(right)right.classList.add('good')}
+  if(ok){const p=X.pick(['Yes!','Great job!','You got it!','Super!']);$('#fb').innerHTML=`<p class="yes">${p}</p>`;say(p);
+    if(mode==='practice'){res[done]=1;done++;if(pr[q.skill]!=='miss')pr[q.skill]='ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1200)}
+    else{pos++;riv=riv.map(r=>Math.min(RACE-1,r+(Math.random()<.45?1:0)));paintRace();later(pos>=RACE?finishPlay:nextQ,A.reduce?900:1500)}}
+  else{A.shake(b);A.miss(q.skill);
+    if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else{misses++;riv=riv.map(r=>Math.min(RACE-1,r+(Math.random()<.6?1:0)));paintRace()}
+    if(q.build){const B=q.build;bv=B.want.slice();const g=$('#qShow .gwrap');g.innerHTML=B.kind==='bar'?X.svg.barSvg(B.D,{build:bv,step:B.step,max:B.max}):B.kind==='picto'?X.svg.pictoSvg(B.D,{build:bv,rows:B.max}):X.svg.lineSvg(B.P,{hide:B.i,build:bv});
+      document.querySelectorAll('#qShow .stp span').forEach((s,i)=>s.textContent=bv[i])}
+    $('#fb').innerHTML=`<p class="explain">Not quite. ${esc(q.explain)}</p><button class="btn acc" id="go">Next &rarr;</button>`;
+    say('Not quite. '+q.explainSay+' Tap Next.');$('#go').onclick=()=>mode==='practice'&&done>=GOAL?finishPractice():nextQ();$('#go').focus()}}
+
+function finish(html,speakLine){['#qPrompt','#qShow','#qCh','#fb','#note'].forEach(s=>$(s).hidden=true);
+  const d=$('#done');d.innerHTML=html;d.hidden=false;A.confetti();say(speakLine);d.querySelector('.btn').focus()}
+/* misses are cleared only for skills answered right, with no slips, in this practice */
+function finishPractice(){const t=A.tokens(),had=(t[tokenId()]||0)>0;
+  Object.keys(pr).filter(k=>pr[k]==='ok').forEach(k=>{const m=A.get('miss',{});if(m[k]){delete m[k];A.set('miss',m)}});
+  if(!had)A.trained(tokenId());A.addStars(1);const right=res.filter(x=>x===1).length;
+  finish(`<h2>Practice done!</h2><p>You got ${right} of ${GOAL}. You earned a ⭐ star${had?'. Your 🚀 head start is still waiting for the Grand Prix.':` and a 🚀 <b>head start</b>: you'll begin the next Grand Prix ${HEAD} squares ahead.`}</p>
+    <div class="row" style="justify-content:center"><a class="btn acc" href="#${lv.n}-play">Graph Grand Prix &rarr;</a><button class="btn alt" id="again">Practise again</button></div>`,
+    (had?'Practice done! You earned a star.':'Practice done! You earned a star and a head start.')+' Tap Graph Grand Prix to race.');
+  $('#again').onclick=()=>{startPractice();$('#stage').scrollIntoView({block:'start'})}}
+function finishPlay(){if(turbo)A.useToken([tokenId()]);const s=misses<=1?3:misses<=3?2:1;A.addStars(s);
+  const b=best(),was=b[lv.n]||0;b[lv.n]=Math.max(was,s);A.set('graphs-best',b);const nx=X.LEVELS[lv.n],opened=nx&&s>=3&&was<3&&!A.get('graphs-unlock',false);
+  const msg=s===3?(nx?(opened?`Mastered! Level ${nx.n} is open.`:'Mastered!'):'Mastered! That is every level of the Graph Lab.'):s===2?'Progressing! Win with one slip or none to master it.':'You finished! Practise again, then race for more stars.';
+  finish(`<h2>You won the Graph Grand Prix!</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div><p>${msg}</p>
+    <div class="row" style="justify-content:center">${nx&&isOpen(nx)?`<a class="btn acc" href="#${nx.n}">Next: ${esc(nx.name)} &rarr;</a>`:''}<button class="btn ${nx&&isOpen(nx)?'alt':'acc'}" id="again">Race again</button><a class="btn alt" href="#">All levels</a></div>`,
+    `You won the Graph Grand Prix! ${s===3?'Mastered!':s===2?'Progressing!':'You finished!'}`+(opened?' The next level is open.':''));
+  $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}
+
+function route(){stopTimers();hush();const[n,step,arg]=location.hash.slice(1).split('-');const L=X.LEVELS.find(x=>String(x.n)===n&&isOpen(x));
+  document.body.classList.toggle('older',!!L&&L.n>=6);$('#grown').hidden=!!L;
+  if(!L){lv=null;mode='';$('#vLevel').hidden=true;$('#vLevels').hidden=false;levels()}
+  else{lv=L;$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').textContent=`Level ${L.n}: ${L.name}`;
+    if(step==='practice')startPractice();else if(step==='play')startPlay();else learn(arg)}
+  if(lv&&(step==='practice'||step==='play'))$('#stage').scrollIntoView({block:'start'});else scrollTo({top:0})}
+addEventListener('hashchange',route);route();
+}
+</script>
+</body>
+</html>

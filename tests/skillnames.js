@@ -25,6 +25,11 @@ const lvName=lv=>lv.sub?`${lv.name} (${String(lv.sub).toLowerCase()})`:lv.name;
 {const c=load(['shared/profiles.js','math-arcade/shared/arcade.js'],{Arcade:undefined}).Arcade.CONCEPTS;
   for(const[id,x]of Object.entries(c))put(id,x.cup==='lab'?'math-arcade/lab/':'math-arcade/arena/',x.skill)}
 
+/* ---------- Math Arcade's Graph Lab: its own skill ids (data.*) and level tokens (data.lv.<n>) ---------- */
+{const G=load(['math-arcade/graphs/graphs.js']).Graphs,ROOM='math-arcade/graphs/';
+  if(!G||!G.SKILLS)bad('Graph Lab: no SKILLS in graphs.js');
+  else{for(const[id,x]of Object.entries(G.SKILLS))put(id,ROOM,cap(x.name));for(const L of G.LEVELS)put('data.lv.'+L.n,ROOM,`Graph Lab level ${L.n} (${L.name.toLowerCase()})`)}}
+
 /* ---------- Reading Town ---------- */
 {const R=load(['reading-town/shared/reading.js']).Reading,ROOM='reading-town/';
   for(const L of Object.values(R.LETTERS))put('read.letter.'+L.l,ROOM+'garden/',`The “${L.l}” sound`);
@@ -111,7 +116,7 @@ for(const[id,[room]]of Object.entries(N))if(!map.roomAt(room))bad(`${id}: room $
 /* Literal skill-id prefixes in the worlds' code: each must start a room's prefix list (so new rooms can't be missed) */
 const seen=new Set();(function walk(d){for(const f of fs.readdirSync(d)){const p=path.join(d,f);if(f==='node_modules'||f==='make'||f.startsWith('.'))continue;
   if(fs.statSync(p).isDirectory())walk(p);else if(/\.(js|html)$/.test(f)&&!p.includes(path.sep+'tests'+path.sep))
-    for(const m of fs.readFileSync(p,'utf8').matchAll(/['"`]((?:read|write|music|code|sci|phys|bio|chem|geo)\.[a-z]+\.)/g))seen.add(m[1])}})(ROOT);
+    for(const m of fs.readFileSync(p,'utf8').matchAll(/['"`]((?:read|write|music|code|sci|phys|bio|chem|geo|data)\.[a-z]+\.)/g))seen.add(m[1])}})(ROOT);
 for(const pre of seen){const ok=map.ROOMS.some(r=>r.ids.some(i=>pre.startsWith(i)||i.startsWith(pre)))||Object.keys(N).some(k=>k.startsWith(pre));
   if(!ok)bad(`skill ids starting "${pre}" are saved by a world but no room in shared/academy-map.js lists them`)}
 for(const id of Object.keys(N)){const s=map.skill(id);if(!s.room)bad(`${id}: no room found`)}
