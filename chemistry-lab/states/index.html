@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en" data-world="chem" data-link="https://alphatosh.github.io/learning-academy/chemistry-lab/states/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solids, Liquids &amp; Gases · Chemistry Lab</title>
+<link href="../../shared/fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/chemistry.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="states.js"></script>
+<script src="../shared/chemistry.js"></script>
+<script src="../shared/sim.js"></script>
+<script src="../shared/lab.js"></script>
+<script src="scenes.js"></script>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Chemistry Lab</a><span class="ttl">🧊 Solids, Liquids &amp; Gases</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Solids, Liquids &amp; Gases</h1>
+    <div id="hello"></div>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <div class="levels"><a class="lvl" href="#free"><b><span aria-hidden="true">🧪</span> Free lab</b><span class="sub">No questions: heat and cool boxes of particles, move things into new containers and dry dishes of water, just to see what happens.</span></a></div>
+    <section class="home" id="home">
+      <h3>Try it at home</h3>
+      <div id="homeRules"></div>
+      <ul style="margin-top:14px">
+        <li><b>The ice cube race.</b> You need: three ice cubes the same size, a metal baking tray, a plastic plate and a cloth. Put one ice cube on each at the same time. Which melts first? (The metal tray usually wins: metal carries the room’s warmth into the ice fastest, and the cloth keeps it away.)</li>
+        <li><b>Water from the air.</b> Fill a dry glass with ice and cold water and leave it on the counter. Watch drops form on the outside. Dry the outside: the drops come back. They come from invisible water vapour in the air, never through the glass.</li>
+        <li><b>Grown-ups:</b> a grown-up handles any hot water. Steam from a kettle burns, so keep away from the spout. If someone is burned, hold the burn under room-temperature running water for about 20 minutes. Don’t use ice, butter or creams, and get medical help for a large burn or one on the face, hands or feet.</li>
+        <li><b>Poison centre:</b> if someone swallows or touches something they shouldn’t, call <b>1-844-POISON-X</b> (1-844-764-7669), or 1-800-463-5060 in Quebec. Call 911 if they are very sick, can’t breathe or won’t wake up.</li>
+      </ul>
+      <p class="muted" style="margin-top:12px">Grown-ups: levels 1 and 2 (the three states, melting and freezing) are for about ages 8 and 9; levels 3 and 4 (the particle model, evaporating, boiling and condensing, the water cycle and salty ice) for about 10 and 11. Each level has a short lesson, five experiments (predict, test, then explain why) and a game. A wrong prediction never costs anything; the “why” question after each test is where skills are tracked. The pictures are simple but true: particles never melt or grow, only their spacing and speed change; water freezes at 0 °C and boils at 100 °C at sea level; evaporation happens at any temperature. Melting temperatures for chocolate, butter and very salty water are “about” values, and how fast a dish dries is a game rule (warmer and wider is faster). Melting iron and making liquid nitrogen are shown only as simulations.</p>
+    </section>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,C=Chem,S=States,SC=Scenes,esc=C.esc,$=s=>document.querySelector(s);
+const fmt=SC.fmt,said=t=>t.replace(/−(\d)/g,'minus $1').replace(/ °C/g,' degrees');
+const INTRO='Everything around you is a solid, a liquid or a gas. Melt things, freeze them, boil them and watch their particles dance. Predict what will happen, test it, then explain why, just like a real chemist.';
+$('#hello').innerHTML=C.Ozzie.says(`<p>${INTRO}</p><p><button class="spk" id="introSay" aria-label="Hear this" style="margin-top:6px">🔊</button></p>`);
+$('#introSay').onclick=()=>A.say(INTRO+' Pick a level to start.');
+$('#homeRules').innerHTML=C.rules();
+
+/* ---------- Small rigs: a picture with a ▶ and settings ---------- */
+const sub=id=>S.SUBSTANCES[id];
+/* A temperature ladder: ❄️ Cooler and 🔥 Warmer step through it. */
+function tempCtrl(temps,cur){return`<div class="ctrl"><span id="lbT">Temperature</span><div class="thermo" role="group" aria-labelledby="lbT">
+  <button class="btn alt" data-t="down" aria-label="Cooler">❄️ Cooler</button><span class="now" aria-live="polite">${fmt(cur)}</span><button class="btn alt" data-t="up" aria-label="Warmer">🔥 Warmer</button></div>
+  <div class="ladder" aria-hidden="true">${temps.map(t=>`<span${t===cur?' class="on"':''}>${fmt(t)}</span>`).join('')}</div></div>`}
+function saltCtrl(on){return`<div class="ctrl"><span id="lbS">Salt</span><div class="seg" role="group" aria-labelledby="lbS"><button data-s="0" aria-pressed="${!on}">💧 Plain water</button><button data-s="1" aria-pressed="${on}">🧂 Lots of salt</button></div></div>`}
+/* A particle box (or a dish) you set yourself. o: {sub, temps, temp, salt (shown when it's water), view, button, onSet(state)} */
+/* o.saltTemps: the ladder while salt is in (very salty water is never heated past 20 °C here). */
+function tempRig(box,o){const plain=o.temps||sub(o.sub).temps;let salt=!!o.salt,temps=salt&&o.saltTemps?o.saltTemps:plain,i=Math.max(0,temps.indexOf(o.temp)),sc=null,busy=false;
+  const showSalt=o.saltCtrl&&o.sub==='water';
+  function paint(){sc=o.view==='sample'?SC.make('sample',{sub:o.sub,temp:temps[i],start:temps[i],salt}):SC.make('box',{sub:o.sub,temp:temps[i],salt});
+    box.querySelector('.rpic').innerHTML=sc.html+(sub(S.subOf(o.sub,salt)).sim?C.simOnly(`${sub(o.sub).short||sub(o.sub).name} at this temperature`):'');sc.mount(box.querySelector('.rpic'))}
+  box.innerHTML=`<div class="rpic"></div><div class="ctrls">${tempCtrl(temps,temps[i])}${showSalt?saltCtrl(salt):''}</div><p class="msg rmsg" aria-live="polite"></p>`;
+  const now=()=>{box.querySelector('.thermo .now').textContent=fmt(temps[i]);box.querySelectorAll('.ladder span').forEach((s,k)=>s.classList.toggle('on',k===i));
+    box.querySelector('[data-t=down]').disabled=i===0;box.querySelector('[data-t=up]').disabled=i===temps.length-1};
+  box.querySelector('.ctrls').onclick=async e=>{const b=e.target.closest('button');if(!b||busy||b.disabled)return;
+    if(b.dataset.t){i=Math.max(0,Math.min(temps.length-1,i+(b.dataset.t==='up'?1:-1)));now()}
+    if(b.dataset.s){salt=b.dataset.s==='1';b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+      if(o.saltTemps){const t=temps[i];temps=salt?o.saltTemps:plain;i=temps.reduce((k,x,j)=>Math.abs(x-t)<Math.abs(temps[k]-t)?j:k,0);
+        box.querySelector('.ladder').innerHTML=temps.map(t=>`<span>${fmt(t)}</span>`).join('');now()}}
+    C.Sfx.play('tap');const st=S.stateAt(o.sub,temps[i],salt),nm=sub(S.subOf(o.sub,salt)).names[st];
+    if(o.view==='sample'){paint()}else{busy=true;await sc.set(temps[i],salt);busy=false}
+    const m=box.querySelector('.rmsg');m.textContent=`${fmt(temps[i])}: ${nm}, a ${st}.`;A.say(said(m.textContent))};
+  paint();now();return{get temp(){return temps[i]}}}
+/* Two (or three) pictures with one ▶ for all. */
+function group(box,scenes,button='▶ Test'){box.innerHTML=`<div class="lanes">${scenes.map((s,k)=>`<div class="lane" data-k="${k}">${s.html}<p class="lres" aria-live="polite"></p></div>`).join('')}</div><div class="row"><button class="btn acc go" id="ggo">${button}</button></div>`;
+  scenes.forEach((s,k)=>s.mount(box.querySelector(`.lane[data-k="${k}"]`)));
+  box.querySelector('#ggo').onclick=async()=>{const g=box.querySelector('#ggo');g.disabled=true;C.Sfx.play('go');const ok=await Promise.all(scenes.map(s=>s.run()));if(!box.isConnected||ok.includes(false))return;
+    scenes.forEach((s,k)=>{box.querySelector(`.lane[data-k="${k}"] .lres`).textContent=s.text()});C.Sfx.play('stop')}}
+const facts=list=>`<div class="factrow">${list.map(([i,b,t])=>`<div class="fact"><span class="big" aria-hidden="true">${i}</span><b>${b}</b>${t}</div>`).join('')}</div>`;
+const mp=(t)=>`about ${fmt(t)}`;
+
+/* ---------- Learn ---------- */
+const LEARN={
+  three:{label:'Three states',text:['Everything around you is a <b>solid</b>, a <b>liquid</b> or a <b>gas</b>. These are the three <b>states</b> of matter.','Press ▶ to move each one into a new container, and watch what it does.'],
+    facts:[['🧱','A solid','keeps its own shape, wherever you put it.'],['🧃','A liquid','flows and takes the shape of its container, with a flat top.'],['🎈','A gas','spreads out to fill any space, top to bottom.']],
+    group:()=>[SC.make('move',{thing:'brick'}),SC.make('move',{thing:'juice'}),SC.make('move',{thing:'balloon'})],button:'▶ Move all three'},
+  grains:{label:'Things that pour',text:['Some solids pour! <b>Sand</b>, <b>salt</b> and <b>sugar</b> are made of tiny solid grains. Each grain keeps its own shape, so they make a pile, not a puddle.','And some liquids are slow. <b>Honey</b> and <b>maple syrup</b> flow slowly, but they still take the shape of their jar, so they are liquids.'],
+    facts:[['⏳','Sand','a solid: tiny grains that each keep their shape'],['🧂','Salt','a solid: each grain is a tiny crystal'],['🍯','Honey','a slow liquid, but still a liquid']],
+    group:()=>[SC.make('move',{thing:'sand'}),SC.make('move',{thing:'honey'})],button:'▶ Pour them'},
+  gases:{label:'Gases you can’t see',text:['Most gases are <b>invisible</b>. Air is a mix of gases. When water evaporates from a warm bath, it becomes <b>water vapour</b>, a gas you can’t see.','A gas spreads out to fill its whole container. In these pictures we draw it as dots so you can see it.'],
+    facts:[['🎈','Air in a balloon','a gas, pushing out on every side'],['🫧','Bubbles in fizzy water','little pockets of gas'],['💨','Water vapour','water as an invisible gas']],
+    group:()=>[SC.make('move',{thing:'vapour'})],button:'▶ Catch some'},
+  heatmelt:{label:'Heating melts, cooling freezes',text:['When a solid warms up enough, it <b>melts</b> into a liquid. When a liquid cools down enough, it <b>freezes</b> into a solid.','Make the ice warmer or cooler and see what happens.'],
+    temp:{sub:'water',view:'sample',temps:[-20,-10,-5,5,20,40],temp:-10}},
+  different:{label:'Different melting temperatures',text:['Different things melt at different temperatures. Some melt in your warm hand. Some need far more heat than any kitchen oven can make.'],
+    facts:[['🍫','Chocolate',`melts at ${mp(sub('chocolate').melt)}, in a warm hand`],['🧈','Butter',`melts at ${mp(sub('butter').melt)}, in a warm pan`],['🧊','Ice',`melts at ${fmt(sub('water').melt)}, on the counter`],['🔩','Iron',`melts at ${mp(Math.round(sub('iron').melt/100)*100)}, far hotter than any kitchen oven`]],
+    group:()=>[SC.make('sample',{sub:'chocolate',temp:40,start:20},{label:'A'}),SC.make('sample',{sub:'iron',temp:40,start:20},{label:'B'})],button:'▶ Warm them to 40 °C'},
+  zero:{label:'0 °C, where water freezes',text:['Water freezes, and ice melts, at <b>0 °C</b>. Colder than that, the numbers go below zero: −5 °C is colder than 0 °C, and −20 °C is colder still.','It’s like a number line that goes on past zero, the same as the Math Arcade’s. In a Canadian January, puddles are frozen at −10 °C.'],
+    temp:{sub:'water',view:'sample',temps:[-20,-10,-5,5,20],temp:5}},
+  particles:{label:'Everything is made of particles',text:['Everything is made of tiny <b>particles</b>, far too small to see. The particles themselves never melt, grow or change shape. What changes is <b>how close together</b> they are and <b>how fast</b> they move.','In a <b>solid</b>, they are packed tightly and wiggle in place. In a <b>liquid</b>, they are still close but slide past each other. In a <b>gas</b>, they are far apart and zoom around. Warm the water and watch.'],
+    temp:{sub:'water',temps:[-20,20,60,120],temp:-20}},
+  evap:{label:'Evaporating and boiling',text:['Water <b>evaporates</b> at any temperature: the fastest particles at the top escape into the air. The warmer it is, the faster it evaporates, so a puddle dries faster on a sunny day.','When water <b>boils</b>, bubbles of water vapour form all through the water, not just at the top. Water boils at <b>100 °C at sea level</b>, and at a little less high up a mountain.'],
+    temp:{sub:'water',temps:[5,20,60,90,120],temp:20}},
+  condense:{label:'Condensing',text:['When a gas cools down, its particles slow down and come close together again. It <b>condenses</b> into a liquid.','Water vapour is invisible. The water on the outside of a cold glass comes from water vapour in the air, which condenses on the cold glass. It never comes through the glass.','The white cloud over a kettle, and the clouds in the sky, are tiny drops of liquid water, not water vapour.','A kettle’s steam can burn, so the kettle is a grown-up’s job.'],
+    group:()=>[SC.make('dew',{temp:2,name:'ice water'},{label:'A'}),SC.make('dew',{temp:20,name:'water at room temperature'},{label:'B'})],button:'▶ Wait and watch'},
+  cycle:{label:'The water cycle',text:['The Sun warms lakes, seas, rivers and plants, and water <b>evaporates</b>. High up, the air is cold, so the water vapour <b>condenses</b> into tiny drops, and lots of drops make a cloud.','The drops join and grow until they <b>fall</b> as rain, or as snow when it’s cold enough. The water <b>collects</b> in lakes, rivers and seas, and the cycle goes round again.'],
+    cycle:true},
+  salt:{label:'Salty water freezes lower',text:['Salt changes where water freezes. Plain water freezes at 0 °C. Sea water freezes at about −2 °C. Very salty water freezes at about −10 °C.','So at −5 °C, plain water is ice, but very salty water is still a liquid.'],
+    facts:[['💧','Plain water',`freezes at ${fmt(sub('water').melt)}`],['🌊','Sea water',`freezes at ${mp(sub('sea').melt)}`],['🧂','Very salty water',`freezes at ${mp(sub('salty').melt)}`]],
+    group:()=>[SC.make('sample',{sub:'water',temp:-5,start:5},{label:'A'}),SC.make('sample',{sub:'water',temp:-5,start:5,salt:true},{label:'B'})],button:'▶ Cool both to −5 °C'},
+  roads:{label:'Why roads are salted',text:['In a Canadian winter, trucks spread salt on icy roads and sidewalks. The salt mixes with the ice and makes salty water, which stays liquid below 0 °C, so the ice melts away.','On the coldest days even salty water freezes, so salt helps less. Then sand is spread too, to give tires and boots some grip.','Try it: pick the temperature and add salt or not.'],
+    temp:{sub:'water',view:'sample',temps:[-15,-5,5],temp:-5,saltCtrl:true}}};
+function learn(lv,id){const L=LEARN[id],box=$('#lbody'),plain=L.text.join(' ').replace(/<[^>]+>/g,'');
+  box.innerHTML=`<div class="prompt"><button class="spk" id="lSay" aria-label="Hear this">🔊</button><h2>${L.label}</h2></div>${L.text.map(t=>`<p class="ltext">${t}</p>`).join('')}${L.facts?facts(L.facts):''}<div class="learnpic" id="lpic"></div>`;
+  const speak=()=>A.say(said(L.label+'. '+plain));$('#lSay').onclick=speak;speak();
+  if(L.group)group($('#lpic'),L.group(),L.button);
+  if(L.temp)tempRig($('#lpic'),L.temp);
+  if(L.cycle){let k=0;const one=()=>{const s=SC.make('cycle',{from:S.CYCLE[k]});$('#lpic').innerHTML=`<div class="lane">${s.html}</div><div class="row"><button class="btn acc go" id="cyNext">▶ What happens next?</button></div>`;
+      s.mount($('#lpic'));$('#cyNext').onclick=async()=>{$('#cyNext').disabled=true;await s.run();if(!$('#cyNext'))return;k=(k+1)%4;$('#cyNext').disabled=false;A.say(S.STAGES[S.CYCLE[k]].label)}};one()}}
+
+/* ---------- Experiments ---------- */
+function lanes(item){
+  if(item.kind==='move')return[{kind:'move',setup:{thing:item.thing}}];
+  if(item.kind==='cycle')return[{kind:'cycle',setup:{from:item.from}}];
+  if(item.kind==='change')return[item.view==='particles'?{kind:'box',setup:{sub:item.sub,from:item.from,temp:item.from,to:item.to}}:{kind:'sample',setup:{sub:item.sub,start:item.from,temp:item.to}}];
+  if(item.kind==='evap')return[{label:'A',kind:'evap',setup:{...item.a,other:item.b}},{label:'B',kind:'evap',setup:{...item.b,other:item.a}}];
+  if(item.kind==='dew')return[{label:'A',kind:'dew',setup:item.a},{label:'B',kind:'dew',setup:item.b}];
+  return[{label:'A',kind:'sample',setup:item.a},{label:'B',kind:'sample',setup:item.b}]}
+function kit(lv){return{skill:lv.skill,choices:S.choices,outcome:S.outcome,lanes,said,scene:(kind,setup,lane)=>SC.make(kind,setup,lane)}}
+function practice(lv,api){const items=lv.practice,K=kit(lv);let i=0,right=0,slips=false;
+  $('#game').innerHTML=`<div class="card"><div class="chhead"><h2>Experiment <span id="xn">1</span> of ${items.length}</h2><div class="dots" aria-hidden="true">${items.map(()=>'<i></i>').join('')}</div></div><div id="xbox"></div></div>`;
+  function next(){if(i>=items.length){api.finishPractice(right,items.length,slips?[]:[lv.skill]);return}
+    $('#xn').textContent=i+1;document.querySelectorAll('.dots i').forEach((d,k)=>d.classList.toggle('now',k===i));
+    Lab.experiment($('#xbox'),items[i],K,ok=>{document.querySelectorAll('.dots i')[i].classList.add(ok?'on':'try');if(ok)right++;else slips=true;i++;Sim.stop();next();$('#game').scrollIntoView({block:'start'});const q=document.querySelector('#xbox .ask');if(q)q.focus({preventScroll:true})})}
+  next()}
+
+/* ---------- Game: 🗂️ State Sort (level 1) ---------- */
+function sortGame(lv,api){const heaps=lv.play,got=[];let h=0;
+  function one(){const heap=heaps[h],left=A.shuffle(heap.things.slice()),bins={solid:[],liquid:[],gas:[]};let sel=null,wrong=0,done=false;const tid=api.tokenId();
+    $('#game').innerHTML=`<div class="card"><div class="chhead"><h2>🗂️ State Sort ${h+1} of ${heaps.length}</h2><span class="tries" id="wrong">Wrong sorts: 0</span></div>
+      <div class="prompt"><button class="spk" id="gSay" aria-label="Hear the goal">🔊</button><p class="ltext" style="margin:0">Tap a thing, then tap its bin: solid, liquid or gas.</p></div>
+      <div class="row hintbox" id="hint" style="margin:10px 0"></div>
+      <div class="heap" id="heap" role="group" aria-label="Things to sort">${left.map(t=>`<button class="titem" data-t="${t}" aria-pressed="false"><span class="ic" aria-hidden="true">${S.THINGS[t].icon}</span>${esc(S.THINGS[t].name)}</button>`).join('')}</div>
+      <div class="bins" role="group" aria-label="Bins">${['solid','liquid','gas'].map(b=>`<button class="bin" data-b="${b}">${S.STATES[b].icon} ${S.STATES[b].name}<small>${S.STATES[b].does}</small><span class="in" id="in-${b}" aria-live="polite"></span></button>`).join('')}</div>
+      <p class="msg" id="sMsg" aria-live="polite"></p><div class="row" id="sNext"></div></div>`;
+    const goal='Tap a thing, then tap its bin: solid, liquid or gas.';$('#gSay').onclick=()=>A.say(goal);A.say(goal);
+    const msg=(t,c='')=>{$('#sMsg').innerHTML=t;$('#sMsg').className='msg '+c};
+    function place(t,auto){const st=S.THINGS[t].state;bins[st].push(t);$('#in-'+st).insertAdjacentHTML('beforeend',`<span title="${esc(S.THINGS[t].name)}" role="img" aria-label="${esc(S.THINGS[t].name)}">${S.THINGS[t].icon}</span>`);
+      const b=document.querySelector(`.titem[data-t="${t}"]`);b.classList.add('placed');b.disabled=true;b.setAttribute('aria-pressed','false');sel=null;
+      if(left.every(x=>document.querySelector(`.titem[data-t="${x}"]`).disabled))finishHeap()}
+    function finishHeap(){done=true;const s=S.sortStars(wrong);got[h]=s;C.Sfx.play('good');A.confetti();$('#hint').innerHTML='';
+      msg(`<b>All sorted!</b> ${'★'.repeat(s)}${'☆'.repeat(3-s)} (${wrong} wrong sort${wrong===1?'':'s'}).`,'good');
+      $('#sNext').innerHTML=`<button class="btn acc" id="gNext">${h===heaps.length-1?'Finish':'Next'} &rarr;</button>`;$('#gNext').onclick=()=>{h++;if(h<heaps.length)one();else end()};$('#gNext').focus();
+      A.say(`All sorted! ${s} star${s>1?'s':''}.`)}
+    $('#heap').onclick=e=>{const b=e.target.closest('.titem');if(!b||b.disabled||done)return;sel=b.dataset.t;document.querySelectorAll('.titem').forEach(x=>x.setAttribute('aria-pressed',x===b));C.Sfx.play('tap');
+      A.say(S.THINGS[sel].name);msg(`Where does ${esc(S.THINGS[sel].name)} go?`)};
+    document.querySelector('.bins').onclick=e=>{const b=e.target.closest('.bin');if(!b||done)return;if(!sel){msg('First tap a thing to sort.');A.shake(b);return}
+      const t=sel,T=S.THINGS[t],want=T.state;
+      if(b.dataset.b===want){C.Sfx.play('good');const line=`Yes! ${T.name.charAt(0).toUpperCase()+T.name.slice(1)} is a ${want}.${T.note?' '+T.note:''}`;msg(esc(line),'good');A.say(line);place(t)}
+      else{wrong++;A.miss(lv.skill);$('#wrong').textContent=`Wrong sorts: ${wrong}`;A.shake(b);C.Sfx.play('oops');
+        const line=`Not quite. ${T.name.charAt(0).toUpperCase()+T.name.slice(1)} is a ${want}: it ${S.STATES[want].does}.${T.note?' '+T.note:''}`;msg(esc(line),'oops');A.say(line);place(t)}};
+    /* A Bubble Token: Ozzie sorts two things for you. Never spent with nothing left to sort. */
+    function hintBtn(){const have=(A.tokens()[tid]||0)>0;$('#hint').innerHTML=have?'<button class="btn alt" id="useTok">🫧 Use a Bubble Token: Ozzie sorts two things</button>':'';
+      if(have)$('#useTok').onclick=()=>{const rest=left.filter(x=>!document.querySelector(`.titem[data-t="${x}"]`).disabled);if(!rest.length||done)return;if(!A.useToken([tid]))return;
+        rest.slice(0,2).forEach(t=>place(t,true));if(!done)$('#hint').innerHTML=C.Ozzie.says('<p>I sorted two things for you. Now you do the rest.</p>','happy');A.say('Ozzie sorted two things for you.')}}
+    hintBtn()}
+  function end(){const now=A.get('states-best',{});let add=0;heaps.forEach((c,k)=>{const g=got[k]||1;if(g>(now[c.id]||0)){add+=g-(now[c.id]||0);now[c.id]=g}});A.set('states-best',now);
+    const sum=got.reduce((a,b)=>a+(b||1),0),s=Math.max(1,Math.round(sum/heaps.length));
+    api.finishPlay({s,add,title:'State Sort done!',extra:`<p>You got ${sum} of ${heaps.length*3} stars in this round.${add?` ${add} new star${add>1?'s':''} added to your best.`:' Your best is still saved.'}</p>`,say:`State Sort done! You got ${sum} stars.`})}
+  one()}
+
+/* ---------- Game: 🎉 Particle Party (levels 2 to 4) ---------- */
+const NAMES={solid:'a solid',liquid:'a liquid',gas:'a gas'};
+function partyGame(lv,api){const rounds=lv.play,got=[];let r=0;
+  function one(){const R=rounds[r],temps=S.ladder(R),canT=R.controls.includes('temp'),canS=R.controls.includes('salt'),Sb=sub(R.sub);
+    let i=temps.indexOf(R.start.temp),salt=!!R.start.salt,step=0,tries=0,busy=false,done=false;const tid=api.tokenId();
+    if(i<0)i=0;
+    const goalText=S.goal(R)+(canS&&!canT?` It’s ${fmt(R.start.temp)} outside, and you can’t change that.`:'');
+    $('#game').innerHTML=`<div class="card party"><div class="chhead"><h2>🎉 Particle Party ${r+1} of ${rounds.length}</h2><span class="tries" id="tries">Tries: 0</span></div>
+      <div class="prompt"><button class="spk" id="gSay" aria-label="Hear the goal">🔊</button><p class="ltext" style="margin:0">${esc(goalText)}</p></div>
+      <div class="goalrow" id="steps2" aria-label="Goal steps">${R.targets.map((t,k)=>`<span class="gstep${k===0?' now':''}">${k+1}. ${NAMES[t]}</span>`).join('')}</div>
+      <div id="pbox"></div><p class="msg" id="pMsg" aria-live="polite"></p>
+      <div class="ctrls" id="pc">${canT?tempCtrl(temps,temps[i]):''}${canS?saltCtrl(salt):''}</div>
+      <div class="row"><button class="btn acc go" id="pGo">▶ Set it</button></div>
+      <div class="row hintbox" id="hint" style="margin:10px 0"></div><div class="row" id="pNext"></div></div>`;
+    const sayGoal=()=>A.say(said(goalText));$('#gSay').onclick=sayGoal;sayGoal();
+    /* The box shows what was last set; the controls show what you plan to set next. */
+    let sc=SC.make('box',{sub:R.sub,temp:R.start.temp,salt:R.start.salt});
+    const paintBox=()=>{$('#pbox').innerHTML=sc.html+(Sb.sim?C.simOnly(`${Sb.short||Sb.name} at these temperatures`):'');sc.mount($('#pbox'))};paintBox();
+    const now=()=>{if(!canT)return;$('#pc .thermo .now').textContent=fmt(temps[i]);$('#pc').querySelectorAll('.ladder span').forEach((s,k)=>s.classList.toggle('on',k===i));
+      $('#pc [data-t=down]').disabled=busy||done||i===0;$('#pc [data-t=up]').disabled=busy||done||i===temps.length-1};now();
+    const msg=(t,c='')=>{$('#pMsg').innerHTML=t;$('#pMsg').className='msg '+c};
+    $('#pc').onclick=e=>{const b=e.target.closest('button');if(!b||busy||done||b.disabled)return;
+      if(b.dataset.t){i=Math.max(0,Math.min(temps.length-1,i+(b.dataset.t==='up'?1:-1)));now()}
+      if(b.dataset.s){salt=b.dataset.s==='1';b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}C.Sfx.play('tap')};
+    const setup=()=>({temp:canT?temps[i]:R.start.temp,salt:canS?salt:!!R.start.salt});
+    $('#pGo').onclick=async()=>{if(busy||done)return;busy=true;$('#pGo').disabled=true;now();tries++;$('#tries').textContent=`Tries: ${tries}`;C.Sfx.play('go');
+      const s=setup();const ok=await sc.set(s.temp,s.salt);if(!ok||!$('#pGo'))return;
+      busy=false;$('#pGo').disabled=false;now();
+      const st=S.stateOf(R,s),want=R.targets[step];
+      if(st===want){C.Sfx.play('good');document.querySelectorAll('#steps2 .gstep').forEach((g,k)=>{g.classList.toggle('did',k<=step);g.classList.toggle('now',k===step+1)});step++;
+        if(step<R.targets.length){const t=`Yes! It’s ${sub(S.subOf(R.sub,s.salt)).names[st]}. Now turn it into ${NAMES[R.targets[step]]}.`;msg(esc(t),'good');A.say(said(t));hintBtn();return}
+        done=true;now();$('#pGo').disabled=true;const stars=S.starsFor(tries,R.targets.length);got[r]=stars;A.confetti();$('#hint').innerHTML='';
+        msg(`<b>Party done!</b> It’s ${esc(sub(S.subOf(R.sub,s.salt)).names[st])}. ${'★'.repeat(stars)}${'☆'.repeat(3-stars)} (${tries} tr${tries===1?'y':'ies'}).`,'good');
+        $('#pNext').innerHTML=`<button class="btn acc" id="gNext">${r===rounds.length-1?'Finish':'Next'} &rarr;</button>`;$('#gNext').onclick=()=>{r++;if(r<rounds.length)one();else end()};$('#gNext').focus();
+        A.say(`Party done! ${stars} star${stars>1?'s':''}.`);return}
+      C.Sfx.play('oops');const ad=S.advice(R,step,s);msg(esc(ad.text),'oops');A.say(said(ad.text));hintBtn()};
+    /* A Bubble Token: Ozzie sets the controls to a right answer for this step. Never spent when they're right already. */
+    function hintBtn(){const have=(A.tokens()[tid]||0)>0;$('#hint').innerHTML=have&&!done?'<button class="btn alt" id="useTok">🫧 Use a Bubble Token: Ozzie sets it for you</button>':'';
+      if(have&&!done)$('#useTok').onclick=()=>{if(busy||done)return;const sols=S.solutions(R,step),cur=setup();
+        if(sols.some(x=>x.temp===cur.temp&&x.salt===cur.salt)){$('#hint').innerHTML=C.Ozzie.says('<p>It’s set right already! Press ▶ Set it.</p>','happy');A.say('It is set right already. Press Set it.');return}
+        if(!A.useToken([tid]))return;const sol=sols[0];if(canT){i=temps.indexOf(sol.temp);now()}
+        if(canS){salt=sol.salt;$('#pc').querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.s==='1')===String(salt)))}
+        $('#hint').innerHTML=C.Ozzie.says('<p>I set it for you. Press ▶ Set it to see.</p>','happy');A.say('Ozzie set it for you. Press Set it to see.')}}
+    hintBtn()}
+  function end(){const now=A.get('states-best',{});let add=0;rounds.forEach((c,k)=>{const g=got[k]||1;if(g>(now[c.id]||0)){add+=g-(now[c.id]||0);now[c.id]=g}});A.set('states-best',now);
+    const sum=got.reduce((a,b)=>a+(b||1),0),s=Math.max(1,Math.round(sum/rounds.length));
+    api.finishPlay({s,add,title:'Particle Party done!',extra:`<p>You got ${sum} of ${rounds.length*3} stars in this round.${add?` ${add} new star${add>1?'s':''} added to your best.`:' Your best is still saved.'}</p>`,say:`Particle Party done! You got ${sum} stars.`})}
+  one()}
+function play(lv,api){if(lv.game==='sort')sortGame(lv,api);else partyGame(lv,api)}
+
+/* ---------- Free lab ---------- */
+function free(api){const tabs=[['box','⚪ Particle box'],['move','🥣 New containers'],['dry','💧 Drying']];let cur='box';
+  $('#stage').innerHTML=`<div class="card"><div class="seg freetabs" role="group" aria-label="Pick an experiment">${tabs.map(([k,t])=>`<button data-k="${k}" aria-pressed="${k===cur}">${t}</button>`).join('')}</div><div id="fbox"></div></div>`;
+  function show(){Sim.stop();const box=$('#fbox');
+    if(cur==='box'){const subs=['water','chocolate','butter','iron','nitrogen'];let s='water';
+      box.innerHTML=`<div class="ctrl"><span id="lbSub">Substance</span><div class="seg" role="group" aria-labelledby="lbSub">${subs.map(k=>`<button data-sub="${k}" aria-pressed="${k===s}">${sub(k).icon} ${esc(sub(k).short||sub(k).name)}</button>`).join('')}</div></div><div id="frig" style="margin-top:12px"></div>`;
+      const go=()=>tempRig($('#frig'),{sub:s,temp:sub(s).temps.includes(20)?20:sub(s).temps[0],saltCtrl:s==='water',temps:s==='water'?[-20,-10,-5,5,20,40,60,80,120]:undefined,saltTemps:sub('salty').temps});go();
+      box.querySelector('.seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;s=b.dataset.sub;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));go()}}
+    if(cur==='move'){const things=Object.keys(S.THINGS);let t='brick';
+      box.innerHTML=`<div class="ctrl"><span id="lbTh">Thing</span><div class="seg" role="group" aria-labelledby="lbTh">${things.map(k=>`<button data-th="${k}" aria-pressed="${k===t}" aria-label="${esc(S.THINGS[k].name)}">${S.THINGS[k].icon}</button>`).join('')}</div></div><div id="frig" style="margin-top:12px"></div>`;
+      const go=()=>group($('#frig'),[SC.make('move',{thing:t})],'▶ Move it');go();
+      box.querySelector('.seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;t=b.dataset.th;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));Sim.stop();go()}}
+    if(cur==='dry'){let a={temp:30,dish:'saucer'},b={temp:10,dish:'saucer'};
+      const pick=(k,s)=>`<div class="ctrl"><span>Dish ${k}</span><div class="seg" role="group" aria-label="Dish ${k}">${Object.keys(S.DISH).map(d=>`<button data-w="${k}" data-d="${d}" aria-pressed="${s.dish===d}">${esc(S.DISH[d].name)}</button>`).join('')}</div>
+        <div class="seg" role="group" aria-label="Temperature for dish ${k}">${[10,20,30].map(t=>`<button data-w="${k}" data-tt="${t}" aria-pressed="${s.temp===t}">${fmt(t)}</button>`).join('')}</div></div>`;
+      const go=()=>{box.innerHTML=`<div class="ctrls">${pick('A',a)}${pick('B',b)}</div><div id="frig" style="margin-top:12px"></div>`;
+        group($('#frig'),[SC.make('evap',{...a,other:b},{label:'A'}),SC.make('evap',{...b,other:a},{label:'B'})],'▶ Let them dry');
+        box.querySelector('.ctrls').onclick=e=>{const x=e.target.closest('button');if(!x)return;const s=x.dataset.w==='A'?a:b;if(x.dataset.d)s.dish=x.dataset.d;if(x.dataset.tt)s.temp=+x.dataset.tt;Sim.stop();C.Sfx.play('tap');go()}};go()}}
+  $('#stage .freetabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.k;$('#stage .freetabs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));show()};
+  show();A.say('The free lab. Change anything you like and see what happens.')}
+
+const R={id:'states',title:'Solids, Liquids & Gases · Chemistry Lab',levels:S.LEVELS,play:L=>S.GAMES[L.game].name,doneTitle:'Game done!',
+  token:{icon:'🫧',name:'Bubble Token',gives:'lets Ozzie help you in a game'}};
+C.room(R,{learnTabs:lv=>lv.learn.map(id=>({id,label:LEARN[id].label})),learn,practice,play,free,
+  card:L=>{const got=C.levelStars('states',L),G=S.GAMES[L.game];return`<span class="sub">${G.icon} Game: ${G.name}</span><span class="stars">${got?`★ ${got} of ${L.play.length*3}`:''}</span>`},
+  stop:()=>{Sim.stop()}});
+}
+</script>
+</body>
+</html>
