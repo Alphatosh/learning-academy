@@ -14,6 +14,8 @@
 <link rel="stylesheet" href="../shared/academy.css">
 <link rel="stylesheet" href="../shared/music.css">
 <script src="../../shared/profiles.js"></script>
+<script src="../../shared/voice.js"></script>
+<script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
 <script src="../shared/music.js"></script>
 <script src="../shared/listen.js"></script>
@@ -82,7 +84,7 @@
 const A=Academy,M=Music,L=Listen,mic=L.mic,R=M.ROOMS.play,$=s=>document.querySelector(s);
 document.getElementById('intro').textContent=R.intro;
 /* The app's own notes, voice and count-in clicks are not the child playing: ignore the mic while they sound. */
-mic.busy=()=>M.Sound.busy()||!!(window.speechSynthesis&&speechSynthesis.speaking)||!!(G&&G.run&&G.run.on&&performance.now()/1000<G.run.deaf);
+mic.busy=()=>M.Sound.busy()||!!(window.speechSynthesis&&speechSynthesis.speaking)||!!(window.Voice&&Voice.speaking&&Voice.speaking())||!!(G&&G.run&&G.run.on&&performance.now()/1000<G.run.deaf);
 mic.opts={glide:false,every:false}; /* a piano: only key presses count */
 const anyOct=()=>A.get('anyOct',A.get('band','rookie')==='rookie');
 let tuning=null,api=null,G=null;
