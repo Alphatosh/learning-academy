@@ -23,7 +23,7 @@ if(PR&&PR.isAdopted(W))try{const me=PR.prefix(W);
     if(nv==null)continue;localStorage.setItem(to,nv);if(localStorage.getItem(to)===nv)localStorage.removeItem(k)}}catch(e){}
 const P=k=>DEVICE.includes(k)||!PR?W:PR.prefix(W);
 const get=(k,d)=>{try{const v=localStorage.getItem(P(k)+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
-const set=(k,v)=>{try{localStorage.setItem(P(k)+k,JSON.stringify(v))}catch(e){}};
+const set=(k,v)=>{try{localStorage.setItem(P(k)+k,JSON.stringify(v))}catch(e){}try{if(PR&&PR.played&&!DEVICE.includes(k))PR.played(W,k)}catch(e){}};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];

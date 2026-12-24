@@ -6,7 +6,7 @@ window.Arcade=(()=>{
 const PR=window.Profiles;if(PR)PR.adopt('arcade-');
 const P=()=>PR?PR.prefix('arcade-'):'arcade-';
 const get=(k,d)=>{try{const v=localStorage.getItem(P()+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
-const set=(k,v)=>{try{localStorage.setItem(P()+k,JSON.stringify(v))}catch(e){}};
+const set=(k,v)=>{try{localStorage.setItem(P()+k,JSON.stringify(v))}catch(e){}try{if(PR&&PR.played)PR.played('arcade-',k)}catch(e){}};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];

@@ -1,0 +1,20 @@
+{
+  "name": "Learning Academy",
+  "short_name": "Academy",
+  "description": "Learning games for kids: math, reading, music, writing, coding, science and physics.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1f6fc0",
+  "theme_color": "#1f6fc0",
+  "lang": "en-CA",
+  "categories": ["education", "kids"],
+  "icons": [
+    {"src": "shared/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "shared/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "shared/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "shared/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}
