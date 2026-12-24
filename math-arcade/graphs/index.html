@@ -69,6 +69,7 @@ svg .gbar.b0{fill:var(--b0)}svg .gbar.b1{fill:var(--b1)}svg .gbar.b2{fill:var(--
 svg .gbar.ga{fill:var(--ga)}svg .gbar.gb{fill:var(--gb)}
 svg .hit{fill:transparent;cursor:pointer}
 svg .hit:hover{fill:rgba(15,125,115,.12)}
+svg .slot{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:3 4}
 svg .gline{fill:none;stroke:var(--teal);stroke-width:4;stroke-linejoin:round}
 svg .gline.gdash{stroke-dasharray:8 7}
 svg .gdot{fill:var(--teal);stroke:var(--card);stroke-width:2.5}
@@ -364,7 +365,7 @@ function sorter(el,names,items,doneLine,words){let sel=null;
 function builder(el,b,onRight,above){bv=b.want.map(()=>0);const max=b.max||10,n=b.want.length;
   const draw=()=>{const g=el.querySelector('.gwrap');
     g.innerHTML=b.kind==='bar'?X.svg.barSvg(b.D,{build:bv,step:b.step,max}):b.kind==='picto'?X.svg.pictoSvg(b.D,{build:bv,rows:max}):X.svg.lineSvg(b.P,{hide:b.i,build:bv});
-    el.querySelectorAll('.stp span').forEach((s,i)=>s.textContent=bv[i]);
+    el.querySelectorAll('.stp > span').forEach((s,i)=>s.innerHTML=`${b.kind==='point'?'':`<span class="emo" aria-hidden="true">${b.D.kinds[i].e}</span> `}${bv[i]}${b.kind==='point'?' cm':''}`);
     g.querySelectorAll('.hit').forEach(h=>h.onclick=()=>{const c=+h.dataset.c,v=+h.dataset.v;bv[c]=bv[c]===v&&b.kind!=='point'?v-b.step:v;draw()})};
   const label=i=>b.kind==='point'?`Day ${b.i*2}`:b.D.kinds[i].w;
   el.innerHTML=`${above||''}<div class="build"><div class="gwrap"></div><div class="steppers">${b.want.map((_,i)=>`<div class="stp"><button data-i="${i}" data-d="-1" aria-label="${esc(label(i))}: lower">▼</button><span aria-live="polite"></span><button data-i="${i}" data-d="1" aria-label="${esc(label(i))}: higher">▲</button></div>`).join('')}</div>
@@ -427,7 +428,7 @@ function answer(b,v){if(busy||!b||b.disabled)return;quiet();
   else{A.shake(b);A.miss(q.skill);
     if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else{misses++;riv=riv.map(r=>Math.min(RACE-1,r+(Math.random()<.6?1:0)));paintRace()}
     if(q.build){const B=q.build;bv=B.want.slice();const g=$('#qShow .gwrap');g.innerHTML=B.kind==='bar'?X.svg.barSvg(B.D,{build:bv,step:B.step,max:B.max}):B.kind==='picto'?X.svg.pictoSvg(B.D,{build:bv,rows:B.max}):X.svg.lineSvg(B.P,{hide:B.i,build:bv});
-      document.querySelectorAll('#qShow .stp span').forEach((s,i)=>s.textContent=bv[i])}
+      document.querySelectorAll('#qShow .stp > span').forEach((s,i)=>s.innerHTML=`${B.kind==='point'?'':`<span class="emo" aria-hidden="true">${B.D.kinds[i].e}</span> `}${bv[i]}${B.kind==='point'?' cm':''}`)}
     $('#fb').innerHTML=`<p class="explain">Not quite. ${esc(q.explain)}</p><button class="btn acc" id="go">Next &rarr;</button>`;
     say('Not quite. '+q.explainSay+' Tap Next.');$('#go').onclick=()=>mode==='practice'&&done>=GOAL?finishPractice():nextQ();$('#go').focus()}}
 

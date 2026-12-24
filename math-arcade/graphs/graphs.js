@@ -82,7 +82,7 @@ function pictoSvg(D,o={}){const key=o.key||1,cols=D.kinds.length,cw=78,ph=26,top
     b+=`<path d="M${8+i*cw+4} ${top+maxP*ph+4} H${8+(i+1)*cw-4}" class="gax"/>`;
     for(let j=0;j<whole;j++)b+=E(cx,top+maxP*ph-j*ph-ph/2+2,k.e,22);
     if(half){const y=top+maxP*ph-whole*ph-ph/2+2;b+=`<clipPath id="hc${i}${o.id||''}"><rect x="${cx-14}" y="${y-14}" width="14" height="28"/></clipPath><g clip-path="url(#hc${i}${o.id||''})">${E(cx,y,k.e,22)}</g>`}
-    if(o.build)b+=Array.from({length:maxP},(_,j)=>`<rect x="${8+i*cw+2}" y="${top+maxP*ph-(j+1)*ph}" width="${cw-4}" height="${ph}" class="hit" data-c="${i}" data-v="${(j+1)*key}"/>`).join('');
+    if(o.build)b+=Array.from({length:maxP},(_,j)=>`<rect x="${8+i*cw+14}" y="${top+maxP*ph-(j+1)*ph+2}" width="${cw-28}" height="${ph-4}" rx="6" class="slot"/>`).join('')+Array.from({length:maxP},(_,j)=>`<rect x="${8+i*cw+2}" y="${top+maxP*ph-(j+1)*ph}" width="${cw-4}" height="${ph}" class="hit" data-c="${i}" data-v="${(j+1)*key}"/>`).join('');
     b+=T(cx,top+maxP*ph+24,k.w,'gl');});
   if(key>1)b+=T(W/2,H-6,`Key: each picture means ${key}`,'gk');
   const label=`Picture graph: ${D.S.title}. `+D.kinds.map((k,i)=>`${k.w}: ${o.build?o.build[i]:D.vals[i]}`).join(', ')+(key>1?`. Each picture means ${key}.`:'');
