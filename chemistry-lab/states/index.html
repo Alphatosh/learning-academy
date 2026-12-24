@@ -83,8 +83,9 @@ function tempRig(box,o){const plain=o.temps||sub(o.sub).temps;let salt=!!o.salt,
       if(o.saltTemps){const t=temps[i];temps=salt?o.saltTemps:plain;i=temps.reduce((k,x,j)=>Math.abs(x-t)<Math.abs(temps[k]-t)?j:k,0);
         box.querySelector('.ladder').innerHTML=temps.map(t=>`<span>${fmt(t)}</span>`).join('');now()}}
     C.Sfx.play('tap');const st=S.stateAt(o.sub,temps[i],salt),nm=sub(S.subOf(o.sub,salt)).names[st];
-    if(o.view==='sample'){paint()}else{busy=true;await sc.set(temps[i],salt);busy=false}
-    const m=box.querySelector('.rmsg');m.textContent=`${fmt(temps[i])}: ${nm}, a ${st}.`;A.say(said(m.textContent))};
+    /* Say what it is straight away; the particles then move there. */
+    const m=box.querySelector('.rmsg');m.textContent=`${fmt(temps[i])}: ${nm}, a ${st}.`;A.say(said(m.textContent));
+    if(o.view==='sample'){paint()}else{busy=true;await sc.set(temps[i],salt);busy=false}};
   paint();now();return{get temp(){return temps[i]}}}
 /* Two (or three) pictures with one ▶ for all. */
 function group(box,scenes,button='▶ Test'){box.innerHTML=`<div class="lanes">${scenes.map((s,k)=>`<div class="lane" data-k="${k}">${s.html}<p class="lres" aria-live="polite"></p></div>`).join('')}</div><div class="row"><button class="btn acc go" id="ggo">${button}</button></div>`;
