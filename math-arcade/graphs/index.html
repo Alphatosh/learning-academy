@@ -226,8 +226,7 @@ function hush(){if(VO)VO.stop();if(canSpeak())synth.cancel()}
 function paintSound(){const on=soundOn(),can=canSound();document.documentElement.classList.toggle('nosound',!on);
   document.querySelectorAll('[data-sound]').forEach(b=>{b.setAttribute('aria-pressed',on);b.textContent=on?'🔊 Sound on':can?'🔇 Sound off':'🔇 No sound here'})}
 document.querySelectorAll('[data-sound]').forEach(b=>b.onclick=()=>{if(!canSound())return;A.set('graphs-voice',!soundOn());if(!soundOn())hush();paintSound()});
-const STAR='<svg viewBox="0 0 50 50" aria-hidden="true"><path fill="#fff7d1" stroke="#c98f00" stroke-width="2" d="M25 4l6.2 13.4 14.6 1.6-10.9 9.9 3 14.4L25 36l-12.9 7.3 3-14.4L4.2 19l14.6-1.6z"/></svg>';
-document.querySelectorAll('.badge[data-star]').forEach(b=>b.insertAdjacentHTML('afterbegin',STAR));A.paintStars();paintSound();
+A.paintStars();paintSound();
 /* Ask "Who's playing?" if this tab hasn't picked a player yet (opened straight from a link) */
 if(window.Profiles&&Profiles.canSave&&!Profiles.picked())Profiles.picker({required:true,reload:true});
 
@@ -357,7 +356,8 @@ function sorter(el,names,items,doneLine,words){let sel=null;
   el.querySelectorAll('#tray .sthing').forEach(b=>b.onclick=()=>{el.querySelectorAll('.sthing.sel').forEach(x=>x.classList.remove('sel'));sel=b;b.classList.add('sel');say(X.cap(items[+b.dataset.i].w)+'.')});
   el.querySelectorAll('.bin').forEach(bin=>bin.onclick=()=>{if(!sel)return say('Tap a thing first.');const t=items[+sel.dataset.i];
     if(t.g!==+bin.dataset.g){A.shake(sel);tryAgain();return}
-    sel.classList.remove('sel');sel.disabled=true;bin.querySelector('.sitems').appendChild(sel);sel=null;
+    const put=document.createElement('span');put.className='sthing';put.setAttribute('role','img');put.setAttribute('aria-label',t.w);put.style.cssText=sel.style.cssText;put.innerHTML=sel.innerHTML;
+    bin.querySelector('.sitems').appendChild(put);sel.remove();sel=null;say(X.cap(names[t.g])+'.');
     if(!el.querySelector('#tray .sthing')){$('#srt').textContent=doneLine;say(doneLine)}})}
 
 /* ---------- building a graph: tap the graph or use the arrows ---------- */
