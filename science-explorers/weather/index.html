@@ -66,9 +66,9 @@ a.lvl:hover{border-color:var(--accent)}
 .prompt p{font:800 clamp(21px,3vw,27px)/1.2 'Baloo 2',sans-serif;margin:0;max-width:32ch}
 .qshow{min-height:20px;display:grid;place-items:center;gap:4px;width:100%}
 button.target{border:0;cursor:pointer;color:var(--ink);font:inherit;display:grid;justify-items:center;gap:6px;padding:12px 16px;border-radius:20px;background:light-dark(#e6f4e2,#1b3317)}
-.target .pic{width:min(300px,72vw);height:auto;aspect-ratio:160/110;font-size:88px}
-.target .pic.sq{width:110px;height:110px;aspect-ratio:auto}
-.target .pic.tall{width:min(170px,44vw);aspect-ratio:100/110}
+.target .pic{width:min(300px,72vw,36vh);height:auto;aspect-ratio:160/110;font-size:88px}
+.target .pic.sq{width:min(110px,14vh);height:min(110px,14vh);aspect-ratio:auto}
+.target .pic.tall{width:min(170px,44vw,22vh);aspect-ratio:100/110}
 .target .lbl{font-size:21px;max-width:26ch}
 .choices.big{justify-content:center;gap:14px}
 .choice.pc{min-width:0;width:122px;height:auto;min-height:118px;padding:8px 4px;display:grid;place-items:center;gap:2px}
@@ -90,7 +90,7 @@ button.target{border:0;cursor:pointer;color:var(--ink);font:inherit;display:grid
 .dots i{width:24px;height:24px;border-radius:50%;background:var(--line)}
 .dots i.on{background:var(--good)}.dots i.try{background:var(--sun)}
 /* 🌈 Bea's Rainbow */
-.rainbow{position:relative;width:100%;max-width:420px}
+.rainbow{position:relative;width:100%;max-width:min(420px,46vh)}
 .rainbow svg{width:100%;height:auto;display:block}
 .rainbow .bea{position:absolute;font-size:34px;transform:translate(-50%,-50%);transition:left .7s ease-in-out,top .7s ease-in-out}
 .done{display:grid;gap:12px;justify-items:center;background:var(--sun);color:#2e2300;border-radius:20px;padding:22px;width:100%;max-width:560px}
@@ -126,7 +126,7 @@ button.target{border:0;cursor:pointer;color:var(--ink);font:inherit;display:grid
 {
 const A=Academy,X=Weather,$=s=>document.querySelector(s),GOAL=5,HEAD=2;
 let kb=false;addEventListener('keydown',()=>kb=true,true);addEventListener('pointerdown',()=>kb=false,true);
-let lv=null,mode='',q=null,busy=false,done=0,res=[],painted=0,misses=0,qi=0,last=null,timers=[],sunny=false,sayId=0,pr={};
+let asked={},lv=null,mode='',q=null,busy=false,done=0,res=[],painted=0,misses=0,qi=0,last=null,timers=[],sunny=false,sayId=0,pr={};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function later(fn,ms){const n=lv&&lv.n,m=mode;timers.push(setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
 function stopTimers(){timers.forEach(clearTimeout);timers=[];sayId++}
@@ -218,15 +218,17 @@ function paintRainbow(){const t=$('#rb');if(!t)return;const n=X.STRIPES.length;
   const b=t.querySelector('.bea'),i=Math.min(painted,n)-1;
   if(painted>n){b.style.left='76%';b.style.top='22%'}else if(i<0){b.style.left='6%';b.style.top='80%'}else{b.style.left=((150-R(i))/3)+'%';b.style.top='78%'}}
 
-function startPractice(){mode='practice';steps('practice');done=0;res=[];pr={};qi=Math.floor(Math.random()*lv.types.length);last=null;frame();paintDots();nextQ()}
-function startPlay(){mode='play';steps('play');painted=0;misses=0;qi=0;last=null;frame();
+function startPractice(){mode='practice';asked={};steps('practice');done=0;res=[];pr={};qi=Math.floor(Math.random()*lv.types.length);last=null;frame();paintDots();nextQ()}
+function startPlay(){mode='play';asked={};steps('play');painted=0;misses=0;qi=0;last=null;frame();
   /* Sunshine is only used up when the rainbow is finished, so leaving or reloading never wastes it. */
   sunny=(A.tokens()[tokenId()]||0)>0;if(sunny){painted=HEAD;$('#note').textContent=`☀️ Sunshine: ${HEAD} stripes are already painted!`}
   paintRainbow();nextQ()}
 
 function nextQ(){busy=false;
   const ts=lv.types,type=mode==='practice'&&ts.length>1?ts[qi%ts.length]:A.pick(ts);qi++;
-  q=X.question({type,n:nCh(),last});last=q.key;
+  /* asked: the topics asked so far this round, by question kind, so the same answer doesn't keep coming back */
+  const av=asked[type]||(asked[type]=[]);q=X.question({type,n:nCh(),last,avoid:av});last=q.key;
+  if(av.includes(q.topic))asked[type]=[q.topic];else av.push(q.topic);
   $('#qText').textContent=q.ask;
   $('#qShow').innerHTML=q.T?`<button class="target" aria-label="Hear: ${esc(q.T.w)}">${P(q.T.pic,'')}<span class="lbl">${esc(q.T.w)}</span></button>`:'';
   const kind=q.choices[0].say?'':shape(q.choices[0].pic)===''?'wide':'tall';
@@ -234,7 +236,9 @@ function nextQ(){busy=false;
   $('#qCh').classList.toggle('four',q.choices.length===4);
   $('#fb').innerHTML='';
   /* Move focus to the first choice only for keyboard players; on a touch screen its ring looks like a picked answer. */
-  const f=$('#qCh button');if(f&&kb)f.focus({preventScroll:true});speakQ()}
+  const f=$('#qCh button');if(f&&kb)f.focus({preventScroll:true});speakQ();
+  /* Keep the answers on screen: if a big picture pushed them below the bottom edge, bring the question card up. */
+  requestAnimationFrame(()=>{const c=$('#qCh');if(c&&c.getBoundingClientRect().bottom>innerHeight)$('#stage').scrollIntoView({block:'start',behavior:A.reduce?'auto':'smooth'})});}
 
 function answer(e){const b=e.target.closest('button');if(!b||b.disabled||busy)return;
   const all=[...$('#qCh').querySelectorAll('button')];quiet();busy=true;all.forEach(x=>x.disabled=true);

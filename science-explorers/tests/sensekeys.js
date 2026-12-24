@@ -64,5 +64,13 @@ for(const s of S.SENSES)if(!seen.has('part:'+s.id))bad('part question never asks
 for(const it of S.ITEMS)if(!seen.has('sense:'+it.id))bad('line never asked: '+it.id);
 for(const p of S.PROPS)if(!seen.has('prop:'+p.id))bad('describing word never asked: '+p.id);
 
+/* A round doesn't keep landing on the same answer: the page passes the topics asked so far this round (avoid); a topic comes
+   back only once every other one has had a turn (or the only ones left belong to the question just asked). */
+{const ok=(c,m)=>{if(!c)bad(m)};
+ for(const L of S.LEVELS)for(const type of L.types){const all=new Set();for(let i=0;i<3000;i++)all.add(S.question({type,n:4}).topic);
+  ok(all.size>1&&![...all].includes(undefined),`level ${L.n} ${type}: every question needs a topic`);
+  for(let r=0;r<150;r++){let asked=[],last=null;for(let i=0;i<10;i++){const q=S.question({type,n:r%2?3:4,last,avoid:asked});last=q.key;
+    if(asked.includes(q.topic)){ok(all.size-asked.length<=1,`level ${L.n} ${type}: ${q.topic} came back before ${[...all].filter(t=>!asked.includes(t))} had a turn`);asked=[q.topic]}else asked.push(q.topic)}}}}
+
 console.log(`Five Senses: ${S.ITEMS.length} lines, ${S.OBJECTS.length} objects, ${S.PROPS.length} describing words, ${made} questions checked.`);
 if(fails.length){console.log('✗ '+fails.join('\n✗ '));process.exit(1)}else console.log('✓ every answer key is right');

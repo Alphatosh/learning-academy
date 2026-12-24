@@ -154,6 +154,14 @@ for(const j of X.JOBS)ok(seen.has('job:'+j.id),`job ${j.id} never asked`);
 /* the same question twice in a row only when there's no other */
 for(const L of X.LEVELS)for(const type of L.types){let last=null;for(let i=0;i<500;i++){const q=X.question({type,n:4,last});ok(q.key!==last,`level ${L.n} ${type}: ${q.key} asked twice in a row`);last=q.key}}
 
+/* ---------- A round doesn't keep landing on the same answer ----------
+   The page passes the topics asked so far this round (avoid); a topic comes back only once every other one has had a turn
+   (or the only ones left belong to the question just asked). */
+for(const L of X.LEVELS)for(const type of L.types){const all=new Set();for(let i=0;i<3000;i++)all.add(X.question({type,n:4}).topic);
+  ok(all.size>1&&![...all].includes(undefined),`level ${L.n} ${type}: every question needs a topic`);
+  for(let r=0;r<150;r++){let asked=[],last=null;for(let i=0;i<10;i++){const q=X.question({type,n:r%2?3:4,last,avoid:asked});last=q.key;
+    if(asked.includes(q.topic)){ok(all.size-asked.length<=1,`level ${L.n} ${type}: ${q.topic} came back before ${[...all].filter(t=>!asked.includes(t))} had a turn`);asked=[q.topic]}else asked.push(q.topic)}}}
+
 /* ---------- Words a child sees ---------- */
 const dir=path.join(__dirname,'../plants');
 const words=fs.readdirSync(dir).map(f=>fs.readFileSync(path.join(dir,f),'utf8')).join('\n')

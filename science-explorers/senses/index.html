@@ -110,7 +110,7 @@ button.target{border:0;cursor:pointer;color:var(--ink);font:inherit;display:grid
 {
 const A=Academy,S=Science,$=s=>document.querySelector(s),GOAL=5,TRAIL=8,HEAD=2;
 let kb=false;addEventListener('keydown',()=>kb=true,true);addEventListener('pointerdown',()=>kb=false,true);
-let lv=null,mode='',q=null,busy=false,done=0,res=[],bloom=0,misses=0,qi=0,last=null,timers=[],sunny=false,sayId=0,pr={};
+let asked={},lv=null,mode='',q=null,busy=false,done=0,res=[],bloom=0,misses=0,qi=0,last=null,timers=[],sunny=false,sayId=0,pr={};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function later(fn,ms){const n=lv&&lv.n,m=mode;timers.push(setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
 function stopTimers(){timers.forEach(clearTimeout);timers=[];sayId++}
@@ -176,22 +176,26 @@ function paintTrail(){const t=$('#trail');if(!t)return;t.setAttribute('aria-labe
   t.innerHTML='<div class="path"></div>'+FLOWERS.map((f,i)=>`<span class="fl emo${i<bloom?'':' bud'}" style="left:${x(i)}%" aria-hidden="true">${i<bloom?f:'🌱'}</span>`).join('')
     +`<span class="bea emo" style="left:${bloom?x(bloom-1):2}%" aria-hidden="true">🐝</span>`}
 
-function startPractice(){mode='practice';steps('practice');done=0;res=[];pr={};qi=0;last=null;frame();paintDots();nextQ()}
-function startPlay(){mode='play';steps('play');bloom=0;misses=0;qi=0;last=null;frame();
+function startPractice(){mode='practice';asked={};steps('practice');done=0;res=[];pr={};qi=0;last=null;frame();paintDots();nextQ()}
+function startPlay(){mode='play';asked={};steps('play');bloom=0;misses=0;qi=0;last=null;frame();
   /* Sunshine is only used up when the trail is finished, so leaving or reloading never wastes it. */
   sunny=(A.tokens()[tokenId()]||0)>0;if(sunny){bloom=HEAD;$('#note').textContent=`☀️ Sunshine: ${HEAD} flowers are already blooming!`}
   paintTrail();nextQ()}
 
 function nextQ(){busy=false;
   const ts=lv.types,type=mode==='practice'&&ts.length>1?ts[qi%ts.length]:A.pick(ts);qi++;
-  q=S.question({type,n:nCh(),last});last=q.key;
+  /* asked: the topics asked so far this round, by question kind, so the same answer doesn't keep coming back */
+  const av=asked[type]||(asked[type]=[]);q=S.question({type,n:nCh(),last,avoid:av});last=q.key;
+  if(av.includes(q.topic))asked[type]=[q.topic];else av.push(q.topic);
   $('#qText').textContent=q.ask;
   $('#qShow').innerHTML=q.T?`<button class="target" aria-label="Hear: ${esc(q.T.w)}">${emo(q.T.e,'')}<span class="lbl">${esc(q.T.w)}</span></button>`:'';
   $('#qCh').innerHTML=q.choices.map(o=>`<button class="choice pc" data-v="${o.id}" aria-label="${esc(o.w)}">${emo(o.e,'')}<span class="lbl" aria-hidden="true">${esc(o.w)}</span></button>`).join('');
   $('#qCh').classList.toggle('four',q.choices.length===4);
   $('#fb').innerHTML='';
   /* Move focus to the first choice only for keyboard players; on a touch screen its ring looks like a picked answer. */
-  const f=$('#qCh button');if(f&&kb)f.focus({preventScroll:true});speakQ()}
+  const f=$('#qCh button');if(f&&kb)f.focus({preventScroll:true});speakQ();
+  /* Keep the answers on screen: if a big picture pushed them below the bottom edge, bring the question card up. */
+  requestAnimationFrame(()=>{const c=$('#qCh');if(c&&c.getBoundingClientRect().bottom>innerHeight)$('#stage').scrollIntoView({block:'start',behavior:A.reduce?'auto':'smooth'})});}
 
 function answer(e){const b=e.target.closest('button');if(!b||b.disabled||busy)return;
   const all=[...$('#qCh').querySelectorAll('button')];quiet();busy=true;all.forEach(x=>x.disabled=true);
