@@ -102,7 +102,7 @@ V.speaking=()=>!!el&&!el.paused&&!el.ended&&el.src!==SILENT;
 /* The grown-ups' page: save every clip of every room on this device (list in shared/voice-files.json), or remove them.
    onstep(done,total) reports progress. Resolves to {saved, failed}. */
 V.saveAll=async(onstep,signal)=>{
-  const listUrl=new URL('voice-files.json',V.sharedUrl).href,files=await (await fetch(listUrl)).json();
+  const listUrl=new URL('voice-files.json',V.sharedUrl).href,files=(await (await fetch(listUrl)).json()).files;
   const c=await caches.open(CACHE),root=new URL('../',V.sharedUrl).href;let done=0,failed=0,k=0,full=false;
   async function worker(){while(k<files.length){if(signal&&signal.aborted)return;const u=root+files[k++];
     try{if(!(await c.match(u))){const r=await fetch(u);if(r.ok)await c.put(u,r);else failed++}}

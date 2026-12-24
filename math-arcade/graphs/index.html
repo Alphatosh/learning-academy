@@ -223,7 +223,7 @@ const canSound=()=>canSpeak()||(!!VO&&VO.ready()),soundOn=()=>canSound()&&A.get(
 function pickVoice(){const vs=synth.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang)),f=re=>vs.find(v=>re.test(v.lang)&&v.localService)||vs.find(v=>re.test(v.lang));
   return f(/en[-_]CA/i)||f(/en[-_]US/i)||vs.find(v=>v.localService)||vs[0]||null}
 function speak(t,o){if(!canSpeak())return false;if(VO)VO.stop();synth.cancel();const u=new SpeechSynthesisUtterance(t),v=pickVoice();
-  if(v){u.voice=v;u.lang=v.lang}else u.lang='en-CA';u.rate=.9;u.pitch=1.05;if(o&&o.onend){u.onend=o.onend;u.onerror=o.onend}synth.speak(u);return true}
+  if(v){u.voice=v;u.lang=v.lang}else u.lang='en-CA';u.rate=.9*(VO?VO.speed():1);u.pitch=1.05;if(o&&o.onend){u.onend=o.onend;u.onerror=o.onend}synth.speak(u);return true}
 function say(t,o={}){if(!soundOn())return false;if(VO&&VO.play(t,{onend:o.onend,fallback:x=>speak(x,o)})){if(canSpeak())synth.cancel();return true}return speak(t,o)}
 function hush(){if(VO)VO.stop();if(canSpeak())synth.cancel()}
 function paintSound(){const on=soundOn(),can=canSound();document.documentElement.classList.toggle('nosound',!on);

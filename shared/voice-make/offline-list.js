@@ -9,5 +9,8 @@ function list(){const out=[];
     else walk(p)}};
   walk(ROOT);return out.sort()}
 module.exports=list;
-if(require.main===module){const L=list();fs.writeFileSync(path.join(ROOT,'shared','voice-files.json'),JSON.stringify(L)+'\n');
-  let b=0;for(const f of L)b+=fs.statSync(path.join(ROOT,f)).size;console.log(`${L.length} clips, ${(b/1e6).toFixed(1)} MB`)}
+/* {mb: their size, rounded up, for the button; files: the list} */
+function json(){const L=list();let b=0;for(const f of L)b+=fs.statSync(path.join(ROOT,f)).size;return{mb:Math.ceil(b/1e6),files:L}}
+module.exports.json=json;
+if(require.main===module){const J=json();fs.writeFileSync(path.join(ROOT,'shared','voice-files.json'),JSON.stringify(J)+'\n');
+  console.log(`${J.files.length} clips, ${J.mb} MB`)}
