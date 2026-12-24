@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Learning Academy app icon: the hub's school on its hill. Full-bleed so it also works as a maskable icon
+       (everything that matters sits inside the middle 80%). -->
+  <rect width="512" height="512" fill="#1f6fc0"/>
+  <circle cx="362" cy="158" r="40" fill="#ffcf3d"/>
+  <path d="M0 392 Q140 330 256 368 T512 356 V512 H0Z" fill="#55a447"/>
+  <rect x="146" y="236" width="220" height="140" rx="10" fill="#fff7e6"/>
+  <path d="M124 244 L256 162 L388 244Z" fill="#e8412c"/>
+  <rect x="226" y="300" width="60" height="76" rx="8" fill="#7b4fd6"/>
+  <g fill="#1f6fc0"><rect x="170" y="268" width="38" height="34" rx="5"/><rect x="304" y="268" width="38" height="34" rx="5"/></g>
+  <circle cx="256" cy="218" r="15" fill="#ffcf3d"/>
+  <path d="M256 162 V108" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+  <path d="M259 108 L302 120 L259 134Z" fill="#ffcf3d"/>
+</svg>
