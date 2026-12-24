@@ -24,7 +24,10 @@ function stubs(w,o){const fast=w.setTimeout.bind(w);w.setTimeout=(fn,ms,...a)=>f
   const node=()=>new Proxy(function(){},{get:(t,k)=>k==='then'?undefined:k==='currentTime'?0:k==='state'?'running':node(),apply:()=>node()});
   w.AudioContext=function(){o.fx++;return node()};
   w.HTMLMediaElement.prototype.play=function(){fast(()=>this.dispatchEvent(new w.Event('ended')),2);return Promise.resolve()};
-  w.HTMLMediaElement.prototype.pause=function(){};w.fetch=()=>Promise.reject(new Error('offline'));
+  w.HTMLMediaElement.prototype.pause=function(){};
+  /* shared/voice.js fetches each clip before it plays it: hand back an empty clip for .mp3 files, and nothing else */
+  w.fetch=u=>/\.mp3$/.test(String(u))?Promise.resolve({ok:true,blob:()=>Promise.resolve(new w.Blob([]))}):Promise.reject(new Error('offline'));
+  w.URL.createObjectURL=()=>'blob:clip';w.URL.revokeObjectURL=()=>{};
   let VV;Object.defineProperty(w,'Voice',{configurable:true,get:()=>VV,set:v=>{VV=v;const p=v.play;v.play=(t,x)=>{const r=p(t,x);if(r)o.said.push({t,voice:'clip'});return r}}});
   /* see each question the page asks, to tap its right answer */
   const Wx={};let real;Object.defineProperty(Wx,'question',{configurable:true,enumerable:true,set:f=>{real=f},get:()=>a=>(o.q=real(a))});
@@ -141,10 +144,31 @@ store['academy-profiles']=JSON.stringify({v:1,list:[{id:'p1',avatar:'fox',name:'
     w.location.hash='';await sleep(60);ok(d().querySelector('.lvl .stk'),'the level card shows the sticker');
     w.close()}
 
+  console.log('Globe Trotters: Skye in Continents & Oceans and Canada');
+  for(const [room,glob,sid,name] of [['continents','Continents','cont-1','Little Globe'],['canada','Canada','can-1','Canadian Flag']]){
+    const r={};w=await open(`globe-trotters/${room}/index.html`,'',r);
+    ok(!!d().querySelector('#levels a.lvl'),`${room}: the level list shows`);
+    /* the content file adds to one shared object, so wrap its question maker once the page has loaded */
+    const X=w[glob],real=X.question;X.question=o=>(r.q=real(o));
+    const pick=()=>{const q=r.q;return q.mode==='tap'?d().querySelector(`#qMap .rg[data-r="${q.ans}"]`):[...d().querySelectorAll('#qCh button')].find(b=>b.dataset.v===q.ans)};
+    w.location.hash='#1-practice';await sleep(80);
+    ok(d().querySelector('#qSkye.buddy'),`${room}: Skye sits by the question`);
+    const q0=r.q,wrong=q0.mode==='tap'?[...d().querySelectorAll('#qMap .rg')].find(e=>e.dataset.r!==q0.ans):[...d().querySelectorAll('#qCh button')].find(b=>b.dataset.v!==q0.ans);
+    await tap(wrong,w);ok(r.moods.slice(-1)[0]==='think',`${room}: a slip: Skye thinks`);
+    w.location.hash='#1-play';await sleep(80);
+    for(let i=0;i<40&&d().querySelector('#done').hidden;i++){const b=pick();if(b)await tap(b,w);await sleep(40)}
+    const dn=d().querySelector('#done');
+    ok(!dn.hidden&&/3 of 3 stars/.test(dn.innerHTML)&&stickers('p1').got[sid]&&dn.innerHTML.includes(name)&&dn.querySelector('a[href="../../burrow/index.html"]'),
+      `${room}: a game with no slips: 3 stars, the ${name} and a way to the burrow`);
+    ok(r.moods.includes('happy')&&r.moods.includes('dance')&&dn.querySelector('#doneBuddy'),`${room}: Skye hops and dances`);
+    ok(r.said.some(x=>/sticker/i.test(x.t))&&r.said.filter(x=>/sticker/i.test(x.t)).every(x=>x.voice==='clip'),`${room}: the sticker line plays in the recorded voice`);
+    w.location.hash='';await sleep(60);ok(d().querySelector('.lvl .stk'),`${room}: the level card shows the sticker`);
+    w.close()}
+
   console.log('My Burrow');
   const b={};w=await open('burrow/index.html','',b);
   let tray=[...d().querySelectorAll('#tray .stk')];const sun=d().querySelector('.stk[data-id="weather-1"]');
-  ok(tray.length===7&&tray.every(t=>t.classList.contains('new')),'the 7 new stickers wait in the tray');
+  ok(tray.length===9&&tray.every(t=>t.classList.contains('new')),'the 9 new stickers wait in the tray');
   ok(/new sticker/.test(d().querySelector('#msg').textContent),'the page says there is a new sticker');
   await tap(sun,w);ok(d().querySelector('#home').classList.contains('holding'),'tapping a sticker picks it up');
   await tap(d().querySelector('.spot[data-i="1"]'),w);
@@ -175,7 +199,7 @@ store['academy-profiles']=JSON.stringify({v:1,list:[{id:'p1',avatar:'fox',name:'
   ok(!close.length,`the ${SP.length} burrow spots don't overlap${close.length?' ('+close.join(', ')+')':''}`);
   ok(SP.every(s=>s.x-22>=28&&s.x+22<=372&&s.y-22>=46&&s.y+22<=250),'every spot is inside the burrow');
   const V=require(path.join(ROOT,'shared/voice.js'));
-  for(const room of ['burrow','science-explorers/weather','science-explorers/senses','science-explorers/plants','science-explorers/float','math-arcade/lab','math-arcade/shapes','math-arcade/graphs']){const clips=require(path.join(ROOT,room,'voice/clips.js')),lines=require(path.join(ROOT,room,'voice/lines.js'));
+  for(const room of ['burrow','science-explorers/weather','science-explorers/senses','science-explorers/plants','science-explorers/float','math-arcade/lab','math-arcade/shapes','math-arcade/graphs','globe-trotters/continents','globe-trotters/canada']){const clips=require(path.join(ROOT,room,'voice/clips.js')),lines=require(path.join(ROOT,room,'voice/lines.js'));
     const miss=lines.flatMap(l=>V.split(l)).filter(p=>!clips[V.key(p)]||!fs.existsSync(path.join(ROOT,room,'voice',clips[V.key(p)])));
     ok(!miss.length,`${room}: every listed line has its clips${miss.length?' (missing: '+miss.slice(0,3).join(' | ')+')':''}`)}
   console.log(fails?`${fails} problem(s)`:'All good');process.exit(fails?1:0)})();

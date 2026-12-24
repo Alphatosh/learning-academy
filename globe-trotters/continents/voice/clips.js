@@ -1,4 +1,4 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 191 clips, 3.0 MB. Do not edit by hand.
+/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 197 clips, 3.1 MB. Do not edit by hand.
    Each piece of a line (see shared/voice.js) → its recorded clip in this folder. */
 var VOICE_CLIPS={"5":"defb875499.mp3",
 "6":"2855c905ae.mp3",
@@ -91,6 +91,10 @@ var VOICE_CLIPS={"5":"defb875499.mp3",
 "on a flat map it is cut in two so you see it on both edges":"f693706015.mp3",
 "pacific ocean":"bea729a0f5.mp3",
 "penguins live on its coasts":"29e86ecfe1.mp3",
+"skye gives you a sticker for your burrow the friendly whale":"764b1c150f.mp3",
+"skye gives you a sticker for your burrow the little globe":"37470e78c5.mp3",
+"skye gives you a sticker for your burrow the paper plane":"a6d6d78614.mp3",
+"skye gives you a sticker for your burrow the penguin":"149688080c.mp3",
 "so is greenland the biggest island in the world":"82a5b261e7.mp3",
 "some books call it australia and some call it oceania":"b15a82c707.mp3",
 "some older maps leave it out and show only four oceans":"54f6b25a61.mp3",
@@ -189,7 +193,9 @@ var VOICE_CLIPS={"5":"defb875499.mp3",
 "yes":"d5658ceef6.mp3",
 "you can see it on both sides of the map":"92afc48b21.mp3",
 "you did it":"1f6185a00b.mp3",
+"you earned 3 stars":"bfb6cd5c6d.mp3",
 "you got it":"442a352f9b.mp3",
-"you predicted it":"d13c17281f.mp3"};
+"you predicted it":"d13c17281f.mp3",
+"your passport is full":"d2ce4c8526.mp3"};
 if(typeof window!=='undefined'&&window.Voice)Voice.add('voice/',VOICE_CLIPS);
 if(typeof module!=='undefined')module.exports=VOICE_CLIPS;
