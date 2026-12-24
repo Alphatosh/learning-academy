@@ -9,6 +9,8 @@
      <button data-player></button>         becomes a "who's playing" chip that opens the picker
      Profiles.picker()                     shows the "Who's playing?" screen
      Profiles.grownUp({title,why,yes})     asks a grown-up to type a sum first; resolves true if they did
+     Profiles.played('arcade-','stars')    a world's core calls this when it saves something for the player: it notes the
+                                           room and the time, for "last played" on the hub and the grown-ups' page
    A world that hasn't called adopt() keeps its old, shared keys, so adding profiles never loses progress. */
 window.Profiles=(()=>{
 const STORE='academy-profiles', TAB='academy-player', MAX=6;
@@ -74,6 +76,20 @@ function adopt(world,o={}){S=load();ensure();if(S.adopted[world])return;
       if(localStorage.getItem(to)===v)localStorage.removeItem(k);else return}}
   catch(e){return} /* storage full or blocked: keep the old saves and try again next time */
   S.adopted[world]=true;save()}
+
+/* ---------- What each player played, and when ----------
+   A world's core calls played(world,key) each time it saves something for the current player. The room is this page's
+   folder ("code-quest/robot-path/"); the time goes in hub-p1.played, at most once a minute per room, so a busy game
+   doesn't write all the time. Settings (sound, voice, band, unlock) don't count as playing. Like every save, it stays
+   on this device and is deleted with the player. */
+const ROOT=(()=>{try{const s=document.currentScript&&document.currentScript.src;return s?new URL('..',s).pathname:''}catch(e){return''}})();
+const NOTPLAY=/^(sound|voice|rate|band|unlock|.*-unlock|read-soundstyle|read-soundcheck)$/,noted={};
+function here(){try{const p=location.pathname;if(!ROOT||!p.startsWith(ROOT))return'';return decodeURIComponent(p.slice(ROOT.length)).replace(/[^/]*$/,'')}catch(e){return''}}
+const playedKey=id=>'hub-'+id+'.played';
+function playedMap(id){try{const m=JSON.parse(ls.get(playedKey(id)));return m&&typeof m==='object'?m:{}}catch(e){return{}}}
+function played(world,k){if(!canSave||NOTPLAY.test(String(k||'')))return;const room=here();if(!room||!room.includes('/'))return;
+  const id=current().id,t=Date.now(),tag=id+' '+room;if(noted[tag]&&t-noted[tag]<60000)return;noted[tag]=t;
+  const m=playedMap(id);m[room]=t;ls.set(playedKey(id),JSON.stringify(m))}
 
 function emit(){document.dispatchEvent(new CustomEvent('academy-profile',{detail:current()}))}
 function select(id){S=load();if(!find(id))return false;const changed=current().id!==id||!picked();ss.set(TAB,id);S.current=id;save();paintChips();emit();return changed}
@@ -216,5 +232,5 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 window.addEventListener('storage',e=>{if(e.key!==STORE)return;const mine=current().id;S=load();
   if(!find(mine)){location.reload();return}paintChips()});
 
-return{canSave,AVATARS,list,current,select,add,update,remove,adopt,isAdopted,prefix,key,label,avatar,face,picker,picked,paintChips,grownUp,MAX};
+return{canSave,AVATARS,list,current,select,add,update,remove,adopt,isAdopted,prefix,key,label,avatar,face,picker,picked,paintChips,grownUp,played,playedMap,MAX};
 })();

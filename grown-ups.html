@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>For grown-ups · Learning Academy</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f6fc0">
+<link rel="icon" href="shared/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="shared/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Academy">
+<link href="shared/fonts/fonts.css" rel="stylesheet">
+<style>
+/* The grown-ups' page: one player at a time. Stars, when they last played, the skills they practised and the ones they
+   missed most, from the saves every world keeps on this device (see "Grown-ups' page" in README.md). Reads only;
+   picking a player here doesn't change who's playing. Self-contained, like the hub. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f4f6,#14151a);--ink:light-dark(#1d1f24,#eceef2);--soft:light-dark(#596070,#a3a8b3);
+--card:light-dark(#ffffff,#1f2128);--line:light-dark(#dde1e8,#353843);--sky:#1f6fc0;--sun:#ffcf3d;--warn:light-dark(#a3330f,#ff9b7a)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.btn,.tab{font-family:'Baloo 2',Nunito,sans-serif;font-weight:800}
+h1{font-size:clamp(32px,5.4vw,48px);line-height:1.05;margin:0}
+h2{font-size:clamp(24px,3.2vw,30px);line-height:1.1;margin:0 0 12px}
+h3{font-size:21px;line-height:1.15;margin:0}
+p{margin:0 0 10px}
+a{color:inherit}
+.wrap{max-width:1000px;margin:0 auto;padding:0 20px}
+.top{background:var(--sky);color:#fff;padding:14px 0 22px}
+.top .wrap{display:grid;gap:12px}
+.back{justify-self:start;color:#fff;text-decoration:none;min-height:44px;padding:0 16px;display:inline-flex;align-items:center;gap:6px;border-radius:99px;background:rgba(255,255,255,.16);font:800 18px 'Baloo 2',Nunito,sans-serif}
+.back:focus-visible,.btn:focus-visible,.tab:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.top p{opacity:.95;max-width:60ch;margin:0}
+main .wrap{padding-top:22px;padding-bottom:40px;display:grid;gap:22px}
+.tabs{display:flex;flex-wrap:wrap;gap:10px}
+.tab{display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:3px 16px 3px 4px;border-radius:999px;border:3px solid var(--line);background:var(--card);color:inherit;font-size:19px;cursor:pointer}
+.tab[aria-selected=true]{border-color:var(--sun);background:color-mix(in srgb,var(--sun) 18%,var(--card))}
+.tab .pf-face{width:40px;height:40px;font-size:24px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px 20px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:12px}
+.fact{background:var(--bg);border-radius:16px;padding:12px 14px}
+.fact b{display:block;font:800 28px/1.1 'Baloo 2',Nunito,sans-serif}
+.fact span{color:var(--soft);font-size:15px}
+.rows{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rows li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--bg)}
+.rows .ic{font-size:26px;line-height:1;grid-row:span 2}
+.rows .nm{font-weight:800}
+.rows .sub{color:var(--soft);font-size:15px;grid-column:2}
+.rows .end{grid-row:span 2;text-align:right;font-weight:700}
+.miss .end{color:var(--warn)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:4px 16px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:inherit;font-size:16px;text-decoration:none;cursor:pointer;white-space:nowrap}
+.world{border-top:2px solid var(--line);padding-top:14px;margin-top:14px}
+.world:first-of-type{border-top:0;margin-top:0;padding-top:0}
+.world h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.world h3 small{font:700 15px Nunito,sans-serif;color:var(--soft)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.tags li{padding:3px 10px;border-radius:99px;background:var(--bg);font-size:15px}
+.muted{color:var(--soft)}
+.note{color:var(--soft);font-size:15px}
+.pf-face{display:inline-grid;place-items:center;flex:none;border-radius:50%;background:var(--pc);line-height:1}
+@media(max-width:560px){.rows li{grid-template-columns:auto minmax(0,1fr)}.rows .end{grid-row:auto;grid-column:2;text-align:left}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="back" href="index.html"><span aria-hidden="true">←</span> Academy</a>
+  <h1>For grown-ups</h1>
+  <p>How each player is getting on: their stars, when they last played, the skills they’ve practised and the ones they missed most.</p>
+</div></header>
+
+<main><div class="wrap">
+  <div class="tabs" id="tabs" role="tablist" aria-label="Players"></div>
+  <div id="view" role="tabpanel" tabindex="-1"></div>
+  <section class="card">
+    <h2>About these numbers</h2>
+    <ul class="note" style="margin:0;padding-left:20px">
+      <li>Everything here comes from the saves in this browser on this device. Nothing is sent anywhere, and there are no accounts.</li>
+      <li><b>Missed most</b> counts wrong answers since the skill was last practised. When a player practises a skill again, its count starts over.</li>
+      <li><b>Practised</b> lists the skills and levels a player has finished practising, and the rooms they’ve played in.</li>
+      <li>“Last played” is kept from this update on. Play from before it shows as “not noted yet”.</li>
+      <li>On an iPhone or iPad, the Academy added to the Home Screen keeps its own saves, apart from Safari’s. Stars earned in Safari don’t show in the app, or the other way round.</li>
+    </ul>
+  </section>
+</div></main>
+
+<script src="shared/profiles.js"></script>
+<script src="shared/academy-map.js"></script>
+<script src="shared/skill-names.js"></script>
+<script>
+const P=window.Profiles,MAP=window.AcademyMap,$=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const read=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+/* A world's save for this player: its own key once the world has moved to profiles, or (for the first player only)
+   the old shared key of a world not opened since then. */
+function save(w,p,k,d){if(P.isAdopted(w.prefix))return read(w.prefix+p.id+'.'+k,d);
+  return P.list()[0].id===p.id?read(w.prefix+k,d):d}
+const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+function when(t){if(!t)return'not noted yet';const d=new Date(t),n=new Date(),day=86400000,
+  g=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/day);
+  return g<=0?'today':g===1?'yesterday':g<7?`${g} days ago`:d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:d.getFullYear()===n.getFullYear()?undefined:'numeric'})}
+/* Plain name for a skill id; one we don't have a name for says which room it's from. */
+function named(id,w){const s=MAP.skill(id,w.id);return{...s,label:s.name||(s.room?`A skill in ${s.room.name}`:`A skill in ${w.name}`)}}
+
+function report(p){const played=P.playedMap(p.id),worlds=MAP.WORLDS.map(w=>{
+    const stars=+save(w,p,'stars',0)||0,miss=obj(save(w,p,'miss',{})),tokens=obj(save(w,p,'tokens',{}));
+    const rooms=Object.entries(played).filter(([r])=>r.startsWith(w.folder)).sort((a,b)=>b[1]-a[1]);
+    const last=rooms.length?rooms[0][1]:0;
+    return{w,stars,miss,tokens,rooms,last}});
+  const total=worlds.reduce((a,x)=>a+x.stars,0),last=Math.max(0,...worlds.map(x=>x.last));
+  const misses=worlds.flatMap(x=>Object.entries(x.miss).filter(([,n])=>+n>0).map(([id,n])=>({...named(id,x.w),n:+n})))
+    .sort((a,b)=>b.n-a.n||a.label.localeCompare(b.label));
+  const top=misses.slice(0,6),active=worlds.filter(x=>x.stars||x.rooms.length||Object.keys(x.tokens).length||Object.keys(x.miss).length);
+  const lastRoom=last?worlds.flatMap(x=>x.rooms).find(([,t])=>t===last):null,LR=lastRoom&&MAP.roomAt(lastRoom[0]);
+  const name=esc(P.label(p));
+  let h=`<section class="card" aria-label="${name}: summary"><h2>${P.face(p,'big')} ${name}</h2><div class="sum">
+    <div class="fact"><b>⭐ ${total}</b><span>star${total===1?'':'s'} in every world</span></div>
+    <div class="fact"><b>${active.length} of ${MAP.WORLDS.length}</b><span>worlds tried</span></div>
+    <div class="fact"><b>${last?when(last):'—'}</b><span>last played${LR?` (${esc(LR.icon+' '+LR.name)})`:''}</span></div>
+    <div class="fact"><b>${misses.length}</b><span>skill${misses.length===1?'':'s'} with misses to practise</span></div></div></section>`;
+  h+=`<section class="card miss"><h2>Missed most</h2>${top.length?`<ul class="rows">${top.map(m=>`<li><span class="ic" aria-hidden="true">${m.room?m.room.icon:m.world.icon}</span>
+      <span class="nm">${esc(m.label)}</span><span class="end">missed ${m.n} time${m.n===1?'':'s'}</span>
+      <span class="sub">${esc(m.world.name)}${m.room?` · ${esc(m.room.name)}`:''}${m.room?` · <a href="${esc(m.room.path)}index.html">practise it</a>`:''}</span></li>`).join('')}</ul>
+      ${misses.length>top.length?`<p class="note" style="margin-top:10px">${misses.length-top.length} more skill${misses.length-top.length===1?' has':'s have'} a miss or two.</p>`:''}`
+    :`<p class="muted">No misses to practise right now.</p>`}</section>`;
+  const idle=worlds.filter(x=>!active.includes(x));
+  h+=`<section class="card"><h2>Each world</h2>${active.length?'':'<p class="muted">Nothing played yet.</p>'}${active.map(x=>{const tk=Object.entries(x.tokens).filter(([,n])=>+n>0).map(([id])=>named(id,x.w)),
+      seen=new Set(),pr=tk.filter(t=>!seen.has(t.label)&&seen.add(t.label));
+    return`<div class="world"><h3><span aria-hidden="true">${x.w.icon}</span> ${esc(x.w.name)} <small>⭐ ${x.stars} · ${x.last?'last played '+when(x.last):x.stars||pr.length?'last played: not noted yet':'not played yet'}</small></h3>
+      ${x.rooms.length?`<p class="note" style="margin:6px 0 0">Rooms: ${x.rooms.map(([r,t])=>{const R=MAP.roomAt(r);return R?`${esc(R.icon+' '+R.name)} (${when(t)})`:''}).filter(Boolean).join(', ')||'the world’s front page'}</p>`:''}
+      ${pr.length?`<p class="note" style="margin:8px 0 0"><b>Practised:</b></p><ul class="tags">${pr.map(t=>`<li>${esc(t.label)}</li>`).join('')}</ul>`:''}</div>`}).join('')}
+    ${idle.length?`<p class="note" style="margin:${active.length?'14px':'0'} 0 0">${active.length?'Not tried yet':'Worlds'}: ${idle.map(x=>esc(x.w.icon+' '+x.w.name)).join(', ')}</p>`:''}</section>`;
+  return h}
+
+let shown=null;
+function tabs(){const list=P.list();if(!list.some(p=>p.id===shown))shown=P.current().id;
+  $('#tabs').innerHTML=list.map(p=>`<button class="tab" role="tab" id="t-${p.id}" aria-controls="view" aria-selected="${p.id===shown}" tabindex="${p.id===shown?0:-1}" data-id="${p.id}">${P.face(p)}<span>${esc(P.label(p))}</span></button>`).join('');
+  $('#tabs').hidden=list.length<2;$('#view').setAttribute('aria-labelledby','t-'+shown);
+  $('#view').innerHTML=report(list.find(p=>p.id===shown))}
+$('#tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;shown=b.dataset.id;tabs();$('#t-'+shown).focus()};
+$('#tabs').onkeydown=e=>{const b=[...document.querySelectorAll('.tab')],i=b.indexOf(document.activeElement);if(i<0)return;
+  const j=e.key==='ArrowRight'?(i+1)%b.length:e.key==='ArrowLeft'?(i-1+b.length)%b.length:e.key==='Home'?0:e.key==='End'?b.length-1:-1;
+  if(j<0)return;e.preventDefault();shown=b[j].dataset.id;tabs();$('#t-'+shown).focus()};
+tabs();
+window.addEventListener('storage',tabs);
+</script>
+</body>
+</html>
