@@ -32,7 +32,9 @@ a.lvl:hover{border-color:var(--accent)}
 .qans{width:100%;display:grid;justify-items:center;gap:14px}
 .choices.big{justify-content:center;gap:12px}
 .choice.nm{min-width:0;width:min(220px,42vw);height:auto;min-height:72px;padding:8px 10px;font-size:22px;line-height:1.15;display:grid;place-items:center}
-.choice.saying,.pic.saying{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent);transform:scale(1.03)}
+.choice.saying{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent);transform:scale(1.03)}
+/* a picture being named lights up but never grows, so sizes still compare truly */
+.pic.saying{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent)}
 .note{margin:0;font-weight:700;color:var(--good)}
 .fb{display:grid;gap:12px;justify-items:center;min-height:30px;max-width:640px}
 .fb .yes{font:800 26px 'Baloo 2',sans-serif;color:var(--good);margin:0}

@@ -39,14 +39,19 @@
 .col-long .pic{padding:4px}
 .slide{transition:transform .8s ease-in-out}
 .tool{min-height:52px}
-/* the balance */
+/* the balance: a beam on a stand; each pan hangs straight down from an end of the beam and moves with it */
 .scale{position:relative;width:min(560px,92vw);aspect-ratio:560/330}
 .scale svg.base{position:absolute;inset:0;width:100%;height:100%}
 .scale .beam{transform-origin:280px 120px;transform:rotate(calc(var(--tilt,0) * 1deg));transition:transform .9s cubic-bezier(.3,1.4,.6,1)}
-.scale .pan{position:absolute;top:calc(14% + var(--dy,0%));width:34%;transition:top .9s cubic-bezier(.3,1.4,.6,1);display:grid;justify-items:center;gap:2px;padding:4px 4px 8px;border-radius:20px}
-.scale .pan.l{left:2%}.scale .pan.r{right:2%}
-.scale .pan .emo{font-size:calc(var(--s) * 13px + 14px)}
+.scale .pan{position:absolute;top:calc(36.4% + var(--dy,0%));width:30%;transition:top .9s cubic-bezier(.3,1.4,.6,1);display:grid;justify-items:center;gap:0;padding:0 0 6px;border:0;background:none;box-shadow:none}
+.scale .pan.l{left:8.2%}.scale .pan.r{right:8.2%}
+.scale .pan .hang{width:3px;height:clamp(14px,5vw,30px);background:#59606d}
+.scale .pan .on{display:grid;justify-items:center;width:100%;padding:4px 4px 2px;border:3px solid transparent;border-bottom:9px solid #3c4fa8;border-radius:16px 16px 8px 8px;background:var(--card)}
+.scale .pan.good .on{border-color:var(--good)}.scale .pan.saying .on{border-color:var(--accent)}
+.scale .pan.good,.scale .pan.saying{box-shadow:none}
+.scale .pan .emo{font-size:calc(var(--s) * 11px + 12px)}
 .scale .pan .nm{font:700 15px Nunito,sans-serif}
+@media(max-width:600px){.scale .pan .nm{font-size:13px}}
 /* the pour test */
 .pots{display:flex;gap:16px;justify-content:center;align-items:flex-end;width:100%;max-width:640px}
 .pots .pic{flex:1 1 0;max-width:260px}
@@ -127,9 +132,9 @@ function longCol(el,items,o={}){el.insertAdjacentHTML('beforeend',`<div class="c
     el.querySelector('#lineUp').onclick=e=>{el.querySelectorAll('.slide').forEach(g=>g.style.transform=`translateX(${LX}px)`);e.currentTarget.disabled=true;A.say('Now both start at the line.')}}}
 const TILT=14;
 function scale(el,items,o={}){const [l,r]=items,tip=r.g>l.g?1:-1;
-  el.insertAdjacentHTML('beforeend',`<div class="scale"><svg class="base" viewBox="0 0 560 330" aria-hidden="true"><path d="M250 320 L280 130 L310 320Z" fill="#8a8f9a"/><rect x="200" y="314" width="160" height="12" rx="6" fill="#59606d"/>
-      <g class="beam"><rect x="60" y="114" width="440" height="12" rx="6" fill="#59606d"/><path d="M60 126 v40 M500 126 v40" stroke="#59606d" stroke-width="4"/><rect x="18" y="166" width="84" height="10" rx="5" fill="#3c4fa8"/><rect x="458" y="166" width="84" height="10" rx="5" fill="#3c4fa8"/></g><circle cx="280" cy="120" r="10" fill="#1d1f24"/></svg>
-    ${items.map((it,i)=>`<${o.tap?'button':'div'} class="pan pic ${i?'r':'l'}" data-v="${it.id}" aria-label="${esc(it.w)}" style="--s:${it.size}"><span class="emo" aria-hidden="true">${it.e}</span><span class="nm">${esc(it.w.replace(/^the /,''))}</span></${o.tap?'button':'div'}>`).join('')}</div>
+  el.insertAdjacentHTML('beforeend',`<div class="scale"><svg class="base" viewBox="0 0 560 330" aria-hidden="true"><path d="M262 320 L280 128 L298 320Z" fill="#8a8f9a"/><rect x="210" y="314" width="140" height="12" rx="6" fill="#59606d"/>
+      <g class="beam"><rect x="124" y="114" width="312" height="12" rx="6" fill="#59606d"/><circle cx="130" cy="120" r="5" fill="#1d1f24"/><circle cx="430" cy="120" r="5" fill="#1d1f24"/></g><circle cx="280" cy="120" r="10" fill="#1d1f24"/></svg>
+    ${items.map((it,i)=>`<${o.tap?'button':'div'} class="pan pic ${i?'r':'l'}" data-v="${it.id}" aria-label="${esc(it.w)}" style="--s:${it.size}"><span class="hang" aria-hidden="true"></span><span class="on"><span class="emo" aria-hidden="true">${it.e}</span><span class="nm">${esc(it.w.replace(/^the /,''))}</span></span></${o.tap?'button':'div'}>`).join('')}</div>
     <button class="btn alt tool" id="weigh">⚖️ Weigh them</button>`);
   const sc=el.querySelector('.scale'),go=()=>{sc.querySelector('.beam').style.setProperty('--tilt',tip*TILT);
     sc.querySelector('.pan.l').style.setProperty('--dy',(-tip*11)+'%');sc.querySelector('.pan.r').style.setProperty('--dy',(tip*11)+'%');const b=el.querySelector('#weigh');if(b)b.disabled=true};
