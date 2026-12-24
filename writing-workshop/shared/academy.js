@@ -38,8 +38,10 @@ function voiceCheck(){const was=noVoices,on=soundOn();noVoices=!synth.getVoices(
   if(noVoices!==was){paintSound();if(soundOn()!==on)document.dispatchEvent(new CustomEvent('academy-sound',{detail:soundOn()}))}}
 if(synth&&synth.getVoices&&!synth.getVoices().length){setTimeout(voiceCheck,1000);if(synth.addEventListener)synth.addEventListener('voiceschanged',voiceCheck)}
 const canSpeak=()=>!!synth&&typeof SpeechSynthesisUtterance!=='undefined'&&!noVoices;
+/* A room with recorded clips (shared/voice.js and its voice/clips.js) can play sound even where the browser has no voice. */
+const VO=window.Voice||null,clipsHere=()=>!!VO&&VO.ready(),RATE0=0.9;
 const canPlay=()=>!!(window.AudioContext||window.webkitAudioContext);
-const canSound=()=>canSpeak();
+const canSound=()=>canSpeak()||clipsHere();
 const soundOn=()=>canSound()&&get('sound',true);
 function voices(){return canSpeak()?synth.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang)):[]}
 function voice(){const vs=voices(),want=get('voice','');
@@ -47,13 +49,17 @@ function voice(){const vs=voices(),want=get('voice','');
 /* a Canadian voice first, then American, then any English one, built-in before online */
 function best(vs){const f=re=>vs.find(v=>re.test(v.lang)&&v.localService)||vs.find(v=>re.test(v.lang));
   return f(/en[-_]CA/i)||f(/en[-_]US/i)||vs.find(v=>v.localService)||vs[0]||null}
-function say(text,o={}){if(!soundOn()&&!o.force)return false;if(!canSpeak())return false;
+/* say(): the room's recorded voice (shared/voice.js) when every piece of the line has a clip, otherwise the built-in voice. */
+function say(text,o={}){if(!soundOn()&&!o.force)return false;
+  if(VO&&VO.play(text,{onend:o.onend,onstart:o.onstart,onboundary:o.onboundary,rate:(o.rate||get('rate',RATE0))/RATE0,fallback:t=>speak(t,o)})){if(canSpeak())synth.cancel();return true}
+  return speak(text,o)}
+function speak(text,o={}){if(!canSpeak())return false;if(VO)VO.stop();
   synth.cancel();const u=new SpeechSynthesisUtterance(text),v=voice();
   if(v){u.voice=v;u.lang=v.lang}else u.lang='en-CA';
   u.rate=o.rate||get('rate',0.9);u.pitch=1.05;
   if(o.onend){u.onend=o.onend;u.onerror=o.onend}
   synth.speak(u);return true}
-function hush(){if(canSpeak())synth.cancel()}
+function hush(){if(VO)VO.stop();if(canSpeak())synth.cancel()}
 function paintSound(){const on=soundOn(),can=canSound();document.documentElement.classList.toggle('nosound',!on);
   document.querySelectorAll('[data-sound]').forEach(b=>{b.setAttribute('aria-pressed',on);
     b.textContent=on?'🔊 Sound on':can?'🔇 Sound off':'🔇 No sound here';
