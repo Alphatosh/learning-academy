@@ -214,6 +214,19 @@ for(const L of BLOCKS){const o=bopts(L);
 if(WRITE)fs.writeFileSync(BFILE,bsrc);
 
 if(WRITE)fs.writeFileSync(FILE,src);
+/* Board size (FB-012): every Bolt board must fit in a square the width of its box, so a tall, narrow board isn't drawn with
+   bigger squares than the others (Loop Land practice board L1-2 used to). Checks every board in every room that uses the runner. */
+{const PY=require('../python/puzzles.js'),boards=[];
+  const walk=(o,where)=>{if(Array.isArray(o))return o.forEach((x,i)=>walk(x,`${where}[${i}]`));
+    if(!o||typeof o!=='object')return;
+    if(Array.isArray(o.map)&&typeof o.map[0]==='string')boards.push([o.id?`${where.split('.')[0]} ${o.id}`:where,o]);
+    for(const k in o)if(k!=='map'&&k!=='_g')walk(o[k],`${where}.${k}`)};
+  walk(LEVELS,'robot-path');walk(LOOPS,'loop-land');walk(BLOCKS,'block-builder');walk(PY,'python');
+  for(const [id,p] of boards){checked++;
+    const g=R.grid(p),f=typeof R.fit==='function'?R.fit(p):1,vw=g.w*100+8,vh=g.h*100+8,tall=f*vh/vw;
+    if(!(f>0&&f<=1))bad(id,`board width share ${f} is not between 0 and 1`);
+    if(tall>1.0001)bad(id,`${g.w}×${g.h} board is drawn ${tall.toFixed(2)} times as tall as its box is wide, so its squares are too big`)}}
+
 console.log(table.join('\n'));
 console.log(`\n${checked} puzzles, boards and numbers checked. ${fails.length?fails.length+' problem(s):\n'+fails.join('\n'):'No problems.'}${WRITE?'\nBest lengths written to robot-path/puzzles.js, loop-land/puzzles.js and block-builder/puzzles.js.':''}`);
 process.exit(fails.length?1:0);

@@ -18,6 +18,8 @@
    - every race question kind (Arcade.gen for each spec in race/index.html): the answer is among its choices once, the
      sums in the answer and the explanation are right, a "?" question is right with the answer and with no other choice,
      "which is bigger?" is right, and every skill not marked cup:'lab' has a race track and an Arena bay
+   - "which is closer to 1?" (Fraction Falls): three different fractions less than 1 (no ties), the answer is the one with the
+     smallest gap to 1, and every reason in the explanation is true (parts short, smallest parts, more or less than half)
    Exits with code 1 and a list of problems if anything is wrong. */
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const RUNS=+process.argv[2]||1500;
@@ -264,7 +266,48 @@ for(const [gid,G] of Object.entries(Lab.GAMES||{}))for(let r=0;r<Math.ceil(RUNS/
 const RACE=fs.readFileSync(path.join(ROOT,'race/index.html'),'utf8'),ARENA=fs.readFileSync(path.join(ROOT,'arena/index.html'),'utf8');
 const raceSpecs=[...new Set([...RACE.matchAll(/gens:\[([^\]]*)\]/g)].flatMap(m=>[...m[1].matchAll(/'([^']+)'/g)].map(x=>x[1])))];
 let races=0;
-const C=Arcade.CONCEPTS;
+const C=Arcade.CONCEPTS,nearSeen=new Set(),nearTop={n:0,win:0};
+/* "which is closer to 1?" (Fraction Falls): three different fractions less than 1, exactly one closest, and every reason in the words is true */
+function checkNear(q,where,ctxq){const T=q.opts.map(o=>o.t),F=T.map(num),said=Arcade.said(q),ex=Arcade.explain(q);
+  if(!Array.isArray(q.fr)||q.fr.map(([n,d])=>`${n}⁄${d}`).join('|')!==T.join('|'))bad(where,'the bars picture (q.fr) doesn’t match the buttons',ctxq);
+  if(q.lead!=='Which is closer to 1?')bad(where,'the lead should be "Which is closer to 1?"',ctxq);
+  if(q.opts.length!==3||q.opts.some((o,i)=>o.v!==i))bad(where,'needs 3 choices valued 0, 1, 2',ctxq);
+  if(F.some(f=>!f||f[0]<1||f[0]>=f[1]||f[1]>10))bad(where,'every choice must be a fraction less than 1, with at most 10 parts: '+T.join(' | '),ctxq);
+  if(F.some(f=>!f))return;
+  for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)if(same(F[i],F[j]))bad(where,`${T[i]} and ${T[j]} are the same amount, so there's a tie`,ctxq);
+  /* closest to 1 = the smallest gap 1 − n⁄d = the biggest fraction (all are less than 1) */
+  const gap=f=>[f[1]-f[0],f[1]],less=(a,b)=>a[0]*b[1]<b[0]*a[1],want=[0,1,2].reduce((k,i)=>less(gap(F[i]),gap(F[k]))?i:k,0);
+  if([0,1,2].filter(i=>same(gap(F[i]),gap(F[want]))).length!==1)bad(where,'two choices are equally close to 1',ctxq);
+  if(q.ans!==want)bad(where,`closest: answer ${q.ans} (${T[q.ans]}) but it's ${T[want]}`,ctxq);
+  if(Arcade.question(q)!==`${T[0]}, ${T[1]} or ${T[2]}`)bad(where,'the question doesn’t list the choices in order: '+Arcade.question(q),ctxq);
+  const best=T[want];
+  if(said!==`${best} is closest to 1`)bad(where,`the answer says "${said}", it should name ${best}`,ctxq);
+  /* every sentence that says "closest" names only the closest one */
+  const sentences=ex.split(/(?<=\.) /);
+  if(!sentences.some(x=>/closest to 1/.test(x)&&x.includes(best)))bad(where,`the explanation never says ${best} is closest: "${ex}"`,ctxq);
+  for(const x of sentences)if(/closest/.test(x))for(const m of x.matchAll(/\d+⁄\d+/g))if(m[0]!==best)bad(where,`"${x}" names ${m[0]}, but ${best} is closest`,ctxq);
+  /* "Each one is 2 parts short of 1": every choice is that many parts short */
+  for(const m of ex.matchAll(/Each one is (\d+) parts? short of 1/g))if(F.some(f=>f[1]-f[0]!==+m[1]))bad(where,`"${m[0]}" isn't true for ${T.join(', ')}`,ctxq);
+  /* "7⁄9 is 2 parts short": that fraction is that many parts short */
+  for(const m of ex.matchAll(/(\d+)⁄(\d+) is (\d+) parts? short/g))if(+m[2]-+m[1]!==+m[3])bad(where,`"${m[0]}" is wrong`,ctxq);
+  /* "A bar cut into 8 parts has the smallest parts": 8 is the biggest bottom, and it's the closest one's bottom */
+  for(const m of ex.matchAll(/cut into (\d+) parts has the smallest parts/g))if(+m[1]!==Math.max(...F.map(f=>f[1]))||+m[1]!==F[want][1])bad(where,`"${m[0]}" is wrong for ${T.join(', ')}`,ctxq);
+  for(const m of ex.matchAll(/All three are cut into (\d+) parts/g))if(F.some(f=>f[1]!==+m[1]))bad(where,`"${m[0]}" isn't true`,ctxq);
+  /* "the fewest parts missing": the parts short are listed from fewest, and the first is the closest */
+  if(/fewest parts missing/.test(ex)){const named=[...ex.matchAll(/(\d+⁄\d+) is (\d+) parts? short/g)].map(m=>m[1]);if(named.length!==3||new Set(named).size!==3)bad(where,'the same-bottom explanation should name all three: '+ex,ctxq);
+    if(named[0]!==best)bad(where,`the fewest missing should be ${best}: "${ex}"`,ctxq)}
+  /* "4⁄6 is more than half (4 is more than half of 6), and 1⁄8 and 1⁄5 are less than half" */
+  for(const m of ex.matchAll(/(\d+) is more than half of (\d+)/g))if(!(2*m[1]>+m[2]))bad(where,`"${m[0]}" is wrong`,ctxq);
+  for(const m of ex.matchAll(/(\d+⁄\d+) is more than half/g)){const f=num(m[1]);if(!(2*f[0]>f[1])||m[1]!==best)bad(where,`"${m[0]}" is wrong`,ctxq)}
+  for(const m of ex.matchAll(/(\d+⁄\d+) and (\d+⁄\d+) are less than half/g))for(const t of[m[1],m[2]]){const f=num(t);if(!(2*f[0]<f[1]))bad(where,`${t} isn't less than half`,ctxq)}
+  if(/more than half/.test(ex)&&F.filter(f=>2*f[0]>f[1]).length!==1)bad(where,'"only one is more than half" needs exactly one past ½: '+T.join(', '),ctxq);
+  if(/more than half/.test(ex)&&F.some(f=>2*f[0]===f[1]))bad(where,'a choice is exactly ½, so "more or less than half" doesn’t fit',ctxq);
+  /* a guess of "the biggest top number" must not always win: in the half kind a fraction less than ½ has the biggest top */
+  const topMax=Math.max(...F.map(f=>f[0])),topWins=F[want][0]===topMax&&F.filter(f=>f[0]===topMax).length===1;nearTop.n++;if(topWins)nearTop.win++;
+  if(q.sub==='half'&&F[want][0]>=Math.max(...F.filter((f,i)=>i!==want).map(f=>f[0])))bad(where,'in a half question a fraction less than ½ should have the biggest top: '+T.join(', '),ctxq);
+  /* 2 or 3 parts short: lowest terms only (no 3⁄6, ½ in disguise) */
+  if(q.sub==='gap'&&q.g>1&&F.some(f=>gcd(f[0],f[1])!==1))bad(where,'a "same gap" fraction isn’t in lowest terms: '+T.join(', '),ctxq);
+  if(![/Each one is/,/All three are cut/,/more than half/].some(r=>r.test(ex)))bad(where,'the explanation gives no reason: '+ex,ctxq)}
 for(const [c,info] of Object.entries(C)){if(info.cup==='lab')continue;
   if(!raceSpecs.some(s=>Arcade.conceptOf(s)===c))bad('race '+c,'skill has no race track');
   if(!new RegExp(`^ '${c}':`,'m').test(ARENA))bad('arena '+c,'skill has no Arena bay (TEACH)');
@@ -292,8 +335,10 @@ for(const spec of raceSpecs){const c=Arcade.conceptOf(spec);if(!C[c]){bad('race 
     if(q.whole&&!q.opts){const fill=v=>{const s=q.t.replace('?',String(v)).split(' = ').map(evalExpr);return s.every(Boolean)&&same(s[0],s[1])};
       if(!fill(q.ans))bad(where,`${q.t} with ${q.ans} is not right`,ctxq);
       for(const v of vs)if(v!==q.ans&&fill(v))bad(where,`choice ${v} also makes ${q.t} right`,ctxq)}
+    /* which is closer to 1? */
+    if(q.kind==='near'){nearSeen.add(q.sub);checkNear(q,where,ctxq)}
     /* which is bigger? */
-    if(q.opts){const[a,b]=q.opts.slice(0,2).map(o=>num(o.t)),cmp=a[0]*b[1]-b[0]*a[1],want=cmp>0?0:cmp<0?1:2;
+    else if(q.opts){const[a,b]=q.opts.slice(0,2).map(o=>num(o.t)),cmp=a[0]*b[1]-b[0]*a[1],want=cmp>0?0:cmp<0?1:2;
       if(q.ans!==want)bad(where,`bigger: answer ${q.ans} but ${show(a)} vs ${show(b)}`,ctxq);
       if(q.opts[2].t!==SAMEF)bad(where,'third choice should be "'+SAMEF+'"',ctxq);
       if(a[1]>10||b[1]>10)bad(where,'more than 10 parts',ctxq);
@@ -308,6 +353,9 @@ for(const spec of raceSpecs){const c=Arcade.conceptOf(spec);if(!C[c]){bad('race 
       if(q.sub==='bottom'&&!/(\d+) parts? (?:are|is) more than/.test(ex)&&want<2)bad(where,'same-bottom explanation has no "N parts are more than M"',ctxq)}
     /* equal-fraction choices: no 3⁄0, and a missing bottom is bigger than the top */
     if(q.kind==='eq')for(const v of vs)if(v<1||(!q.top&&v<=q.qn))bad(where,`choice ${v} makes no sense in ${q.t}`,ctxq)}}
+if(raceSpecs.includes('frnear')&&RUNS>=100)for(const k of['gap','bottom','half'])if(!nearSeen.has(k))bad('race frnear',`"closer to 1" never asked a ${k} question`);
+if(nearTop.n>=300&&nearTop.win/nearTop.n>.75)bad('race frnear',`"the biggest top wins" is right ${Math.round(100*nearTop.win/nearTop.n)}% of the time (should be 75% or less)`);
+if(Arcade.gen('frnear').kind==='near'&&!raceSpecs.includes('frnear'))bad('race frnear','"which is closer to 1?" is in no race');
 console.log(`Checked ${raceSpecs.length} race question kinds (${raceSpecs.join(', ')}), ${RUNS} runs each: ${races} questions.`);
 
 console.log(`Checked ${L.length} lessons${Lab.GAMES?` and ${Object.keys(Lab.GAMES).length} mini-games`:''}, ${RUNS} runs each: ${steps} steps, ${asks} questions, ${builds} builds, ${sums} sums.`);

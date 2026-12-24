@@ -52,11 +52,11 @@ const CONCEPTS={
  'money':{name:'Money',skill:'Counting Canadian coins and making change',cup:'lab'}};
 const OF={add5:'count-on',add10:'count-on',sub10:'count-back',add20:'make-ten',sub20:'make-ten',negR:'negatives',
   add100:'place-value',sub100:'place-value',mul:'times',div:'share',int:'integers',order:'order',
-  miss:'equals',frcmp:'fractions',freq:'fractions'};
+  miss:'equals',frcmp:'fractions',freq:'fractions',frnear:'fractions'};
 const conceptOf=spec=>OF[spec.split(':')[0]];
 const SPEC={'count-on':['add10'],'count-back':['sub10'],'make-ten':['add20','sub20'],'negatives':['negR'],
   'place-value':['add100','sub100'],'times':['mul:2..10'],'share':['div:2..10'],'integers':['int'],'order':['order'],
-  'equals':['miss'],'fractions':['frcmp','freq']};
+  'equals':['miss'],'fractions':['frcmp','freq','frnear']};
 const specFor=c=>pick(SPEC[c]);
 function tables(arg){if(!arg)return[2,3,4,5,6,7,8,9,10];if(arg.includes('..')){const[a,b]=arg.split('..').map(Number);return Array.from({length:b-a+1},(_,i)=>a+i)}return arg.split(',').map(Number)}
 
@@ -92,6 +92,22 @@ function gen(spec){const[k,arg]=spec.split(':');let a,b,op='+';
     const v=n1*d2-n2*d1,ans=v>0?0:v<0?1:2;
     return{t:`${n1}⁄${d1} or ${n2}⁄${d2}`,whole:true,lead:'Which is bigger?',ans,c:'fractions',kind:'cmp',sub:kind,n1,d1,n2,d2,
       opts:[{v:0,t:`${n1}⁄${d1}`},{v:1,t:`${n2}⁄${d2}`},{v:2,t:'They’re the same'}]}}
+  /* which is closer to 1? (after Fractions on a number line, PR #51) three fractions less than 1, so a wrong tap in the Arena still
+     leaves two to choose from (the Lab's "closer to 0 or 1?" has only two). Every choice is a different amount, so exactly one is closest.
+     gap: each is the same 1, 2 or 3 parts short of 1 (2⁄3, 4⁄5, 7⁄8): the smallest parts leave the smallest gap. With 2 or 3 parts short, only
+       fractions in lowest terms (3⁄5, 5⁄7, not 3⁄6, which is ½ in disguise).
+     bottom: the same bottom (2⁄8, 5⁄8, 7⁄8): the fewest parts missing.
+     half: only one is more than ½ (the line's middle), and a fraction less than ½ has a bigger top (4⁄9, 3⁄7 or 2⁄3), so "the biggest top
+       number wins" doesn't work. Answer = its place */
+  case'frnear':{const sub=pick(['gap','gap','bottom','half','half']),diff=(a,b)=>a[0]*b[1]!==b[0]*a[1],gcd=(a,b)=>b?gcd(b,a%b):a;let fr,g=0;
+    if(sub==='gap'){g=Math.random()<.5?1:rnd(2,3);fr=shuffle(Array.from({length:10-g},(_,i)=>i+g+1).filter(d=>gcd(d-g,d)===1)).slice(0,3).map(d=>[d-g,d])}
+    else if(sub==='bottom'){const d=rnd(5,10);fr=shuffle(Array.from({length:d-1},(_,i)=>i+1)).slice(0,3).map(n=>[n,d])}
+    else{/* every fraction less than ½ with up to 10 parts (its top is at most 4), so the one more than ½ has a top of 2 or 3 */
+      const lows=[];for(let d=3;d<=10;d++)for(let n=1;2*n<d;n++)lows.push([n,d]);
+      const c=pick([[2,3],[3,4],[3,5]]),a=pick(lows.filter(f=>f[0]>c[0]));let b;do b=pick(lows);while(!diff(a,b));fr=shuffle([a,b,c])}
+    const val=f=>f[0]/f[1],ans=fr.reduce((k,f,i)=>val(f)>val(fr[k])?i:k,0),T=fr.map(([n,d])=>`${n}⁄${d}`);
+    return{t:`${T[0]}, ${T[1]} or ${T[2]}`,whole:true,lead:'Which is closer to 1?',ans,c:'fractions',kind:'near',sub,g,fr,
+      opts:T.map((t,v)=>({v,t}))}}
   /* equal fractions: 1⁄2 = ?⁄8 (missing top) or 2⁄3 = 4⁄? (missing bottom), sometimes the other way round (4⁄8 = ?⁄2) */
   case'freq':{const d=pick([2,2,3,3,4,4,5]),n=rnd(1,d-1),k=rnd(2,Math.max(2,Math.floor(10/d))),N=n*k,D=d*k;
     const down=Math.random()<.3,top=Math.random()<.65;
@@ -132,7 +148,12 @@ function explain(q){const{a,b,ans}=q;
   case'order':return q.steps;
   case'equals':{const c=q.total,cnt=Array.from({length:b},(_,i)=>a+i+1).join(', ');
     return`Count on from ${a} to ${c}: ${cnt}. That's ${b}. Or take away: ${c} ${MINUS} ${a} = ${b}. So ${said(q)}.`}
-  case'fractions':if(q.kind==='eq'){const{pn,pd,qn,qd,k}=q;
+  case'fractions':if(q.kind==='near'){const{fr,g,ans}=q,T=fr.map(([n,d])=>`${n}⁄${d}`),best=T[ans],others=T.filter((t,i)=>i!==ans);
+      if(q.sub==='gap')return`Each one is ${g} part${g>1?'s':''} short of 1. A bar cut into ${fr[ans][1]} parts has the smallest parts, so its gap is the smallest. ${best} is closest to 1.`;
+      if(q.sub==='bottom'){const d=fr[0][1],by=fr.map((f,i)=>i).sort((x,y)=>fr[y][0]-fr[x][0]),short=i=>{const m=d-fr[i][0];return`${m} part${m>1?'s':''} short`};
+        return`All three are cut into ${d} parts. ${T[by[0]]} is ${short(by[0])} of 1, ${T[by[1]]} is ${short(by[1])} and ${T[by[2]]} is ${short(by[2])}. ${best} has the fewest parts missing, so it's closest to 1.`}
+      const[n,d]=fr[ans];return`½ is the middle of the line from 0 to 1. ${best} is more than half (${n} is more than half of ${d}), and ${others[0]} and ${others[1]} are less than half. So ${best} is past the middle, closest to 1.`}
+    if(q.kind==='eq'){const{pn,pd,qn,qd,k}=q;
       return q.down?`${pd} parts is ${k} times as many as ${qd}, so put every ${k} parts together: the top is ${pn} ÷ ${k} = ${qn} and the bottom is ${pd} ÷ ${k} = ${qd}. So ${pn}⁄${pd} = ${qn}⁄${qd}.`
         :`Cut every part into ${k}. The top is ${pn} × ${k} = ${qn} and the bottom is ${pd} × ${k} = ${qd}. So ${pn}⁄${pd} = ${qn}⁄${qd}.`}
     {const{n1,d1,n2,d2}=q,big=q.ans===0?`${n1}⁄${d1}`:`${n2}⁄${d2}`,small=q.ans===0?`${n2}⁄${d2}`:`${n1}⁄${d1}`;
@@ -143,7 +164,8 @@ function explain(q){const{a,b,ans}=q;
 /* the question as text: "8 + 3 = ?", or the whole question when it already has its ? in it ("8 + ? = 13") */
 function question(q){return q.whole?q.t:`${q.t} = ?`}
 /* the question with its answer: "8 + 3 = 11", "8 + 5 = 13", "5⁄8 is bigger", "1⁄2 = 2⁄4" */
-function said(q){if(q.opts)return q.ans===2?`${q.opts[0].t} = ${q.opts[1].t}`:`${q.opts[q.ans].t} is bigger than ${q.opts[1-q.ans].t}`;
+function said(q){if(q.kind==='near')return`${q.opts[q.ans].t} is closest to 1`;
+  if(q.opts)return q.ans===2?`${q.opts[0].t} = ${q.opts[1].t}`:`${q.opts[q.ans].t} is bigger than ${q.opts[1-q.ans].t}`;
   return q.whole?q.t.replace('?',fmt(q.ans)):`${q.t} = ${fmt(q.ans)}`}
 /* bar labels for screen readers: "3 eighths" */
 const PART=['','whole','half','third','quarter','fifth','sixth','seventh','eighth','ninth','tenth'];
@@ -202,7 +224,7 @@ function visual(q){let v='';
  else if(q.c==='place-value')v=tens(q);
  else if(q.c==='times')v=`<div class="arr" style="grid-template-columns:repeat(${q.b},18px)" role="img" aria-label="${q.a} rows of ${q.b}">${'<i></i>'.repeat(q.a*q.b)}</div>`;
  else if(q.c==='equals')v=scalePic(q,true);
- else if(q.c==='fractions')v=q.kind==='eq'?barsPic([[q.pn,q.pd],[q.qn,q.qd]]):barsPic([[q.n1,q.d1],[q.n2,q.d2]]);
+ else if(q.c==='fractions')v=q.kind==='near'?barsPic(q.fr):q.kind==='eq'?barsPic([[q.pn,q.pd],[q.qn,q.qd]]):barsPic([[q.n1,q.d1],[q.n2,q.d2]]);
  else if(q.c==='share')v=`<div class="groups" role="img" aria-label="${q.d} groups of ${q.q}">${`<span class="grp">${'<i></i>'.repeat(q.q)}</span>`.repeat(q.d)}</div>`;
  return`<div class="visbox">${v}<p class="explain">${html(explain(q))}</p></div>`}
 
