@@ -164,6 +164,10 @@ const LEVELS=[
  {n:4,name:'Weather mix',types:['scene','which','wear','do','order','tree','season'],blurb:'Everything mixed up, and a weather window to try.',learn:[]}];
 const levelOf=n=>LEVELS.find(L=>L.n===n);
 
+/* Pick the next thing to ask about. Never the last question's key (o.last); and, where it can, none of the topics already
+   asked in this round (o.avoid), so a round doesn't keep landing on the same answer. Returns the item. */
+const fresh=(list,key,topic,o)=>{const av=o.avoid||[],base=list.filter(x=>key(x)!==o.last),b=base.length?base:list;
+  let p=b.filter(x=>!av.includes(topic(x)));if(!p.length)p=b.filter(x=>topic(x)!==av[av.length-1]);return pick(p.length?p:b)};
 /* ---------- Questions ----------
    One question. o = {type, n: choices (3 for Sprouts, 4 for Rookies), last: the last question's key, to avoid a repeat}
    Returns {type, key, ask, say, T?:{pic,w,say}, choices:[{id,pic,w,say?}], ans, skill, explain, explainSay, show:[{pic,w}]}.
@@ -172,41 +176,43 @@ const wChoice=x=>({id:x.id,pic:x.e,w:x.w,say:x.w});
 const sChoice=x=>({id:x.id,pic:x.e,w:x.w,say:x.w});
 const withAns=(ans,pool,n)=>shuffle([ans,...shuffle(pool.filter(x=>x.id!==ans.id)).slice(0,n-1)]);
 function question(o){const n=o.n||4,type=o.type||'scene';let q;
-  if(type==='scene'){const s=pick(SCENES.filter(x=>x.id!==o.last)),k=WEATHER[s.k];
+  if(type==='scene'){const s=fresh(SCENES,x=>x.id,x=>x.k,o),k=WEATHER[s.k];
     const pool=WEATHERS.filter(x=>x.id!==s.k&&!s.maybe.includes(x.id)).map(wChoice);
     q={type,key:s.id,ask:'What is the weather like?',T:{pic:s.pic,w:s.w,say:s.say},choices:withAns(wChoice(k),pool,n),ans:k.id,
       skill:'sci.weather.'+k.id,explain:k.sceneWhy,show:[{pic:s.pic,w:s.w},{pic:k.e,w:k.w}]}}
-  else if(type==='which'){const k=pick(WHICH.filter(x=>x!==o.last)),v=pick(['tree','house','garden']);
+  else if(type==='which'){const k=fresh(WHICH,x=>x,x=>x,o),v=pick(['tree','house','garden']);
     /* one picture of each other weather, all of the same place, so only the weather differs; never one that is also k */
     const others=shuffle(WEATHERS.filter(x=>x.id!==k&&!SCENE[x.id+'-'+v].maybe.includes(k))).slice(0,n-1);
     const right=SCENE[k+'-'+v],ch=shuffle([right,...others.map(x=>SCENE[x.id+'-'+v])]);
     q={type,key:k,ask:`Which picture shows a ${WEATHER[k].w} day?`,choices:ch.map(s=>({id:s.id,pic:s.pic,w:s.w})),ans:right.id,
       skill:'sci.weather.'+k,explain:`This one: ${right.w.replace(/\.$/,'').replace(/^./,c=>c.toLowerCase())}. ${WEATHER[k].sceneWhy}`,show:[{pic:right.pic,w:right.w}]}}
-  else if(type==='wear'){const k=pick(Object.keys(WEAR_ASK).filter(x=>x!==o.last)),right=pick(WEAR.filter(x=>x.for===k));
+  else if(type==='wear'){const k=fresh(Object.keys(WEAR_ASK),x=>x,x=>x,o),right=pick(WEAR.filter(x=>x.for===k));
     const wrong=WEAR.filter(x=>x.for!==k&&!x.maybe.includes(k));
     /* wrong choices from different weathers where possible, so the choices look different from each other */
     const picks=[],used=new Set();for(const x of shuffle(wrong.slice())){if(picks.length>=n-1)break;if(used.has(x.for))continue;used.add(x.for);picks.push(x)}
     for(const x of shuffle(wrong.slice())){if(picks.length>=n-1)break;if(!picks.includes(x))picks.push(x)}
     q={type,key:k,ask:WEAR_ASK[k],choices:shuffle([right,...picks]).map(x=>({id:x.id,pic:x.pic,w:x.short,say:x.short})),ans:right.id,
       skill:WEAR_SKILL[k],explain:right.why,show:[{pic:right.pic,w:right.short}]}}
-  else if(type==='do'){const f=pick(FUN.filter(x=>x.id!==o.last)),k=WEATHER[f.ans];
+  else if(type==='do'){const f=fresh(FUN,x=>x.id,x=>x.id,o),k=WEATHER[f.ans];
     const pool=WEATHERS.filter(x=>x.id!==f.ans&&!f.maybe.includes(x.id)).map(wChoice);
     q={type,key:f.id,ask:f.ask,T:{pic:f.pic,w:f.w,say:cap(f.w)+'.'},choices:withAns(wChoice(k),pool,n),ans:k.id,
       skill:'sci.weather.fun',explain:f.why,show:[{pic:f.pic,w:f.w},{pic:k.e,w:k.w}]}}
-  else if(type==='order'){const s=pick(ORDER.filter(x=>x!==o.last)),dir=pick(['after','before']),a=SEASON[dir==='after'?after(s):before(s)];
+  else if(type==='order'){const s=fresh(ORDER,x=>x,x=>x,o),dir=pick(['after','before']),a=SEASON[dir==='after'?after(s):before(s)];
     q={type,key:s,ask:`Which season comes right ${dir} ${s}?`,choices:withAns(sChoice(a),SEASONS.map(sChoice),n),ans:a.id,
       skill:'sci.weather.order',explain:`${ORDER_SAY} ${cap(dir)} ${s} comes ${a.w}.`,show:[{pic:SEASON[s].e,w:s},{pic:a.e,w:a.w}]}}
-  else if(type==='tree'){const s=pick(SEASONS.filter(x=>x.id!==o.last));
+  else if(type==='tree'){const s=fresh(SEASONS,x=>x.id,x=>x.id,o);
     const ch=withAns(s,SEASONS,n);
     q={type,key:s.id,ask:`What does the maple tree look like in ${s.w}?`,choices:ch.map(x=>({id:x.id,pic:'svg:tree-'+x.id,w:x.tree})),ans:s.id,
       skill:'sci.weather.trees',explain:s.treeWhy,show:[{pic:'svg:tree-'+s.id,w:s.tree}]}}
   else{/* season: a maple tree picture or a clue; which season is it? */
-    const keys=[...SEASONS.map(s=>'tree:'+s.id),...CLUES.map(c=>'clue:'+c.id)].filter(x=>x!==o.last),key=pick(keys),[kind,id]=key.split(':');
+    const seasonOf=k=>{const[a,b]=k.split(':');return a==='tree'?b:CLUE[b].s};
+    const key=fresh([...SEASONS.map(s=>'tree:'+s.id),...CLUES.map(c=>'clue:'+c.id)],x=>x,seasonOf,o),[kind,id]=key.split(':');
     const T=kind==='tree'?{pic:'svg:tree-'+id,w:SEASON[id].tree,say:'Look at the maple tree. '+SEASON[id].tree}:{pic:CLUE[id].pic,w:CLUE[id].w,say:CLUE[id].w};
     const s=SEASON[kind==='tree'?id:CLUE[id].s];
     q={type,key,ask:'Which season is it?',T,choices:withAns(sChoice(s),SEASONS.map(sChoice),n),ans:s.id,
       skill:'sci.weather.trees',explain:kind==='tree'?s.treeWhy:CLUE[id].why,show:[{pic:T.pic,w:T.w},{pic:s.e,w:s.w}]}}
-  q.say=q.ask+(q.T?' '+q.T.say:'');q.explainSay=q.explain;return q}
+  /* topic: what the round avoids repeating (the weather a picture shows, the season a clue points to; otherwise the key) */
+  q.topic=type==='scene'?SCENE[q.key].k:type==='season'?q.ans:q.key;q.say=q.ask+(q.T?' '+q.T.say:'');q.explainSay=q.explain;return q}
 
 /* ---------- 🌈 Bea's Rainbow: 8 right answers paint the 7 stripes, then the sun comes out ---------- */
 const GOAL=8,STRIPES=['#e8412c','#f28c28','#ffcf3d','#55a447','#1f6fc0','#4b3fa8','#8a5ae0'];

@@ -96,24 +96,29 @@ const partChoice=s=>({id:s.id,e:s.pe,w:s.part});
 /* Pick n choices: the answer plus n-1 others, shuffled. */
 const withAns=(ans,pool,n)=>shuffle([ans,...shuffle(pool.filter(x=>x.id!==ans.id)).slice(0,n-1)]);
 
+/* Pick the next thing to ask about. Never the last question's key (o.last); and, where it can, none of the topics already
+   asked in this round (o.avoid), so a round doesn't keep landing on the same answer. Returns the item. */
+const fresh=(list,key,topic,o)=>{const av=o.avoid||[],base=list.filter(x=>key(x)!==o.last),b=base.length?base:list;
+  let p=b.filter(x=>!av.includes(topic(x)));if(!p.length)p=b.filter(x=>topic(x)!==av[av.length-1]);return pick(p.length?p:b)};
 /* One question. o = {type, n: choices (3 or 4), last: the last question's key, to avoid a repeat} */
 function question(o){const n=o.n||4,type=o.type||'part';let q;
-  if(type==='part'){const s=pick(SENSES.filter(x=>x.id!==o.last));
+  if(type==='part'){const s=fresh(SENSES,x=>x.id,x=>x.id,o);
     /* The nose helps you taste too (the Learn card says so), so it's never a wrong choice for taste. */
     const pool=SENSES.filter(x=>!(s.id==='taste'&&x.id==='smell')).map(partChoice);
     q={type,key:s.id,ask:`What do you ${s.verb} with?`,choices:withAns(partChoice(s),pool,n),ans:s.id,
       skill:'sci.senses.'+s.id,explain:`You ${s.verb} with ${s.partOne}.`,show:[partChoice(s)]}}
-  else if(type==='sense'){const it=pick(ITEMS.filter(x=>x.id!==o.last)),s=SENSE[it.s];
+  else if(type==='sense'){const it=fresh(ITEMS,x=>x.id,x=>x.s,o),s=SENSE[it.s];
     q={type,key:it.id,ask:'Which sense tells you this?',T:{id:it.id,e:it.e,w:it.w,say:it.say},
       choices:withAns(senseChoice(s),SENSES.map(senseChoice),n),ans:s.id,skill:'sci.senses.'+s.id,explain:it.why,show:[{e:it.e,w:it.w},partChoice(s)]}}
-  else{const p=pick(PROPS.filter(x=>x.id!==o.last)),right=OBJECTS.filter(x=>x.tags.includes(p.id)),a=pick(right);
+  else{const p=fresh(PROPS,x=>x.id,x=>x.id,o),right=OBJECTS.filter(x=>x.tags.includes(p.id)),a=pick(right);
     const wrong=OBJECTS.filter(x=>!x.tags.includes(p.id)&&!x.maybe.includes(p.id));
     /* wrong choices from different describing words where possible, so the choices look different from each other */
     const picks=[],used=new Set();for(const w of shuffle(wrong.slice())){if(picks.length>=n-1)break;const k=w.tags[0];if(used.has(k))continue;used.add(k);picks.push(w)}
     for(const w of shuffle(wrong.slice())){if(picks.length>=n-1)break;if(!picks.includes(w))picks.push(w)}
     q={type,key:p.id,prop:p.id,ask:p.ask,choices:shuffle([a,...picks]).map(x=>({id:x.id,e:x.e,w:x.name})),ans:a.id,
       skill:'sci.senses.'+p.s,explain:propWhy(a,p),show:[{e:a.e,w:a.name}]}}
-  q.say=q.ask+(q.T?' '+q.T.say:'');q.explainSay=q.explain.replace(/\(|\)/g,'');return q}
+  /* topic: what the round avoids repeating (the sense a "Which sense?" line needs; otherwise the key) */
+  q.topic=type==='sense'?q.ans:q.key;q.say=q.ask+(q.T?' '+q.T.say:'');q.explainSay=q.explain.replace(/\(|\)/g,'');return q}
 
 /* Learn: what each sense card shows at a level. */
 function learnCard(id,n){const s=SENSE[id];

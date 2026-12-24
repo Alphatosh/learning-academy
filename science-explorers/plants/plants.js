@@ -137,40 +137,45 @@ const LEVELS=[
  {n:4,name:'Plant mix',types:['need','missing','food','next','seed','part','job'],blurb:'Everything mixed up, and a sunflower to grow yourself.',learn:[]}];
 const levelOf=n=>LEVELS.find(L=>L.n===n);
 
+/* Pick the next thing to ask about. Never the last question's key (o.last); and, where it can, none of the topics already
+   asked in this round (o.avoid), so a round doesn't keep landing on the same answer. Returns the item. */
+const fresh=(list,key,topic,o)=>{const av=o.avoid||[],base=list.filter(x=>key(x)!==o.last),b=base.length?base:list;
+  let p=b.filter(x=>!av.includes(topic(x)));if(!p.length)p=b.filter(x=>topic(x)!==av[av.length-1]);return pick(p.length?p:b)};
 /* ---------- Questions ----------
    One question. o = {type, n: choices (3 for Sprouts, 4 for Rookies), last: the last question's key, to avoid a repeat}
    Returns {type, key, ask, say, T?:{pic,w,say}, choices:[{id,pic,w,say?}], ans, skill, explain, explainSay, show:[{pic,w}]}.
    A choice with no `say` is a picture: its line is its label for screen readers, and it isn't read aloud (that would tell). */
 const ch=x=>({id:x.id,pic:x.pic,w:x.w,say:x.w});
 function question(o){const n=o.n||4,type=o.type||'need';let q;
-  if(type==='need'){const k=pick(NEEDS.filter(x=>x.id!==o.last));
+  if(type==='need'){const k=fresh(NEEDS,x=>x.id,x=>x.id,o);
     q={type,key:k.id,ask:'Which one helps a plant grow?',choices:withAns(ch(k),NOT.map(ch),n),ans:k.id,
       skill:'sci.plants.'+k.id,explain:k.why,show:[{pic:k.pic,w:k.w}]}}
-  else if(type==='missing'){const m=pick(MISSING.filter(x=>x.id!==o.last)),k=NEED[m.ans];
+  else if(type==='missing'){const m=fresh(MISSING,x=>x.id,x=>x.id,o),k=NEED[m.ans];
     /* wrong choices: the needs plainly there in the picture first, then things a plant doesn't need */
     const there=shuffle(m.there.map(id=>ch(NEED[id]))),pool=[...there,...shuffle(NOT.map(ch))].slice(0,n-1);
     q={type,key:m.id,ask:'What is this plant missing?',T:{pic:m.pic,w:m.w,say:m.w},choices:shuffle([ch(k),...pool]),ans:k.id,
       skill:'sci.plants.'+k.id,explain:m.why,show:[{pic:m.pic,w:m.w},{pic:k.pic,w:k.w}]}}
-  else if(type==='food'){const f=pick(FOOD.filter(x=>x.id!==o.last)),k=NEED[f.ans];
+  else if(type==='food'){const f=fresh(FOOD,x=>x.id,x=>x.id,o),k=NEED[f.ans];
     const pool=[ch(NEED.soil),...shuffle(NOT.map(ch))].slice(0,n-1);
     q={type,key:f.id,ask:f.ask,choices:shuffle([ch(k),...pool]),ans:k.id,skill:'sci.plants.food',explain:FOOD_SAY+' It doesn\'t make food from soil.',
       show:['light','air','water'].map(id=>({pic:NEED[id].pic,w:NEED[id].w}))}}
-  else if(type==='next'){const s=pick(CYCLE.filter(x=>x!==o.last)),dir=o.n===3&&s==='seed'?'after':pick(['after','before']),a=STAGE[dir==='after'?after(s):before(s)];
+  else if(type==='next'){const s=fresh(CYCLE,x=>x,x=>x,o),dir=o.n===3&&s==='seed'?'after':pick(['after','before']),a=STAGE[dir==='after'?after(s):before(s)];
     const sc=x=>({id:x.id,pic:'svg:stage-'+x.id,w:x.w,say:x.w});
     q={type,key:s,ask:`What comes right ${dir} ${STAGE[s].w}?`,choices:withAns(sc(a),STAGES.map(sc),n),ans:a.id,
       skill:'sci.plants.cycle',explain:`${CYCLE_SAY} ${cap(dir)} ${STAGE[s].w} comes ${a.w}.`,show:[{pic:'svg:stage-'+s,w:STAGE[s].w},{pic:'svg:stage-'+a.id,w:a.w}]}}
-  else if(type==='seed'){const s=pick(SEEDS.filter(x=>x.id!==o.last)),g=GROW[s.grows];
+  else if(type==='seed'){const s=fresh(SEEDS,x=>x.id,x=>x.id,o),g=GROW[s.grows];
     q={type,key:s.id,ask:`If you plant ${s.w}, what will grow?`,T:{pic:s.pic,w:cap(s.w),say:cap(s.w)+'.'},choices:withAns(ch(g),GROWN.map(ch),n),ans:g.id,
       skill:'sci.plants.seeds',explain:s.why,show:[{pic:s.pic,w:s.w},{pic:g.pic,w:g.w}]}}
   else if(type==='part'){/* "Which sunflower has the roots lit up?": the four sunflower pictures, each with one part lit up */
-    const p=pick(PARTS.filter(x=>x.id!==o.last)),ps=withAns(p,PARTS,n);
+    const p=fresh(PARTS,x=>x.id,x=>x.id,o),ps=withAns(p,PARTS,n);
     q={type,key:p.id,ask:`Which sunflower has ${p.w} lit up?`,choices:ps.map(x=>({id:x.id,pic:'svg:part-'+x.id,w:'A sunflower with '+x.where+' lit up'})),ans:p.id,
       skill:'sci.plants.'+p.id,explain:`This one: ${p.where}. ${p.learn}`,show:[{pic:'svg:part-'+p.id,w:p.w}]}}
   else{/* job: which part does this? */
-    const j=pick(JOBS.filter(x=>x.id!==o.last)),a=PIECE[j.ans];
+    const j=fresh(JOBS,x=>x.id,x=>x.ans,o),a=PIECE[j.ans];
     const pool=PIECES.filter(x=>x.id!==j.ans&&!j.maybe.includes(x.id)).map(ch);
     q={type:'job',key:j.id,ask:j.ask,choices:withAns(ch(a),pool,n),ans:a.id,skill:'sci.plants.'+j.ans,explain:j.why,show:[{pic:a.pic,w:a.w}]}}
-  q.say=q.ask+(q.T?' '+q.T.say:'');q.explainSay=q.explain;return q}
+  /* topic: what the round avoids repeating (a job's answer, so "the roots" doesn't come up twice running; otherwise the key) */
+  q.topic=type==='job'?q.ans:q.key;q.say=q.ask+(q.T?' '+q.T.say:'');q.explainSay=q.explain;return q}
 
 /* ---------- 🌻 Bea's Sunflower: 8 right answers grow a sunflower from a seed, and Bea lands on it ---------- */
 const GOAL=8;
