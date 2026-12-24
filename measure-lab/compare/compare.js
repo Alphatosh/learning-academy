@@ -96,7 +96,7 @@ function question(o){const type=o.type||'taller',L=levelOf(o.level)||LEVELS[0];l
     /* lineup: the shorter one starts farther along, so its far end sticks out past the longer one's. Tap "Line them up" to see. */
     if(type==='lineup'){const s=small(it,x=>x.len),b=big(it,x=>x.len);s.off=Math.min(10-s.len+1,b.len-s.len+rnd(1,2))}
     q={mode:'tap',pic:'long',items:it,ans,skill:type==='lineup'?'meas.cmp.lineup':'meas.cmp.long',lineup:type==='lineup',
-      ask:`Tap the ${longer?'longer':'shorter'} ${it[0].kind}.`,why:`When both start at the line, ${it.find(x=>x.id===ans).w} ${longer?'goes farther':'stops sooner'}.`+(type==='lineup'?' Always line up the ends first.':'')}}
+      ask:`Tap the ${longer?'longer':'shorter'} ${it[0].kind}.`,why:`${cap(it.find(x=>x.id===ans).w)} ${longer?'goes farther':'stops sooner'} when both start at the line.`+(type==='lineup'?' Always line up the ends first.':'')}}
   else if(type==='heavier'||type==='lighter'){const trick=Math.random()<.5,[a,b]=weighPair(trick),it=[a,b].map((x,i)=>({id:x.id,e:x.e,size:x.size,g:x.g,w:'the '+x.w}));
     const ans=(type==='heavier'?big(it,x=>x.g):small(it,x=>x.g)).id,heavy=big(it,x=>x.g),light=small(it,x=>x.g),bigLight=light.size>heavy.size;
     q={mode:'tap',pic:'weigh',items:it,ans,skill:bigLight?'meas.cmp.biglight':'meas.cmp.heavy',ask:`Which one is ${type}? Tap it.`,
@@ -104,13 +104,13 @@ function question(o){const type=o.type||'taller',L=levelOf(o.level)||LEVELS[0];l
   else if(type==='holdsmore'||type==='holdsless'){const trick=Math.random()<.5,pair=potPair(trick),cs=colours(2),it=pair.map((p,i)=>({id:'i'+i,kind:p.kind,wd:p.wd,ht:p.ht,v:vol(p),col:cs[i][1],cn:cs[i][0],w:the(cs[i][0],p.w)}));
     const more=type==='holdsmore',ans=(more?big(it,x=>x.v):small(it,x=>x.v)).id,m=big(it,x=>x.v),l=small(it,x=>x.v),tallLess=l.ht>m.ht;
     q={mode:'tap',pic:'pots',items:it,ans,skill:tallLess?'meas.cmp.tallthin':'meas.cmp.holds',ask:`Which one holds ${more?'more':'less'} water? Tap it.`,
-      why:`${cap(m.w)} holds more: pour ${l.w} into it and there's room left over.`+(tallLess?` ${cap(l.w)} is taller, but it's thin.`:'')}}
+      why:`${cap(m.w)} holds more. Pour the other one into it, and there's room left over.`+(tallLess?` ${cap(l.w)} is taller, but it's thin.`:'')}}
   else if(type==='tallest'){const tall=Math.random()<.5,it=upright(3),ans=(tall?big(it,x=>x.h):small(it,x=>x.h)).id;
     q={mode:'tap',pic:'up',items:it,ans,skill:'meas.cmp.order',ask:`Tap the ${tall?'tallest':'shortest'} ${it[0].kind}.`,why:`${cap(it.find(x=>x.id===ans).w)} is the ${tall?'tallest':'shortest'} of the three.`}}
   else{/* order: tap all three in order */const long=type==='orderL',it=long?lying(3):upright(3),f=long?x=>x.len:x=>x.h,up=Math.random()<.6;
     const seq=it.slice().sort((a,b)=>up?f(a)-f(b):f(b)-f(a)).map(x=>x.id),word=long?(up?'shortest to longest':'longest to shortest'):(up?'shortest to tallest':'tallest to shortest');
     q={mode:'order',pic:long?'long':'up',items:it,ans:seq.join(','),skill:'meas.cmp.order',ask:`Tap them in order, from ${word}.`,
-      why:`From ${word}: ${seq.map(id=>it.find(x=>x.id===id).w).join(', then ')}.`}}
+      why:`Here they are from ${word}. Look at the numbers.`}}
   q.type=type;q.level=L.n;q.key=type+':'+q.items.map(x=>x.id+(x.h||x.len||x.g||x.v)).join('|');q.say=q.ask;
   q.choices=q.items.map(x=>({id:x.id,w:x.w,say:cap(x.w)}));
   if(q.mode==='order')q.say+=' Tap the first one, then the next, then the last.';
