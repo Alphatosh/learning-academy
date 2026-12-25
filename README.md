@@ -1,4 +1,6 @@
-# Learning Academy
+# Wickhollow
+
+Wickhollow (formerly Learning Academy). The app name changed in December 2026; saved progress keys keep their old `academy-*` names on purpose.
 
 Free, interactive learning games for kids, built as plain web pages. Each subject is a **world** with the same loop: **Learn → Practice → Play → Stars**. There are no ads or accounts, nothing is timed except the Math Arcade's optional Kart Cup races, and progress is saved in the player's own browser.
 
