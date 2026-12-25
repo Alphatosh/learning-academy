@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="../shared/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Academy">
+<meta name="apple-mobile-web-app-title" content="Wickhollow">
 <link href="../shared/fonts/fonts.css" rel="stylesheet">
 <style>
 /* Short films that start an idea; the lessons finish it. Self-contained, like the Academy hub. */
@@ -39,7 +39,7 @@ video{width:100%;aspect-ratio:16/9;display:block;border-radius:18px;background:#
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap"><a class="back" id="back" href="../index.html">&larr; Academy</a><span class="ttl">Video Library</span></div></header>
+<header class="top"><div class="wrap"><a class="back" id="back" href="../index.html">&larr; Wickhollow</a><span class="ttl">Video Library</span></div></header>
 <main><div class="wrap" id="app"></div></main>
 <script src="videos.js"></script>
 <script>
@@ -47,7 +47,7 @@ video{width:100%;aspect-ratio:16/9;display:block;border-radius:18px;background:#
 const app=document.getElementById('app'),back=document.getElementById('back'),$=s=>app.querySelector(s);
 /* 3⁄6 is drawn as a stacked fraction */
 const frac=s=>s.replace(/^(\d+)⁄(\d+)$/,'<span class="fr"><span>$1</span><span>$2</span></span>');
-function list(){document.title='Video Library';back.href='../index.html';back.innerHTML='&larr; Academy';
+function list(){document.title='Video Library';back.href='../index.html';back.innerHTML='&larr; Wickhollow';
   const worlds=[...new Set(VIDEOS.map(v=>v.world))];
   app.innerHTML=`<h1>Watch, guess, then try it</h1><p class="muted">Each film is about a minute long and leaves you with something to work out.</p>`+
     worlds.map(w=>`<h2 style="margin-top:24px">${w}</h2><div class="films">${VIDEOS.filter(v=>v.world===w).map(v=>`<a class="film" href="#${v.id}"><img src="${v.id}/poster.jpg" alt="" width="1280" height="720"><div><h3>${v.title}</h3><p>${v.blurb}</p><p class="muted">Ages ${v.ages} · ${v.length}</p></div></a>`).join('')}</div>`).join('')}

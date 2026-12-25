@@ -1,14 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Learning Academy app icon: the hub's school on its hill. Full-bleed so it also works as a maskable icon
+  <!-- Wickhollow app icon: Wick peeking out of the glowing doorway. Full-bleed so it also works as a maskable icon
        (everything that matters sits inside the middle 80%). -->
-  <rect width="512" height="512" fill="#1f6fc0"/>
-  <circle cx="362" cy="158" r="40" fill="#ffcf3d"/>
-  <path d="M0 392 Q140 330 256 368 T512 356 V512 H0Z" fill="#55a447"/>
-  <rect x="146" y="236" width="220" height="140" rx="10" fill="#fff7e6"/>
-  <path d="M124 244 L256 162 L388 244Z" fill="#e8412c"/>
-  <rect x="226" y="300" width="60" height="76" rx="8" fill="#7b4fd6"/>
-  <g fill="#1f6fc0"><rect x="170" y="268" width="38" height="34" rx="5"/><rect x="304" y="268" width="38" height="34" rx="5"/></g>
-  <circle cx="256" cy="218" r="15" fill="#ffcf3d"/>
-  <path d="M256 162 V108" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
-  <path d="M259 108 L302 120 L259 134Z" fill="#ffcf3d"/>
+  <rect width="512" height="512" fill="#173b66"/>
+  <g transform="translate(36 20) scale(2.2)">
+    <path d="M30 168 V110 A70 70 0 0 1 170 110 V168Z" fill="#5b3a1f"/>
+    <path d="M46 168 V114 A54 54 0 0 1 154 114 V168Z" fill="#0f2a4a"/>
+    <ellipse cx="78" cy="118" rx="12" ry="15" fill="#4f9c8e"/><ellipse cx="122" cy="118" rx="12" ry="15" fill="#4f9c8e"/>
+    <path d="M58 168 Q58 122 100 122 Q142 122 142 168Z" fill="#6fb7a8"/>
+    <circle cx="84" cy="146" r="9" fill="#1d1f24"/><circle cx="116" cy="146" r="9" fill="#1d1f24"/>
+    <circle cx="87" cy="143" r="3" fill="#fff"/><circle cx="119" cy="143" r="3" fill="#fff"/>
+    <circle cx="100" cy="104" r="12" fill="#ffe27a" opacity=".35"/>
+    <path d="M100 124 Q94 110 100 98 Q106 110 100 124Z" fill="#ffe27a"/>
+    <rect x="24" y="166" width="152" height="10" rx="5" fill="#55a447"/>
+  </g>
 </svg>

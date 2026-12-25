@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Learning Academy</title>
+<title>Wickhollow</title>
 <meta name="description" content="Learning games for kids: math, reading, music, writing, coding, science and physics.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1f6fc0">
@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="shared/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Academy">
+<meta name="apple-mobile-web-app-title" content="Wickhollow">
 <link href="shared/fonts/fonts.css" rel="stylesheet">
 <style>
 /* Academy hub: one page that opens every world. Self-contained so it never depends on a world's files. */
@@ -64,25 +64,21 @@ footer{color:var(--soft);font-size:14px;text-align:center;padding:0 20px 30px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.scene{max-width:420px;margin:0 auto}}
 @media(prefers-reduced-motion:reduce){.world{transition:none}a.world:hover{transform:none}}
+h1 .wordmark{display:block;width:min(100%,380px);height:auto}
 </style>
 </head>
 <body>
 <header class="hero"><div class="wrap">
   <div>
-    <h1>Learning Academy</h1>
+    <h1><img class="wordmark" src="shared/brand/wordmark-b-on-dark.svg" alt="Wickhollow" width="627" height="150"></h1>
     <p>Pick a world to play in. Every world teaches one subject with the same steps: learn it, practise it, play a game, earn stars.</p>
     <div class="who"><button data-player></button><a class="btn go" href="burrow/index.html"><span aria-hidden="true">🏡</span> My Burrow</a></div>
   </div>
-  <svg class="scene" viewBox="0 0 520 260" role="img" aria-label="A school building with a flag on a green hill under a sunny sky">
+  <svg class="scene" viewBox="0 0 520 260" role="img" aria-label="Wick, a round teal creature with a little flame on its head, peeking out of a glowing doorway in a green hill under a sunny sky">
     <circle cx="450" cy="56" r="32" fill="#ffcf3d"/>
     <g fill="#fff" opacity=".8"><ellipse cx="110" cy="54" rx="42" ry="14"/><ellipse cx="142" cy="44" rx="26" ry="14"/></g>
     <path d="M0 210 Q140 170 260 200 T520 190 V260 H0Z" fill="#55a447"/>
-    <rect x="170" y="110" width="180" height="96" rx="6" fill="#fff7e6"/>
-    <path d="M155 114 L260 60 L365 114Z" fill="#e8412c"/>
-    <rect x="236" y="150" width="48" height="56" rx="6" fill="#7b4fd6"/>
-    <g fill="#1f6fc0"><rect x="190" y="130" width="30" height="26" rx="4"/><rect x="300" y="130" width="30" height="26" rx="4"/></g>
-    <circle cx="260" cy="94" r="12" fill="#ffcf3d"/>
-    <path d="M260 60 V22" stroke="#fff" stroke-width="4"/><path d="M262 22 L292 30 L262 40Z" fill="#ffcf3d"/>
+    <g transform="translate(160 40)"><path d="M30 168 V110 A70 70 0 0 1 170 110 V168Z" fill="#5b3a1f"/><path d="M46 168 V114 A54 54 0 0 1 154 114 V168Z" fill="#0f2a4a"/><ellipse cx="78" cy="118" rx="12" ry="15" fill="#4f9c8e"/><ellipse cx="122" cy="118" rx="12" ry="15" fill="#4f9c8e"/><path d="M58 168 Q58 122 100 122 Q142 122 142 168Z" fill="#6fb7a8"/><circle cx="84" cy="146" r="9" fill="#1d1f24"/><circle cx="116" cy="146" r="9" fill="#1d1f24"/><circle cx="87" cy="143" r="3" fill="#fff"/><circle cx="119" cy="143" r="3" fill="#fff"/><circle cx="100" cy="104" r="12" fill="#ffe27a" opacity=".35"/><path d="M100 124 Q94 110 100 98 Q106 110 100 124Z" fill="#ffe27a"/></g>
   </svg>
 </div></header>
 
@@ -219,7 +215,7 @@ footer{color:var(--soft);font-size:14px;text-align:center;padding:0 20px 30px}
     </ul>
   </section>
 </div></main>
-<footer>Learning Academy · works on phones, tablets and computers</footer>
+<footer>Wickhollow · works on phones, tablets and computers</footer>
 
 <script>window.HAD_PLAYERS=(()=>{try{return!!localStorage.getItem('academy-profiles')}catch(e){return false}})()</script>
 <script src="shared/profiles.js"></script>
