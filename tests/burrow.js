@@ -178,10 +178,23 @@ store['academy-profiles']=JSON.stringify({v:1,list:[{id:'p1',avatar:'fox',name:'
     w.location.hash='';await sleep(80);ok(d().querySelector('.stk'),'the level card shows the sticker');
     w.close()}
 
+  console.log('Chemistry Lab: Ozzie gives stickers');
+  {const r={};w=await open('chemistry-lab/states/index.html','#1-play',r);const S=w.States;
+    for(let k=0;k<20&&d().querySelector('#done').hidden;k++){
+      const items=[...d().querySelectorAll('#heap .titem:not(:disabled)')];
+      for(const b of items){await tap(b,w);await tap(d().querySelector(`.bin[data-b="${S.THINGS[b.dataset.t].state}"]`),w)}
+      const nx=d().querySelector('#gNext');if(nx)await tap(nx,w);else await sleep(40)}
+    const dn=d().querySelector('#done');
+    ok(!dn.hidden&&/3 of 3 stars/.test(dn.innerHTML)&&stickers('p1').got['states-1']&&/Ice Cube/.test(dn.innerHTML)&&dn.querySelector('.ozsays.happy, [class*="says"].happy')&&dn.querySelector('a[href="../../burrow/index.html"]'),
+      'State Sort with no wrong sorts: 3 stars, Ozzie cheers, the Ice Cube and a way to the burrow');
+    ok(r.said.some(x=>/sticker/i.test(x.t))&&r.said.filter(x=>/sticker/i.test(x.t)).every(x=>x.voice==='clip'),'the sticker line plays in the recorded voice');
+    w.location.hash='';await sleep(80);ok(d().querySelector('.stk'),'the level card shows the sticker');
+    w.close()}
+
   console.log('My Burrow');
   const b={};w=await open('burrow/index.html','',b);
   let tray=[...d().querySelectorAll('#tray .stk')];const sun=d().querySelector('.stk[data-id="weather-1"]');
-  ok(tray.length===10&&tray.every(t=>t.classList.contains('new')),'the 10 new stickers wait in the tray');
+  ok(tray.length===11&&tray.every(t=>t.classList.contains('new')),'the 11 new stickers wait in the tray');
   ok(/new sticker/.test(d().querySelector('#msg').textContent),'the page says there is a new sticker');
   await tap(sun,w);ok(d().querySelector('#home').classList.contains('holding'),'tapping a sticker picks it up');
   await tap(d().querySelector('.spot[data-i="1"]'),w);
@@ -212,7 +225,7 @@ store['academy-profiles']=JSON.stringify({v:1,list:[{id:'p1',avatar:'fox',name:'
   ok(!close.length,`the ${SP.length} burrow spots don't overlap${close.length?' ('+close.join(', ')+')':''}`);
   ok(SP.every(s=>s.x-22>=28&&s.x+22<=372&&s.y-22>=46&&s.y+22<=250),'every spot is inside the burrow');
   const V=require(path.join(ROOT,'shared/voice.js'));
-  for(const room of ['burrow','science-explorers/weather','science-explorers/senses','science-explorers/plants','science-explorers/float','math-arcade/lab','math-arcade/shapes','math-arcade/graphs','globe-trotters/continents','globe-trotters/canada','biology-lab/habitats']){const clips=require(path.join(ROOT,room,'voice/clips.js')),lines=require(path.join(ROOT,room,'voice/lines.js'));
+  for(const room of ['burrow','science-explorers/weather','science-explorers/senses','science-explorers/plants','science-explorers/float','math-arcade/lab','math-arcade/shapes','math-arcade/graphs','globe-trotters/continents','globe-trotters/canada','biology-lab/habitats','chemistry-lab/states']){const clips=require(path.join(ROOT,room,'voice/clips.js')),lines=require(path.join(ROOT,room,'voice/lines.js'));
     const miss=lines.flatMap(l=>V.split(l)).filter(p=>!clips[V.key(p)]||!fs.existsSync(path.join(ROOT,room,'voice',clips[V.key(p)])));
     ok(!miss.length,`${room}: every listed line has its clips${miss.length?' (missing: '+miss.slice(0,3).join(' | ')+')':''}`)}
   console.log(fails?`${fails} problem(s)`:'All good');process.exit(fails?1:0)})();

@@ -18,6 +18,7 @@
 <script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
 <script src="states.js"></script>
+<script src="../../shared/burrow.js"></script>
 <script src="../shared/chemistry.js"></script>
 <script src="../shared/sim.js"></script>
 <script src="../shared/lab.js"></script>
@@ -261,7 +262,8 @@ function free(api){const tabs=[['box','⚪ Particle box'],['move','🥣 New cont
 const R={id:'states',title:'Solids, Liquids & Gases · Chemistry Lab',levels:S.LEVELS,play:L=>S.GAMES[L.game].name,doneTitle:'Game done!',
   token:{icon:'🫧',name:'Bubble Token',gives:'lets Ozzie help you in a game'}};
 C.room(R,{learnTabs:lv=>lv.learn.map(id=>({id,label:LEARN[id].label})),learn,practice,play,free,
-  card:L=>{const got=C.levelStars('states',L),G=S.GAMES[L.game];return`<span class="sub">${G.icon} Game: ${G.name}</span><span class="stars">${got?`★ ${got} of ${L.play.length*3}`:''}</span>`},
+  card:L=>{const got=C.levelStars('states',L),G=S.GAMES[L.game],sk=window.Burrow&&Burrow.has('states-'+L.n);
+    return`<span class="sub">${G.icon} Game: ${G.name}</span><span class="stars">${got?`★ ${got} of ${L.play.length*3}`:''}</span>${sk?`<span class="stk" role="img" aria-label="Sticker earned: ${esc(Burrow.STICKERS['states-'+L.n].name)}">${Burrow.svg('states-'+L.n)}</span>`:''}`},
   stop:()=>{Sim.stop()}});
 }
 </script>
