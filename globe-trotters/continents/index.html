@@ -17,6 +17,9 @@
 <script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
 <script src="../shared/skye.js"></script>
+<script src="../../shared/fx.js"></script>
+<script src="../../shared/buddy.js"></script>
+<script src="../../shared/burrow.js"></script>
 <script src="worldmap.js"></script>
 <script src="continents.js"></script>
 <style>
@@ -86,6 +89,12 @@ a.lvl:hover{border-color:var(--accent)}
 .bigstars{font-size:54px;letter-spacing:6px;color:#6b4800}
 @media(max-width:600px){#lvTitle{font-size:28px}.steps{gap:6px;margin:10px 0}.steps a{min-height:44px;padding:2px 12px;font-size:16px}.passport{grid-template-columns:repeat(4,1fr);max-width:320px}}
 @media(prefers-reduced-motion:reduce){.skye{transition:none}}
+.qcard .prompt .buddy{--bs:clamp(80px,12vw,104px)}
+.done>.buddy{--bs:104px;cursor:default}
+.lvl .stk{display:block;width:48px;height:48px;margin-top:4px}.lvl .stk svg{width:100%;height:100%;display:block}
+.newstk{width:min(140px,38vw);margin:8px auto 0;animation:stk-in .9s cubic-bezier(.2,1.4,.4,1)}.newstk svg{width:100%;height:auto;display:block}
+@keyframes stk-in{0%{transform:scale(.2) rotate(-30deg);opacity:0}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.newstk{animation:none}}
 </style>
 </head>
 <body>
@@ -94,7 +103,7 @@ a.lvl:hover{border-color:var(--accent)}
 <main class="band"><div class="wrap">
   <section id="vLevels">
     <h1>Continents &amp; Oceans</h1>
-    <p class="intro">Fly around the world with Skye the snow goose. Find the seven continents and the five oceans on the map, find out which is the biggest and the coldest, and see the three oceans around Canada. Then fill your passport on Skye's Big Trip.</p>
+    <p class="intro">Fly around the world with Skye the snow goose. Find the seven continents and the five oceans on the map, find out which is the biggest and the coldest, and see the three oceans around Canada. Then fill your passport on Skye's Big Trip. Get 3 stars in a level and Skye gives you a sticker for <a href="../../burrow/index.html">🏡 My Burrow</a>.</p>
     <div class="who row"><b>Play as:</b>
       <div class="seg" id="band"><button data-b="rookie">Rookies (5–7)</button><button data-b="pro">Pros (8–11): more facts</button></div></div>
     <div class="pick" id="pick"></div>
@@ -113,6 +122,10 @@ a.lvl:hover{border-color:var(--accent)}
 <script>
 {
 const A=Academy,X=Continents,G=Globe,M=GeoMap.MAP,$=s=>document.querySelector(s),GOAL=5;
+/* Skye who reacts beside the question (shared/buddy.js): a happy hop for a right answer, a thinking tilt for a slip, a dance at
+   the end. Little sounds (shared/fx.js) follow the Sound switch. 3 stars in a level's game gives its sticker for My Burrow. */
+const BUD=!!(window.Buddy&&G.BUDDY),fx=(k,n)=>{if(window.Fx)Fx[k](n)};if(window.Fx)Fx.use(()=>A.soundOn());
+const skyeFace=(m,ms)=>{if(BUD)Buddy.mood($('#doneBuddy')||$('#qSkye'),m,ms)};
 let kb=false;addEventListener('keydown',()=>kb=true,true);addEventListener('pointerdown',()=>kb=false,true);
 let lv=null,mode='',q=null,busy=false,done=0,res=[],stamps=[],misses=0,qi=0,last=null,timers=[],compass=false,sayId=0,pr={},fresh=-1;
 const esc=G.esc;
@@ -139,7 +152,7 @@ function levels(){const best=A.get('cont-best',{}),tk=A.tokens();
   $('#levels').innerHTML=X.LEVELS.map(L=>{
     if(!isOpen(L))return`<div class="lvl off"><span class="tag soon">🔒 Finish level ${L.n-1}'s trip first</span><b>${L.n}. ${esc(L.name)}</b><span class="muted">${esc(L.blurb)}</span></div>`;
     const b=best[L.n]||0,t=tk['geo.compass.cont.'+L.n]||0;
-    return`<a class="lvl" href="#${L.n}">${t?`<span class="tag">🧭 ${t} Compass</span>`:''}<b>${L.n}. ${esc(L.name)}</b><span class="muted">${esc(L.blurb)}</span><span class="stars" aria-label="Best: ${b} of 3 stars">${'★'.repeat(b)}${'☆'.repeat(3-b)}</span></a>`}).join('');
+    return`<a class="lvl" href="#${L.n}">${t?`<span class="tag">🧭 ${t} Compass</span>`:''}<b>${L.n}. ${esc(L.name)}</b><span class="muted">${esc(L.blurb)}</span><span class="stars" aria-label="Best: ${b} of 3 stars">${'★'.repeat(b)}${'☆'.repeat(3-b)}</span>${window.Burrow&&Burrow.has('cont-'+L.n)?`<span class="stk" role="img" aria-label="Sticker earned: ${esc(Burrow.STICKERS['cont-'+L.n].name)}">${Burrow.svg('cont-'+L.n)}</span>`:''}</a>`}).join('');
   /* Coach's pick: the most-missed place or fact, back to the Learn card that teaches it (if its level is open). */
   const w=X.coachPick(A.get('miss',{}),band()),k=w&&X.SKILLS[w],L=k&&X.levelOf(k.level);
   $('#pick').innerHTML=k&&isOpen(L)?`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Coach's pick:</b> ${k.fact?`“${esc(k.name)}?”`:`<b>${esc(k.name)}</b>`} was tricky last time.</p><a class="btn" href="#${L.n}-learn-${k.card}">Look again</a>`:'';
@@ -183,12 +196,12 @@ function globeView(){$('#stage').innerHTML=`<div class="card">
 function frame(){$('#stage').innerHTML=`<div class="card qcard">
     ${mode==='practice'?'<div class="dots" id="dots" role="img"></div>':'<div class="passport" id="pp" role="img"></div>'}
     <p class="note" id="note"></p>
-    <div class="prompt" id="qPrompt"><button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p id="qText"></p></div>
+    <div class="prompt" id="qPrompt">${BUD?Buddy.html(G.BUDDY,'Skye the snow goose: hear the question again').replace('<button','<button id="qSkye"'):''}<button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p id="qText"></p></div>
     <div id="qMap" style="width:100%"></div>
     <div class="choices big" id="qCh"></div>
     <div class="fb" id="fb" aria-live="polite"></div>
     <div class="done" id="done" hidden></div></div>`;
-  $('#qSay').onclick=speakQ;$('#qCh').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)answer(b.dataset.v,b)};
+  $('#qSay').onclick=speakQ;const sb=$('#qSkye');if(sb)sb.onclick=()=>{fx('pop');skyeFace('happy',900);speakQ()};$('#qCh').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)answer(b.dataset.v,b)};
   qsvg=putMap($('#qMap'),{tap:true,label:'World map',skye:mode==='play'?home():null,onTap:(r,el)=>{if(q&&q.mode==='tap'&&!busy)answer(r,el)}})}
 let qsvg=null;
 function paintDots(){const d=$('#dots');if(!d)return;d.setAttribute('aria-label',`Question ${Math.min(done+1,GOAL)} of ${GOAL}`);
@@ -202,7 +215,7 @@ function startPlay(){mode='play';steps('play');stamps=[];fresh=-1;misses=0;qi=0;
   compass=(A.tokens()[tokenId()]||0)>0;if(compass){stamps=[{e:'🧭',w:'Compass'},{e:'🧭',w:'Compass'}];$('#note').textContent=`🧭 Compass: ${X.HEAD} pages are already stamped!`}
   paintPassport();nextQ()}
 
-function nextQ(){busy=false;
+function nextQ(){busy=false;skyeFace('idle');
   const ts=lv.types,type=mode==='practice'&&ts.length>1?ts[qi%ts.length]:A.pick(ts);qi++;
   q=X.question({type,n:4,last,band:band()});last=q.key;
   $('#qText').textContent=q.ask;
@@ -219,11 +232,11 @@ function nextQ(){busy=false;
 function answer(v,el){if(busy)return;quiet();busy=true;
   const all=[...$('#qCh').querySelectorAll('button')];all.forEach(x=>x.disabled=true);
   const ok=v===q.ans,right=all.find(x=>x.dataset.v===q.ans);if(right)right.classList.add('good');
-  if(ok){const p=A.pick(['Yes!','Great job!','You got it!','Super!']);$('#fb').innerHTML=`<p class="yes">${p} ${esc(cap(X.tapName(q.ans)||q.ans))}!</p>`;A.say(p);
+  if(ok){const p=A.pick(['Yes!','Great job!','You got it!','Super!']);skyeFace('happy');fx('right',mode==='practice'?done:stamps.length);$('#fb').innerHTML=`<p class="yes">${p} ${esc(cap(X.tapName(q.ans)||q.ans))}!</p>`;A.say(p);
     if(mode==='practice'){repaint(qsvg,{hl:q.show,labels:q.show});res[done]=1;done++;if(pr[q.skill]!=='miss')pr[q.skill]='ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1500)}
     else{const s=X.stamp(q),to=s.place?fly(s.place):above([M.w/2,M.h/2]);qsvg.__at=to;repaint(qsvg,{hl:q.show,labels:q.show,skye:to});
       stamps.push(s);fresh=stamps.length-1;paintPassport();later(stamps.length>=X.GOAL?finishPlay:nextQ,A.reduce?1200:1900)}}
-  else{if(el&&el.tagName==='BUTTON')A.shake(el);A.miss(q.skill);
+  else{if(el&&el.tagName==='BUTTON')A.shake(el);A.miss(q.skill);skyeFace('think',60000);fx('wrong');
     if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
     const tapped=q.mode==='tap'&&X.PLACE[v]?`That's ${X.tapName(v)}. `:'';
     repaint(qsvg,{hl:q.show,labels:q.show,skye:mode==='play'?(qsvg.__at||home()):null});
@@ -232,7 +245,10 @@ function answer(v,el){if(busy)return;quiet();busy=true;
     $('#go').onclick=()=>mode==='practice'&&done>=GOAL?finishPractice():nextQ();$('#go').focus({preventScroll:true})}}
 
 function finish(html,speak){['#qPrompt','#qCh','#fb','#note'].forEach(s=>$(s).hidden=true);
-  const d=$('#done');d.innerHTML=html;d.hidden=false;A.confetti();A.say(speak);d.querySelector('.btn').focus()}
+  const d=$('#done');d.innerHTML=html;d.hidden=false;A.confetti();fx('done');
+  /* the question (and Skye beside it) is hidden now, so Skye comes to dance on the card */
+  if(BUD){d.insertAdjacentHTML('afterbegin',Buddy.html(G.BUDDY,'Skye the snow goose, dancing').replace('<button','<button id="doneBuddy" tabindex="-1"'));skyeFace('dance')}
+  A.say(speak);d.querySelector('.btn').focus()}
 /* Misses are cleared only for places and facts answered right, with no slips, in this practice. */
 function finishPractice(){const got=A.trained(tokenId(),Object.keys(pr).filter(k=>pr[k]==='ok'),1);A.addStars(1);
   const right=res.filter(x=>x===1).length;
@@ -243,10 +259,13 @@ function finishPractice(){const got=A.trained(tokenId(),Object.keys(pr).filter(k
 function finishPlay(){if(compass)A.useToken([tokenId()]);const s=misses<=1?3:misses<=3?2:1;A.addStars(s);
   const best=A.get('cont-best',{});best[lv.n]=Math.max(best[lv.n]||0,s);A.set('cont-best',best);
   const nx=X.LEVELS[lv.n];
+  /* 3 stars is mastered: the first time, Skye gives this level's sticker for My Burrow */
+  const sid='cont-'+lv.n,stk=s===3&&window.Burrow&&Burrow.STICKERS[sid]&&Burrow.give(sid),SK=stk&&Burrow.STICKERS[sid];if(stk)setTimeout(()=>fx('sticker'),900);
   finish(`<h2>Your passport is full!</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>
-    <p>Skye says thank you for the trip! You earned ${s} star${s>1?'s':''}.${s<3?' Practise again to finish with fewer tries.':''}</p>
-    <div class="row" style="justify-content:center">${nx?`<a class="btn acc" href="#${nx.n}">Next: ${esc(nx.name)} &rarr;</a>`:''}<button class="btn ${nx?'alt':'acc'}" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Back to Globe Trotters</a></div>`,
-    `Your passport is full! You earned ${s} star${s>1?'s':''}.`+(nx?' Tap Next to go on.':''));
+    <p>Skye says thank you for the trip! You earned ${s} star${s>1?'s':''}.${s<3?' Get 3 stars, with one slip or none, to earn a sticker for your burrow.':''}</p>
+    ${stk?`<div class="newstk" role="img" aria-label="A new sticker: ${esc(SK.name)}">${Burrow.svg(sid)}</div><p><b>Skye gives you a sticker for your burrow: the ${esc(SK.name)}!</b></p>`:''}
+    <div class="row" style="justify-content:center">${stk?'<a class="btn acc" href="../../burrow/index.html"><span aria-hidden="true">🏡</span> Put it in my burrow</a>':''}${nx?`<a class="btn ${stk?'alt':'acc'}" href="#${nx.n}">Next: ${esc(nx.name)} &rarr;</a>`:''}<button class="btn ${nx?'alt':'acc'}" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Back to Globe Trotters</a></div>`,
+    `Your passport is full! You earned ${s} star${s>1?'s':''}.`+(stk?` Skye gives you a sticker for your burrow: the ${SK.name}!`:nx?' Tap Next to go on.':''));
   $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}
 
 function route(){stopTimers();A.hush();const [n,step,...more]=location.hash.slice(1).split('-'),arg=more.join('-');const L=X.LEVELS.find(x=>String(x.n)===n&&isOpen(x));

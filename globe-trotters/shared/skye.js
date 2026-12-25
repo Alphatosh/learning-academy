@@ -45,5 +45,17 @@ function paint(svg,M,places,o={}){const hl=new Set(o.hl||[]);
   else if(k)k.remove()}
 /* Where to put a place's name or Skye (the Pacific's first spot). */
 const spot=(M,id)=>M.label[id]||[M.w/2,M.h/2];
-Object.assign(W,{SKYE,skye,map,paint,spot,esc,SEA,DIM,DIMSEA});
+/* Skye as a buddy who reacts (shared/buddy.js): three faces (idle, happy, think) and a wing that flaps while she's happy. */
+const BUDDY='<svg viewBox="-46 -40 92 68" aria-hidden="true">'
+ +'<path d="M-30 6 Q-34 -6 -18 -8 L8 -8 Q20 -8 22 2 Q18 16 -4 16 Q-24 16 -30 6Z" fill="#ffffff" stroke="#59606d" stroke-width="2"/>'
+ +'<path d="M-28 4 L-40 0 L-30 10Z" fill="#ffffff" stroke="#59606d" stroke-width="2" stroke-linejoin="round"/>'
+ +'<path d="M-10 16 V24 M2 16 V24 M-14 24 H-6 M-2 24 H6" stroke="#f08a8a" stroke-width="2.5" stroke-linecap="round"/>'
+ +'<g class="bd-wing"><path d="M-20 -6 Q-6 -22 8 -8Z" fill="#ffffff" stroke="#59606d" stroke-width="2"/><path d="M-20 -6 L-12 -14 L-6 -6Z" fill="#1d1f24"/></g>'
+ +'<path d="M14 -4 Q18 -24 26 -26 Q34 -27 34 -20 Q33 -14 26 -12 Q22 -8 22 2Z" fill="#ffffff" stroke="#59606d" stroke-width="2"/>'
+ +'<path d="M33 -22 L44 -19 L33 -16Z" fill="#f08a8a" stroke="#b5525a" stroke-width="1.5" stroke-linejoin="round"/>'
+ +'<g class="bd-f bd-idle"><circle cx="28" cy="-21" r="2.2" fill="#1d1f24"/></g>'
+ +'<g class="bd-f bd-happy"><path d="M25.5 -20.5 Q28 -24.5 30.5 -20.5" fill="none" stroke="#1d1f24" stroke-width="2" stroke-linecap="round"/><circle cx="26" cy="-15.5" r="2.4" fill="#ff8fa3" opacity=".8"/></g>'
+ +'<g class="bd-f bd-think"><circle cx="28.8" cy="-22.6" r="2.2" fill="#1d1f24"/><path d="M24.5 -27.5 Q28.5 -30 32 -27" fill="none" stroke="#59606d" stroke-width="1.6" stroke-linecap="round"/></g>'
+ +'</svg>';
+Object.assign(W,{SKYE,skye,map,paint,spot,esc,SEA,DIM,DIMSEA,BUDDY});
 })(typeof window!=='undefined'?(window.Globe=window.Globe||{}):module.exports);
