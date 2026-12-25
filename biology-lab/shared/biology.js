@@ -56,6 +56,10 @@ const INNER=`<g class="wr">
 </g>`;
 const CSS=`.wr .w-happy,.wr .w-think{display:none}
 .happy .wr .w-ready,.think .wr .w-ready{display:none}.happy .wr .w-happy{display:inline}.think .wr .w-think{display:inline}
+.lvl .stk{display:block;width:48px;height:48px;margin-top:4px}.lvl .stk svg{width:100%;height:100%;display:block}
+.newstk{width:min(140px,38vw);margin:8px auto;animation:stk-in .9s cubic-bezier(.2,1.4,.4,1)}.newstk svg{width:100%;height:auto;display:block}
+@keyframes stk-in{0%{transform:scale(.2) rotate(-30deg);opacity:0}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.newstk{animation:none}}
 .happy .wr .w-glass{animation:wglass .6s 2}@keyframes wglass{50%{transform:rotate(-10deg)}}.wr .w-glass{transform-origin:66px 70px}
 @media(prefers-reduced-motion:reduce){.happy .wr .w-glass{animation:none}}`;
 function style(){if(typeof document==='undefined'||document.getElementById('wren-css'))return;const s=document.createElement('style');s.id='wren-css';s.textContent=CSS;document.head.appendChild(s)}
@@ -115,9 +119,14 @@ function room(R,hooks){
       got1?`Investigations done! You earned a star and a ${T.name}.`:'Investigations done! You earned a star.');
     $('#again').onclick=()=>{route();$('#stage').scrollIntoView({block:'start'})}}
   /* s: stars for this round (shown), add: stars added to the total, extra: more html for the card. */
+  /* 3 stars in a level's game (mastered): the first time, Dr. Wren gives the level's sticker for My Burrow (shared/burrow.js) */
   function finishPlay({s,add,extra='',say='',title}){if(add)A.addStars(add);const nx=R.levels[lv.n],open=nx&&isOpen(R.id,nx.n);
-    finish(`<h2>${title||R.doneTitle}</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>${extra}
-      <div class="row" style="justify-content:center">${open?`<a class="btn acc" href="#${nx.n}">Next: Level ${nx.n} &rarr;</a>`:nx?`<a class="btn acc" href="#${lv.n}-practice">Investigate to open level ${nx.n}</a>`:''}<button class="btn ${nx?'alt':'acc'}" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Biology Lab</a></div>`,say);
+    const sid=R.id+'-'+lv.n,B=window.Burrow,stk=s===3&&B&&B.STICKERS[sid]&&B.give(sid),SK=stk&&B.STICKERS[sid];
+    if(stk){setTimeout(()=>Sfx.play('good'),900);say+=` Dr. Wren gives you a sticker for your burrow: the ${SK.name}!`}
+    const gift=stk?`<div class="newstk" role="img" aria-label="A new sticker: ${esc(SK.name)}">${B.svg(sid)}</div>${Wren.says(`<p><b>Here is a sticker for your burrow: the ${esc(SK.name)}!</b></p>`,'happy')}`
+      :s<3&&B&&B.STICKERS[sid]&&!B.has(sid)?'<p>Get 3 stars to earn a sticker for your burrow.</p>':'';
+    finish(`<h2>${title||R.doneTitle}</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>${extra}${gift}
+      <div class="row" style="justify-content:center">${stk?'<a class="btn acc" href="../../burrow/index.html"><span aria-hidden="true">🏡</span> Put it in my burrow</a>':''}${open?`<a class="btn ${stk?'alt':'acc'}" href="#${nx.n}">Next: Level ${nx.n} &rarr;</a>`:nx?`<a class="btn ${stk?'alt':'acc'}" href="#${lv.n}-practice">Investigate to open level ${nx.n}</a>`:''}<button class="btn ${nx?'alt':'acc'}" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Biology Lab</a></div>`,say);
     $('#again').onclick=()=>{route();$('#stage').scrollIntoView({block:'start'})}}
   function frame(){$('#stage').innerHTML='<div id="game"></div><div class="done" id="done" hidden></div>'}
   function route(){A.hush();Sfx.roll(0);clearTimeout(timer);if(hooks.stop)hooks.stop();const [n,step,arg]=location.hash.slice(1).split('-');
