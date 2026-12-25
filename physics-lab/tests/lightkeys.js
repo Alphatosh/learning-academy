@@ -117,7 +117,7 @@ for(const V of L.LEVELS.filter(x=>x.game==='match'))V.play.forEach(ch=>{const wi
 ok([1,2,3,4,5].map(L.tryStars).join()==='3,3,2,2,1','stars for tries');
 
 /* ---------- Words and safety ---------- */
-const dir=path.join(__dirname,'../light'),page=fs.readFileSync(path.join(dir,'index.html'),'utf8'),words=fs.readdirSync(dir).map(f=>fs.readFileSync(path.join(dir,f),'utf8').replace(/\/\*[\s\S]*?\*\//g,'')).join('\n');
+const dir=path.join(__dirname,'../light'),page=fs.readFileSync(path.join(dir,'index.html'),'utf8'),words=fs.readdirSync(dir).filter(f=>fs.statSync(path.join(dir,f)).isFile()).map(f=>fs.readFileSync(path.join(dir,f),'utf8').replace(/\/\*[\s\S]*?\*\//g,'')).join('\n');
 const note=(page.match(/id="safety"[\s\S]*?<\/p>/)||[''])[0];
 ok(/never look at the Sun/i.test(note)&&/never shine a laser at anyone’s eyes/i.test(note),'the safety note is missing from the level list');
 ok(/never look at the Sun/i.test((page.match(/<h3>Try it at home[\s\S]*?<\/section>/)||[''])[0])&&/never a laser pointer/i.test(page),'Try it at home needs the Sun and laser warning');

@@ -24,6 +24,10 @@
 <script src="../shared/tools/array.js"></script>
 <script src="../shared/tools/scale.js"></script>
 <script src="../shared/tools/coins.js"></script>
+<script src="../../shared/fx.js"></script>
+<script src="../../shared/buddy.js"></script>
+<script src="../../shared/burrow.js"></script>
+<script src="../shared/pip.js"></script>
 <script src="../shared/lab.js"></script>
 <script src="lessons.js"></script>
 <script src="lessons-tens.js"></script>
@@ -53,6 +57,7 @@
 .grown ul{max-width:78ch;padding-left:20px;margin:8px 0 0}
 .fair{display:flex;gap:14px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:12px 16px;margin-top:16px;max-width:80ch}
 .fair svg{flex:none;width:60px;height:60px}.fair p{margin:0}
+.labc .stk{display:inline-block;width:40px;height:40px;vertical-align:middle}.labc .stk svg{width:100%;height:100%;display:block}
 </style>
 </head>
 <body>
@@ -61,7 +66,7 @@
 <main class="band"><div class="wrap">
   <section id="list">
     <h1>Do the math with your hands</h1>
-    <p class="muted intro">Move fish into rings to make groups, hop Hoppy the frog along a number line, build numbers with ten rods and one cubes, cut fraction bars into equal parts, build arrays of dots in rows and columns, balance a scale to find a missing number, or count Canadian coins and give change at the toy stall. Pip the owl talks you through each step, and helps when you’re stuck. Finish a lesson to earn a star, plus a <b>Turbo Token</b> for skills you can race.</p>
+    <p class="muted intro">Move fish into rings to make groups, hop Hoppy the frog along a number line, build numbers with ten rods and one cubes, cut fraction bars into equal parts, build arrays of dots in rows and columns, balance a scale to find a missing number, or count Canadian coins and give change at the toy stall. Pip the owl talks you through each step, and helps when you’re stuck. Finish a lesson to earn a star, plus a <b>Turbo Token</b> for skills you can race. Get 3 stars in a Lab's mini-game and Pip gives you a sticker for <a href="../../burrow/index.html">🏡 My Burrow</a>.</p>
     <div class="fair" id="fair"></div>
     <div id="groups"></div>
     <section class="grown">
@@ -98,7 +103,7 @@ let run=null;
 function card(l,done,miss){return`<button class="labc" data-id="${l.id}"><span class="ic" aria-hidden="true">${l.icon}</span><b>${l.title}</b>
     <span class="muted">${l.blurb}</span><span class="tags"><span class="tag">Ages ${l.ages}</span><span class="tag">${C[l.concept].name}</span>${done[l.id]?'<span class="tag ok">✓ Done</span>':miss[l.concept]?'<span class="tag" style="background:var(--sun);color:#2e2300">Recommended</span>':''}</span></button>`}
 function gameCard(G){const r=Lab.gameResults()[G.id];return`<button class="labc lg-card" data-id="game-${G.id}"><span class="ic" aria-hidden="true">${G.icon}</span><b>${G.title}</b>
-    <span class="muted">${G.intro.split('!')[0]}! A mini-game of 8 rounds.</span><span class="tags"><span class="tag">🎮 Mini-game</span>${r?`<span class="tag ok">Best <span role="img" aria-label="${r.best} of 3 stars">${'⭐'.repeat(r.best)}</span></span>`:''}</span></button>`}
+    <span class="muted">${G.intro.split('!')[0]}! A mini-game of 8 rounds.</span><span class="tags"><span class="tag">🎮 Mini-game</span>${r?`<span class="tag ok">Best <span role="img" aria-label="${r.best} of 3 stars">${'⭐'.repeat(r.best)}</span></span>`:''}${window.Burrow&&Burrow.has('lab-'+G.id)?`<span class="stk" role="img" aria-label="Sticker earned: ${Burrow.STICKERS['lab-'+G.id].name}">${Burrow.svg('lab-'+G.id)}</span>`:''}</span></button>`}
 const ofG=g=>L.filter(l=>groupOf(l)===g.id);
 /* the story so far: the chapter's start, a bit for each lesson done, and its end once every lesson is done */
 function storyOf(g,done){const S=g.story,ls=ofG(g),n=ls.filter(l=>done[l.id]).length;

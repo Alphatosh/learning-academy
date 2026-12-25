@@ -7,6 +7,7 @@
      world moves them into that player (nothing is lost or counted twice);
    - every player's stars from every world show on the hub, and "last played" appears once a room saves something;
    - the grown-ups' page shows each player's stars, misses by plain name, practised skills and rooms;
+   - "Reset this world" asks a grown-up first, then deletes one player's saves in one world and nothing else;
    - removing a player deletes their "last played" too;
    - the app manifest and its icons load, and every page links them with a path that works;
    - no page throws, scrolls sideways or loses the player. */
@@ -107,6 +108,19 @@ for(const v of VIEWS){console.log('\n'+v.name);const W=v.name;
   const pick=await p.evaluate(()=>sessionStorage.getItem('academy-player'));if(pick!=='p2')bad(W,'looking at the Fox on the grown-ups\' page changed who is playing');
   const link=await p.getAttribute('.miss a','href');if(!link||!fs.existsSync(path.join(ROOT,link)))bad(W,`"practise it" link ${link} goes nowhere`);
   await shot('grown-ups-fox');
+
+  /* 4b. Resetting one world for the Fox: only Music Studio's saves go, after the grown-up check */
+  await press('[data-reset="music"]');await p.waitForSelector('.pf-gate');
+  if(!/Reset Music Studio for Fox\?/.test(await p.textContent('.pf-ov h2')))bad(W,'the reset check does not name the world and the player');
+  const [ra,rb]=(await p.textContent('.pf-gate label')).match(/(\d+) × (\d+)/).slice(1).map(Number);
+  await p.fill('.pf-gate input',String(ra*rb));await press('.pf-gate button[type=submit]');await p.waitForTimeout(150);
+  const rs=await p.evaluate(()=>['music-p1.stars','music-p1.miss','arcade-p1.stars','academy-p1.stars','code-p1.stars','code-p2.stars'].map(k=>localStorage.getItem(k)));
+  if(rs[0]!==null||rs[1]!==null)bad(W,`resetting Music Studio left the Fox's saves: ${rs.slice(0,2)}`);
+  if(rs.slice(2).join()!=='5,2,1,4')bad(W,`resetting Music Studio touched another world or player: ${rs.slice(2)}`);
+  view=(await p.textContent('#view')).replace(/\s+/g,' ');if(!view.includes('⭐ 8'))bad(W,'the Fox does not show 8 stars after the reset');
+  if(!/Music Studio is reset for Fox/.test(await p.textContent('#said')))bad(W,'no message after resetting a world');
+  else if(!fails.some(f=>f.startsWith(W)&&/reset/.test(f)))ok('"Reset this world" asks a grown-up, then deletes one world for one player only');
+  await shot('grown-ups-reset');await sideways('grown-ups page after a reset');
 
   /* 5. Removing a player deletes their last played too */
   await p.evaluate(()=>Profiles.remove('p2'));const left=await p.evaluate(()=>Object.keys(localStorage).filter(k=>/p2\./.test(k)));

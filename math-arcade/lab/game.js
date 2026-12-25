@@ -168,7 +168,7 @@ function playGame(G,mount,opts={}){
   function nextBtn(){const n=document.createElement('div');n.className='row';n.style.marginTop='14px';
     n.innerHTML=`<button class="btn lp-next">${i+1<ROUNDS?'Next round ▶':'See my prizes ▶'}</button>`;ctl.appendChild(n);
     $('.lp-next',n).onclick=()=>{i++;i<ROUNDS?show():finish()};$('.lp-next',n).focus({preventScroll:true});n.scrollIntoView({block:'nearest',behavior:A.reduce?'auto':'smooth'})}
-  function win(why){marks[i]=tries?'help':'got';if(!tries){got++;post(`<b>${pick(['Yes!','Great job!','You got it!','Super!','Brilliant!'])}</b> ${G.item} ${why||''}`,'good')}
+  function win(why){marks[i]=tries?'help':'got';Lab.pipMood(mount,'happy');Lab.fx('right',i);if(!tries){got++;post(`<b>${pick(['Yes!','Great job!','You got it!','Super!','Brilliant!'])}</b> ${G.item} ${why||''}`,'good')}
     else post(`<b>That’s it!</b> ${why||''}`,'good');paintTrack();nextBtn()}
   function show(){const st=rounds[i];tries=0;busy=false;msgs.innerHTML='';pic.innerHTML='';ctl.innerHTML='';paintTrack();
     if(tool){tool.destroy();tool=null}toolEl.innerHTML='';
@@ -180,7 +180,7 @@ function playGame(G,mount,opts={}){
   function build(st){ctl.innerHTML=`<p class="lp-tip" aria-hidden="true"></p><button class="btn lp-done">I’m done ✔</button>`;
     $('.lp-done',ctl).onclick=async()=>{if(busy)return;const r=tool.check(st.goal);
       if(r.ok){tool.lock(true);ctl.innerHTML='';win(st.done);return}
-      tries++;A.shake($('.lp-done',ctl));
+      tries++;A.shake($('.lp-done',ctl));Lab.pipMood(mount,'think');Lab.fx('wrong');
       if(tries===1){post(`${r.msg?r.msg+' ':''}${st.hints[0]}`,'nudge');return}
       /* from the second miss: "watch me" does a step on the tool; if that finishes it, the round is won with help */
       busy=true;post(`${r.msg?r.msg+' ':''}Watch me help.`,'nudge');await tool.auto(st.goal);busy=false;if(stopped)return;
@@ -190,19 +190,23 @@ function playGame(G,mount,opts={}){
   function ask(st){const q=st.ask;ctl.innerHTML=`<p class="lp-tip" aria-hidden="true"></p><div class="choices">${q.choices.map(v=>`<button class="choice" data-v="${v}">${v}</button>`).join('')}</div>`;
     ctl.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{if(busy)return;
       if(b.dataset.v===String(q.ans)){ctl.querySelectorAll('.choice').forEach(x=>x.disabled=true);b.classList.add('good');win(st.why);return}
-      tries++;A.shake(b);b.disabled=true;
+      tries++;A.shake(b);b.disabled=true;Lab.pipMood(mount,'think');Lab.fx('wrong');
       if(tries===1){post(st.hints[0],'nudge');focusFirst();return}
       /* second miss: show the right answer and why, then move on */
       ctl.querySelectorAll('.choice').forEach(x=>{x.disabled=true;if(x.dataset.v===String(q.ans))x.classList.add('good')});
       post(`The answer is <b>${q.ans}</b>. ${st.why}`,'nudge');marks[i]='help';paintTrack();nextBtn()});
     focusFirst()}
   function finish(){Lab.hush();if(tool){tool.destroy();tool=null}toolEl.innerHTML='';stage.hidden=true;paintTrack();
-    const stars=starsFor(got),before=(games()[G.id]||{}).best||0;A.addStars(stars);saveGame(G.id,got,stars);A.confetti();
+    const stars=starsFor(got),before=(games()[G.id]||{}).best||0;A.addStars(stars);saveGame(G.id,got,stars);A.confetti();Lab.pipMood(mount,'dance');Lab.fx('done');
+    /* 3 stars (7 or 8 right first time) is mastered: the first time, Pip gives this Lab's sticker for My Burrow */
+    const sid='lab-'+G.id,stk=stars===3&&window.Burrow&&Burrow.STICKERS[sid]&&Burrow.give(sid);if(stk)setTimeout(()=>Lab.fx('sticker'),900);
     msgs.innerHTML=`<div class="lg-end" role="img" aria-label="${stars} ${stars===1?'star':'stars'}">${'⭐'.repeat(stars)}<span class="lg-off">${'☆'.repeat(3-stars)}</span></div>`;
     post([got>=4?`<b>${G.title} done!</b> You got ${got} of ${ROUNDS} right first time ${G.item} and earned ${stars} ${stars===1?'star':'stars'}.`
         :`<b>${G.title} done!</b> You finished all ${ROUNDS} rounds and earned ${stars} ${stars===1?'star':'stars'}${got?`, with ${got} ${G.item} right first time`:''}.`,
-      stars>before&&before?`That’s a new best!`:stars<3?`Get 7 or 8 right first time for 3 stars.`:`Top marks!`],'good');
-    ctl.innerHTML=`<div class="row"><button class="btn lg-again">Play again</button><button class="btn alt lp-all">All lessons</button></div>`;
+      stars>before&&before?`That’s a new best!`:stars<3?`Get 7 or 8 right first time for 3 stars.`:`Top marks!`,
+      stk?`Pip gives you a sticker for your burrow: the ${Burrow.STICKERS[sid].name}!`:''],'good');
+    if(stk)msgs.insertAdjacentHTML('beforeend',`<div class="newstk" role="img" aria-label="A new sticker: ${Burrow.STICKERS[sid].name}">${Burrow.svg(sid)}</div>`);
+    ctl.innerHTML=`<div class="row">${stk?'<a class="btn" href="../../burrow/index.html"><span aria-hidden="true">🏡</span> Put it in my burrow</a>':''}<button class="btn${stk?' alt':''} lg-again">Play again</button><button class="btn alt lp-all">All lessons</button></div>`;
     $('.lg-again',ctl).onclick=()=>{rounds=G.rounds();i=0;got=0;marks.length=0;show()};$('.lp-all',ctl).onclick=()=>opts.onExit&&opts.onExit();
     focusFirst();opts.onDone&&opts.onDone(G,got,stars)}
   show();

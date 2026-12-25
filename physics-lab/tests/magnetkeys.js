@@ -46,7 +46,7 @@ for(const [id,it] of Object.entries(M.ITEMS)){ok(M.magnetic(id)===STICKS.include
   const word=it.mat==='wood'?'wooden':it.mat;ok(it.name.toLowerCase().includes(word),`${id}: "${it.name}" should say it's ${it.mat}`)}
 /* Everything a child can read in the module's files */
 const fs=require('fs'),path=require('path'),dir=path.join(__dirname,'../magnets');
-const words=fs.readdirSync(dir).map(f=>fs.readFileSync(path.join(dir,f),'utf8').replace(/\/\*[\s\S]*?\*\//g,'')).join('\n').replace(/Grown-ups:[\s\S]*?<\/p>/g,'');
+const words=fs.readdirSync(dir).filter(f=>fs.statSync(path.join(dir,f)).isFile()).map(f=>fs.readFileSync(path.join(dir,f),'utf8').replace(/\/\*[\s\S]*?\*\//g,'')).join('\n').replace(/Grown-ups:[\s\S]*?<\/p>/g,'');
 ok(!/\bcoins?\b|penny|pennies/i.test(words),'a coin is mentioned (it depends on the country)');
 ok(!/stainless/i.test(words),'stainless steel is mentioned to children (some of it isn\'t magnetic)');
 ok(!/all metals are magnetic/i.test(words),'says all metals are magnetic');

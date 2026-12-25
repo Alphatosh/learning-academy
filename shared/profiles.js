@@ -99,6 +99,23 @@ function update(id,o){S=load();const p=find(id);if(!p)return;if(o.avatar&&AV[o.a
 function remove(id){S=load();if(S.list.length<2)return false;const wasCurrent=current().id===id;S.list=S.list.filter(p=>p.id!==id);
   const own=new RegExp('^[a-z][a-z0-9]*-'+id+'\\.');ls.keys().filter(k=>own.test(k)).forEach(k=>ls.del(k));
   if(S.current===id)S.current=S.list[0].id;if(wasCurrent)ss.set(TAB,'');save();paintChips();emit();return wasCurrent}
+/* Resetting one world for one player (the grown-ups' page): deletes that player's saves in that world only (stars,
+   best scores, tokens, misses, finished levels, stories) and the world's rooms in their "last played". Settings stay:
+   sound, voice, speed, level band, "unlock every level", the singing range. Other players and other worlds are never
+   touched, and it works with one player too. A world not opened since profiles came in still has its old shared saves,
+   which belong to the first player: those named in OLDSAVE go for them too. Stickers are cleared by the page (they
+   belong to My Burrow). Returns how many saves were deleted. */
+const SETTING=/^(sound|voice|rate|band|unlock|playMode|anyOct|singTol|singRange|.*-(unlock|band|voice|rate)|read-soundstyle|read-soundcheck)$/,
+  OLDSAVE=/^(stars|miss|tokens|learned|done|lab|race|stories|rules-heard|[a-z0-9]+(-[a-z0-9]+)*-(best|done|count|mine|draft))$/;
+function resetWorld(id,world,folder){S=load();if(!find(id)||!/^[a-z][a-z0-9]*-$/.test(String(world)))return 0;
+  const own=world+id+'.',old=!isAdopted(world)&&S.list[0].id===id;let n=0;
+  ls.keys().forEach(k=>{let rest=null;if(k.startsWith(own))rest=k.slice(own.length);
+    else if(old&&k.startsWith(world)&&OLDSAVE.test(k.slice(world.length)))rest=k.slice(world.length);
+    if(rest&&!SETTING.test(rest)){ls.del(k);n++}});
+  if(folder){const m=playedMap(id),rooms=Object.keys(m).filter(r=>r.startsWith(folder));
+    if(rooms.length){rooms.forEach(r=>delete m[r]);ls.set(playedKey(id),JSON.stringify(m));n+=rooms.length}
+    Object.keys(noted).forEach(t=>{if(t.startsWith(id+' '+folder))delete noted[t]})}
+  return n}
 const picked=()=>!!find(ss.get(TAB));
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -205,7 +222,8 @@ function showForm(id){const p=id?S.list.find(x=>x.id===id):null,taken=new Set(S.
   (f.querySelector('input[name=av]:checked')||f.querySelector('input')).focus()}
 
 /* ---------- Grown-up check ----------
-   A few steps are for grown-ups: unlocking every level, and removing a player (which deletes their saves).
+   A few steps are for grown-ups: unlocking every level, removing a player (which deletes their saves), and resetting
+   one world for a player on the grown-ups' page.
    Before one takes effect, a grown-up types the answer to a sum that young players can't do yet. It stops taps
    by accident, not a determined older child. Shows in the open picker, or in a box of its own.
    o: title, why (one line), yes and no (button words), danger (a red yes). Resolves true only for the right answer. */
@@ -232,5 +250,5 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 window.addEventListener('storage',e=>{if(e.key!==STORE)return;const mine=current().id;S=load();
   if(!find(mine)){location.reload();return}paintChips()});
 
-return{canSave,AVATARS,list,current,select,add,update,remove,adopt,isAdopted,prefix,key,label,avatar,face,picker,picked,paintChips,grownUp,played,playedMap,MAX};
+return{canSave,AVATARS,list,current,select,add,update,remove,resetWorld,adopt,isAdopted,prefix,key,label,avatar,face,picker,picked,paintChips,grownUp,played,playedMap,MAX};
 })();

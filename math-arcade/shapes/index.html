@@ -17,6 +17,10 @@
 <script src="../../shared/voice.js"></script>
 <script src="voice/clips.js"></script>
 <script src="../shared/arcade.js"></script>
+<script src="../../shared/fx.js"></script>
+<script src="../../shared/buddy.js"></script>
+<script src="../../shared/burrow.js"></script>
+<script src="../shared/pip.js"></script>
 <script src="../shared/lab.js"></script>
 <script src="shapes.js"></script>
 <style>
@@ -31,7 +35,9 @@
    LAYOUT: level cards by grade; a level is Learn → Practice → Pip's Block Castle. */
 :root{--pip:#8a5ae0;--pip2:light-dark(#6c3fc4,#b89af0)}
 .intro{max-width:68ch;font-size:19px;margin-top:10px}
-.hello{display:flex;gap:14px;align-items:center;margin-top:16px;max-width:76ch}
+.hello{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:16px;max-width:76ch}
+.hello .buddy{--bs:64px;cursor:default}
+.hello>p:not(.hb){flex:1 1 240px}.hello .hb{flex-basis:100%}
 .hello svg{flex:none;width:64px;height:64px}
 .hello p{margin:0}
 .levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;margin-top:18px}
@@ -118,6 +124,9 @@ a.lvl:hover{border-color:var(--pip)}
 .grown label{display:inline-flex;gap:10px;align-items:center;font-weight:700;margin-top:12px;min-height:44px}
 .grown input{width:24px;height:24px}
 @media(max-width:600px){#lvTitle{font-size:28px}.steps{gap:6px;margin:10px 0}.steps a{min-height:44px;padding:2px 12px;font-size:16px}.choices.big{gap:10px}}
+.qcard .prompt .buddy{--bs:clamp(64px,9vw,84px)}
+.done>.buddy{--bs:84px;cursor:default}
+.lvl .stk{justify-self:end;margin-top:-34px;width:52px;height:52px}.lvl .stk svg{width:100%;height:100%;display:block}
 </style>
 </head>
 <body>
@@ -172,10 +181,10 @@ const clearMiss=ks=>{if(!ks.length)return;const m=A.get('miss',{});ks.forEach(k=
 
 /* ---------- the level list ---------- */
 function levels(){const b=best();
-  $('#hello').innerHTML=`${Lab.OWL}<p><b>Hoo! I’m Pip.</b> Shapes are everywhere: in windows, wheels, boxes and pizza. Pick a level, and I’ll show you.</p>`;
+  $('#hello').innerHTML=`${Lab.OWL}<p><b>Hoo! I’m Pip.</b> Shapes are everywhere: in windows, wheels, boxes and pizza. Pick a level, and I’ll show you.</p><p class="hb"><a class="btn alt" href="../../burrow/index.html"><span aria-hidden="true">🏡</span> My Burrow</a> <span class="muted">Get 3 stars in a level and Pip gives you a sticker for your burrow.</span></p>`;
   $('#levels').innerHTML=X.LEVELS.map(L=>{const s=b[L.n]||0,head=`<span class="grade">${esc(L.grade)}</span><b>${L.n}. ${esc(L.name)}</b><span class="muted">${esc(L.blurb)}</span>`;
     if(!isOpen(L)){const pv=X.levelOf(L.n-1);return`<div class="lvl off">${head}<span class="tag soon">🔒 Get 3 stars in ${esc(pv.name)} to open</span></div>`}
-    return`<a class="lvl" href="#${L.n}">${head}<span class="stars" aria-label="Best: ${s} of 3 stars">${starRow(s)}</span>${s>=3?'<span class="tag ok">✓ Mastered</span>':s===2?'<span class="tag">Getting there</span>':''}</a>`}).join('')+
+    return`<a class="lvl" href="#${L.n}">${head}<span class="stars" aria-label="Best: ${s} of 3 stars">${starRow(s)}</span>${s>=3?'<span class="tag ok">✓ Mastered</span>':s===2?'<span class="tag">Getting there</span>':''}${window.Burrow&&Burrow.has('shapes-'+L.n)?`<span class="stk" role="img" aria-label="Sticker earned: ${esc(Burrow.STICKERS['shapes-'+L.n].name)}">${Burrow.svg('shapes-'+L.n)}</span>`:''}</a>`}).join('')+
     X.LATER.map(L=>`<div class="lvl off"><span class="grade">${esc(L.grade)}</span><b>${esc(L.name)}</b><span class="muted">${esc(L.blurb)}</span><span class="tag soon">Coming soon</span></div>`).join('');
   /* coach's pick: the most-missed Shape Lab skill whose level is open, back to its Learn */
   const m=A.get('miss',{}),w=Object.entries(m).filter(([k,n])=>X.SKILLS[k]&&n>0&&isOpen(X.levelOf(X.SKILLS[k].level))).sort((a,b)=>b[1]-a[1])[0];
@@ -320,12 +329,15 @@ const TOOLS={
 /* ---------- Practice and the castle share one question card ---------- */
 function frame(){$('#stage').innerHTML=`<div class="card qcard">
     ${mode==='practice'?'<div class="dots" id="dots" role="img"></div>':'<div class="castle" id="castle" role="img"></div>'}
-    <div class="prompt" id="qPrompt"><button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p id="qText"></p></div>
+    <div class="prompt" id="qPrompt">${window.Buddy&&window.PIP?Buddy.html(PIP,'Pip the owl: hear the question again').replace('<button','<button id="qPip"'):''}<button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p id="qText"></p></div>
     <div class="qshow" id="qShow"></div>
     <div class="choices big" id="qCh"></div>
     <div class="fb" id="fb" aria-live="polite"></div>
     <div class="done" id="done" hidden></div></div>`;
-  $('#qSay').onclick=()=>Lab.say(spoken(),true);$('#qCh').onclick=answer}
+  $('#qSay').onclick=()=>Lab.say(spoken(),true);$('#qCh').onclick=answer;
+  const pp=$('#qPip');if(pp)pp.onclick=()=>{Lab.fx('pop');pipFace('happy',900);Lab.say(spoken(),true)}}
+/* Pip by the question: a happy hop for a right answer, a thinking tilt for a slip, a dance at the end (shared/buddy.js) */
+const pipFace=(m,ms)=>{if(window.Buddy)Buddy.mood($('#doneBuddy')||$('#qPip'),m,ms)};
 /* the question, with any word choices read out after it ("All red, or, All big, or, All triangles?") */
 const spoken=()=>{const t=q.say||q.ask,w=q.choices.filter(o=>o.say).map(o=>o.say);return w.length?`${t} ${w.join(', or, ')}?`:t};
 function paintDots(){const d=$('#dots');if(!d)return;d.setAttribute('aria-label',`Question ${Math.min(done+1,GOAL)} of ${GOAL}`);
@@ -335,7 +347,7 @@ function paintCastle(){const t=$('#castle');if(!t)return;t.setAttribute('aria-la
 function startPractice(){mode='practice';steps('practice');done=0;res=[];pr={};qi=Math.floor(Math.random()*lv.types.length);last=null;frame();paintDots();nextQ()}
 function startPlay(){mode='play';steps('play');built=0;misses=0;qi=Math.floor(Math.random()*lv.types.length);last=null;frame();paintCastle();nextQ()}
 const kindOf=o=>o.pic==='tower'?'pc tw':o.pic==='row'?'pc row':o.pic==='none'?'txt':'pc';
-function nextQ(){busy=false;const type=lv.types[qi++%lv.types.length];q=X.question({type,n:lv.nCh,last});last=q.key;
+function nextQ(){busy=false;pipFace('idle');const type=lv.types[qi++%lv.types.length];q=X.question({type,n:lv.nCh,last});last=q.key;
   $('#qText').textContent=q.ask;
   $('#qShow').innerHTML=q.T?`<div class="target">${P(q.T,q.T.w,q.T.pic==='group'||q.T.pic==='things'?'wide':'')}</div>`:'';
   $('#qCh').innerHTML=q.choices.map(o=>`<button class="choice ${kindOf(o)}" data-v="${o.id}" aria-label="${esc(o.w)}">${o.pic==='none'?esc(o.w):P(o,'')}${o.pic==='row'?`<span class="lbl" aria-hidden="true">${esc(o.w)}</span>`:''}</button>`).join('');
@@ -345,15 +357,18 @@ function nextQ(){busy=false;const type=lv.types[qi++%lv.types.length];q=X.questi
 function answer(e){const b=e.target.closest('button');if(!b||b.disabled||busy)return;
   const all=[...$('#qCh').querySelectorAll('button')];busy=true;all.forEach(x=>x.disabled=true);
   const ok=b.dataset.v===q.ans,right=all.find(x=>x.dataset.v===q.ans);right.classList.add('good');
-  if(ok){const p=A.pick(Lab.PRAISE);$('#fb').innerHTML=`<p class="yes">${p}</p>`;say(p);
+  if(ok){const p=A.pick(Lab.PRAISE);$('#fb').innerHTML=`<p class="yes">${p}</p>`;say(p);pipFace('happy');Lab.fx('right',mode==='practice'?done:built);
     if(mode==='practice'){res[done]=1;done++;if(pr[q.skill]!=='miss')pr[q.skill]='ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1200)}
     else{built++;paintCastle();later(built>=X.GOAL?finishPlay:nextQ,A.reduce?900:1500)}}
-  else{A.shake(b);A.miss(q.skill);if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
+  else{A.shake(b);A.miss(q.skill);pipFace('think',60000);Lab.fx('wrong');if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
     $('#fb').innerHTML=`<p class="explain">Not quite. ${esc(q.explain)}</p><button class="btn" id="go">Next &rarr;</button>`;
     say('Not quite. '+q.explainSay+' Tap Next.');
     $('#go').onclick=()=>mode==='practice'&&done>=GOAL?finishPractice():nextQ();$('#go').focus({preventScroll:true})}}
 
-function finish(html,speak){['#qPrompt','#qShow','#qCh','#fb'].forEach(s=>$(s).hidden=true);const d=$('#done');d.innerHTML=html;d.hidden=false;A.confetti();say(speak);d.querySelector('.btn').focus({preventScroll:true})}
+function finish(html,speak){['#qPrompt','#qShow','#qCh','#fb'].forEach(s=>$(s).hidden=true);const d=$('#done');d.innerHTML=html;d.hidden=false;A.confetti();Lab.fx('done');
+  /* the question (and Pip beside it) is hidden now, so Pip comes to dance on the card */
+  if(window.Buddy&&window.PIP){d.insertAdjacentHTML('afterbegin',Buddy.html(PIP,'Pip the owl, dancing').replace('<button','<button id="doneBuddy" tabindex="-1"'));pipFace('dance')}
+  say(speak);d.querySelector('.btn').focus({preventScroll:true})}
 function finishPractice(){clearMiss(Object.keys(pr).filter(k=>pr[k]==='ok'));const right=res.filter(x=>x===1).length;
   finish(`<h2>Practice done!</h2><p>You got ${right} of ${GOAL} right the first time. Now build Pip’s Block Castle.</p>
     <div class="row" style="justify-content:center"><a class="btn" href="#${lv.n}-play">🏰 Pip’s Block Castle &rarr;</a><button class="btn alt" id="again">Practise again</button></div>`,
@@ -362,12 +377,16 @@ function finishPractice(){clearMiss(Object.keys(pr).filter(k=>pr[k]==='ok'));con
 function finishPlay(){const s=X.starsFor(misses),b=best(),was=b[lv.n]||0;if(s>was){A.addStars(s-was);b[lv.n]=s;A.set('shapes-best',b)}
   const nx=X.LEVELS[lv.n],opened=s>=X.MASTERED&&was<X.MASTERED&&nx&&!A.get('shapes-unlock',false),mastered=Math.max(s,was)>=X.MASTERED;
   const word=s>=3?'Mastered!':s===2?'Getting there!':'Keep building!';
+  /* 3 stars is mastered: the first time, Pip gives this grade's sticker for My Burrow */
+  const sid='shapes-'+lv.n,stk=s>=3&&window.Burrow&&Burrow.give(sid),SK=window.Burrow&&Burrow.STICKERS[sid];
+  if(stk)setTimeout(()=>Lab.fx('sticker'),900);
+  const gift=stk?`<div class="newstk" role="img" aria-label="A new sticker: ${esc(SK.name)}">${Burrow.svg(sid)}</div><p><b>Pip gives you a sticker for your burrow: the ${esc(SK.name)}!</b></p>`:'';
   const more=s>was?` You earned ${s-was} more star${s-was>1?'s':''}.`:'';
   const tip=s<3?' Get 3 stars, with one slip or none, to master it'+(nx?' and open the next grade.':'.'):'';
   finish(`<h2>The castle is built! ${word}</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${starRow(s)}</div>
-    <p>${opened?`🎉 <b>${esc(nx.grade)}: ${esc(nx.name)}</b> is open now!`:''}${more}${tip}</p>
-    <div class="row" style="justify-content:center">${nx&&mastered?`<a class="btn" href="#${nx.n}">Next: ${esc(nx.name)} &rarr;</a>`:''}<button class="btn ${nx&&mastered?'alt':''}" id="again">Build it again</button><a class="btn alt" href="#${lv.n}">Learn again</a><a class="btn alt" href="#">All levels</a></div>`,
-    `The castle is built! ${word}${opened?` ${nx.name} is open now!`:''}${more}${tip}`);
+    <p>${opened?`🎉 <b>${esc(nx.grade)}: ${esc(nx.name)}</b> is open now!`:''}${more}${tip}</p>${gift}
+    <div class="row" style="justify-content:center">${stk?'<a class="btn" href="../../burrow/index.html"><span aria-hidden="true">🏡</span> Put it in my burrow</a>':''}${nx&&mastered?`<a class="btn" href="#${nx.n}">Next: ${esc(nx.name)} &rarr;</a>`:''}<button class="btn ${nx&&mastered?'alt':''}" id="again">Build it again</button><a class="btn alt" href="#${lv.n}">Learn again</a><a class="btn alt" href="#">All levels</a></div>`,
+    `The castle is built! ${word}${opened?` ${nx.name} is open now!`:''}${more}${tip}`+(stk?` Pip gives you a sticker for your burrow: the ${SK.name}!`:''));
   $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}
 
 function route(){stopTimers();Lab.hush();const [n,step,arg]=location.hash.slice(1).split('-');const L=X.LEVELS.find(x=>String(x.n)===n&&isOpen(x));
