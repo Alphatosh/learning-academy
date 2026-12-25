@@ -17,7 +17,8 @@ const WORLDS=[
   {id:'phys',prefix:'phys-',folder:'physics-lab/',name:'Physics Lab',icon:'🧲',c:'#1f6fc0',subject:'Physics'},
   {id:'bio',prefix:'bio-',folder:'biology-lab/',name:'Biology Lab',icon:'🦊',c:'#2a7d37',subject:'Biology'},
   {id:'chem',prefix:'chem-',folder:'chemistry-lab/',name:'Chemistry Lab',icon:'⚗️',c:'#b35a10',subject:'Chemistry'},
-  {id:'geo',prefix:'geo-',folder:'globe-trotters/',name:'Globe Trotters',icon:'🌍',c:'#a0522d',subject:'Geography'}];
+  {id:'geo',prefix:'geo-',folder:'globe-trotters/',name:'Globe Trotters',icon:'🌍',c:'#a0522d',subject:'Geography'},
+  {id:'meas',prefix:'meas-',folder:'measure-lab/',name:'Measure Lab',icon:'📏',c:'#3c4fa8',subject:'Measurement'}];
 const R=(world,folder,icon,name,skill,ids)=>({world,folder,icon,name,skill,ids});
 const ROOMS=[
   R('arcade','race/','🏁','Kart Cup','Racing with adding, taking away, times tables and more',[]),
@@ -64,7 +65,9 @@ const ROOMS=[
   R('bio','habitats/','🦊','Habitats & Adaptations','Where animals live, body features that help, and getting through winter',['bio.habitats.']),
   R('chem','states/','🧊','Solids, Liquids & Gases','Melting, freezing, evaporating, the particle model and the water cycle',['chem.states.']),
   R('geo','continents/','🌍','Continents & Oceans','The seven continents, the five oceans, and Canada’s three coasts',['geo.cont.','geo.ocean.','geo.fact.','geo.compass.cont.']),
-  R('geo','canada/','🍁','Canada','The provinces and territories, their capitals, and their neighbours',['geo.can.','geo.cap.','geo.canfact.','geo.ticket.can.'])];
+  R('geo','canada/','🍁','Canada','The provinces and territories, their capitals, and their neighbours',['geo.can.','geo.cap.','geo.canfact.','geo.ticket.can.']),
+  R('meas','compare/','🐭','Compare It','Taller, longer, heavier and holds more, and putting things in order',['meas.cmp.','meas.head.cmp.']),
+  R('meas','clock/','🕐','Tell the Time',"O'clock to the minute, on a clock with hands and a digital clock",['meas.clock.','meas.head.clock.'])];
 ROOMS.forEach(r=>{r.path=WORLDS.find(w=>w.id===r.world).folder+r.folder});
 const world=id=>WORLDS.find(w=>w.id===id);
 const roomAt=path=>ROOMS.find(r=>r.path===path)||null;

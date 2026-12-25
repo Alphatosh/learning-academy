@@ -1,6 +1,6 @@
 {
-  "name": "Learning Academy",
-  "short_name": "Academy",
+  "name": "Wickhollow",
+  "short_name": "Wickhollow",
   "description": "Learning games for kids: math, reading, music, writing, coding, science and physics.",
   "id": "./",
   "start_url": "./index.html",

@@ -1,0 +1,8 @@
+/* The fixed lines shared/room.js says in every Measure Lab room (praise, the end of practice and of the game, the coach's
+   pick), for a room's voice/lines.js. room(X, gameName, out) adds them to the set out. */
+module.exports=function(X,game,out){
+  for(const p of ['Yes!','Great job!','You got it!','Super!'])out.add(p);
+  out.add('Practice done! You earned a star and a head start. Tap '+game+' to play.');out.add('Practice done! You earned a star. Tap '+game+' to play.');
+  const title=game==='Clock Race'?'You crossed the finish line!':'The picnic basket is full!';
+  for(const L of X.LEVELS)for(const s of [1,2,3])out.add(`${title} You earned ${s} star${s>1?'s':''}.`+(s>=3?` Level ${L.n} is mastered!`:''));
+  for(const k of Object.values(X.SKILLS))out.add(`Coach's pick: ${k.name} was tricky last time. Look again.`)};
