@@ -113,13 +113,20 @@ for(const[world,mod,file,G,folder]of[['bio','habitats','biology-lab/habitats/hab
   else{for(const[id,x]of Object.entries(C.SKILLS))put(id,ROOM,x.fact?`${x.name}?`:cap(x.name));
     for(const L of C.LEVELS)put('geo.ticket.can.'+L.n,ROOM,`Canada level ${L.n} (${L.name.toLowerCase()})`)}}
 
+/* ---------- Measure Lab: skill names are in Compare.SKILLS and Clock.SKILLS; tokens are meas.head.cmp.<level> and meas.head.clock.<level> ---------- */
+for(const[file,G,room,tok,title]of[['measure-lab/compare/compare.js','Compare','measure-lab/compare/','meas.head.cmp.','Compare It'],['measure-lab/clock/clock.js','Clock','measure-lab/clock/','meas.head.clock.','Tell the Time']]){
+  const C=load(['measure-lab/shared/milli.js',file])[G];
+  if(!C||!C.SKILLS){bad(`Measure Lab: no SKILLS in ${file}`);continue}
+  for(const[id,x]of Object.entries(C.SKILLS))put(id,room,x.name);
+  for(const L of C.LEVELS)put(tok+L.n,room,`${title} level ${L.n} (${L.name.toLowerCase()})`)}
+
 /* ---------- Every skill id a world saves must belong to a room on the map ---------- */
 const map=load(['shared/academy-map.js'],{SKILL_NAMES:N}).AcademyMap;
 for(const[id,[room]]of Object.entries(N))if(!map.roomAt(room))bad(`${id}: room ${room} is not in shared/academy-map.js`);
 /* Literal skill-id prefixes in the worlds' code: each must start a room's prefix list (so new rooms can't be missed) */
 const seen=new Set();(function walk(d){for(const f of fs.readdirSync(d)){const p=path.join(d,f);if(f==='node_modules'||f==='make'||f.startsWith('.'))continue;
   if(fs.statSync(p).isDirectory())walk(p);else if(/\.(js|html)$/.test(f)&&!p.includes(path.sep+'tests'+path.sep))
-    for(const m of fs.readFileSync(p,'utf8').matchAll(/['"`]((?:read|write|music|code|sci|phys|bio|chem|geo|shape|data)\.[a-z]+\.)/g))seen.add(m[1])}})(ROOT);
+    for(const m of fs.readFileSync(p,'utf8').matchAll(/['"`]((?:read|write|music|code|sci|phys|bio|chem|geo|shape|data|meas)\.[a-z]+\.)/g))seen.add(m[1])}})(ROOT);
 for(const pre of seen){const ok=map.ROOMS.some(r=>r.ids.some(i=>pre.startsWith(i)||i.startsWith(pre)))||Object.keys(N).some(k=>k.startsWith(pre));
   if(!ok)bad(`skill ids starting "${pre}" are saved by a world but no room in shared/academy-map.js lists them`)}
 for(const id of Object.keys(N)){const s=map.skill(id);if(!s.room)bad(`${id}: no room found`)}
