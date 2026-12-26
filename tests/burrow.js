@@ -191,10 +191,23 @@ store['academy-profiles']=JSON.stringify({v:1,list:[{id:'p1',avatar:'fox',name:'
     w.location.hash='';await sleep(80);ok(d().querySelector('.stk'),'the level card shows the sticker');
     w.close()}
 
+  console.log('Physics Lab: Professor Newt gives stickers');
+  {const r={};w=await open('physics-lab/circuits/index.html','#1',r);
+    /* each town is lit on the first try: the game itself is tested in physics-lab/tests; here only the end of the round */
+    w.Games.town=(el,ch,cb)=>{setTimeout(()=>cb.onWin(1),0);return{focus(){},stop(){},hint:()=>({text:''}),busy:false}};
+    w.location.hash='#1-play';await sleep(80);
+    for(let k=0;k<8&&d().querySelector('#done').hidden;k++){const nx=d().querySelector('#gNext');if(nx)await tap(nx,w);else await sleep(40)}
+    const dn=d().querySelector('#done');
+    ok(!dn.hidden&&/3 of 3 stars/.test(dn.innerHTML)&&stickers('p1').got['circuits-1']&&/Light Bulb/.test(dn.innerHTML)&&dn.querySelector('.newtsays.happy')&&dn.querySelector('a[href="../../burrow/index.html"]'),
+      'Light the Town with every town lit first try: 3 stars, Professor Newt cheers, the Light Bulb and a way to the burrow');
+    ok(r.said.some(x=>/sticker/i.test(x.t))&&r.said.filter(x=>/sticker/i.test(x.t)).every(x=>x.voice==='clip'),'the sticker line plays in the recorded voice');
+    await tap(dn.querySelector('a[href="#"]'),w);await sleep(120);ok(d().querySelector('.lvl .stk'),'the level card shows the sticker');
+    w.close()}
+
   console.log('My Burrow');
   const b={};w=await open('burrow/index.html','',b);
   let tray=[...d().querySelectorAll('#tray .stk')];const sun=d().querySelector('.stk[data-id="weather-1"]');
-  ok(tray.length===11&&tray.every(t=>t.classList.contains('new')),'the 11 new stickers wait in the tray');
+  ok(tray.length===12&&tray.every(t=>t.classList.contains('new')),'the 12 new stickers wait in the tray');
   ok(/new sticker/.test(d().querySelector('#msg').textContent),'the page says there is a new sticker');
   await tap(sun,w);ok(d().querySelector('#home').classList.contains('holding'),'tapping a sticker picks it up');
   await tap(d().querySelector('.spot[data-i="1"]'),w);
@@ -225,7 +238,7 @@ store['academy-profiles']=JSON.stringify({v:1,list:[{id:'p1',avatar:'fox',name:'
   ok(!close.length,`the ${SP.length} burrow spots don't overlap${close.length?' ('+close.join(', ')+')':''}`);
   ok(SP.every(s=>s.x-22>=28&&s.x+22<=372&&s.y-22>=46&&s.y+22<=250),'every spot is inside the burrow');
   const V=require(path.join(ROOT,'shared/voice.js'));
-  for(const room of ['burrow','science-explorers/weather','science-explorers/senses','science-explorers/plants','science-explorers/float','math-arcade/lab','math-arcade/shapes','math-arcade/graphs','globe-trotters/continents','globe-trotters/canada','biology-lab/habitats','chemistry-lab/states']){const clips=require(path.join(ROOT,room,'voice/clips.js')),lines=require(path.join(ROOT,room,'voice/lines.js'));
+  for(const room of ['burrow','science-explorers/weather','science-explorers/senses','science-explorers/plants','science-explorers/float','math-arcade/lab','math-arcade/shapes','math-arcade/graphs','globe-trotters/continents','globe-trotters/canada','biology-lab/habitats','chemistry-lab/states','physics-lab/forces','physics-lab/machines','physics-lab/magnets','physics-lab/light','physics-lab/circuits']){const clips=require(path.join(ROOT,room,'voice/clips.js')),lines=require(path.join(ROOT,room,'voice/lines.js'));
     const miss=lines.flatMap(l=>V.split(l)).filter(p=>!clips[V.key(p)]||!fs.existsSync(path.join(ROOT,room,'voice',clips[V.key(p)])));
     ok(!miss.length,`${room}: every listed line has its clips${miss.length?' (missing: '+miss.slice(0,3).join(' | ')+')':''}`)}
   console.log(fails?`${fails} problem(s)`:'All good');process.exit(fails?1:0)})();

@@ -18,6 +18,7 @@
 <script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
 <script src="forces.js"></script>
+<script src="../../shared/burrow.js"></script>
 <script src="../shared/physics.js"></script>
 <script src="../shared/sim.js"></script>
 <script src="../shared/lab.js"></script>
@@ -182,7 +183,7 @@ function play(lv,api){const G=F.GAMES[lv.game],chs=lv.play,got=[];let i=0;
     hintBtn()}
   function end(){const now=A.get('forces-best',{});let add=0;chs.forEach((c,k)=>{const g=got[k]||1;if(g>(now[c.id]||0)){add+=g-(now[c.id]||0);now[c.id]=g}});A.set('forces-best',now);
     const sum=got.reduce((a,b)=>a+(b||1),0),s=Math.max(1,Math.round(sum/chs.length));
-    api.finishPlay({s,add,title:`${G.name} done!`,extra:`<p>You got ${sum} of ${chs.length*3} stars in this round.${add?` ${add} new star${add>1?'s':''} added to your best.`:' Your best is still saved.'}</p>`,say:`${G.name} done! You got ${sum} stars.`})}
+    api.finishPlay({s,add,title:`${G.name} done!`,extra:`<p>You got ${sum} of ${chs.length*3} stars in this round.${add?` ${add} new star${add>1?'s':''} added to your best.`:' Your best is still saved.'}</p>`,say:`${G.name} done! You got ${sum} star${sum===1?'':'s'}.`})}
   one()}
 
 /* ---------- Free lab ---------- */
@@ -198,7 +199,8 @@ function free(api){const tabs=[['ramp','🛝 Ramp'],['push','🛒 Push'],['tug',
 const R={id:'forces',title:'Ramps & Forces · Physics Lab',levels:F.LEVELS,play:L=>F.GAMES[L.game].name,doneTitle:'Game done!',
   token:{icon:'⚡',name:'Spark Token',gives:'lets Professor Newt set one thing for you in a game'}};
 P.room(R,{learnTabs:lv=>lv.learn.map(id=>({id,label:LEARN[id].label})),learn,practice,play,free,
-  card:L=>{const got=P.levelStars('forces',L),G=F.GAMES[L.game];return`<span class="sub">${G.icon} Game: ${G.name}</span><span class="stars">${got?`★ ${got} of ${L.play.length*3}`:''}</span>`},
+  card:L=>{const got=P.levelStars('forces',L),G=F.GAMES[L.game],sk=window.Burrow&&Burrow.has('forces-'+L.n);
+    return`<span class="sub">${G.icon} Game: ${G.name}</span><span class="stars">${got?`★ ${got} of ${L.play.length*3}`:''}</span>${sk?`<span class="stk" role="img" aria-label="Sticker earned: ${P.esc(Burrow.STICKERS['forces-'+L.n].name)}">${Burrow.svg('forces-'+L.n)}</span>`:''}`},
   stop:()=>{Sim.stop();P.Sfx.roll(0)}});
 }
 </script>
