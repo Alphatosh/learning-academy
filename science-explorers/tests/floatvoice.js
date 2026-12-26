@@ -3,7 +3,7 @@
    - every plain line float/index.html passes to A.say('...') is in float/voice/lines.js, and every line there has a clip
      for each of its pieces (so the room never falls back to the device's voice halfway through a game);
    - thousands of fresh experiments and Bath-time Sort games only say lines that have clips;
-   - every clip named in voice/clips.js is a file in voice/, and voice/ holds no clip that nothing uses;
+   - every clip named in voice/clips.js is in one of the room's voice packs, and the packs hold no clip that nothing uses;
    - shared/voice.js plays the pieces of a line in order, stops when asked, says the rest with the built-in voice if a
      clip fails to load, and returns false (so the built-in voice says the line) when a piece has no clip.
    Exits with code 1 if anything fails. */
@@ -29,10 +29,11 @@ for(const L of F.LEVELS)for(let k=0;k<300;k++){const g=F.sortGame(L.n);
     ok(has(`Not quite. ${r.result} ${r.why} Try it in the other one.`),`no clip: ${r.result} ${r.why}`);
     ok(has(F.ITEM[id].short),`no clip: ${F.ITEM[id].short}`);const r2=g.drop(id,F.outcome(id));ok(has(`Yes! ${r2.result}`),`no clip: ${r2.result}`)}}
 
-/* Files. */
-const files=new Set(fs.readdirSync(path.join(DIR,'voice')).filter(f=>f.endsWith('.mp3')));
-for(const f of Object.values(CLIPS))ok(files.has(f),`clips.js names a missing file: ${f}`);
-const used=new Set(Object.values(CLIPS));for(const f of files)ok(used.has(f),`unused clip file: ${f}`);
+/* Files: the room's clips are kept in packs (shared/voice-make/pack.js). */
+const PK=require('../../shared/voice-make/pack.js').read(path.join(DIR,'voice'));
+for(const f of Object.values(CLIPS))ok(PK.at.has(f),`clips.js names a clip no pack holds: ${f}`);
+const used=new Set(Object.values(CLIPS));for(const f of PK.at.keys())ok(used.has(f),`a pack holds an unused clip: ${f}`);
+for(const p of PK.packs)ok(fs.existsSync(path.join(DIR,'voice',p.f)),`missing pack: ${p.f}`);
 ok(JSON.stringify(V.split('Which one will sink? The coin, or, The foil boat, or, Both of them?'))===
   JSON.stringify(['Which one will sink?','The coin','or','The foil boat','or','Both of them?']),'split: a question with choices');
 ok(JSON.stringify(V.split('Why? It is wood. Or, It is metal.'))===JSON.stringify(['Why?','It is wood.','or','It is metal.']),'split: reasons with Or');
@@ -43,9 +44,11 @@ class Audio{constructor(){this.paused=true;last=this}
   play(){if(this.src.startsWith('data:'))return Promise.resolve();played.push(this.src);this.paused=false;const s=this.src;
     if(auto)setTimeout(()=>{if(this.src!==s)return;this.paused=true;if(FAIL.has(s))this.onerror&&this.onerror();else this.onended&&this.onended()},1);return Promise.resolve()}
   pause(){this.paused=true}}
-/* Clips are fetched, then played from memory (a blob URL); here a clip's "blob URL" is its own path. */
-const LS={};
-const win={Audio,fetch:u=>Promise.resolve({ok:true,blob:()=>Promise.resolve(u)}),URL:{createObjectURL:b=>b,revokeObjectURL(){}},
+/* Clips are fetched from their pack (a Range request for their bytes), then played from memory (a blob URL); here a
+   clip's "blob URL" is its own path, worked out from the pack and the bytes asked for. */
+const LS={},WHO={};for(const [f,[pf,st,n]] of PK.at)WHO['voice/'+pf+'|bytes='+st+'-'+(st+n-1)]='voice/'+f;
+const win={Audio,fetch:(u,o)=>{const who=WHO[u+'|'+(o&&o.headers&&o.headers.Range)];
+    return Promise.resolve(who?{ok:true,status:206,blob:()=>Promise.resolve(who)}:{ok:false,status:404})},URL:{createObjectURL:b=>b,revokeObjectURL(){}},
   localStorage:{getItem:k=>k in LS?LS[k]:null,setItem:(k,v)=>{LS[k]=String(v)}},addEventListener(){},removeEventListener(){},setTimeout,clearTimeout};win.window=win;
 vm.createContext(win);vm.runInContext(fs.readFileSync(path.join(ROOT,'shared','voice.js'),'utf8'),win);
 vm.runInContext(fs.readFileSync(path.join(DIR,'voice','clips.js'),'utf8'),win);
