@@ -17,6 +17,7 @@
 <script src="shared/milli.js"></script>
 <script src="compare/compare.js"></script>
 <script src="clock/clock.js"></script>
+<script src="ruler/ruler.js"></script>
 <style>
 /* VOICE: Milli the mouse's workshop: rulers, a balance, jugs of water and a big clock. Calm, no timers.
    IDEA: rooms in grade order, Preschool to Grade 6. Each room shows the grades it's for; harder rooms open as earlier ones are mastered.
@@ -59,7 +60,7 @@ a.rm:hover{border-color:var(--accent)}
   <div>
     <a class="up" href="../index.html">&larr; Learning Academy</a>
     <h1>Measure Lab</h1>
-    <p>Measure everything with Milli the mouse. Which is taller, heavier, or holds more? Then tell the time on a clock you can turn, and race Tock the tortoise.</p>
+    <p>Measure everything with Milli the mouse. Which is taller, heavier, or holds more? Tell the time on a clock you can turn, then use a ruler and build Milli a bridge.</p>
     <div class="row"><button data-player></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars collected</span><button class="sound" data-sound></button></div>
   </div>
   <svg class="scene" viewBox="0 0 440 260" role="img" aria-label="Milli the mouse with a tape-measure tail, beside a big clock and a ruler">
@@ -88,8 +89,9 @@ a.rm:hover{border-color:var(--accent)}
     <li><b>Stars:</b> each level ends with a game worth 1 to 3 stars (3 for one slip at most, 2 for two or three, 1 for more). 1 star is started, 2 stars is progressing and 3 stars is mastered. Practice gives 1 more star and a head start for the next game.</li>
     <li><b>🐭 Compare It</b> (Preschool to Grade 1) has five levels: tall and short; long and short, lining up the ends; heavy and light on a balance (big things aren't always heavy); which holds more, by pouring one into the other (a tall glass doesn't always hold more); and putting three things in order. Every answer is a tap on a picture. This follows Saskatchewan's Kindergarten outcome SSK.1 and Grade 1 outcome SS1.1, and the Common Core's K.MD and 1.MD.1.</li>
     <li><b>🕐 Tell the Time</b> (Grades 1 to 3) has five levels: o'clock; half past; quarter past and quarter to; counting by fives with digital clocks; and the time to the minute. The clock's hands are geared like a real clock, so turning the long hand turns the short hand too. Each level ends with the 🏁 Clock Race against Tock the tortoise. Saskatchewan teaches how minutes, hours and days relate in Grade 3 (SS3.1) and reading analog and digital clocks in Grade 4 (SS4.1); Ontario and the Common Core start clocks in Grades 1 and 2, so the room follows the earlier grades.</li>
+    <li><b>📏 Ruler Room</b> (Grades 1 to 5) has six levels: laying paper clips and cubes end to end; why small units need a bigger number; centimetres on a ruler, starting at 0; metres, and choosing the unit; perimeter, all the way round a shape; and millimetres. Each level ends with 🌉 Milli's Bridge, where every right answer lays a 1-metre plank. This follows Saskatchewan's SS1.1, SS2.1, SS2.2, SS3.3 and SS5.2, and the Common Core's measurement standards for Grades 1 to 5. Centimetres on a screen aren't true to size, so try a real ruler too.</li>
     <li><b>No timers:</b> nothing here is timed. In the Clock Race your kart moves one step for each right answer, and a slip gives Tock a step.</li>
-    <li><b>Try it for real:</b> line up shoes from shortest to longest, hold two things and guess which is heavier, fill a mug and pour it into a bowl, and ask "what time is it?" at breakfast, lunch and bedtime.</li>
+    <li><b>Try it for real:</b> line up shoes from shortest to longest, measure a table with your hands and then a ruler, hold two things and guess which is heavier, fill a mug and pour it into a bowl, and ask "what time is it?" at breakfast, lunch and bedtime.</li>
     <li><b>Players:</b> each child taps their own animal on the "Who's playing?" screen and keeps their own grade, stars and progress. The grade is saved only in this browser on this device, like the stars. No names, ages or birthdays are collected.</li>
     <li>Words are read in a recorded voice that sounds the same on every device. A line without a recording, like most of Tell the Time's to-the-minute level, uses the device's built-in voice. The 🔊 button turns it off. Stars, grades and progress are saved only in this browser on this device.</li>
   </ul>
@@ -105,9 +107,9 @@ $('#milliHero').innerHTML=M.MILLI;$('#clockHero').innerHTML=M.face({t:M.mk(3,30)
 /* The rooms, in grade order. stage: the earliest grade it's for; after: the room that opens it when mastered. */
 const ROOMS=[
  {id:'compare',X:Compare,href:'compare/index.html',icon:'🐭',name:'Compare It',skill:'Taller, longer, heavier and holds more, by looking and testing.',best:'cmp-best',stage:-2,to:1,say:'Compare It'},
- {id:'clock',X:Clock,href:'clock/index.html',icon:'🕐',name:'Tell the Time',skill:"O'clock to the minute, on a clock you can turn, and the Clock Race.",best:'clock-best',stage:1,to:3,after:'compare',say:'Tell the Time'}];
+ {id:'clock',X:Clock,href:'clock/index.html',icon:'🕐',name:'Tell the Time',skill:"O'clock to the minute, on a clock you can turn, and the Clock Race.",best:'clock-best',stage:1,to:3,after:'compare',say:'Tell the Time'},
+ {id:'ruler',X:Ruler,href:'ruler/index.html',icon:'📏',name:'Ruler Room',skill:"Paper clips, centimetres, metres, all the way round a shape, and millimetres.",best:'ruler-best',stage:1,to:5,after:'compare',say:'the Ruler Room'}];
 const LATER=[
- {icon:'📏',name:'Ruler Room',stage:'Grades 1 to 5',skill:'Measuring with paper clips and cubes, then centimetres, metres and millimetres, and perimeter'},
  {icon:'⚖️',name:'Scales & Jugs',stage:'Grades 2 to 5',skill:'Grams and kilograms on a scale, millilitres and litres in a jug'},
  {icon:'⏳',name:'Time Detectives',stage:'Grades 3 to 4',skill:'How long things take, the 24-hour clock and the calendar'},
  {icon:'🟦',name:'Area & Perimeter',stage:'Grades 3 to 6',skill:'Covering with squares, the fence around a shape, and rectangles with the same area'},

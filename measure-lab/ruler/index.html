@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en" data-world="meas" data-link="https://alphatosh.github.io/learning-academy/measure-lab/ruler/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruler Room · Measure Lab</title>
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" href="../../shared/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../shared/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Academy">
+<link href="../../shared/fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="../shared/academy.css">
+<link rel="stylesheet" href="../shared/room.css">
+<script src="../../shared/profiles.js"></script>
+<script src="../../shared/voice.js"></script>
+<script src="voice/clips.js"></script>
+<script src="../shared/academy.js"></script>
+<script src="../shared/milli.js"></script>
+<script src="ruler.js"></script>
+<script src="../shared/room.js"></script>
+<style>
+/* VOICE: Milli the mouse, a careful builder with a tape-measure tail. Calm and clear, no timer.
+   IDEA: do it, then read it: lay clips end to end, slide the ruler to 0, cut a plank, walk round a shape.
+   PICTURE: flat drawings in bright colours, a yellow wooden ruler, brown planks over a blue river.
+   COLOUR and TYPE: Measure Lab indigo; Baloo 2 + Nunito.
+   LAYOUT: level list; a level is Learn (a thing to try) → Practice (5) → 🌉 Milli's Bridge (8 right answers, 8 planks). */
+.sv{display:block;width:100%;max-width:640px;height:auto}
+.sv text{font-family:'Baloo 2',Nunito,sans-serif;font-weight:800}
+.rul,.walker{transition:transform .5s ease-in-out}
+.dragging .rul{transition:none}
+.live{cursor:grab;touch-action:pan-y}.live.dragging{cursor:grabbing}
+.nudge{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.nudge button{min-height:52px;min-width:52px;padding:0 16px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 18px 'Baloo 2',sans-serif;cursor:pointer}
+.nudge button:disabled{opacity:.45;cursor:default}
+.cap{font:800 24px/1.25 'Baloo 2',sans-serif;color:var(--accent2);margin:0;min-height:1.25em;text-align:center}
+.hint{margin:0;font-weight:700;color:var(--soft);max-width:46ch;text-align:center}
+.ways{display:grid;gap:10px;width:100%;max-width:600px}
+.pic{border:3px solid var(--line);border-radius:20px;background:var(--card);padding:6px;cursor:pointer;color:var(--ink);display:block;width:100%}
+.pic:hover{border-color:var(--sun)}
+.pic.good{border-color:var(--good);box-shadow:0 0 0 4px var(--good)}
+.pic:disabled{cursor:default}.pic:disabled:not(.good){opacity:.5}
+div.pic{cursor:default}div.pic:hover{border-color:var(--line)}div.pic.good:hover{border-color:var(--good)}
+.choice.nm svg{width:min(150px,100%);height:auto;display:block}
+.thing{font-size:110px;margin:0}.thing svg{width:150px;height:auto;display:block}
+.groups{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.groups>div{border:2px solid var(--line);border-radius:18px;padding:10px 18px;text-align:center}
+.groups b{font:800 22px 'Baloo 2',sans-serif;color:var(--accent2);display:block}
+.groups .emo{font-size:54px}
+.lens{width:min(360px,100%);height:auto;display:block}
+.ladder{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;font:800 24px 'Baloo 2',sans-serif}
+.ladder span{padding:10px 18px;border-radius:16px;background:var(--bg);border:2px solid var(--line)}
+.ladder i{font-style:normal;color:var(--accent2)}
+.bridge{display:block;width:100%;height:auto;border-radius:16px}
+.bridge .who{transition:transform .8s ease-in-out}
+.bridge .new{animation:pop .5s;transform-box:fill-box;transform-origin:50% 50%}
+@media(prefers-reduced-motion:reduce){.rul,.walker,.bridge .who{transition:none}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="back" href="../index.html">&larr; Measure Lab</a><span class="ttl">📏 Ruler Room</span><button data-player></button><button class="sound" data-sound></button><span class="badge" data-star><span data-stars>0</span>&nbsp;stars</span></div></div>
+
+<main class="band"><div class="wrap">
+  <section id="vLevels">
+    <h1>Ruler Room</h1>
+    <p class="intro">How long is it? Start with paper clips and cubes in a row, then use a ruler, metres, and the tiny marks called millimetres. Walk all the way round a shape with Milli the mouse, and build her a bridge, one plank at a time.</p>
+    <p class="gradenow muted" id="gradeNow"></p>
+    <div class="pick" id="pick"></div>
+    <div class="levels" id="levels"></div>
+    <p class="muted" style="margin-top:22px">Grown-ups: every question is read aloud and nothing is timed. Centimetres on the screen are drawn bigger or smaller than real ones, so check with a real ruler too. 3 stars on a level means it's mastered, and the next level opens. You can set the player's grade, or unlock every level, on the <a href="../index.html">Measure Lab page</a>.</p>
+  </section>
+
+  <section id="vLevel" hidden>
+    <a class="btn alt" href="#">&larr; All levels</a>
+    <h1 id="lvTitle" style="margin-top:16px"></h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div id="stage"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const A=Academy,M=Measure,X=Ruler,esc=M.esc,CM=40,MM=4.8,X0=24,VW=528;   // 12 cm across, or 10 cm when the little marks show
+const shade=(c,k)=>{const n=parseInt(c.slice(1),16),f=x=>Math.max(0,Math.min(255,Math.round(x*k)));return'#'+[n>>16,n>>8&255,n&255].map(x=>f(x).toString(16).padStart(2,'0')).join('')};
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1),blue='#1f6fc0';
+const svg=(h,body,label,cls='',w=VW)=>`<svg class="sv ${cls}" viewBox="0 0 ${w} ${h}" ${label?`role="img" aria-label="${esc(label)}"`:'aria-hidden="true"'}>${body}</svg>`;
+
+/* ---------- Things to measure: drawn from x = 0 to exactly len pixels, 44 high ---------- */
+function thing(kind,len,col){const c=col||blue,d=shade(c,.65),L=len-1;
+  if(kind==='pencil')return`<rect x="1" y="10" width="${L-24}" height="24" fill="${c}" stroke="${d}" stroke-width="2"/><rect x="1" y="10" width="11" height="24" fill="#f4a8b8" stroke="${d}" stroke-width="2"/><path d="M${L-24} 10 L${L} 22 L${L-24} 34Z" fill="#f2d9a8" stroke="${d}" stroke-width="2" stroke-linejoin="bevel"/><path d="M${L-8} 18 L${L} 22 L${L-8} 26Z" fill="#1d1f24"/>`;
+  if(kind==='crayon')return`<rect x="1" y="8" width="${L-19}" height="28" rx="2" fill="${c}" stroke="${d}" stroke-width="2"/><path d="M${L-18} 12 L${L-1} 17 V27 L${L-18} 32Z" fill="${c}" stroke="${d}" stroke-width="2" stroke-linejoin="round"/><path d="M8 8V36M14 8V36M${L-26} 8V36" stroke="${d}" stroke-width="2"/>`;
+  if(kind==='ribbon')return`<path d="M1 12 Q${L/4} 4 ${L/2} 12 T${L} 12 V32 Q${L*.75} 40 ${L/2} 32 T1 32Z" fill="${c}" stroke="${d}" stroke-width="2" stroke-linejoin="bevel"/>`;
+  if(kind==='caterpillar'){const r=13,k=Math.max(2,Math.round((len-26)/19)+1),st=(len-2*r-2)/(k-1);let g='';
+    for(let i=0;i<k;i++){const x=1+r+i*st,hd=i===k-1;g+=`<path d="M${x} 34v6" stroke="${d}" stroke-width="3"/><circle cx="${x}" cy="24" r="${r-1}" fill="${hd?shade(c,1.2):i%2?c:shade(c,1.25)}" stroke="${d}" stroke-width="2"/>`+(hd?`<circle cx="${x+3}" cy="21" r="2.4" fill="#1d1f24"/><path d="M${x} 29q4 2 6 -1" fill="none" stroke="#1d1f24" stroke-width="1.8" stroke-linecap="round"/><path d="M${x-3} 12L${x-6} 3M${x+3} 12L${x+4} 3" stroke="${d}" stroke-width="2" stroke-linecap="round"/>`:'')}return g}
+  if(kind==='carrot')return`<path d="M22 22 L1 10 L15 20 L1 22 L15 24 L1 34Z" fill="#3d9a3a" stroke="#2a7a36" stroke-width="2" stroke-linejoin="bevel"/><path d="M20 8 Q24 6 32 8 L${L} 21 V23 L32 36 Q24 38 20 36 Q15 22 20 8Z" fill="#f08a24" stroke="#a85a10" stroke-width="2" stroke-linejoin="bevel"/><path d="M34 13v7M${Math.min(48,L-14)} 30v-5" stroke="#a85a10" stroke-width="2"/>`;
+  return`<rect x="1" y="8" width="${L-1}" height="28" rx="2" fill="#b9814a" stroke="#6b4423" stroke-width="2"/><path d="M8 17H${Math.max(10,L-10)}M8 27H${Math.max(10,L-16)}" stroke="#8a5a2b" stroke-width="2"/>`}   // Milli's plank
+/* one unit, w wide and 30 high, at x */
+function unit(u,x,i=0,o=1){const w=X.UNITS[u].len*CM;
+  if(u==='cube')return`<rect x="${x+1}" y="1" width="${w-2}" height="28" rx="3" fill="${i%2?'#ffcf3d':'#ffb52e'}" stroke="#7a5a00" stroke-width="2" opacity="${o}"/>`;
+  if(u==='clip')return`<g opacity="${o}"><rect x="${x+1}" y="3" width="${w-2}" height="24" rx="12" fill="${i%2?'#c9d6f7':'#e3e9fb'}" stroke="none"/><path d="M${x+w-24} 21H${x+17}a6 6 0 0 1 0-12H${x+w-14}a5 5 0 0 1 0 17H${x+14}a11 11 0 0 1 0-22H${x+w-22}" fill="none" stroke="#3c4fa8" stroke-width="3" stroke-linecap="round" transform="translate(0 -.5)"/></g>`;
+  return`<rect x="${x+1}" y="6" width="${w-2}" height="18" rx="9" fill="${i%2?'#e6c088':'#f0d3a4'}" stroke="#8a5a2b" stroke-width="2" opacity="${o}"/>`}
+const row=(u,n)=>Array.from({length:n},(_,i)=>unit(u,i*X.UNITS[u].len*CM,i)).join('');
+const ends=(L,h)=>`<path d="M0 0V${h}M${L*CM} 0V${h}" stroke="#7a7f8a" stroke-width="2.5" stroke-dasharray="5 5"/>`;
+/* a thing with rows of units under it: rows [[unit, how many]] */
+const measured=(o,rows,label)=>{const h=54+rows.length*38;return svg(h+4,`<g transform="translate(${X0} 2)">${ends(o.L,h)}${thing(o.kind,o.L*CM,o.col)}${rows.map(([u,n],i)=>`<g transform="translate(0 ${50+i*38})">${row(u,n)}</g>`).join('')}</g>`,label)};
+/* measured right, with gaps, or with overlaps: the units always start and stop at the two ends of the thing */
+function way(o,w){const u=X.UNITS[o.unit],n=o.L/u.len,k=w==='right'?n:w==='gap'?n-1:n+2,step=(o.L-u.len)/(k-1)*CM;
+  return svg(96,`<g transform="translate(${X0} 2)">${thing(o.kind,o.L*CM,o.col)}<g transform="translate(0 54)">${Array.from({length:k},(_,i)=>`<g transform="translate(0 ${w==='over'&&i%2?8:0})">${unit(o.unit,i*step,i,w==='over'?.82:1)}</g>`).join('')}</g></g>`)}
+const WAYSAY={right:'end to end, touching',gap:'with spaces between them',over:'on top of each other in places'};
+
+/* ---------- The ruler: 0 to n centimetres, with the little millimetre marks when mm is on ---------- */
+function rulerG(n,u,mm){let t='';
+  if(mm)for(let i=0;i<=n*10;i++)if(i%10)t+=`<path d="M${(i*u/10).toFixed(1)} 0v${i%5?9:14}" stroke-width="1.3"/>`;
+  for(let i=0;i<=n;i++)t+=`<path d="M${i*u} 0v18" stroke-width="3"/>`;
+  return`<rect x="-14" y="0" width="${n*u+28}" height="52" rx="5" fill="#f2c230" stroke="#a36f00" stroke-width="2"/><g stroke="#4a3700">${t}</g>${Array.from({length:n+1},(_,i)=>`<text x="${i*u}" y="40" text-anchor="middle" font-size="21" fill="#2e2300">${i}</text>`).join('')}`}
+function rulerPic(el,o){const s=o.s||0;
+  el.insertAdjacentHTML('beforeend',svg(112,`<g transform="translate(${X0+s*CM} 6)">${thing(o.kind,o.L*CM,o.col)}</g><g transform="translate(${X0} 56)"><g class="rul">${rulerG(12,CM)}</g></g>
+     <g class="sp" transform="translate(${X0} 56)"></g>`,`A ${o.kind} above a ruler. It starts at the ${s} and ends at the ${s+o.L}.`,o.slide?'live':''));
+  const sv=el.querySelector('svg:last-of-type'),g=sv.querySelector('.rul');let x=0,from=null;
+  const lab=()=>sv.setAttribute('aria-label',`A ${o.kind} above a ruler. It starts at the ${s-x<0?'left of the 0':s-x} and ends at the ${s+o.L-x}.`);
+  const put=(v,snap)=>{x=Math.max(0,Math.min(5,v));if(snap){x=Math.round(x);lab()}g.style.transform=`translateX(${x*CM}px)`};
+  if(o.slide){const done=()=>o.onSlide&&o.onSlide(x);
+    el.insertAdjacentHTML('beforeend','<div class="nudge slider" role="group" aria-label="Slide the ruler"><button data-d="-1">◀ Slide</button><button data-d="1">Slide ▶</button></div>');
+    const at=e=>{const r=sv.getBoundingClientRect();return(e.clientX-r.left)/(r.width||1)*VW/CM};
+    sv.addEventListener('pointerdown',e=>{if(sv.classList.contains('off'))return;from=at(e)-x;sv.setPointerCapture(e.pointerId);sv.classList.add('dragging');e.preventDefault()});
+    sv.addEventListener('pointermove',e=>{if(from!=null)put(at(e)-from)});
+    const up=()=>{if(from==null)return;from=null;sv.classList.remove('dragging');put(x,true);done()};
+    sv.addEventListener('pointerup',up);sv.addEventListener('pointercancel',up);
+    el.querySelector('.slider').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;put(x+(+b.dataset.d),true);done()}}
+  return{put,spaces(){sv.querySelector('.sp').innerHTML=Array.from({length:o.L},(_,i)=>`<path d="M${(s+i)*CM+3} -5Q${(s+i+.5)*CM} -20 ${(s+i+1)*CM-3} -5" fill="none" stroke="#e8412c" stroke-width="3" stroke-linecap="round"/>`).join('')},
+    stop(){sv.classList.add('off');sv.classList.remove('live');el.querySelectorAll('.slider button').forEach(b=>b.disabled=true)}}}
+/* two things lined up at 0 over one ruler; gap: shade how much longer */
+function twoPic(el,two){const a=two[0],b=two[1],lo=Math.min(a.L,b.L),hi=Math.max(a.L,b.L);
+  el.insertAdjacentHTML('beforeend',svg(166,`<g transform="translate(${X0} 4)"><rect class="more" x="${lo*CM}" y="-2" width="${(hi-lo)*CM}" height="102" fill="#ffcf3d" opacity="0"/>${thing(a.kind,a.L*CM,a.col)}<g transform="translate(0 50)">${thing(b.kind,b.L*CM,b.col)}</g><path d="M${lo*CM} 0V104M${hi*CM} 0V104" stroke="#7a7f8a" stroke-width="2" stroke-dasharray="4 5"/><g transform="translate(0 104)">${rulerG(12,CM)}</g></g>`,
+    `A ${a.kind} and a ${b.kind} above a ruler. Both start at 0. The ${a.kind} ends at the ${a.L} and the ${b.kind} ends at the ${b.L}.`));
+  return()=>el.querySelector('.more').style.opacity=.45}
+
+/* ---------- Millimetres: the ruler with its little marks, and a magnifier round the end ---------- */
+const mmLabel=n=>`It ends ${n%10?`${n%10} little mark${n%10>1?'s':''} past the ${Math.floor(n/10)}`:`at the ${n/10}`}.`;
+function lens(n,col){const Z=20,c=180;let t='';   // 20 pixels a millimetre, 8 either side
+  for(let i=Math.max(0,n-9);i<=Math.min(100,n+9);i++){const x=c+(i-n)*Z,big=i%10===0;t+=`<path d="M${x} 52v${big?34:i%5?17:25}" stroke="#4a3700" stroke-width="${big?4:2.4}"/>`+(big?`<text x="${x}" y="107" text-anchor="middle" font-size="24" fill="#2e2300">${i/10}</text>`:'')}
+  return`<svg class="lens" viewBox="0 0 360 122" aria-hidden="true"><defs><clipPath id="lc"><rect x="4" y="4" width="352" height="114" rx="26"/></clipPath></defs><g clip-path="url(#lc)"><rect width="360" height="122" style="fill:light-dark(#eef2fb,#262c3d)"/><rect x="${Math.max(-20,c-n*Z)}" y="52" width="${Math.min(400,(100-n)*Z+c)-Math.max(-20,c-n*Z)+20}" height="80" fill="#f2c230"/>${t}<rect x="${Math.max(-20,c-n*Z)}" y="14" width="${c-Math.max(-20,c-n*Z)}" height="36" fill="${col||blue}"/><path d="M${c} 8V52" stroke="#e8412c" stroke-width="3" stroke-dasharray="5 4"/></g><rect x="4" y="4" width="352" height="114" rx="26" fill="none" stroke="#3c4fa8" stroke-width="7"/></svg>`}
+function mmPic(el,o){el.insertAdjacentHTML('beforeend',svg(112,`<g transform="translate(${X0} 6)">${thing(o.kind,o.L*MM,o.col)}</g><g transform="translate(${X0} 56)">${rulerG(10,48,true)}</g>`,`A ${o.kind} above a ruler with millimetre marks. It starts at 0. ${mmLabel(o.L)}`)+`<p class="hint">🔎 The end, up close:</p>`+lens(o.L,o.kind==='carrot'?'#f08a24':o.col))}
+
+/* ---------- Milli's plank: drag its end to the right length ---------- */
+function cutTool(el,o){const mm=o.mm,u=mm?MM:CM,hi=mm?100:12;let v=o.start,drag=false;const n=x=>mm?`${x} mm`:`${x} cm`;
+  el.insertAdjacentHTML('beforeend',svg(112,`<g transform="translate(${X0} 6)"><g class="pl"></g></g><g transform="translate(${X0} 56)">${mm?rulerG(10,48,true):rulerG(12,CM)}</g>`,'','live')
+   +(mm?'<div class="lz"></div>':'')+`<div class="nudge" role="group" aria-label="Move the end of the plank">${(mm?[-10,-1,1,10]:[-1,1]).map(d=>`<button data-d="${d}" aria-label="${d<0?'Shorter':'Longer'} by ${n(Math.abs(d))}">${d<0?'◀ ':''}${n(Math.abs(d))}${d>0?' ▶':''}</button>`).join('')}</div>`);
+  const sv=el.querySelector('svg.live');sv.setAttribute('role','img');
+  const paint=()=>{sv.querySelector('.pl').innerHTML=thing('plank',v*u)+`<g transform="translate(${v*u} 22)"><path d="M0 -26V30" stroke="#e8412c" stroke-width="3" stroke-dasharray="5 4"/><circle r="13" fill="#e8412c" stroke="#fff" stroke-width="2.5"/><path d="M-6 0H6M-3 -4L-7 0L-3 4M3 -4L7 0L3 4" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+    if(mm)el.querySelector('.lz').innerHTML=lens(v,'#b9814a');
+    sv.setAttribute('aria-label','A plank above a ruler. It starts at 0. '+(mm?mmLabel(v):`It ends at the ${v}.`))};
+  const set=x=>{const w=Math.max(mm?5:1,Math.min(hi,Math.round(x)));if(w!==v){v=w;paint()}};
+  const at=e=>{const r=sv.getBoundingClientRect();return((e.clientX-r.left)/(r.width||1)*VW-X0)/u};
+  sv.addEventListener('pointerdown',e=>{if(sv.classList.contains('off'))return;drag=true;sv.setPointerCapture(e.pointerId);set(at(e));e.preventDefault()});
+  sv.addEventListener('pointermove',e=>{if(drag)set(at(e))});
+  const up=()=>drag=false;sv.addEventListener('pointerup',up);sv.addEventListener('pointercancel',up);
+  el.querySelector('.nudge').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)set(v+(+b.dataset.d))};
+  paint();return{get v(){return v},set,stop(){drag=false;sv.classList.add('off');sv.classList.remove('live');el.querySelectorAll('.nudge button').forEach(b=>b.disabled=true)}}}
+
+/* ---------- Lay units along a thing until they reach the other end ---------- */
+function layTool(el,o){const u=X.UNITS[o.unit],mx=12/u.len;let n=0;
+  el.insertAdjacentHTML('beforeend',`<div class="lay"></div><div class="nudge" role="group" aria-label="Lay the ${u.ws}"><button data-d="-1">➖ Take one away</button><button data-d="1">➕ Add a ${u.w}</button></div>`);
+  const paint=()=>{const rows=o.also?[[o.also,o.L/X.UNITS[o.also].len]]:[],h=92+rows.length*38;
+    el.querySelector('.lay').innerHTML=svg(h+4,`<g transform="translate(${X0} 2)">${ends(o.L,h)}${thing(o.kind,o.L*CM,o.col)}${rows.map(([k,c])=>`<g transform="translate(0 50)">${row(k,c)}</g>`).join('')}<g transform="translate(0 ${50+rows.length*38})">${row(o.unit,n)}</g></g>`,
+      `A ${o.kind} with ${n?X.count(n,o.unit):'no '+u.ws} laid along it. ${n*u.len<o.L?"They don't reach the other end yet.":n*u.len>o.L?'They go past the other end.':'They reach the other end.'}`)};
+  const set=v=>{n=Math.max(0,Math.min(mx,v));paint();o.onSet&&o.onSet(n)};
+  el.querySelector('.nudge').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)set(n+(+b.dataset.d))};
+  paint();return{get v(){return n},set,stop(){el.querySelectorAll('.nudge button').forEach(b=>b.disabled=true)}}}
+
+/* ---------- A shape to walk round ---------- */
+let walkId=0;
+function shapePic(el,sh,o={}){const S=Math.min(40,400/sh.w,230/sh.h),px=66,py=38,W=sh.w*S+px*2,H=sh.h*S+py*2,P=sh.pts.map(([x,y])=>[px+x*S,py+y*S]),N=P.length;
+  const side=i=>[P[i],P[(i+1)%N]];
+  const grid=o.grid?Array.from({length:Math.floor(sh.w)+1},(_,i)=>`<path d="M${px+i*S} ${py}v${sh.h*S}"/>`).join('')+Array.from({length:Math.floor(sh.h)+1},(_,i)=>`<path d="M${px} ${py+i*S}h${sh.w*S}"/>`).join(''):'';
+  const lab=i=>{const [a,b]=side(i),dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy),nx=dy/l,ny=-dx/l;return[(a[0]+b[0])/2+nx*(18+14*Math.abs(nx)),(a[1]+b[1])/2+ny*18]};
+  el.insertAdjacentHTML('beforeend',`<svg class="sv" style="max-width:${Math.round(W*1.15)}px" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" role="img" aria-label="${esc(`A shape with ${N} sides. ${sh.labels.filter(Boolean).map(t=>t==='?'?'One side has a question mark':'One side is '+t).join('. ')}.`)}">
+    <polygon points="${P.map(p=>p.join()).join(' ')}" style="fill:light-dark(#dbe6fb,#2a3350)"/><g stroke="#8fa0cf" stroke-width="1" opacity=".7">${grid}</g>
+    ${P.map((_,i)=>{const [a,b]=side(i);return`<line class="sd" data-i="${i}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#3c4fa8" stroke-width="5" stroke-linecap="round"/>`}).join('')}
+    ${P.map((_,i)=>{const [x,y]=lab(i);return`<text class="lb" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="${sh.labels[i]==='?'?26:18}" fill="currentColor">${sh.labels[i]}</text>`}).join('')}
+    ${o.inside?`<text x="${(P.reduce((s,p)=>s+p[0],0)/N).toFixed(0)}" y="${(P.reduce((s,p)=>s+p[1],0)/N).toFixed(0)}" text-anchor="middle" dominant-baseline="central" font-size="16" fill="currentColor"><tspan x="${(P.reduce((s,p)=>s+p[0],0)/N).toFixed(0)}">${o.inside}</tspan><tspan x="${(P.reduce((s,p)=>s+p[0],0)/N).toFixed(0)}" dy="18">round</tspan></text>`:''}
+    <g class="walker" style="transform:translate(${P[0][0]}px,${P[0][1]}px)" ${o.walk?'':'opacity="0"'}><g transform="translate(-2 -8) scale(.42)">${M.MILLI}</g></g></svg>`);
+  const sv=el.querySelector('svg.sv:last-of-type'),lbs=sv.querySelectorAll('.lb');
+  /* Milli walks each side in turn; total(i, so far) is called at the end of each side when the sum may be shown */
+  function walk(total,end){const id=++walkId,w=sv.querySelector('.walker');w.setAttribute('opacity',1);sv.querySelectorAll('.sd').forEach(l=>l.setAttribute('stroke','#3c4fa8'));let i=0,s=0;
+    w.style.transform=`translate(${P[0][0]}px,${P[0][1]}px)`;
+    const go=()=>{if(id!==walkId||!sv.isConnected)return;if(i>=N){end&&end();return}const q=P[(i+1)%N];w.style.transform=`translate(${q[0]}px,${q[1]}px)`;sv.querySelector(`.sd[data-i="${i}"]`).setAttribute('stroke','#e8412c');s+=sh.sides[i];i++;total&&total(i,s);setTimeout(go,A.reduce?350:750)};setTimeout(go,200)}
+  return{walk,fill(){lbs.forEach((t,i)=>{t.textContent=X.len(sh.sides[i],'cm');t.setAttribute('font-size',18);if(sh.labels[i]==='?'||!sh.labels[i])t.setAttribute('fill','#e8412c')})}}}
+
+/* ---------- Metres ---------- */
+const LOONIE='<svg viewBox="0 0 150 110" aria-hidden="true"><ellipse cx="75" cy="58" rx="56" ry="30" fill="#a36f00"/><ellipse cx="75" cy="50" rx="56" ry="30" fill="#f2c230" stroke="#a36f00" stroke-width="3"/><text x="75" y="52" text-anchor="middle" dominant-baseline="central" font-family="\'Baloo 2\',sans-serif" font-weight="800" font-size="34" fill="#7a5a00">$1</text></svg>';
+const bigThing=id=>{const t=X.THING[id];return`<p class="thing emo" role="img" aria-label="${esc(t.w)}">${t.e==='loonie'?LOONIE:t.e}</p>`};
+const doorPic=()=>svg(260,`<path d="M20 244H508" stroke="#7a7f8a" stroke-width="4"/><g transform="translate(190 24)"><rect width="110" height="220" fill="#b9814a" stroke="#6b4423" stroke-width="4"/><rect x="16" y="18" width="78" height="78" fill="none" stroke="#6b4423" stroke-width="3"/><rect x="16" y="130" width="78" height="72" fill="none" stroke="#6b4423" stroke-width="3"/><circle cx="94" cy="110" r="8" fill="#ffcf3d" stroke="#7a5a00" stroke-width="2"/></g>
+   <g transform="translate(330 134)"><rect width="16" height="110" fill="#f2c230" stroke="#a36f00" stroke-width="2"/><text x="28" y="60" font-size="22" fill="currentColor">1 metre</text></g><path d="M302 134H346" stroke="#e8412c" stroke-width="3" stroke-dasharray="5 4"/>
+   <g transform="translate(150 24)"><path d="M10 0V220M2 0H18M2 220H18" stroke="#3c4fa8" stroke-width="4"/><text x="-4" y="112" text-anchor="end" font-size="22" fill="currentColor">2 metres</text></g>`,'A door 2 metres tall. Its doorknob is 1 metre above the floor, level with the top of a metre stick.');
+/* metre sticks in rows of 5; extra: part of one more, that many centimetres long */
+function sticks(n,extra){const w=100,k=n+(extra?1:0),rows=Math.ceil(k/5);
+  return svg(rows*64+2,Array.from({length:k},(_,i)=>{const part=i===n,ww=part?extra:w,x=12+(i%5)*102,y=4+Math.floor(i/5)*64;return`<g transform="translate(${x} ${y})"><rect width="${Math.max(ww-2,4)}" height="26" rx="3" fill="${part?'#ffb52e':'#f2c230'}" stroke="#a36f00" stroke-width="2"/>${part?'':`<text x="49" y="19" text-anchor="middle" font-size="17" fill="#2e2300">1 m</text>`}<text x="${part?0:49}" y="46" text-anchor="${part?'start':'middle'}" font-size="16" fill="currentColor">${part?extra:100} cm</text></g>`}).join(''),
+    `${n} metre stick${n>1?'s':''}, each 100 centimetres long${extra?`, and ${extra} centimetres more`:''}`)}
+function bars(q){const s=1.05,a=q.n*100*s,b=q.c*s;return svg(104,`<g transform="translate(12 6)"><rect width="${a}" height="36" rx="4" fill="#4fa3e0" stroke="#1f6fc0" stroke-width="2"/><text x="10" y="25" font-size="18" fill="#06223d">${q.n} m = ${q.n*100} cm</text><rect y="48" width="${b}" height="36" rx="4" fill="#ffb52e" stroke="#a36f00" stroke-width="2"/><text x="10" y="73" font-size="18" fill="#2e2300">${q.c} cm</text></g>`,`${q.n} metres beside ${q.c} centimetres`)}
+
+/* ---------- Learn: every card has a picture, and most have something to try ---------- */
+function learn(c,el){const s=c.show,col=blue;walkId++;el.innerHTML='';
+  if(s.row)el.innerHTML=measured({...s.row,col},[[s.row.unit,s.row.L/X.UNITS[s.row.unit].len]],`A ${s.row.kind} with ${X.count(s.row.L/X.UNITS[s.row.unit].len,s.row.unit)} in a row under it`);
+  else if(s.ways)el.innerHTML='<div class="ways">'+['right','gap','over'].map(w=>`<div class="pic${w==='right'?' good':''}" role="img" aria-label="Paper clips ${WAYSAY[w]}">${way({...s.ways,col},w)}</div>`).join('')+'</div>';
+  else if(s.rows)el.innerHTML=measured({...s.rows,col:'#8a5ae0'},s.rows.units.map(u=>[u,s.rows.L/X.UNITS[u].len]),`A ${s.rows.kind} measured with ${s.rows.units.map(u=>X.count(s.rows.L/X.UNITS[u].len,u)).join(', and with ')}`);
+  else if(s.lay){el.innerHTML='<div id="lt" style="display:grid;gap:12px;justify-items:center;width:100%"></div><p class="cap" id="lc" aria-live="polite"></p>';const L=s.lay.L,k=X.UNITS[s.lay.unit].len;
+    layTool(el.querySelector('#lt'),{...s.lay,col:'#e2627a',onSet:n=>{const t=n*k===L?`That's ${X.count(n,s.lay.unit)}, from end to end!`:'';el.querySelector('#lc').textContent=t;if(t)A.say(t)}})}
+  else if(s.ruler){const o=s.ruler,t=`It's ${X.len(o.L,'cm')} long.`;el.innerHTML='<div id="lt" style="display:grid;gap:12px;justify-items:center;width:100%"></div><p class="cap" id="lc" aria-live="polite"></p>';
+    const r=rulerPic(el.querySelector('#lt'),{...o,col,onSlide:x=>{const ok=x===o.s;el.querySelector('#lc').textContent=ok?t:'';if(ok)A.say(X.spoken(`Now the 0 is at the end. ${t}`))}});if(o.spaces)r.spaces();if(!o.slide)el.querySelector('#lc').textContent=t}
+  else if(s.two)twoPic(el,s.two.map((o,i)=>({...o,col:X.COLS[i+1][1]})))();
+  else if(s.door)el.innerHTML=doorPic();
+  else if(s.things){const g=u=>s.things.map(i=>X.THING[i]).filter(t=>t.u===u);el.innerHTML=`<div class="groups">${['cm','m'].map(u=>`<div><b>${cap(X.NAME[u])}s</b>${g(u).map(t=>`<span class="emo" role="img" aria-label="${esc(t.w)}">${t.e}</span>`).join(' ')}</div>`).join('')}</div>`}
+  else if(s.sticks){let n=s.sticks;const p=()=>{el.querySelector('#ls').innerHTML=sticks(n);el.querySelector('#lc').textContent=`${X.len(n,'m')} = ${X.len(n*100,'cm')}`};
+    el.innerHTML='<div id="ls" style="width:100%;display:grid;justify-items:center"></div><p class="cap" id="lc" aria-live="polite"></p><div class="nudge" role="group" aria-label="How many metres"><button data-d="-1">➖ 1 metre</button><button data-d="1">➕ 1 metre</button></div>';p();
+    el.querySelector('.nudge').onclick=e=>{const b=e.target.closest('button');if(!b)return;n=Math.max(1,Math.min(9,n+(+b.dataset.d)));p();A.say(X.spoken(`${X.len(n,'m')} is ${X.len(n*100,'cm')}.`))}}
+  else if(s.shape){const sh=X.shape(s.shape),hid=s.shape.hide!=null,all=s.shape.all;el.innerHTML='<div id="lt" style="display:grid;justify-items:center;width:100%"></div><p class="cap" id="lc" aria-live="polite"></p>';
+    const p=shapePic(el.querySelector('#lt'),sh,{walk:all,grid:all,inside:hid?X.len(s.shape.P,'cm'):''}),cp=el.querySelector('#lc');
+    el.insertAdjacentHTML('beforeend',`<button class="btn alt" id="lb">${hid?'❓ Show the missing side':all?'🐭 Walk round':'👀 Show the other sides'}</button>`);
+    el.querySelector('#lb').onclick=()=>{if(!all)p.fill();if(hid){const t=`The missing side is ${X.len(sh.sides[s.shape.hide],'cm')}.`;cp.textContent=t;A.say(X.spoken(t));return}
+      p.walk((i,t)=>{cp.textContent=`${sh.sides.slice(0,i).join(' + ')} = ${t}`},()=>A.say(X.spoken(`It's ${X.len(sh.per,'cm')} all the way round.`)))}}
+  else if(s.mm)mmPic(el,{...s.mm,col});
+  else if(s.ladder)el.innerHTML='<div class="ladder"><span>10 mm</span><i>=</i><span>1 cm</span></div><div class="ladder"><span>100 cm</span><i>=</i><span>1 m</span></div><div class="ladder"><span>1000 mm</span><i>=</i><span>1 m</span></div>'}
+
+/* ---------- A question ---------- */
+function ask(q,el,api){walkId++;el.innerHTML='<div class="qp" style="display:grid;gap:12px;justify-items:center;width:100%"></div>';const p=el.querySelector('.qp'),k=q.pic||{};let after=()=>{};
+  if(q.mode==='lay'||q.mode==='cut'){const t=q.mode==='lay'?layTool(p,k.lay):cutTool(p,k.cut);
+    el.insertAdjacentHTML('beforeend','<button class="btn acc" id="chk">Check</button>');el.querySelector('#chk').onclick=e=>{t.stop();api.answer(String(t.v),e.currentTarget)};
+    return{reveal:ok=>{t.stop();if(!ok)setTimeout(()=>{if(p.isConnected)t.set(q.ans)},700)}}}
+  if(k.ways){el.innerHTML=`<div class="ways">${k.ways.order.map((w,i)=>`<button class="pic" data-v="${w}" aria-label="Number ${i+1}: ${X.UNITS[q.unit].ws} ${WAYSAY[w]}">${way(k.ways,w)}</button>`).join('')}</div>`;
+    el.querySelector('.ways').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)api.answer(b.dataset.v,b)};
+    return{reveal:()=>el.querySelector('[data-v=right]').classList.add('good')}}
+  if(k.row)p.innerHTML=measured(k.row,[[k.row.unit,q.ans]],`A ${k.row.kind} with a row of ${X.UNITS[k.row.unit].ws} under it, from end to end: ${Array(q.ans).fill(X.UNITS[k.row.unit].w).join(', ')}`);
+  else if(k.rows){const o=k.rows,base=[['clip',o.L/2]],lab=`A ${o.kind} that is ${X.count(o.L/2,'clip')} long`;p.innerHTML=measured(o,base,lab)+(o.show?`<p class="hint">One ${X.UNITS[o.show].w}:</p>${svg(34,`<g transform="translate(${X0} 2)">${unit(o.show,0)}</g>`,`One ${X.UNITS[o.show].w}`)}`:'');
+    after=()=>p.innerHTML=measured(o,[...base,[q.to,o.L/X.UNITS[q.to].len]],`${lab}, and ${X.count(o.L/X.UNITS[q.to].len,q.to)} long`)}
+  else if(k.ruler){const r=rulerPic(p,{...k.ruler,onSlide:x=>{if(x===q.s)A.say('Now the 0 is at the end.')}});after=ok=>{r.stop();if(k.ruler.slide&&!ok)r.put(q.s,true)}}
+  else if(k.two)after=twoPic(p,k.two);
+  else if(k.thing)p.innerHTML=bigThing(k.thing);
+  else if(k.sticks){p.innerHTML=sticks(1);after=()=>p.innerHTML=sticks(k.sticks,k.extra)}
+  else if(k.mm)mmPic(p,k.mm);
+  else if(k.shape){const side=q.type==='side',s=shapePic(p,k.shape,{grid:k.grid,inside:k.inside,walk:!side});
+    if(!side){p.insertAdjacentHTML('beforeend','<button class="btn alt" id="wk">🐭 Walk round</button><p class="cap" id="wc"></p>');p.querySelector('#wk').onclick=()=>s.walk()}
+    after=ok=>{if(q.type!=='round'&&q.type!=='shape')s.fill();if(side)return;p.querySelector('#wk').disabled=true;if(!ok)s.walk((i,t)=>p.querySelector('#wc').textContent=`${k.shape.sides.slice(0,i).join(' + ')} = ${t}`)}}
+  else if(q.type==='longer')after=()=>p.innerHTML=bars(q);
+  el.insertAdjacentHTML('beforeend',`<div class="choices big">${q.choices.map(o=>`<button class="choice nm" data-v="${o.id}">${q.pics?`<svg viewBox="-2 0 ${X.UNITS[o.id].len*CM+4} 32" aria-hidden="true" style="width:${o.id==='cube'?34:130}px">${unit(o.id,0)}</svg>`:''}${esc(o.w)}</button>`).join('')}</div>`);
+  el.querySelector('.choices').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)api.answer(b.dataset.v,b)};
+  return{reveal:ok=>{const r=el.querySelector(`.choices [data-v="${q.ans}"]`);if(r)r.classList.add('good');after(ok)}}}
+
+/* ---------- 🌉 Milli's Bridge: 8 metres of river, one 1-metre plank for each right answer ---------- */
+let got=0,fresh=-1;const PW=60,BX=100;
+const paint=el=>{let pl='',tk='';for(let i=0;i<X.GOAL;i++)pl+=i<got?`<g class="${i===fresh?'new':''}"><rect x="${BX+i*PW+1}" y="92" width="${PW-2}" height="16" rx="3" fill="${i%2?'#b9814a':'#c8935c'}" stroke="#6b4423" stroke-width="2"/></g>`:`<rect x="${BX+i*PW+2}" y="93" width="${PW-4}" height="14" rx="3" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="5 5" opacity=".7"/>`;
+  for(let i=0;i<=X.GOAL;i++)tk+=`<path d="M${BX+i*PW} 156v12" stroke="#2e2300" stroke-width="2.5"/><text x="${BX+i*PW}" y="184" text-anchor="middle" font-size="17" fill="#2e2300">${i}${i===X.GOAL?' m':''}</text>`;
+  const s=el.querySelector('.bridge');s.querySelector('.pls').innerHTML=pl;s.querySelector('.tks').innerHTML=tk;s.querySelector('.who').style.transform=`translate(${got?BX+got*PW-28:56}px,76px)`;
+  s.setAttribute('aria-label',`Milli's bridge is ${got} of ${X.GOAL} metres long.`)};
+const game={name:"Milli's Bridge",icon:'🌉',
+  start(el,head){got=head;fresh=-1;el.innerHTML=`<svg class="bridge sv" style="max-width:none" viewBox="0 0 680 194" role="img"><rect width="680" height="194" fill="#cfe8fb"/><rect x="0" y="112" width="680" height="82" fill="#4f9fdc"/><path d="M110 128q15-9 30 0${'t30 0'.repeat(14)}" fill="none" stroke="#fff" stroke-width="3" opacity=".6"/><path d="M0 98H${BX-2}V194H0Z" fill="#6dbb5e"/><path d="M${BX+8*PW+2} 98H680V194H${BX+8*PW+2}Z" fill="#6dbb5e"/><rect x="${BX-14}" y="156" width="${8*PW+34}" height="34" rx="4" fill="#f2c230" stroke="#a36f00" stroke-width="2"/><g class="tks"></g><g class="pls"></g><path d="M604 96L650 78V96Z" fill="#ffcf3d" stroke="#a36f00" stroke-width="2.5" stroke-linejoin="round"/><circle cx="632" cy="90" r="3" fill="#d99a00"/><circle cx="643" cy="87" r="2.4" fill="#d99a00"/><g class="who"><g transform="translate(0 -4) scale(.62)">${M.MILLI}</g></g></svg>`;paint(el)},
+  step(el,ok){if(ok){fresh=got;got=Math.min(X.GOAL,got+1)}else fresh=-1;paint(el);return got>=X.GOAL},
+  result(){return["The bridge is finished!",'Milli walked 8 metres to her cheese.']}};
+
+Room.start({X,best:'ruler-best',token:n=>'meas.head.len.'+n,learn,ask,game});
+}
+</script>
+</body>
+</html>
