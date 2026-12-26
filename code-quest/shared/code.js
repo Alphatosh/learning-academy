@@ -70,7 +70,7 @@ function room(R,hooks){
     $('#levels').innerHTML=R.levels.map(L=>{const sub=`<span class="sub">${esc(L.sub)}</span>`,head=`<b><span aria-hidden="true">${L.icon||''}</span> Level ${L.n}: ${esc(L.name)}</b>`;
       if(!isOpen(R.id,L.n))return`<div class="lvl off"><span class="tag soon">🔒 Practise level ${L.n-1} first</span>${head}${sub}</div>`;
       const t=tk[`code.${R.id}.${L.n}`]||0,done=A.get(R.id+'-done',{})[L.n];
-      return`<a class="lvl" href="#${L.n}">${t?`<span class="tag tk">${R.token.icon} ${t} ${R.token.name}${t>1?'s':''}</span>`:done?'<span class="tag ok">✓ Practised</span>':''}${head}${sub}${hooks.card(L)}</a>`}).join('');
+      return`<a class="lvl" href="#${L.n}">${t?`<span class="tag tk">${R.token.icon} ${t} ${R.token.name}${t>1?'s':''}</span>`:done?'<span class="tag ok">✓ Practised</span>':''}${head}${sub}${hooks.card(L)}${stkTag(L)}</a>`}).join('');
     const c=coach(R.id);$('#pick').innerHTML=c?`<p style="margin:0"><b>Coach's pick:</b> ${esc(c.what)} was tricky last time.</p><a class="btn" href="${c.local}">Learn it again</a>`:''}
   function steps(cur){const n=lv.n,s=[['learn','Learn','#'+n],['practice','Practice','#'+n+'-practice'],['play',R.play,'#'+n+'-play']];
     $('#steps').innerHTML=s.map(([k,t,h],i)=>`<a href="${h}"${k===cur?' aria-current="step"':''}><i>${i+1}</i>${t}</a>`).join('')}
@@ -89,9 +89,16 @@ function room(R,hooks){
       got1?`Practice done! You earned a star and a ${T.name}.`:'Practice done! You earned a star.');
     $('#again').onclick=()=>{route();$('#stage').scrollIntoView({block:'start'})}}
   /* s: stars for this round (shown), add: stars added to the total, extra: more html for the card. */
+  /* 3 stars in a level's game (mastered): the first time, Bolt gives the level's sticker for My Burrow (shared/burrow.js) */
+  function stkTag(L){const B=window.Burrow,id=R.id+'-'+L.n;return B&&B.STICKERS[id]&&B.has(id)?`<span class="stk" role="img" aria-label="Sticker earned: ${esc(B.STICKERS[id].name)}">${B.svg(id)}</span>`:''}
   function finishPlay({s,add,extra='',say='',title}){if(add)A.addStars(add);const nx=R.levels[lv.n],open=nx&&isOpen(R.id,nx.n);
-    finish(`<h2>${title||R.doneTitle}</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>${extra}
-      <div class="row" style="justify-content:center">${open?`<a class="btn acc" href="#${nx.n}">Next: Level ${nx.n} &rarr;</a>`:nx?`<a class="btn acc" href="#${lv.n}-practice">Practice to open level ${nx.n}</a>`:''}<button class="btn ${nx?'alt':'acc'}" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Code Quest</a></div>`,say);
+    const sid=R.id+'-'+lv.n,B=window.Burrow,stk=s===3&&B&&B.STICKERS[sid]&&B.give(sid),SK=stk&&B.STICKERS[sid];
+    if(stk){setTimeout(()=>Sfx.play('gem'),900);say+=` Bolt gives you a sticker for your burrow: the ${SK.name}!`}
+    const cheer=`<p><b>Here is a sticker for your burrow: the ${stk?esc(SK.name):''}!</b></p>`;
+    const gift=stk?`<div class="newstk" role="img" aria-label="A new sticker: ${esc(SK.name)}">${B.svg(sid)}</div>${window.Bolt&&Bolt.says?Bolt.says(cheer,'happy'):cheer}`
+      :s<3&&B&&B.STICKERS[sid]&&!B.has(sid)?'<p>Get 3 stars to earn a sticker for your burrow.</p>':'';
+    finish(`<h2>${title||R.doneTitle}</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>${extra}${gift}
+      <div class="row" style="justify-content:center">${stk?'<a class="btn acc" href="../../burrow/index.html"><span aria-hidden="true">🏡</span> Put it in my burrow</a>':''}${open?`<a class="btn ${stk?'alt':'acc'}" href="#${nx.n}">Next: Level ${nx.n} &rarr;</a>`:nx?`<a class="btn ${stk?'alt':'acc'}" href="#${lv.n}-practice">Practice to open level ${nx.n}</a>`:''}<button class="btn ${nx?'alt':'acc'}" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Code Quest</a></div>`,say);
     $('#again').onclick=()=>{route();$('#stage').scrollIntoView({block:'start'})}}
   function frame(){$('#stage').innerHTML='<div id="game"></div><div class="done" id="done" hidden></div>'}
   function route(){A.hush();clearTimeout(timer);if(hooks.stop)hooks.stop();const [n,step,arg]=location.hash.slice(1).split('-');
