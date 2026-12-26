@@ -12,7 +12,7 @@ const path=require('path'),X=require(path.join(__dirname,'../ruler/ruler.js')),V
 let bad=0,n=0;const fail=m=>{bad++;if(bad<40)console.log('FAIL',m)};
 const CUBES={cube:1,clip:2,stick:4},MM={mm:1,cm:10,m:1000};
 /* about how long, in millimetres: [least, most] an everyday one could be; and the unit a grown-up would use */
-const REAL={bus:[9000,14000,'m'],door:[1950,2150,'m'],bed:[1850,2150,'m'],giraffe:[4300,5700,'m'],pool:[25000,25000,'m'],rink:[56000,61000,'m'],guitar:[900,1100,'m'],
+const REAL={bus:[9000,14000,'m'],door:[1950,2150,'m'],bed:[1850,2150,'m'],giraffe:[4300,5700,'m'],pool:[25000,25000,'m'],rink:[56000,61000,'m'],field:[90000,120000,'m'],tree:[8000,30000,'m'],guitar:[900,1100,'m'],
   crayon:[80,100,'cm'],pencil:[175,195,'cm'],spoon:[150,200,'cm'],banana:[150,220,'cm'],book:[200,310,'cm'],shoe:[170,230,'cm'],
   ant:[2,10,'mm'],rice:[5,9,'mm'],loonie:[1.9,2,'mm'],ladybug:[5,10,'mm'],mosquito:[3,9,'mm']};
 for(const t of X.THINGS){const r=REAL[t.id],v=t.v*MM[t.u];n++;if(!r)fail(`no real size written out for ${t.id}`);else if(v<r[0]*.95||v>r[1]*1.05||t.u!==r[2])fail(`${t.id}: ${t.v} ${t.u} isn't a real size`)}

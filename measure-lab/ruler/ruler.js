@@ -33,9 +33,10 @@ const spoken=s=>s.replace(/(\d+)(?:\.(\d+))? (mm|cm|m)\b/g,(x,a,b,u)=>`${b?a+' p
    u: the unit that fits best; v: about how many; d: long, tall or thick. mm things are used only in level 6.
    about: the size is well known enough to ask "about how long?". unit: false when more than one unit would do. */
 const THINGS=[
- {id:'bus',e:'🚌',w:'a school bus',d:'long',v:12,u:'m',about:1},{id:'door',e:'🚪',w:'a door',d:'tall',v:2,u:'m',about:1},
- {id:'bed',e:'🛏️',w:'a bed',d:'long',v:2,u:'m',about:1},{id:'giraffe',e:'🦒',w:'a giraffe',d:'tall',v:5,u:'m',about:1},
+ {id:'bus',e:'🚌',w:'a school bus',d:'long',v:12,u:'m',about:1},{id:'door',e:'🚪',w:'a door',d:'tall',v:2,u:'m',about:1,unit:false},
+ {id:'bed',e:'🛏️',w:'a bed',d:'long',v:2,u:'m',about:1,unit:false},{id:'giraffe',e:'🦒',w:'a giraffe',d:'tall',v:5,u:'m',about:1},
  {id:'pool',e:'🏊',w:'a swimming pool',d:'long',v:25,u:'m',about:1},{id:'rink',e:'🏒',w:'a hockey rink',d:'long',v:60,u:'m',about:1},
+ {id:'field',e:'⚽',w:'a soccer field',d:'long',v:100,u:'m',about:1},{id:'tree',e:'🌳',w:'a big tree',d:'tall',v:10,u:'m'},
  {id:'guitar',e:'🎸',w:'a guitar',d:'long',v:1,u:'m',about:1,unit:false},
  {id:'crayon',e:'🖍️',w:'a crayon',d:'long',v:9,u:'cm',about:1},{id:'pencil',e:'✏️',w:'a new pencil',d:'long',v:19,u:'cm',about:1},
  {id:'spoon',e:'🥄',w:'a spoon',d:'long',v:17,u:'cm',about:1},{id:'banana',e:'🍌',w:'a banana',d:'long',v:18,u:'cm',about:1},
@@ -54,7 +55,7 @@ const LEVELS=[
  {n:2,id:'units',name:'Big units, small units',blurb:'The same ribbon can be 4 clips or 8 cubes long.',stage:2,types:['more','which','lay2'],sk:'SS2.1, SS2.2',cc:'2.MD.2',
   learn:[{id:'smaller',e:'🔍',title:'Small units, big number',say:'This ribbon is 4 paper clips long. It is also 8 cubes long. A cube is shorter than a paper clip, so you need more cubes.',show:{rows:{kind:'ribbon',L:8,units:['clip','cube']}}},
    {id:'bigger',e:'🪵',title:'Big units, small number',say:'A craft stick is longer than a paper clip, so you need fewer craft sticks. This caterpillar is 4 paper clips long, but only 2 craft sticks long.',show:{rows:{kind:'caterpillar',L:8,units:['clip','stick']}}},
-   {id:'sameunit',e:'🤝',title:'Say which unit',say:'The ribbon did not get longer or shorter. Only the unit changed. So always say what you measured with, like 8 cubes, and not just 8.',show:{lay:{kind:'ribbon',L:8,unit:'cube',also:'clip'}}}]},
+   {id:'sameunit',e:'🤝',title:'Say which unit',say:'This ribbon is 4 paper clips long. Measure it again, with cubes this time. The ribbon stays the same length, but the number changes. So always say the unit, like 8 cubes, and not just 8.',show:{lay:{kind:'ribbon',L:8,unit:'cube',also:'clip'}}}]},
  {n:3,id:'cm',name:'Centimetres',blurb:'Use a ruler. Start at 0!',stage:2,types:['read','slide','cut','diff'],sk:'SS3.3',cc:'2.MD.1, 2.MD.4',
   learn:[{id:'cm',e:'📏',title:'What is a centimetre?',say:'Everyone needs the same size of unit, so we use centimetres. One centimetre is about as wide as your little finger. On this screen it is drawn bigger, so you can see it well.',show:{ruler:{kind:'crayon',L:6}}},
    {id:'zero',e:'0️⃣',title:'Start at 0',say:'Slide the ruler until the 0 is right at the end of the pencil. Then look at the number at the other end. That is how long it is.',show:{ruler:{kind:'pencil',L:7,s:3,slide:true}}},
@@ -148,7 +149,7 @@ const MAKE={
      choices:opts(d,[a,b,d+1,d-1].slice(0,4),4,v=>len(v,'cm')),ask:`How much longer is the ${ks[0]} than the ${ks[1]}?`}},
  /* ---- Level 4 ---- */
  unit(){const t=pick(THINGS.filter(x=>x.u!=='mm'&&x.unit!==false));
-   return{mode:'pick',skill:'meas.len.metre',pic:{thing:t.id},thing:t.id,ans:t.u,key:t.id,choices:pickOne([['cm','Centimetres'],['m','Metres']]),ask:`What would you use to measure how ${t.d} ${t.w} is?`}},
+   return{mode:'pick',skill:'meas.len.metre',pic:{thing:t.id},thing:t.id,ans:t.u,key:t.id,choices:pickOne([['cm','Centimetres'],['m','Metres']]),ask:`Which unit is best to measure how ${t.d} ${t.w} is?`}},
  about(){const t=pick(THINGS.filter(x=>x.about)),other=t.u==='m'?'cm':'m',ans=len(t.v,t.u);
    return{mode:'pick',skill:'meas.len.metre',pic:{thing:t.id},thing:t.id,ans,key:t.id,
      choices:shuffle([ans,len(t.v,other),len(t.v*10,t.u)]).map(w=>({id:w,w,say:spoken(w)})),ask:`About how ${t.d} is ${t.w}?`}},

@@ -173,7 +173,7 @@ function layTool(el,o){const u=X.UNITS[o.unit],mx=12/u.len;let n=0;
   paint();return{get v(){return n},set,stop(){el.querySelectorAll('.nudge button').forEach(b=>b.disabled=true)}}}
 
 /* ---------- A shape to walk round ---------- */
-let walkId=0;
+let walkId=0;const sofar=(a,i,t)=>i<2?String(t):`${a.slice(0,i).join(' + ')} = ${t}`;
 function shapePic(el,sh,o={}){const S=Math.min(40,400/sh.w,230/sh.h),px=66,py=38,W=sh.w*S+px*2,H=sh.h*S+py*2,P=sh.pts.map(([x,y])=>[px+x*S,py+y*S]),N=P.length;
   const side=i=>[P[i],P[(i+1)%N]];
   const grid=o.grid?Array.from({length:Math.floor(sh.w)+1},(_,i)=>`<path d="M${px+i*S} ${py}v${sh.h*S}"/>`).join('')+Array.from({length:Math.floor(sh.h)+1},(_,i)=>`<path d="M${px} ${py+i*S}h${sh.w*S}"/>`).join(''):'';
@@ -189,7 +189,7 @@ function shapePic(el,sh,o={}){const S=Math.min(40,400/sh.w,230/sh.h),px=66,py=38
   function walk(total,end){const id=++walkId,w=sv.querySelector('.walker');w.setAttribute('opacity',1);sv.querySelectorAll('.sd').forEach(l=>l.setAttribute('stroke','#3c4fa8'));let i=0,s=0;
     w.style.transform=`translate(${P[0][0]}px,${P[0][1]}px)`;
     const go=()=>{if(id!==walkId||!sv.isConnected)return;if(i>=N){end&&end();return}const q=P[(i+1)%N];w.style.transform=`translate(${q[0]}px,${q[1]}px)`;sv.querySelector(`.sd[data-i="${i}"]`).setAttribute('stroke','#e8412c');s+=sh.sides[i];i++;total&&total(i,s);setTimeout(go,A.reduce?350:750)};setTimeout(go,200)}
-  return{walk,fill(){lbs.forEach((t,i)=>{t.textContent=X.len(sh.sides[i],'cm');t.setAttribute('font-size',18);if(sh.labels[i]==='?'||!sh.labels[i])t.setAttribute('fill','#e8412c')})}}}
+  return{walk,fill(){lbs.forEach((t,i)=>{t.textContent=X.len(sh.sides[i],'cm');t.setAttribute('font-size',18);if(sh.labels[i]==='?'||!sh.labels[i])t.style.fill='var(--red2)'})}}}
 
 /* ---------- Metres ---------- */
 const LOONIE='<svg viewBox="0 0 150 110" aria-hidden="true"><ellipse cx="75" cy="58" rx="56" ry="30" fill="#a36f00"/><ellipse cx="75" cy="50" rx="56" ry="30" fill="#f2c230" stroke="#a36f00" stroke-width="3"/><text x="75" y="52" text-anchor="middle" dominant-baseline="central" font-family="\'Baloo 2\',sans-serif" font-weight="800" font-size="34" fill="#7a5a00">$1</text></svg>';
@@ -200,7 +200,7 @@ const doorPic=()=>svg(260,`<path d="M20 244H508" stroke="#7a7f8a" stroke-width="
 /* metre sticks in rows of 5; extra: part of one more, that many centimetres long */
 function sticks(n,extra){const w=100,k=n+(extra?1:0),rows=Math.ceil(k/5);
   return svg(rows*64+2,Array.from({length:k},(_,i)=>{const part=i===n,ww=part?extra:w,x=12+(i%5)*102,y=4+Math.floor(i/5)*64;return`<g transform="translate(${x} ${y})"><rect width="${Math.max(ww-2,4)}" height="26" rx="3" fill="${part?'#ffb52e':'#f2c230'}" stroke="#a36f00" stroke-width="2"/>${part?'':`<text x="49" y="19" text-anchor="middle" font-size="17" fill="#2e2300">1 m</text>`}<text x="${part?0:49}" y="46" text-anchor="${part?'start':'middle'}" font-size="16" fill="currentColor">${part?extra:100} cm</text></g>`}).join(''),
-    `${n} metre stick${n>1?'s':''}, each 100 centimetres long${extra?`, and ${extra} centimetres more`:''}`)}
+    `${n===1?'1 metre stick,':n+' metre sticks, each'} 100 centimetres long${extra?`, and ${extra} centimetres more`:''}`)}
 function bars(q){const s=1.05,a=q.n*100*s,b=q.c*s;return svg(104,`<g transform="translate(12 6)"><rect width="${a}" height="36" rx="4" fill="#4fa3e0" stroke="#1f6fc0" stroke-width="2"/><text x="10" y="25" font-size="18" fill="#06223d">${q.n} m = ${q.n*100} cm</text><rect y="48" width="${b}" height="36" rx="4" fill="#ffb52e" stroke="#a36f00" stroke-width="2"/><text x="10" y="73" font-size="18" fill="#2e2300">${q.c} cm</text></g>`,`${q.n} metres beside ${q.c} centimetres`)}
 
 /* ---------- Learn: every card has a picture, and most have something to try ---------- */
@@ -222,7 +222,7 @@ function learn(c,el){const s=c.show,col=blue;walkId++;el.innerHTML='';
     const p=shapePic(el.querySelector('#lt'),sh,{walk:all,grid:all,inside:hid?X.len(s.shape.P,'cm'):''}),cp=el.querySelector('#lc');
     el.insertAdjacentHTML('beforeend',`<button class="btn alt" id="lb">${hid?'❓ Show the missing side':all?'🐭 Walk round':'👀 Show the other sides'}</button>`);
     el.querySelector('#lb').onclick=()=>{if(!all)p.fill();if(hid){const t=`The missing side is ${X.len(sh.sides[s.shape.hide],'cm')}.`;cp.textContent=t;A.say(X.spoken(t));return}
-      p.walk((i,t)=>{cp.textContent=`${sh.sides.slice(0,i).join(' + ')} = ${t}`},()=>A.say(X.spoken(`It's ${X.len(sh.per,'cm')} all the way round.`)))}}
+      p.walk((i,t)=>{cp.textContent=sofar(sh.sides,i,t)},()=>A.say(X.spoken(`It's ${X.len(sh.per,'cm')} all the way round.`)))}}
   else if(s.mm)mmPic(el,{...s.mm,col});
   else if(s.ladder)el.innerHTML='<div class="ladder"><span>10 mm</span><i>=</i><span>1 cm</span></div><div class="ladder"><span>100 cm</span><i>=</i><span>1 m</span></div><div class="ladder"><span>1000 mm</span><i>=</i><span>1 m</span></div>'}
 
@@ -244,7 +244,7 @@ function ask(q,el,api){walkId++;el.innerHTML='<div class="qp" style="display:gri
   else if(k.mm)mmPic(p,k.mm);
   else if(k.shape){const side=q.type==='side',s=shapePic(p,k.shape,{grid:k.grid,inside:k.inside,walk:!side});
     if(!side){p.insertAdjacentHTML('beforeend','<button class="btn alt" id="wk">🐭 Walk round</button><p class="cap" id="wc"></p>');p.querySelector('#wk').onclick=()=>s.walk()}
-    after=ok=>{if(q.type!=='round'&&q.type!=='shape')s.fill();if(side)return;p.querySelector('#wk').disabled=true;if(!ok)s.walk((i,t)=>p.querySelector('#wc').textContent=`${k.shape.sides.slice(0,i).join(' + ')} = ${t}`)}}
+    after=ok=>{if(q.type!=='round'&&q.type!=='shape')s.fill();if(side)return;p.querySelector('#wk').disabled=true;if(!ok)s.walk((i,t)=>p.querySelector('#wc').textContent=sofar(k.shape.sides,i,t))}}
   else if(q.type==='longer')after=()=>p.innerHTML=bars(q);
   el.insertAdjacentHTML('beforeend',`<div class="choices big">${q.choices.map(o=>`<button class="choice nm" data-v="${o.id}">${q.pics?`<svg viewBox="-2 0 ${X.UNITS[o.id].len*CM+4} 32" aria-hidden="true" style="width:${o.id==='cube'?34:130}px">${unit(o.id,0)}</svg>`:''}${esc(o.w)}</button>`).join('')}</div>`);
   el.querySelector('.choices').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)api.answer(b.dataset.v,b)};
