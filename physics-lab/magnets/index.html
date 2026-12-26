@@ -19,6 +19,7 @@
 <script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
 <script src="magnets.js"></script>
+<script src="../../shared/burrow.js"></script>
 <script src="../shared/physics.js"></script>
 <script src="../shared/sim.js"></script>
 <script src="../shared/lab.js"></script>
@@ -171,7 +172,7 @@ function play(lv,api){const G=M.GAMES[lv.game],chs=lv.play,got=[],isMaze=lv.game
       $('#useTok').onclick=()=>{if(solved||game.busy||!A.useToken([tid]))return;const t=game.hint();$('#hint').innerHTML=P.Newt.says(`<p>${esc(t)}</p>`,'happy');A.say(t);game.focus()}}}
   function end(){const now=A.get('magnets-best',{});let add=0;chs.forEach((c,k)=>{const g=got[k]||1;if(g>(now[c.id]||0)){add+=g-(now[c.id]||0);now[c.id]=g}});A.set('magnets-best',now);
     const sum=got.reduce((a,b)=>a+(b||1),0),s=Math.max(1,Math.round(sum/chs.length));
-    api.finishPlay({s,add,title:`${G.name} done!`,extra:`<p>You got ${sum} of ${chs.length*3} stars in this round.${add?` ${add} new star${add>1?'s':''} added to your best.`:' Your best is still saved.'}</p>`,say:`${G.name} done! You got ${sum} stars.`})}
+    api.finishPlay({s,add,title:`${G.name} done!`,extra:`<p>You got ${sum} of ${chs.length*3} stars in this round.${add?` ${add} new star${add>1?'s':''} added to your best.`:' Your best is still saved.'}</p>`,say:`${G.name} done! You got ${sum} star${sum===1?'':'s'}.`})}
   one()}
 
 /* ---------- Free lab ---------- */
@@ -187,7 +188,8 @@ function free(){const tabs=[['poles','🧲 Two magnets'],['stick','🔩 Does it 
 const R={id:'magnets',title:'Magnets · Physics Lab',levels:M.LEVELS,play:L=>M.GAMES[L.game].name,doneTitle:'Game done!',
   token:{icon:'⚡',name:'Spark Token',gives:'lets Professor Newt help you once in this level’s game'}};
 P.room(R,{learnTabs:lv=>lv.learn.map(id=>({id,label:LEARN[id].label})),learn,practice,play,free,
-  card:L=>{const got=P.levelStars('magnets',L),G=M.GAMES[L.game];return`<span class="sub">${G.icon} Game: ${G.name}</span><span class="stars">${got?`★ ${got} of ${L.play.length*3}`:''}</span>`},
+  card:L=>{const got=P.levelStars('magnets',L),G=M.GAMES[L.game],sk=window.Burrow&&Burrow.has('magnets-'+L.n);
+    return`<span class="sub">${G.icon} Game: ${G.name}</span><span class="stars">${got?`★ ${got} of ${L.play.length*3}`:''}</span>${sk?`<span class="stk" role="img" aria-label="Sticker earned: ${P.esc(Burrow.STICKERS['magnets-'+L.n].name)}">${Burrow.svg('magnets-'+L.n)}</span>`:''}`},
   stop:()=>{Sim.stop();if(game){game.stop();game=null}P.Sfx.roll(0)}});
 }
 </script>
