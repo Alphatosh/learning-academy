@@ -4,15 +4,19 @@ Usage, from the repo root:   python3 shared/voice-make/make.py science-explorers
 
 It reads the room's lines from <room>/voice/heard.json (found by playing the room with harvest.js) and
 <room>/voice/lines.js (listed by hand, if the room has one), cuts each line into pieces with shared/voice.js (so the page
-and this script cut lines the same way), records each new piece once, and writes <room>/voice/clips.js (piece → file).
+and this script cut lines the same way), records each new piece once, then packs the room's clips into a few large files
+with shared/voice-make/pack.js, which writes <room>/voice/clips.js (piece → clip, and which pack holds each clip).
 A clip's file name comes from its words and the voice settings, so changing a line or the voice records it again and
-unchanged clips are kept. Clips nothing uses any more are deleted.
+unchanged clips are kept. Clips nothing uses any more are deleted. Then run  node shared/voice-make/offline-list.js .
+
+A clip recorded somewhere else (another branch, say) that sits loose in <room>/voice/ as <10 hex>.mp3 is used as it is:
+nothing is recorded again, so this script then only needs Node and Python, not Kokoro, and packs it with the rest.
 
 You need: Node, ffmpeg, and Python with numpy and kokoro-onnx (pip install kokoro-onnx), and the model folder
 KOKORO_DIR (default /tmp/voices) holding kokoro-v1.0.onnx and voices-v1.0.bin from the model-files-v1.0 release of
 github.com/thewh1teagle/kokoro-onnx (the same files the films use; see videos/make/README.md).
 """
-import sys, os, re, json, hashlib, subprocess, numpy as np
+import sys, os, re, json, hashlib, subprocess
 
 VOICE, SPEED = 'af_heart', 0.82          # calm for ages 4 to 8: about 150 words a minute
 LEAD, TAIL = 0.06, 0.30                  # seconds of quiet before and after a piece, so pieces join like sentences
@@ -38,9 +42,12 @@ console.log(JSON.stringify([...m].map(([k,t])=>({k,t}))))''', os.path.join(root,
 def name(k):
     return hashlib.sha1(f'{VOICE}|{SPEED}|{LEAD}|{TAIL}|{KBPS}|{k}'.encode()).hexdigest()[:10] + '.mp3'
 
-todo = [p for p in pieces if not os.path.exists(os.path.join(out, name(p['k'])))]
+pack = os.path.join(root, 'shared', 'voice-make', 'pack.js')
+have = set(json.loads(subprocess.check_output(['node', pack, room, '--have'], cwd=root)))   # in the room's packs or loose
+todo = [p for p in pieces if name(p['k']) not in have]
 print(f'{len(lines)} lines, {len(pieces)} pieces, {len(todo)} to record')
 if todo:
+    import numpy as np
     from kokoro_onnx import Kokoro
     d = os.environ.get('KOKORO_DIR', '/tmp/voices')
     K = Kokoro(d + '/kokoro-v1.0.onnx', d + '/voices-v1.0.bin')
@@ -64,15 +71,6 @@ if todo:
         w = len(p['t'].split()) / (len(a) / sr) * 60
         print(f'{len(a)/sr:5.2f}s {w:4.0f}wpm  {p["t"]}')
 
-keep = {name(p['k']) for p in pieces}
-for f in os.listdir(out):
-    if f.endswith('.mp3') and f not in keep: os.remove(os.path.join(out, f))
 clips = {p['k']: name(p['k']) for p in sorted(pieces, key=lambda p: p['k'])}
-size = sum(os.path.getsize(os.path.join(out, f)) for f in keep if os.path.exists(os.path.join(out, f)))
-with open(os.path.join(out, 'clips.js'), 'w') as f:
-    f.write(f'/* Made by shared/voice-make/make.py ({VOICE}, speed {SPEED}): {len(clips)} clips, {size/1e6:.1f} MB. Do not edit by hand.\n'
-            '   Each piece of a line (see shared/voice.js) → its recorded clip in this folder. */\n'
-            'var VOICE_CLIPS=' + json.dumps(clips, separators=(',', ':')).replace('","', '",\n"') + ';\n'
-            "if(typeof window!=='undefined'&&window.Voice)Voice.add('voice/',VOICE_CLIPS);\n"
-            "if(typeof module!=='undefined')module.exports=VOICE_CLIPS;\n")
-print(f'{len(clips)} clips, {size/1e6:.2f} MB')
+os.makedirs(out, exist_ok=True)
+subprocess.run(['node', pack, room, '--map', '--note', f'{VOICE}, speed {SPEED}'], input=json.dumps(clips).encode(), cwd=root, check=True)

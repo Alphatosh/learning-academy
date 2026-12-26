@@ -9,9 +9,9 @@
    uses the built-in voice for the whole line, so one line never mixes two voices. If a clip can't load (offline before
    it was ever heard, say), the rest of the line goes to the built-in voice.
 
-   Clips load only when they are first said, then the browser keeps them, so a family downloads only what they hear.
-   With sw.js (registered here) a page or clip that was used once also works offline, and the grown-ups' page can save
-   every clip at once. Talking speed (Slow, Normal, Fast) is one setting for the whole device, set on the grown-ups' page.
+   Clips load only when they are first said, then the device keeps them, so a family downloads only what they hear, and a
+   clip that was said once also works offline. A room's clips are kept in a few pack files (see load() below). With sw.js
+   (registered here) a page that was used once also works offline, and the grown-ups' page can save every clip at once. Talking speed (Slow, Normal, Fast) is one setting for the whole device, set on the grown-ups' page.
    Load this file, then the room's voice/clips.js (which calls Voice.add), then the world's academy.js.
    The same file runs in Node (require('shared/voice.js')) for the build script and the tests: split() and key() only. */
 (function(root){
@@ -45,11 +45,32 @@ let base='',clips=null,el=null,tok=0,timers=[];
 V.speedName=()=>{try{const v=localStorage.getItem(SPEED_KEY);return SPEEDS[v]?v:'normal'}catch(e){return 'normal'}};
 V.speed=()=>SPEEDS[V.speedName()];
 V.setSpeed=n=>{try{localStorage.setItem(SPEED_KEY,SPEEDS[n]?n:'normal')}catch(e){}};
-/* Each clip is fetched, then played from memory: the same few lines join up without a gap, and the offline copy
-   (sw.js) needs no special handling for audio. The newest 60 are kept in memory. */
-const blobs=new Map();
+/* Each clip is fetched, then played from memory: the same few lines join up without a gap. The newest 60 are kept in memory.
+   A room's clips are kept together in a few packs (voice/pack-<hex>.mp3, made by shared/voice-make/pack.js), so the site
+   has a few dozen voice files instead of thousands. Only a clip's own bytes are fetched from its pack (an HTTP Range
+   request), so a family still downloads only what they hear. Each clip is then saved on the device (in CACHE) under its
+   own name, voice/<10 hex>.mp3, so it plays offline next time; the grown-ups' page saves every clip the same way.
+   If the site sends the whole pack instead of the part asked for, the clip is cut from it (and the pack is kept in memory
+   for the next few clips). A clip that clips.js lists without a pack is fetched as a file of its own. */
+const MP3='audio/mpeg',at=new Map(),whole=new Map(),blobs=new Map();let box;
+const store=()=>{if(box===undefined){try{box=typeof caches!=='undefined'?caches.open(CACHE).catch(()=>null):Promise.resolve(null)}catch(e){box=Promise.resolve(null)}}return box};
+const abs=u=>{try{return new URL(u,location.href).href}catch(e){return u}};
+const typed=b=>typeof Blob!=='undefined'&&b instanceof Blob&&b.type!==MP3?b.slice(0,b.size,MP3):b;
+async function clip(url){const p=at.get(url);
+  if(!p){const r=await fetch(url);if(!r.ok)throw new Error('clip '+r.status);return r.blob()}
+  const [pack,s,n]=p,c=await store(),key=abs(url);
+  if(c)try{const hit=await c.match(key);if(hit)return typed(await hit.blob())}catch(e){}
+  let b;
+  if(whole.has(pack))b=(await whole.get(pack)).slice(s,s+n);
+  else{const r=await fetch(pack,{headers:{Range:`bytes=${s}-${s+n-1}`}});if(!r.ok)throw new Error('clip '+r.status);
+    if(r.status===206){b=await r.blob();if(b.size!=null&&b.size!==n)throw new Error('clip: wrong part of the pack')}
+    else{const all=r.blob();whole.set(pack,all);all.catch(()=>whole.delete(pack));
+      while(whole.size>2)whole.delete(whole.keys().next().value);b=(await all).slice(s,s+n)}}
+  b=typed(b);
+  if(c)try{c.put(key,new Response(b,{headers:{'Content-Type':MP3}})).catch(()=>{})}catch(e){}
+  return b}
 function load(url){if(blobs.has(url)){const b=blobs.get(url);blobs.delete(url);blobs.set(url,b);return b}
-  const b=fetch(url).then(r=>{if(!r.ok)throw new Error('clip '+r.status);return r.blob()}).then(x=>URL.createObjectURL(x));
+  const b=clip(url).then(x=>URL.createObjectURL(x));
   b.catch(()=>blobs.delete(url));blobs.set(url,b);
   while(blobs.size>60){const [k,v]=blobs.entries().next().value;blobs.delete(k);v.then(u=>URL.revokeObjectURL(u),()=>{})}
   return b}
@@ -67,8 +88,10 @@ function wake(){const a=player();if(a&&!woke&&a.paused){woke=true;tok++;clear();
   if(typeof removeEventListener==='function'){removeEventListener('pointerdown',wake,true);removeEventListener('keydown',wake,true)}}
 if(typeof addEventListener==='function'){addEventListener('pointerdown',wake,true);addEventListener('keydown',wake,true)}   // (test pages run without them)
 
-/* clips: {key: file name}. b: where the files are, from the page (usually 'voice/'). */
-V.add=(b,c)=>{base=b;clips=Object.assign(clips||{},c)};
+/* clips: {key: file name}. b: where the files are, from the page (usually 'voice/'). packs: [{f: pack file, c: [[clip file,
+   bytes], ...]}], the clips in each pack in order (shared/voice-make/pack.js writes them into clips.js). */
+V.add=(b,c,packs)=>{base=b;clips=Object.assign(clips||{},c);
+  (packs||[]).forEach(p=>{let s=0;p.c.forEach(([f,n])=>{at.set(b+f,[b+p.f,s,n]);s+=n})})};
 V.ready=()=>!!clips&&!!player();
 V.has=text=>!!clips&&split(text).every(p=>clips[key(p)]);
 /* Play a line. o.onend: called when it's over (or stopped by an error). o.rate: 1 is normal.
@@ -99,17 +122,23 @@ V.play=(text,o={})=>{if(!V.ready())return false;const ps=split(text),files=ps.ma
   a.pause();next();return true};
 V.stop=()=>{tok++;clear();if(el){el.onended=el.onerror=el.onplaying=null;try{el.pause()}catch(e){}}};
 V.speaking=()=>!!el&&!el.paused&&!el.ended&&el.src!==SILENT;
-/* The grown-ups' page: save every clip of every room on this device (list in shared/voice-files.json), or remove them.
-   onstep(done,total) reports progress. Resolves to {saved, failed}. */
+/* The grown-ups' page: save every clip of every room on this device, or remove them. shared/voice-files.json lists every
+   pack and the clips in it; a pack is fetched whole only if some of its clips aren't saved yet, then cut into its clips,
+   each saved under its own name. onstep(done,total) reports progress in clips. Resolves to {saved, failed, full, total}. */
 V.saveAll=async(onstep,signal)=>{
-  const listUrl=new URL('voice-files.json',V.sharedUrl).href,files=(await (await fetch(listUrl)).json()).files;
+  const listUrl=new URL('voice-files.json',V.sharedUrl).href,J=await (await fetch(listUrl)).json(),packs=J.packs,total=J.clips;
   const c=await caches.open(CACHE),root=new URL('../',V.sharedUrl).href;let done=0,failed=0,k=0,full=false;
-  async function worker(){while(k<files.length){if(signal&&signal.aborted)return;const u=root+files[k++];
-    try{if(!(await c.match(u))){const r=await fetch(u);if(r.ok)await c.put(u,r);else failed++}}
-    catch(e){failed++;if(e&&e.name==='QuotaExceededError'){full=true;k=files.length}}   // the device is full: stop
-    done++;if(onstep)onstep(done,files.length)}}
-  await Promise.all([worker(),worker(),worker(),worker()]);return{saved:done-failed,failed,full,total:files.length}};
-V.removeAll=async()=>{try{return await caches.delete(CACHE)}catch(e){return false}};
+  const step=()=>{if(onstep)onstep(done,total)};
+  async function worker(){while(k<packs.length){if(signal&&signal.aborted)return;const p=packs[k++],dir=root+p.f.replace(/[^/]*$/,'');
+    const miss=[];let s=0,left=p.c.length;
+    for(const [f,n] of p.c){if(await c.match(dir+f)){done++;left--}else miss.push([dir+f,s,n]);s+=n}step();
+    if(!miss.length)continue;
+    try{const r=await fetch(root+p.f);if(!r.ok)throw new Error('pack '+r.status);const all=await r.blob();
+      for(const [u,s,n] of miss){if(signal&&signal.aborted)return;
+        await c.put(u,new Response(all.slice(s,s+n,MP3),{headers:{'Content-Type':MP3}}));done++;left--;step()}}
+    catch(e){failed+=left;done+=left;step();if(e&&e.name==='QuotaExceededError'){full=true;k=packs.length}}}}   // the device is full: stop
+  await Promise.all([worker(),worker(),worker()]);return{saved:done-failed,failed,full,total}};
+V.removeAll=async()=>{box=undefined;try{return await caches.delete(CACHE)}catch(e){return false}};
 V.savedCount=async()=>{try{const c=await caches.open(CACHE);return (await c.keys()).filter(r=>/\/voice\/[0-9a-f]{10}\.mp3$/.test(r.url)).length}catch(e){return 0}};
 root.Voice=V;
 })(typeof window!=='undefined'?window:this);

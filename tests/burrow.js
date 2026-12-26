@@ -239,6 +239,7 @@ store['academy-profiles']=JSON.stringify({v:1,list:[{id:'p1',avatar:'fox',name:'
   ok(SP.every(s=>s.x-22>=28&&s.x+22<=372&&s.y-22>=46&&s.y+22<=250),'every spot is inside the burrow');
   const V=require(path.join(ROOT,'shared/voice.js'));
   for(const room of ['burrow','science-explorers/weather','science-explorers/senses','science-explorers/plants','science-explorers/float','math-arcade/lab','math-arcade/shapes','math-arcade/graphs','globe-trotters/continents','globe-trotters/canada','biology-lab/habitats','chemistry-lab/states','physics-lab/forces','physics-lab/machines','physics-lab/magnets','physics-lab/light','physics-lab/circuits']){const clips=require(path.join(ROOT,room,'voice/clips.js')),lines=require(path.join(ROOT,room,'voice/lines.js'));
-    const miss=lines.flatMap(l=>V.split(l)).filter(p=>!clips[V.key(p)]||!fs.existsSync(path.join(ROOT,room,'voice',clips[V.key(p)])));
+    const packed=require(path.join(ROOT,'shared/voice-make/pack.js')).read(path.join(ROOT,room,'voice')).at;
+    const miss=lines.flatMap(l=>V.split(l)).filter(p=>!clips[V.key(p)]||!packed.has(clips[V.key(p)]));
     ok(!miss.length,`${room}: every listed line has its clips${miss.length?' (missing: '+miss.slice(0,3).join(' | ')+')':''}`)}
   console.log(fails?`${fails} problem(s)`:'All good');process.exit(fails?1:0)})();

@@ -1,5 +1,6 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 39 clips, 0.5 MB. Do not edit by hand.
-   Each piece of a line (see shared/voice.js) → its recorded clip in this folder. */
+/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 39 clips in 1 pack, 0.5 MB. Do not edit by hand.
+   VOICE_CLIPS: each piece of a line (see shared/voice.js) → its recorded clip. VOICE_PACKS: the files in this folder that
+   hold the clips (shared/voice-make/pack.js), each with its clips and their sizes in bytes, in order. */
 var VOICE_CLIPS={"1":"3efa52e02f.mp3",
 "2":"35141dac7b.mp3",
 "3":"16211a05f5.mp3",
@@ -39,5 +40,44 @@ var VOICE_CLIPS={"1":"3efa52e02f.mp3",
 "you heard ta ta ta shh":"26ead17182.mp3",
 "you heard ta ti ti shh shh":"a3081f5e3f.mp3",
 "you heard ti ti ta shh ti ti":"47ec4ef73a.mp3"};
-if(typeof window!=='undefined'&&window.Voice)Voice.add('voice/',VOICE_CLIPS);
+var VOICE_PACKS=[{"f":"pack-8545271e0f.mp3","c":[["3efa52e02f.mp3",5157],
+["35141dac7b.mp3",5157],
+["16211a05f5.mp3",5637],
+["c7d36b47ad.mp3",5397],
+["6348e1d8bf.mp3",17157],
+["a8ce66951c.mp3",11517],
+["4312d0b9aa.mp3",5877],
+["c26dd31502.mp3",11277],
+["b8d46b1bf2.mp3",22077],
+["f51c508584.mp3",6837],
+["348d3179b9.mp3",11277],
+["d01d289606.mp3",18477],
+["09a8af9657.mp3",8637],
+["8c19f73e21.mp3",9237],
+["eaad53fa6f.mp3",8997],
+["46622cc31e.mp3",10437],
+["c4ea8562c6.mp3",11037],
+["e3ed2e7bd5.mp3",13917],
+["4118cc3972.mp3",22797],
+["752e36a3ac.mp3",24237],
+["bf4f0b1e1c.mp3",16677],
+["cbee4519d0.mp3",14157],
+["f678e5759d.mp3",12357],
+["156169673e.mp3",11277],
+["1ef98feb6e.mp3",9357],
+["a6b835b850.mp3",7317],
+["66c6309c8e.mp3",7917],
+["d6ce84192e.mp3",8517],
+["c5dcf49f31.mp3",17637],
+["d4205595b7.mp3",8877],
+["8f5557fedb.mp3",9597],
+["a8353c3ab2.mp3",17877],
+["f025ded3c9.mp3",13437],
+["67937d0188.mp3",18117],
+["82300b74a4.mp3",16317],
+["91c0ea4e8f.mp3",16677],
+["26ead17182.mp3",14157],
+["a3081f5e3f.mp3",17877],
+["47ec4ef73a.mp3",17157]]}];
+if(typeof window!=='undefined'&&window.Voice)Voice.add('voice/',VOICE_CLIPS,VOICE_PACKS);
 if(typeof module!=='undefined')module.exports=VOICE_CLIPS;
