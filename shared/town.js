@@ -21,13 +21,14 @@ const CSS=`
 .town .bubble p{margin:0}.town .bubble .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
 .town .bubble .btn{min-height:44px}
 .town .spk{width:44px;height:44px;border-radius:50%;border:0;background:#173b66;color:#fff;font-size:20px;cursor:pointer}
-.town .street{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,150px),1fr));gap:14px 12px;margin:0;padding:0;list-style:none}
+.town .street{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(30%,140px),1fr));gap:12px 8px;margin:0;padding:0;list-style:none}
 .town .street li{display:flex}
 .town .bld{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;color:#fff;text-decoration:none;border-radius:16px;padding:6px 4px 8px;background:rgba(255,255,255,.06)}
 .town .bld:hover{background:rgba(255,255,255,.14)}
 .town .bld:focus-visible{outline:4px solid #ffe27a;outline-offset:2px}
 .town .bld svg{width:100%;max-width:150px;height:auto;display:block}
 .town .bld b{font:800 17px/1.15 'Baloo 2',Nunito,sans-serif;text-align:center}
+@media(max-width:560px){.town .bld b{font-size:14px}.town .bld small{font-size:12px}.town .bubble{font-size:16px}}
 .town .bld small{font-size:14px;opacity:.9;text-align:center}
 .town .win{transition:fill .6s}
 .town .win.lit{filter:drop-shadow(0 0 3px #ffe27a)}
@@ -85,7 +86,7 @@ function paint(el){if(!el||!window.Mastery||!window.AcademyMap)return;style();co
       done=rooms.reduce((a,x)=>a+x.done,0),total=rooms.reduce((a,x)=>a+x.total,0);
     const label=`${W.name}: ${rooms.length} room${rooms.length===1?'':'s'}, ${lit} lit${total?`, ${done} of ${total} levels mastered`:''}`;
     return`<li><a class="bld" href="${esc(W.folder)}index.html" aria-label="${esc(label)}">${building(W,rooms,i)}<b>${esc(W.name)}</b><small>${lit?`${lit} of ${rooms.length} lit`:rooms.some(x=>x.played)?'Lights coming on':'Not visited yet'}</small></a></li>`}).join('');
-  el.innerHTML=`${STARS}<h2 id="townT">Wickhollow</h2>
+  el.innerHTML=`${STARS}<h2 id="townT">Your town</h2>
     <div class="square">${WICK}<div class="bubble" aria-live="polite"><p><b>${esc(w.say)}</b>${w.more?' '+esc(w.more):''}</p>
       <div class="row"><button class="spk" id="wickSay" aria-label="Hear Wick">🔊</button>${w.href?`<a class="btn go" href="${esc(w.href)}">${esc(w.go)}</a>`:''}</div></div></div>
     <ul class="street">${bldgs}</ul>
