@@ -88,4 +88,29 @@ const two=()=>JSON.stringify({list:[{id:'p1',avatar:'fox',name:''},{id:'p2',avat
     ok(got[room+'-1']&&!got[room+'-2'],`${page.split('/')[0]}: level 1 at 3 stars in every game gets its sticker, level 2 (not all at 3) does not`);
     ok(w.document.querySelector('.lvl .stk'),'and the level card shows it');w.close()}
 
+  console.log('The town on the home page');
+  {const P3={list:[{id:'p1',avatar:'fox',name:''},{id:'p2',avatar:'owl',name:''}],current:'p1',next:3,adopted:{'code-':1,'geo-':1}};
+    store={'academy-profiles':JSON.stringify(P3),'geo-p1.can-best':JSON.stringify({1:3,2:3,3:3,4:3}),'code-p1.bin-best':JSON.stringify({1:3}),
+      'hub-p1.played':JSON.stringify({'code-quest/binary/':Date.now()-500,'globe-trotters/canada/':Date.now()})};
+    w=await open('index.html');const d=w.document,T=d.getElementById('town');
+    ok(T.querySelectorAll('.bld').length===M.WORLDS.length,`one building per world (${M.WORLDS.length})`);
+    ok(T.querySelectorAll('.win').length===M.ROOMS.length,`one window per room (${M.ROOMS.length})`);
+    const gt=[...T.querySelectorAll('.bld')].find(a=>a.getAttribute('href')==='globe-trotters/index.html'),cq=[...T.querySelectorAll('.bld')].find(a=>a.getAttribute('href')==='code-quest/index.html');
+    ok(gt&&gt.querySelectorAll('.win.lit').length===1&&/1 lit, 4 of 8 levels mastered/.test(gt.getAttribute('aria-label')),'Globe Trotters: Canada\'s window is lit, and the building says so');
+    const bw=[...cq.querySelectorAll('.win')].find(r=>/Binary Bulbs/.test(r.textContent));
+    ok(bw&&!bw.classList.contains('lit')&&+bw.getAttribute('fill-opacity')>.4&&/1 of 4 levels mastered/.test(bw.textContent),'Code Quest: the Binary Bulbs window glows a little (1 of 4)');
+    const dark=[...cq.querySelectorAll('.win')].find(r=>/Robot Path/.test(r.textContent));ok(dark&&dark.getAttribute('fill')==='#22304d','a room not played yet is dark');
+    const go=T.querySelector('.bubble a');ok(/Binary Bulbs/.test(T.querySelector('.bubble').textContent)&&go&&go.getAttribute('href')==='code-quest/binary/index.html','Wick suggests Binary Bulbs (played, not lit), with a way there');
+    const said=[];const V=w.Voice;V.play=(t,o)=>{said.push(t);return true};T.querySelector('#wickSay').click();
+    ok(said[0]==="Let's go back to Binary Bulbs! You've mastered 1 of 4 levels there.",'the speaker button reads Wick\'s words');
+    /* every line Wick can say has a recording */
+    const clips={};const vb={window:{},VOICE_CLIPS:null};vm.createContext(vb);vm.runInContext(fs.readFileSync(path.join(ROOT,'voice/clips.js'),'utf8'),vb);
+    const VV=require(path.join(ROOT,'shared/voice.js')),C=vb.VOICE_CLIPS||{},lines=require(path.join(ROOT,'voice/lines.js'));
+    const miss=lines.flatMap(l=>VV.split(l)).filter(p=>!C[VV.key(p)]);ok(!miss.length,`every line Wick can say is recorded (${lines.length} lines)${miss.length?': missing '+miss.slice(0,3).join(' | '):''}`);
+    /* another player: their own town */
+    w.Profiles.select('p2');await sleep(30);
+    ok(T.querySelectorAll('.win.lit').length===0&&/Pick any place to start/.test(T.querySelector('.bubble').textContent),'switching player shows their own town (nothing lit, Wick says to pick a place)');
+    ok(d.querySelector('.worlds')&&d.querySelectorAll('.worlds .world').length>=M.WORLDS.length,'the plain list of worlds is still below the town');
+    w.close()}
+
   console.log(fails?`${fails} problem(s)`:'All good');process.exit(fails?1:0)})();
