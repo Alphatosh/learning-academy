@@ -67,7 +67,8 @@ const ROOMS=[
   R('geo','continents/','🌍','Continents & Oceans','The seven continents, the five oceans, and Canada’s three coasts',['geo.cont.','geo.ocean.','geo.fact.','geo.compass.cont.']),
   R('geo','canada/','🍁','Canada','The provinces and territories, their capitals, and their neighbours',['geo.can.','geo.cap.','geo.canfact.','geo.ticket.can.']),
   R('meas','compare/','🐭','Compare It','Taller, longer, heavier and holds more, and putting things in order',['meas.cmp.','meas.head.cmp.']),
-  R('meas','clock/','🕐','Tell the Time',"O'clock to the minute, on a clock with hands and a digital clock",['meas.clock.','meas.head.clock.'])];
+  R('meas','clock/','🕐','Tell the Time',"O'clock to the minute, on a clock with hands and a digital clock",['meas.clock.','meas.head.clock.']),
+  R('meas','ruler/','📏','Ruler Room','Paper clips, centimetres, metres, all the way round a shape, and millimetres',['meas.len.','meas.head.len.'])];
 ROOMS.forEach(r=>{r.path=WORLDS.find(w=>w.id===r.world).folder+r.folder});
 const world=id=>WORLDS.find(w=>w.id===id);
 const roomAt=path=>ROOMS.find(r=>r.path===path)||null;
