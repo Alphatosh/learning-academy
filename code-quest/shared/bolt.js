@@ -31,4 +31,6 @@ const CSS=`.bf .b-happy,.bf .b-bonk{display:none}
 function style(){if(typeof document==='undefined'||document.getElementById('bolt-css'))return;const s=document.createElement('style');s.id='bolt-css';s.textContent=CSS;document.head.appendChild(s)}
 const inner=()=>{style();return INNER};
 function svg(o={}){style();return`<svg class="boltpic ${o.mood||''} ${o.cls||''}" viewBox="0 0 100 100" role="img" aria-label="${o.label||'Bolt the robot'}">${INNER}</svg>`}
-return{inner,svg}})();
+/* Bolt.says(html,mood): Bolt with a speech bubble (code.css .boltsays), used on the end card */
+function says(html,mood=''){return`<div class="boltsays ${mood}">${svg({mood,label:'Bolt says'})}<div class="bubble">${html}</div></div>`}
+return{inner,svg,says}})();
