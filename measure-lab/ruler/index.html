@@ -36,7 +36,7 @@
 .nudge button:disabled{opacity:.45;cursor:default}
 .cap{font:800 24px/1.25 'Baloo 2',sans-serif;color:var(--accent2);margin:0;min-height:1.25em;text-align:center}
 .hint{margin:0;font-weight:700;color:var(--soft);max-width:46ch;text-align:center}
-.ways{display:grid;gap:10px;width:100%;max-width:600px}
+.ways{display:grid;gap:10px;width:100%;max-width:560px}
 .pic{border:3px solid var(--line);border-radius:20px;background:var(--card);padding:6px;cursor:pointer;color:var(--ink);display:block;width:100%}
 .pic:hover{border-color:var(--sun)}
 .pic.good{border-color:var(--good);box-shadow:0 0 0 4px var(--good)}
@@ -48,7 +48,7 @@ div.pic{cursor:default}div.pic:hover{border-color:var(--line)}div.pic.good:hover
 .groups>div{border:2px solid var(--line);border-radius:18px;padding:10px 18px;text-align:center}
 .groups b{font:800 22px 'Baloo 2',sans-serif;color:var(--accent2);display:block}
 .groups .emo{font-size:54px}
-.lens{width:min(360px,100%);height:auto;display:block}
+.sv.lens{max-width:360px}
 .ladder{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;font:800 24px 'Baloo 2',sans-serif}
 .ladder span{padding:10px 18px;border-radius:16px;background:var(--bg);border:2px solid var(--line)}
 .ladder i{font-style:normal;color:var(--accent2)}
@@ -98,7 +98,7 @@ function thing(kind,len,col){const c=col||blue,d=shade(c,.65),L=len-1;
 /* one unit, w wide and 30 high, at x */
 function unit(u,x,i=0,o=1){const w=X.UNITS[u].len*CM;
   if(u==='cube')return`<rect x="${x+1}" y="1" width="${w-2}" height="28" rx="3" fill="${i%2?'#ffcf3d':'#ffb52e'}" stroke="#7a5a00" stroke-width="2" opacity="${o}"/>`;
-  if(u==='clip')return`<g opacity="${o}"><rect x="${x+1}" y="3" width="${w-2}" height="24" rx="12" fill="${i%2?'#c9d6f7':'#e3e9fb'}" stroke="none"/><path d="M${x+w-24} 21H${x+17}a6 6 0 0 1 0-12H${x+w-14}a5 5 0 0 1 0 17H${x+14}a11 11 0 0 1 0-22H${x+w-22}" fill="none" stroke="#3c4fa8" stroke-width="3" stroke-linecap="round" transform="translate(0 -.5)"/></g>`;
+  if(u==='clip')return`<g opacity="${o}"><rect x="${x+1}" y="3" width="${w-2}" height="24" rx="12" fill="${i%2?'#c9d6f7':'#e3e9fb'}" stroke="none"/><path d="M${x+w-22} 3H${x+13.5}a12 12 0 0 0 0 24H${x+w-11.5}a10 10 0 0 0 0-20H${x+17}a6 6 0 0 0 0 13H${x+w-24}" fill="none" stroke="#3c4fa8" stroke-width="3" stroke-linecap="round"/></g>`;
   return`<rect x="${x+1}" y="6" width="${w-2}" height="18" rx="9" fill="${i%2?'#e6c088':'#f0d3a4'}" stroke="#8a5a2b" stroke-width="2" opacity="${o}"/>`}
 const row=(u,n)=>Array.from({length:n},(_,i)=>unit(u,i*X.UNITS[u].len*CM,i)).join('');
 const ends=(L,h)=>`<path d="M0 0V${h}M${L*CM} 0V${h}" stroke="#7a7f8a" stroke-width="2.5" stroke-dasharray="5 5"/>`;
@@ -106,7 +106,7 @@ const ends=(L,h)=>`<path d="M0 0V${h}M${L*CM} 0V${h}" stroke="#7a7f8a" stroke-wi
 const measured=(o,rows,label)=>{const h=54+rows.length*38;return svg(h+4,`<g transform="translate(${X0} 2)">${ends(o.L,h)}${thing(o.kind,o.L*CM,o.col)}${rows.map(([u,n],i)=>`<g transform="translate(0 ${50+i*38})">${row(u,n)}</g>`).join('')}</g>`,label)};
 /* measured right, with gaps, or with overlaps: the units always start and stop at the two ends of the thing */
 function way(o,w){const u=X.UNITS[o.unit],n=o.L/u.len,k=w==='right'?n:w==='gap'?n-1:n+2,step=(o.L-u.len)/(k-1)*CM;
-  return svg(96,`<g transform="translate(${X0} 2)">${thing(o.kind,o.L*CM,o.col)}<g transform="translate(0 54)">${Array.from({length:k},(_,i)=>`<g transform="translate(0 ${w==='over'&&i%2?8:0})">${unit(o.unit,i*step,i,w==='over'?.82:1)}</g>`).join('')}</g></g>`)}
+  return svg(96,`<g transform="translate(${X0} 2)">${thing(o.kind,o.L*CM,o.col)}<g transform="translate(0 54)">${Array.from({length:k},(_,i)=>`<g transform="translate(0 ${w==='over'&&i%2?8:0})">${unit(o.unit,i*step,i,w==='over'?.82:1)}</g>`).join('')}</g></g>`,'','',o.L*CM+X0*2)}
 const WAYSAY={right:'end to end, touching',gap:'with spaces between them',over:'on top of each other in places'};
 
 /* ---------- The ruler: 0 to n centimetres, with the little millimetre marks when mm is on ---------- */
@@ -140,7 +140,7 @@ function twoPic(el,two){const a=two[0],b=two[1],lo=Math.min(a.L,b.L),hi=Math.max
 const mmLabel=n=>`It ends ${n%10?`${n%10} little mark${n%10>1?'s':''} past the ${Math.floor(n/10)}`:`at the ${n/10}`}.`;
 function lens(n,col){const Z=20,c=180;let t='';   // 20 pixels a millimetre, 8 either side
   for(let i=Math.max(0,n-9);i<=Math.min(100,n+9);i++){const x=c+(i-n)*Z,big=i%10===0;t+=`<path d="M${x} 52v${big?34:i%5?17:25}" stroke="#4a3700" stroke-width="${big?4:2.4}"/>`+(big?`<text x="${x}" y="107" text-anchor="middle" font-size="24" fill="#2e2300">${i/10}</text>`:'')}
-  return`<svg class="lens" viewBox="0 0 360 122" aria-hidden="true"><defs><clipPath id="lc"><rect x="4" y="4" width="352" height="114" rx="26"/></clipPath></defs><g clip-path="url(#lc)"><rect width="360" height="122" style="fill:light-dark(#eef2fb,#262c3d)"/><rect x="${Math.max(-20,c-n*Z)}" y="52" width="${Math.min(400,(100-n)*Z+c)-Math.max(-20,c-n*Z)+20}" height="80" fill="#f2c230"/>${t}<rect x="${Math.max(-20,c-n*Z)}" y="14" width="${c-Math.max(-20,c-n*Z)}" height="36" fill="${col||blue}"/><path d="M${c} 8V52" stroke="#e8412c" stroke-width="3" stroke-dasharray="5 4"/></g><rect x="4" y="4" width="352" height="114" rx="26" fill="none" stroke="#3c4fa8" stroke-width="7"/></svg>`}
+  return`<svg class="lens sv" viewBox="0 0 360 122" aria-hidden="true"><defs><clipPath id="lc"><rect x="4" y="4" width="352" height="114" rx="26"/></clipPath></defs><g clip-path="url(#lc)"><rect width="360" height="122" style="fill:light-dark(#eef2fb,#262c3d)"/><rect x="${Math.max(-20,c-n*Z)}" y="52" width="${Math.min(400,(100-n)*Z+c)-Math.max(-20,c-n*Z)+20}" height="80" fill="#f2c230"/>${t}<rect x="${Math.max(-20,c-n*Z)}" y="14" width="${c-Math.max(-20,c-n*Z)}" height="36" fill="${col||blue}"/><path d="M${c} 8V52" stroke="#e8412c" stroke-width="3" stroke-dasharray="5 4"/></g><rect x="4" y="4" width="352" height="114" rx="26" fill="none" stroke="#3c4fa8" stroke-width="7"/></svg>`}
 function mmPic(el,o){el.insertAdjacentHTML('beforeend',svg(112,`<g transform="translate(${X0} 6)">${thing(o.kind,o.L*MM,o.col)}</g><g transform="translate(${X0} 56)">${rulerG(10,48,true)}</g>`,`A ${o.kind} above a ruler with millimetre marks. It starts at 0. ${mmLabel(o.L)}`)+`<p class="hint">🔎 The end, up close:</p>`+lens(o.L,o.kind==='carrot'?'#f08a24':o.col))}
 
 /* ---------- Milli's plank: drag its end to the right length ---------- */
