@@ -61,7 +61,11 @@ const CSS=`.oz .o-happy,.oz .o-think,.oz .o-hmm{display:none}
 .happy .oz .o-ready,.think .oz .o-ready{display:none}.happy .oz .o-happy{display:inline}
 .think .oz .o-think,.think .oz .o-hmm{display:inline}.think .oz .o-smile{display:none}
 .happy .oz .o-wave{animation:owave .6s 2}@keyframes owave{50%{transform:rotate(-14deg)}}.oz .o-wave{transform-origin:74px 60px}
-@media(prefers-reduced-motion:reduce){.happy .oz .o-wave{animation:none}}`;
+@media(prefers-reduced-motion:reduce){.happy .oz .o-wave{animation:none}}
+.lvl .stk{display:block;width:48px;height:48px;margin-top:4px}.lvl .stk svg{width:100%;height:100%;display:block}
+.newstk{width:min(140px,38vw);margin:8px auto;animation:stk-in .9s cubic-bezier(.2,1.4,.4,1)}.newstk svg{width:100%;height:auto;display:block}
+@keyframes stk-in{0%{transform:scale(.2) rotate(-30deg);opacity:0}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.newstk{animation:none}}`;
 function style(){if(typeof document==='undefined'||document.getElementById('ozzie-css'))return;const s=document.createElement('style');s.id='ozzie-css';s.textContent=CSS;document.head.appendChild(s)}
 const inner=()=>{style();return INNER};
 function svg(o={}){style();return`<svg class="ozpic ${o.mood||''} ${o.cls||''}" viewBox="0 0 110 100" role="img" aria-label="${o.label||'Ozzie the octopus'}">${INNER}</svg>`}
@@ -138,9 +142,14 @@ function room(R,hooks){
       got1?`Experiments done! You earned a star and a ${T.name}.`:'Experiments done! You earned a star.');
     $('#again').onclick=()=>{route();$('#stage').scrollIntoView({block:'start'})}}
   /* s: stars for this round (shown), add: stars added to the total, extra: more html for the card. */
+  /* 3 stars in a level's game (mastered): the first time, Ozzie gives the level's sticker for My Burrow (shared/burrow.js) */
   function finishPlay({s,add,extra='',say='',title}){if(add)A.addStars(add);const nx=R.levels[lv.n],open=nx&&isOpen(R.id,nx.n);
-    finish(`<h2>${title||R.doneTitle}</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>${extra}
-      <div class="row" style="justify-content:center">${open?`<a class="btn acc" href="#${nx.n}">Next: Level ${nx.n} &rarr;</a>`:nx?`<a class="btn acc" href="#${lv.n}-practice">Do the experiments to open level ${nx.n}</a>`:''}<button class="btn ${nx?'alt':'acc'}" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Chemistry Lab</a></div>`,say);
+    const sid=R.id+'-'+lv.n,B=window.Burrow,stk=s===3&&B&&B.STICKERS[sid]&&B.give(sid),SK=stk&&B.STICKERS[sid];
+    if(stk){setTimeout(()=>Sfx.play('good'),900);say+=` Ozzie gives you a sticker for your burrow: the ${SK.name}!`}
+    const gift=stk?`<div class="newstk" role="img" aria-label="A new sticker: ${esc(SK.name)}">${B.svg(sid)}</div>${Ozzie.says(`<p><b>Here is a sticker for your burrow: the ${esc(SK.name)}!</b></p>`,'happy')}`
+      :s<3&&B&&B.STICKERS[sid]&&!B.has(sid)?'<p>Get 3 stars to earn a sticker for your burrow.</p>':'';
+    finish(`<h2>${title||R.doneTitle}</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>${extra}${gift}
+      <div class="row" style="justify-content:center">${stk?'<a class="btn acc" href="../../burrow/index.html"><span aria-hidden="true">🏡</span> Put it in my burrow</a>':''}${open?`<a class="btn ${stk?'alt':'acc'}" href="#${nx.n}">Next: Level ${nx.n} &rarr;</a>`:nx?`<a class="btn ${stk?'alt':'acc'}" href="#${lv.n}-practice">Do the experiments to open level ${nx.n}</a>`:''}<button class="btn ${nx?'alt':'acc'}" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Chemistry Lab</a></div>`,say);
     $('#again').onclick=()=>{route();$('#stage').scrollIntoView({block:'start'})}}
   function frame(){$('#stage').innerHTML='<div id="game"></div><div class="done" id="done" hidden></div>'}
   function route(){A.hush();Sfx.roll(0);clearTimeout(timer);if(hooks.stop)hooks.stop();const [n,step,arg]=location.hash.slice(1).split('-');
