@@ -69,6 +69,34 @@ const ROOMS=[
   R('meas','compare/','🐭','Compare It','Taller, longer, heavier and holds more, and putting things in order',['meas.cmp.','meas.head.cmp.']),
   R('meas','clock/','🕐','Tell the Time',"O'clock to the minute, on a clock with hands and a digital clock",['meas.clock.','meas.head.clock.'])];
 ROOMS.forEach(r=>{r.path=WORLDS.find(w=>w.id===r.world).folder+r.folder});
+/* What the Wickhollow town map (shared/mastery.js) reads for each room: how many levels it has, and the save that keeps
+   each level's best game stars ({level: stars}; 3 stars = mastered). keys: the level names when they aren't 1, 2, 3...
+   A room with no such save counts its My Burrow stickers (one per level), and a room with no levels (levels:0) lights up
+   once it has been played. A new room, or a room that moves to another world, adds or moves its line here. */
+const TRACK={
+  'math-arcade/race/':{levels:0},'math-arcade/arena/':{levels:0},'math-arcade/pond/':{levels:0},'math-arcade/lab/':{levels:7},
+  'math-arcade/shapes/':{levels:8,best:'shapes-best'},'math-arcade/graphs/':{levels:8,best:'graphs-best'},
+  'reading-town/garden/':{levels:5,best:'read-best'},'reading-town/harbor/':{levels:5,best:'read-rhyme-best'},
+  'reading-town/yard/':{levels:7,best:'read-yard-best'},'reading-town/bridge/':{levels:5,best:'read-bridge-best'},
+  'reading-town/speedway/':{levels:4,best:'read-speed-best'},
+  'reading-town/library/':{levels:8,best:'read-story-best',keys:['1','2','3','4','p1','p2','p3','p4']},
+  'music-studio/keys/':{levels:3,best:'keys-best'},'music-studio/notes/':{levels:4,best:'notes-best'},
+  'music-studio/rhythm/':{levels:3,best:'rhythm-best'},'music-studio/ear/':{levels:3,best:'ear-best'},
+  'music-studio/play/':{levels:3,best:'play-best'},'music-studio/sing/':{levels:5,best:'sing-best'},
+  'writing-workshop/trace/':{levels:10,best:'trace-best'},'writing-workshop/sentence/':{levels:7,best:'sentence-best'},
+  'writing-workshop/fixit/':{levels:8,best:'fixit-best'},'writing-workshop/story/':{levels:0},
+  'code-quest/robot-path/':{levels:4},'code-quest/loop-land/':{levels:4},'code-quest/block-builder/':{levels:4},
+  'code-quest/turtle/':{levels:6},'code-quest/game-maker/':{levels:5},'code-quest/python/':{levels:6},
+  'code-quest/kitchen/':{levels:4},'code-quest/binary/':{levels:4,best:'bin-best'},'code-quest/inside/':{levels:4},
+  'code-quest/safe/':{levels:3},
+  'science-explorers/senses/':{levels:4,best:'senses-best'},'science-explorers/float/':{levels:4,best:'float-best'},
+  'science-explorers/weather/':{levels:4,best:'weather-best'},'science-explorers/plants/':{levels:4,best:'plants-best'},
+  'physics-lab/forces/':{levels:4},'physics-lab/magnets/':{levels:4},'physics-lab/light/':{levels:4},
+  'physics-lab/circuits/':{levels:4},'physics-lab/machines/':{levels:4},
+  'biology-lab/habitats/':{levels:4},'chemistry-lab/states/':{levels:4},
+  'globe-trotters/continents/':{levels:4,best:'cont-best'},'globe-trotters/canada/':{levels:4,best:'can-best'},
+  'measure-lab/compare/':{levels:5,best:'cmp-best'},'measure-lab/clock/':{levels:5,best:'clock-best'}};
+ROOMS.forEach(r=>Object.assign(r,{levels:0},TRACK[r.path]||{}));
 const world=id=>WORLDS.find(w=>w.id===id);
 const roomAt=path=>ROOMS.find(r=>r.path===path)||null;
 /* names: shared/skill-names.js, {id: [room path, plain name]} */
