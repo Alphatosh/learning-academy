@@ -1,5 +1,6 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 38 clips, 0.5 MB. Do not edit by hand.
-   Each piece of a line (see shared/voice.js) → its recorded clip in this folder. */
+/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 38 clips in 1 pack, 0.5 MB. Do not edit by hand.
+   VOICE_CLIPS: each piece of a line (see shared/voice.js) → its recorded clip. VOICE_PACKS: the files in this folder that
+   hold the clips (shared/voice-make/pack.js), each with its clips and their sizes in bytes, in order. */
 var VOICE_CLIPS={"after 1 2 3 4 play it 8 times once on every beat":"5f4b40f10e.mp3",
 "c is the white key just left of the 2 black keys":"da28834b7e.mp3",
 "d sits in the middle of the 2 black keys":"e9ef7ddd6a.mp3",
@@ -38,5 +39,43 @@ var VOICE_CLIPS={"after 1 2 3 4 play it 8 times once on every beat":"5f4b40f10e.
 "this note is g":"37733579aa.mp3",
 "when the studio hears it the key lights up":"c83c752253.mp3",
 "your other fingers rest on d e f and g one finger for each key":"b4e3e7516b.mp3"};
-if(typeof window!=='undefined'&&window.Voice)Voice.add('voice/',VOICE_CLIPS);
+var VOICE_PACKS=[{"f":"pack-ea3277c8c3.mp3","c":[["5f4b40f10e.mp3",24957],
+["da28834b7e.mp3",19437],
+["e9ef7ddd6a.mp3",15117],
+["5bf0aac66a.mp3",19437],
+["1544ffb36c.mp3",20277],
+["60d79a97a0.mp3",6597],
+["f8de05fddf.mp3",6837],
+["7b604fa28b.mp3",29757],
+["d3b6dfb599.mp3",21717],
+["718160e301.mp3",10677],
+["ee2ffa4071.mp3",10677],
+["5138a81d28.mp3",8997],
+["1d6e3e2322.mp3",13797],
+["df23a2e247.mp3",12837],
+["f51c508584.mp3",6837],
+["22befacab4.mp3",10797],
+["d6ff1c87f7.mp3",9357],
+["cf16e09a39.mp3",9357],
+["d45193caff.mp3",9477],
+["adac37baa7.mp3",9957],
+["b923f56959.mp3",9957],
+["65afb3f51d.mp3",16557],
+["8505915916.mp3",8757],
+["ecd8c64b39.mp3",17517],
+["43313ba47b.mp3",15237],
+["c749a5b64f.mp3",11157],
+["77695fb66c.mp3",9117],
+["01860264ca.mp3",9117],
+["e61d03dd81.mp3",8997],
+["b230885ae3.mp3",18117],
+["e18e6419f5.mp3",20637],
+["327b8ca469.mp3",8517],
+["1a1c8d7d53.mp3",8397],
+["cf02409813.mp3",8157],
+["1c549ea87c.mp3",8517],
+["37733579aa.mp3",8517],
+["c83c752253.mp3",14517],
+["b4e3e7516b.mp3",27477]]}];
+if(typeof window!=='undefined'&&window.Voice)Voice.add('voice/',VOICE_CLIPS,VOICE_PACKS);
 if(typeof module!=='undefined')module.exports=VOICE_CLIPS;

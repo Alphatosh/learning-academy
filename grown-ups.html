@@ -93,7 +93,7 @@ main .wrap{padding-top:22px;padding-bottom:40px;display:grid;gap:22px}
     <h3 style="margin:14px 0 6px;font-size:17px">Use without internet</h3>
     <p class="note" id="vsaved" style="margin-top:0">Checking what’s saved…</p>
     <div class="speeds">
-      <button class="btn" type="button" id="vsave">Save every voice on this device (about <span id="vsize">163</span> MB)</button>
+      <button class="btn" type="button" id="vsave">Save every voice on this device (about <span id="vsize">197</span> MB)</button>
       <button class="btn" type="button" id="vstop" hidden>Stop saving</button>
       <button class="btn" type="button" id="vremove" hidden>Remove saved voices</button>
     </div>
@@ -208,7 +208,7 @@ let redraw=0;window.addEventListener('storage',e=>{if(e.key&&!/^academy-profiles
   $('#vtry').onclick=sample;
   const can='caches'in window&&isSecureContext;let total=0,job=null;
   async function count(){if(!can){saved.textContent='This browser can’t save voices for use without internet.';save.hidden=true;return}
-    if(!total)try{const j=await (await fetch('shared/voice-files.json')).json();total=j.files.length;$('#vsize').textContent=j.mb}catch(e){}
+    if(!total)try{const j=await (await fetch('shared/voice-files.json')).json();total=j.clips;$('#vsize').textContent=j.mb}catch(e){}
     const n=await V.savedCount();rm.hidden=!n||!!job;
     saved.textContent=!n?'No voices saved yet.':total&&n>=total?'Every voice is saved on this device.':`${n.toLocaleString()} of ${total?total.toLocaleString():'all'} voices saved on this device.`;
     save.hidden=!!job||(total&&n>=total)}
