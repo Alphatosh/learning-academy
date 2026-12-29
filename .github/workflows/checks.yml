@@ -1,0 +1,23 @@
+# Runs every check that needs no browser on each pull request, and on main after a merge (tests/all.js).
+name: Checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # My Burrow's check plays pages in jsdom. It's put outside the repo, so the site itself keeps no packages.
+      - run: mkdir -p /tmp/hv && cd /tmp/hv && npm init -y > /dev/null && npm install --no-audit --no-fund --ignore-scripts jsdom@26
+      - run: node tests/all.js

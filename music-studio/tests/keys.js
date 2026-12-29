@@ -3,8 +3,8 @@
    has exactly one right answer, that the answer matches the picture, and that the explanations are true. */
 const store={};
 global.localStorage={getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]}};
-global.window=global;global.AudioContext=function(){};/* so 'hear' questions are made */global.matchMedia=()=>({matches:false});global.document={readyState:'complete',querySelectorAll:()=>[],documentElement:{classList:{toggle(){}},dataset:{}},addEventListener(){}};
-require('../shared/academy.js');require('../shared/sing.js');require('../shared/music.js');
+global.window=global;global.AudioContext=function(){};/* so 'hear' questions are made */global.matchMedia=()=>({matches:false});global.document={readyState:'complete',querySelectorAll:()=>[],documentElement:{classList:{toggle(){}},dataset:{world:'music'}},addEventListener(){}};
+require('../../shared/academy.js');require('../shared/sing.js');require('../shared/music.js');
 const M=window.Music,R=M.ROOMS,fails=[];let n=0;
 const bad=(msg,q)=>{if(fails.length<30)fails.push(msg+' :: '+JSON.stringify({id:q&&q.id,text:q&&q.text,ans:q&&q.ans}))};
 const LINES={64:1,67:1,71:1,74:1,77:1},SPACES={65:1,69:1,72:1,76:1};

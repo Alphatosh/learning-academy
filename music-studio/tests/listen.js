@@ -5,8 +5,8 @@
 const L=require('../shared/listen.js'),B=require('../shared/beat.js');
 /* the songs, read from music.js itself (it needs a few stand-ins for the browser) */
 const SONGS=(()=>{const g=global,none=()=>null;g.localStorage={getItem:none,setItem(){},removeItem(){}};g.window=g;g.matchMedia=()=>({matches:false});g.addEventListener=g.addEventListener||(()=>{});
-  g.document={readyState:'complete',hidden:false,querySelectorAll:()=>[],documentElement:{classList:{toggle(){}},dataset:{}},addEventListener(){}};
-  require('../shared/academy.js');require('../shared/sing.js');require('../shared/music.js');return g.Music.SONGS})();
+  g.document={readyState:'complete',hidden:false,querySelectorAll:()=>[],documentElement:{classList:{toggle(){}},dataset:{world:'music'}},addEventListener(){}};
+  require('../../shared/academy.js');require('../shared/sing.js');require('../shared/music.js');return g.Music.SONGS})();
 const SR=48000,HOP=1440,WIN=2048,fails=[];let checks=0;
 const ok=(c,msg)=>{checks++;if(!c&&fails.length<40)fails.push(msg)};
 let seed=7;const rand=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
