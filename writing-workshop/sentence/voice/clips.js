@@ -1,4 +1,4 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 171 clips in 2 packs, 1.4 MB. Do not edit by hand.
+/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 172 clips in 2 packs, 1.4 MB. Do not edit by hand.
    VOICE_CLIPS: each piece of a line (see shared/voice.js) → its recorded clip. VOICE_PACKS: the files in this folder that
    hold the clips (shared/voice-make/pack.js), each with its clips and their sizes in bytes, in order. */
 var VOICE_CLIPS={"a":"7197e67577.mp3",
@@ -116,6 +116,7 @@ var VOICE_CLIPS={"a":"7197e67577.mp3",
 "tap your answer":"87eaa09ae0.mp3",
 "the":"3e5b1118f4.mp3",
 "the big dog can run":"55559b89b7.mp3",
+"the big pig naps":"f35e60463a.mp3",
 "the big sun is up":"6b865e7e6f.mp3",
 "the bug can hop":"650064570d.mp3",
 "the bug hops":"35a6322832.mp3",
@@ -294,7 +295,7 @@ var VOICE_PACKS=[{"f":"pack-0e5b86dbb9.mp3","c":[["7197e67577.mp3",4917],
 ["58678a09de.mp3",22677],
 ["39d24b630b.mp3",11877],
 ["931a728f71.mp3",5757],
-["300bef06f0.mp3",5157]]},{"f":"pack-0366b80122.mp3","c":[["8ac2b4bbca.mp3",17877],
+["300bef06f0.mp3",5157]]},{"f":"pack-c858374128.mp3","c":[["8ac2b4bbca.mp3",17877],
 ["8c760303f1.mp3",8037],
 ["ee2e507dc5.mp3",10077],
 ["123c6537df.mp3",10797],
@@ -341,6 +342,7 @@ var VOICE_PACKS=[{"f":"pack-0e5b86dbb9.mp3","c":[["7197e67577.mp3",4917],
 ["d6c475d800.mp3",7797],
 ["a2a2f911bd.mp3",12717],
 ["442a352f9b.mp3",6717],
-["677da924e2.mp3",6477]]}];
+["677da924e2.mp3",6477],
+["f35e60463a.mp3",8517]]}];
 if(typeof window!=='undefined'&&window.Voice)Voice.add('voice/',VOICE_CLIPS,VOICE_PACKS);
 if(typeof module!=='undefined')module.exports=VOICE_CLIPS;

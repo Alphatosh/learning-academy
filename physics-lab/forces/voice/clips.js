@@ -1,4 +1,4 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 296 clips in 2 packs, 4.1 MB. Do not edit by hand.
+/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 298 clips in 2 packs, 4.2 MB. Do not edit by hand.
    VOICE_CLIPS: each piece of a line (see shared/voice.js) → its recorded clip. VOICE_PACKS: the files in this folder that
    hold the clips (shared/voice-make/pack.js), each with its clips and their sizes in bytes, in order. */
 var VOICE_CLIPS={"1 n and 2 n":"06cfb1e3c3.mp3",
@@ -174,6 +174,7 @@ var VOICE_CLIPS={"1 n and 2 n":"06cfb1e3c3.mp3",
 "starting higher gives gravity more height to speed the cart up":"57066e764b.mp3",
 "steep ramps are shorter":"4b948a6cc9.mp3",
 "stop the cart in the green zone between 0 5 m and 0 9 m":"521c1cc3ea.mp3",
+"stop the cart in the green zone between 2 5 m and 3 2 m":"9739529801.mp3",
 "stop the cart in the green zone between 3 2 m and 4 m":"f68139b15c.mp3",
 "stop the cart in the green zone between 5 3 m and 6 7 m":"eb18c436d0.mp3",
 "surprise":"8906f0e1e8.mp3",
@@ -231,6 +232,7 @@ var VOICE_CLIPS={"1 n and 2 n":"06cfb1e3c3.mp3",
 "they rolled the same distance because nothing was different":"3eb5a06324.mp3",
 "to find out what makes a cart roll farther a scientist should":"2638657d4c.mp3",
 "too far":"9c1b8b61f7.mp3",
+"too far to the left the right team needs more pull":"3863c3c41c.mp3",
 "too far to the right the right team needs less pull":"c3b46a9fd0.mp3",
 "try a bigger push or fewer bricks":"477303e136.mp3",
 "try a lower ramp or a rougher floor":"9e592d35ed.mp3",
@@ -576,7 +578,7 @@ var VOICE_PACKS=[{"f":"pack-69fb9150d0.mp3","c":[["06cfb1e3c3.mp3",9237],
 ["b9f857bc20.mp3",7317],
 ["addae6b131.mp3",11397],
 ["bb1b1da076.mp3",8037],
-["d13c17281f.mp3",7797]]},{"f":"pack-d41299c974.mp3","c":[["9bf684dddc.mp3",18957],
+["d13c17281f.mp3",7797]]},{"f":"pack-5ae5f062e3.mp3","c":[["9bf684dddc.mp3",18957],
 ["398abb4437.mp3",7677],
 ["b628af66c9.mp3",7077],
 ["55d5154be1.mp3",30357],
@@ -591,6 +593,8 @@ var VOICE_PACKS=[{"f":"pack-69fb9150d0.mp3","c":[["06cfb1e3c3.mp3",9237],
 ["c3b46a9fd0.mp3",17757],
 ["477303e136.mp3",12477],
 ["9e592d35ed.mp3",14037],
-["677da924e2.mp3",6477]]}];
+["677da924e2.mp3",6477],
+["9739529801.mp3",29157],
+["3863c3c41c.mp3",18597]]}];
 if(typeof window!=='undefined'&&window.Voice)Voice.add('voice/',VOICE_CLIPS,VOICE_PACKS);
 if(typeof module!=='undefined')module.exports=VOICE_CLIPS;

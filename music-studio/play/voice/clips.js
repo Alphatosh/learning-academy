@@ -1,4 +1,4 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 51 clips in 1 pack, 0.6 MB. Do not edit by hand.
+/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 52 clips in 1 pack, 0.6 MB. Do not edit by hand.
    VOICE_CLIPS: each piece of a line (see shared/voice.js) → its recorded clip. VOICE_PACKS: the files in this folder that
    hold the clips (shared/voice-make/pack.js), each with its clips and their sizes in bytes, in order. */
 var VOICE_CLIPS={"after 1 2 3 4 play it 8 times once on every beat":"5f4b40f10e.mp3",
@@ -10,6 +10,7 @@ var VOICE_CLIPS={"after 1 2 3 4 play it 8 times once on every beat":"5f4b40f10e.
 "find d":"60d79a97a0.mp3",
 "find e":"f8de05fddf.mp3",
 "find f":"509f3f6a0c.mp3",
+"find g":"8d85d139b4.mp3",
 "find middle c on your piano the c just left of the 2 black keys nearest the middle":"7b604fa28b.mp3",
 "g is between the first and second of the 3 black keys":"d3b6dfb599.mp3",
 "here is hot cross buns":"718160e301.mp3",
@@ -52,7 +53,7 @@ var VOICE_CLIPS={"after 1 2 3 4 play it 8 times once on every beat":"5f4b40f10e.
 "you earned a star and a balloon":"ee83188f2f.mp3",
 "your other fingers rest on d e f and g one finger for each key":"b4e3e7516b.mp3",
 "your turn":"677da924e2.mp3"};
-var VOICE_PACKS=[{"f":"pack-92cf123a75.mp3","c":[["5f4b40f10e.mp3",24957],
+var VOICE_PACKS=[{"f":"pack-33d2512418.mp3","c":[["5f4b40f10e.mp3",24957],
 ["da28834b7e.mp3",19437],
 ["e9ef7ddd6a.mp3",15117],
 ["5bf0aac66a.mp3",19437],
@@ -102,6 +103,7 @@ var VOICE_PACKS=[{"f":"pack-92cf123a75.mp3","c":[["5f4b40f10e.mp3",24957],
 ["d6c475d800.mp3",7797],
 ["ee83188f2f.mp3",11157],
 ["677da924e2.mp3",6477],
-["58654c39e7.mp3",6957]]}];
+["58654c39e7.mp3",6957],
+["8d85d139b4.mp3",6837]]}];
 if(typeof window!=='undefined'&&window.Voice)Voice.add('voice/',VOICE_CLIPS,VOICE_PACKS);
 if(typeof module!=='undefined')module.exports=VOICE_CLIPS;

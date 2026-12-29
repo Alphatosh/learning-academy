@@ -113,4 +113,7 @@ function room(R,hooks){
   const api={get lv(){return lv},get mode(){return mode},$,later,afterTalk,tokenId,finishPractice,finishPlay,route};
   addEventListener('hashchange',route);route();return api}
 
-return{Sfx,DIR,arrow,arrowWords,ROOMS,isOpen,levelStars,coach,room,esc}})();
+/* Say a line once the one before it has finished ("Watch me!" ... "Now you try!"), unless the child has left the page. */
+const sayNext=t=>{const h=location.hash;Voice.after(()=>{if(location.hash===h)A.say(t)},0,{skip:false})};
+
+return{sayNext,Sfx,DIR,arrow,arrowWords,ROOMS,isOpen,levelStars,coach,room,esc}})();

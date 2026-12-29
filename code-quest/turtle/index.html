@@ -416,7 +416,7 @@ function puzzle(el,p,lv,opt={}){
     q('#watch').innerHTML=`<div class="watchbox"><p style="margin:0"><b>Here’s a way with ${U(BEST)}:</b></p>${plan(sol,lv.mode)}<div class="row"><button class="btn alt" id="copy">📥 Put ${typed(lv)?'this code':'these blocks'} in my program</button></div></div>`;
     q('#copy').onclick=()=>{if(P.busy)return;ed.set(sol);changed();say(typed(lv)?'The code is in your program. Press ▶ to run it.':'The blocks are in your program. Press ▶ to run them.','good');q('#run').focus()};
     const r=TU.run(p,sol),pl=q('#watch').querySelector('.pplan,.code');watchPl=pl;say('Watch Bolt…');A.say('Watch me! Here is one way that works.');q('#run').textContent='⏹ Stop';
-    P.play(r,{onStep:st=>lightPlan(pl,st),onDone:()=>{lightPlan(pl,null);q('#run').textContent='▶ Play';lastRun=r;say(`Now you try! ${typed(lv)?'Type the same code':'Build the same blocks'} in your program.`,'good');A.say('Now you try!');hints()}})}
+    P.play(r,{onStep:st=>lightPlan(pl,st),onDone:()=>{lightPlan(pl,null);q('#run').textContent='▶ Play';lastRun=r;say(`Now you try! ${typed(lv)?'Type the same code':'Build the same blocks'} in your program.`,'good');C.sayNext('Now you try!');hints()}})}
   /* A Magic Pencil puts in the start of a fewest-blocks program, up to its first repeat or make, never the whole answer. */
   function pencil(){const trim=(list,b)=>{const out=[];for(const c of list){if(b<=0)break;if(!c.body){out.push(c);b--;continue}if(b<2)break;
       const inner=trim(c.body,b-1);if(!inner.length)break;out.push({...c,body:inner});b-=1+TU.size(inner);if(TU.size(inner)<TU.size(c.body))break}return out};

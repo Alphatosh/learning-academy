@@ -142,7 +142,7 @@ function puzzle(el,p,opt={}){
   function watchMe(){const s=RN.solve(p);watched=true;sel=null;paint();if(opt.onWatch)opt.onWatch();
     q('#watch').innerHTML=`<p style="margin:0 0 6px"><b>Here's one way that works:</b></p>${plan(s.prog)}`;
     const r=RN.run(p,s.prog);say('Watch Bolt…');A.say('Watch me! Here is one way that works.');q('#run').textContent='⏹ Stop';
-    B.play(r,{speed:'normal',onDone:()=>{q('#run').textContent='▶ Play';B.trail(r.steps);say('Now you try! Make your program match the dotted path.','good');A.say('Now you try!');hints()}})}
+    B.play(r,{speed:'normal',onDone:()=>{q('#run').textContent='▶ Play';B.trail(r.steps);say('Now you try! Make your program match the dotted path.','good');C.sayNext('Now you try!');hints()}})}
   /* A Power Cell fixes the first step that goes off track (or adds the next step). */
   function fixOne(){const r=RN.run(p,prog),k=r.ok?null:(r.firstOff!=null?r.firstOff:r.steps.length);if(k==null)return false;
     const before=k>0?r.steps[k-1]:null,s={x:before?before.to.x:g.start.x,y:before?before.to.y:g.start.y,dir:before?before.dir:g.dir},m=before?before.mask:0,d0=RN.dist(p,s,m);

@@ -190,7 +190,7 @@ function puzzle(el,p,opt={}){
   function watchMe(){const s=best();watched=true;sel=null;open=null;paint();if(opt.onWatch)opt.onWatch();
     q('#watch').innerHTML=`<p style="margin:0 0 6px"><b>Here's a way with ${tiles(s.tiles)}:</b></p>${plan(s.prog)}`;
     const r=RN.run(p,s.prog),L=laps(r),pl=q('#watch .plan');say('Watch Bolt…');A.say('Watch me! Here is one way that works.');q('#run').textContent='⏹ Stop';
-    B.play(r,{onStep:(st,k)=>lightUp(pl,s.prog,st,L[k]),onDone:()=>{lightUp(pl,s.prog,null);q('#run').textContent='▶ Play';B.trail(r.steps);say('Now you try! Build the same tiles in your program.','good');A.say('Now you try!');hints()}})}
+    B.play(r,{onStep:(st,k)=>lightUp(pl,s.prog,st,L[k]),onDone:()=>{lightUp(pl,s.prog,null);q('#run').textContent='▶ Play';B.trail(r.steps);say('Now you try! Build the same tiles in your program.','good');C.sayNext('Now you try!');hints()}})}
   /* A Loop Key builds the start of a fewest-tiles program, up to and including its first loop. */
   function loopKey(){const s=best(),k=s.prog.findIndex(isLoop),start=s.prog.slice(0,k+1);
     if(JSON.stringify(prog.slice(0,start.length))===JSON.stringify(start))return false;

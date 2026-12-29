@@ -104,7 +104,7 @@
 const A=Academy,C=Code,S=SafeOnline,$=s=>document.querySelector(s),esc=C.esc;
 $('#introSay').onclick=()=>A.say('Bolt is going online! Help Bolt keep passwords secret, keep private things private, and know when to stop and ask a grown-up. Pick a level.');
 /* What the voice reads: no pictures, passwords word by word, and number or letter runs one at a time. */
-const plain=s=>s.replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{27BF}\uFE0F]/gu,'').replace(/\b[a-z]+(-[a-z]+){2,}\b/g,m=>m.replace(/-/g,' ')).replace(/\d{4,}|abcdefgh|aaaaaaaa/g,m=>[...m].join(' ')).replace(/\s+/g,' ').trim();
+const plain=s=>s.replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{27BF}\uFE0F]/gu,'').replace(/\b[A-Za-z]+(-[a-z]+){2,}\b/g,m=>m.replace(/-/g,' ')).replace(/\d{4,}|abcdefgh|aaaaaaaa/g,m=>[...m].join(' ')).replace(/\s+/g,' ').trim();
 const near=e=>{if(innerWidth<761&&e)e.scrollIntoView({block:'nearest',behavior:A.reduce?'auto':'smooth'})};
 const ABC=['A','B','C'];
 /* An answer, said as a piece of its own after "A:", so one recording fits wherever it stands (shared/voice.js, split). */

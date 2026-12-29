@@ -136,7 +136,7 @@ function learn(lv,id){const L=LEARN[id],box=$('#lbody'),plain=L.text.join(' ').r
   if(L.group)group($('#lpic'),L.group(),L.button);
   if(L.temp)tempRig($('#lpic'),L.temp);
   if(L.cycle){let k=0;const one=()=>{const s=SC.make('cycle',{from:S.CYCLE[k]});$('#lpic').innerHTML=`<div class="lane">${s.html}</div><div class="row"><button class="btn acc go" id="cyNext">▶ What happens next?</button></div>`;
-      s.mount($('#lpic'));$('#cyNext').onclick=async()=>{$('#cyNext').disabled=true;await s.run();if(!$('#cyNext'))return;k=(k+1)%4;$('#cyNext').disabled=false;A.say(S.STAGES[S.CYCLE[k]].label)}};one()}}
+      s.mount($('#lpic'));$('#cyNext').onclick=async()=>{const b=$('#cyNext');b.disabled=true;await s.run();if($('#cyNext')!==b)return;k=(k+1)%4;b.disabled=false;A.say(S.STAGES[S.CYCLE[k]].label)}};one()}}
 
 /* ---------- Experiments ---------- */
 function lanes(item){

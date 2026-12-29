@@ -287,7 +287,7 @@ function puzzle(el,p,lv,opt={}){
     q('#watch').innerHTML=`<div class="watchbox"><p style="margin:0"><b>Here’s a way with ${blocks(s.blocks)}:</b></p>${plan(s.prog)}<div class="row"><button class="btn alt" id="copy">📥 Put these blocks in my program</button></div></div>`;
     q('#copy').onclick=()=>{if(B.busy||!ws)return;build(ws,s.prog);changed();say('The blocks are in your program. Press ▶ to run them.','good');q('#run').focus()};
     const r=RN.run(p,s.prog),L=laps(s.prog,r),pl=q('#watch .pplan');watchPl={el:pl,prog:s.prog};say('Watch Bolt…');A.say('Watch me! Here is one way that works.');q('#run').textContent='⏹ Stop';
-    B.play(r,{onStep:(st,k)=>lightPlan(pl,s.prog,st,L[k]),onDone:()=>{lightPlan(pl,s.prog,null);q('#run').textContent='▶ Play';B.trail(r.steps);say('Now you try! Build the same blocks in your program.','good');A.say('Now you try!');hints()}})}
+    B.play(r,{onStep:(st,k)=>lightPlan(pl,s.prog,st,L[k]),onDone:()=>{lightPlan(pl,s.prog,null);q('#run').textContent='▶ Play';B.trail(r.steps);say('Now you try! Build the same blocks in your program.','good');C.sayNext('Now you try!');hints()}})}
   /* A Magnet snaps in the start of a fewest-blocks program, up to and including its first repeat or if. */
   function magnet(){const s=best();let k=s.prog.findIndex(c=>typeof c==='object');if(k<0)k=Math.max(0,Math.floor(s.prog.length/2)-1);let head=JSON.parse(JSON.stringify(s.prog.slice(0,k+1)));
     /* Never the whole answer: keep only the first block inside the repeat, or leave its number for the child to count. */

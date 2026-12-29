@@ -1,4 +1,4 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 173 clips in 2 packs, 2.3 MB. Do not edit by hand.
+/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 175 clips in 2 packs, 2.4 MB. Do not edit by hand.
    VOICE_CLIPS: each piece of a line (see shared/voice.js) → its recorded clip. VOICE_PACKS: the files in this folder that
    hold the clips (shared/voice-make/pack.js), each with its clips and their sizes in bytes, in order. */
 var VOICE_CLIPS={"10 steps":"5bdd472217.mp3",
@@ -86,12 +86,14 @@ var VOICE_CLIPS={"10 steps":"5bdd472217.mp3",
 "look at tile 1 it points bolt down into a rock":"7ab0d93be4.mp3",
 "look at tile 1 it points bolt down into the edge":"36c1f4b9e1.mp3",
 "look at tile 1 it points bolt left into the edge":"df81c2bf4a.mp3",
+"look at tile 1 it points bolt right into a rock":"fa33a3e28b.mp3",
 "look at tile 1 it points bolt up into the edge":"0829e23779.mp3",
 "look at tile 2 inside the loop lap 1 it points bolt down into the edge":"9de038b230.mp3",
 "look at tile 2 inside the loop lap 1 it points bolt left into the edge":"7917012177.mp3",
 "look at tile 2 inside the loop lap 1 it points bolt up into the edge":"0fc06f4750.mp3",
 "look at tile 2 it points bolt down into a rock":"d98e7090ef.mp3",
 "look at tile 2 it points bolt down into the edge":"a44f57d2c9.mp3",
+"look at tile 2 it sends bolt left away from the charger":"70c289ab30.mp3",
 "look at tile 4 inside the loop lap 1 it points bolt down into a rock":"7195ff3ac5.mp3",
 "look for straight lines":"afc3965321.mp3",
 "look for the straight lines first":"84d1c1e050.mp3",
@@ -283,7 +285,7 @@ var VOICE_PACKS=[{"f":"pack-54d9f7af5e.mp3","c":[["5bdd472217.mp3",6957],
 ["f58e800885.mp3",5877],
 ["550a610de9.mp3",13197],
 ["1ccfa44d8d.mp3",13557],
-["677da924e2.mp3",6477]]},{"f":"pack-2c9f4f3584.mp3","c":[["41ce9474cd.mp3",18837],
+["677da924e2.mp3",6477]]},{"f":"pack-b4f0398299.mp3","c":[["41ce9474cd.mp3",18837],
 ["0968ed5be2.mp3",19437],
 ["aa7b818c7b.mp3",19917],
 ["9a06245be4.mp3",18597],
@@ -345,6 +347,8 @@ var VOICE_PACKS=[{"f":"pack-54d9f7af5e.mp3","c":[["5bdd472217.mp3",6957],
 ["d1d7fb0cbc.mp3",11757],
 ["8d904d7577.mp3",12117],
 ["8dfe587395.mp3",10197],
-["e70ce2faf0.mp3",6477]]}];
+["e70ce2faf0.mp3",6477],
+["fa33a3e28b.mp3",19797],
+["70c289ab30.mp3",22677]]}];
 if(typeof window!=='undefined'&&window.Voice)Voice.add('voice/',VOICE_CLIPS,VOICE_PACKS);
 if(typeof module!=='undefined')module.exports=VOICE_CLIPS;

@@ -1,4 +1,4 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 422 clips in 2 packs, 5.9 MB. Do not edit by hand.
+/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 424 clips in 2 packs, 5.9 MB. Do not edit by hand.
    VOICE_CLIPS: each piece of a line (see shared/voice.js) → its recorded clip. VOICE_PACKS: the files in this folder that
    hold the clips (shared/voice-make/pack.js), each with its clips and their sizes in bytes, in order. */
 var VOICE_CLIPS={"1 star":"dd5f4293bd.mp3",
@@ -57,6 +57,7 @@ var VOICE_CLIPS={"1 star":"dd5f4293bd.mp3",
 "a treasure chest":"fbacebbc2e.mp3",
 "a was 2 blocks for 3 metres which is 6 squares":"86d7c9c088.mp3",
 "a was 4 blocks for 1 metre and b was 1 block for 4 metres":"7246db67d5.mp3",
+"a weaker pull always goes a longer way":"7125099678.mp3",
 "a weaker pull always means less rope":"20388dac92.mp3",
 "a weaker pull for nothing at all":"b9fed0629c.mp3",
 "a weaker pull makes the rope stretch":"b00b7d6958.mp3",
@@ -347,6 +348,7 @@ var VOICE_CLIPS={"1 star":"dd5f4293bd.mp3",
 "up it went":"507d9598f6.mp3",
 "use 1 supporting rope so there's less rope to pull":"3ef1f18ff5.mp3",
 "use 4 supporting ropes so each one holds only 2 blocks":"3345612096.mp3",
+"use fewer supporting ropes":"4ce7f24ced.mp3",
 "use more supporting ropes so each one holds less":"05c27c330e.mp3",
 "watch the rope as well as the load a weaker pull always has to go farther":"ab53acbfe0.mp3",
 "way a":"5bc9dd7635.mp3",
@@ -779,7 +781,7 @@ var VOICE_PACKS=[{"f":"pack-18fb3bb459.mp3","c":[["dd5f4293bd.mp3",6837],
 ["5ce0cb2a71.mp3",11517],
 ["803defc89a.mp3",11877],
 ["9c4b593313.mp3",11877],
-["d396aecfaa.mp3",10917]]},{"f":"pack-4d724eae25.mp3","c":[["833ab927cc.mp3",26397],
+["d396aecfaa.mp3",10917]]},{"f":"pack-6093914c6a.mp3","c":[["833ab927cc.mp3",26397],
 ["6e8a61a67c.mp3",10197],
 ["1b705c6945.mp3",9837],
 ["8d511a8889.mp3",21357],
@@ -843,6 +845,8 @@ var VOICE_PACKS=[{"f":"pack-18fb3bb459.mp3","c":[["dd5f4293bd.mp3",6837],
 ["a8899e41b7.mp3",8397],
 ["05c27c330e.mp3",17757],
 ["677da924e2.mp3",6477],
-["364aaec49d.mp3",24237]]}];
+["364aaec49d.mp3",24237],
+["7125099678.mp3",15117],
+["4ce7f24ced.mp3",10557]]}];
 if(typeof window!=='undefined'&&window.Voice)Voice.add('voice/',VOICE_CLIPS,VOICE_PACKS);
 if(typeof module!=='undefined')module.exports=VOICE_CLIPS;

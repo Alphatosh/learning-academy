@@ -1,4 +1,4 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 503 clips in 3 packs, 8.0 MB. Do not edit by hand.
+/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 505 clips in 3 packs, 8.0 MB. Do not edit by hand.
    VOICE_CLIPS: each piece of a line (see shared/voice.js) → its recorded clip. VOICE_PACKS: the files in this folder that
    hold the clips (shared/voice-make/pack.js), each with its clips and their sizes in bytes, in order. */
 var VOICE_CLIPS={"a big animal that eats a lot of plants needs lots of space so it can find enough food":"4835b17235.mp3",
@@ -186,6 +186,7 @@ var VOICE_CLIPS={"a big animal that eats a lot of plants needs lots of space so 
 "how adaptations happen":"ebc665bf75.mp3",
 "how did crossbills come to have beaks like this":"b0c4871437.mp3",
 "how does blubber help a seal":"988691cdb7.mp3",
+"how does the arctic tern get through it":"b3ec65b34b.mp3",
 "how does the black capped chickadee get through it":"477ab50c40.mp3",
 "how does the little brown bat get through it":"19e5206cfe.mp3",
 "how does the monarch butterfly get through it":"1a8d20e6bf.mp3",
@@ -451,6 +452,7 @@ var VOICE_CLIPS={"a big animal that eats a lot of plants needs lots of space so 
 "where does the red squirrel live":"c0779897da.mp3",
 "where does the richardson's ground squirrel live":"d1e64bf3bd.mp3",
 "where does the sea otter live":"12deffc8aa.mp3",
+"where does the sea star live":"ab9858c60c.mp3",
 "where the land meets the salty sea rocky shores beaches and tide pools":"42e11ea067.mp3",
 "which does a lynx take longer to spot":"1fe7068d13.mp3",
 "which gathers more seeds in 20 seconds":"ad7b14ae3c.mp3",
@@ -945,7 +947,7 @@ var VOICE_PACKS=[{"f":"pack-218e8d34a5.mp3","c":[["4835b17235.mp3",31197],
 ["0f8618d2e3.mp3",9237],
 ["99ad8cf1b0.mp3",13197],
 ["d13c17281f.mp3",7797],
-["cb0165e68c.mp3",39717]]},{"f":"pack-4a602513f3.mp3","c":[["9f32202d55.mp3",14877],
+["cb0165e68c.mp3",39717]]},{"f":"pack-4befcfd7eb.mp3","c":[["9f32202d55.mp3",14877],
 ["477ab50c40.mp3",14637],
 ["19e5206cfe.mp3",12837],
 ["1a8d20e6bf.mp3",13917],
@@ -1004,6 +1006,8 @@ var VOICE_PACKS=[{"f":"pack-218e8d34a5.mp3","c":[["4835b17235.mp3",31197],
 ["12deffc8aa.mp3",10437],
 ["d6c475d800.mp3",7797],
 ["0e96294264.mp3",12357],
-["677da924e2.mp3",6477]]}];
+["677da924e2.mp3",6477],
+["b3ec65b34b.mp3",12237],
+["ab9858c60c.mp3",10437]]}];
 if(typeof window!=='undefined'&&window.Voice)Voice.add('voice/',VOICE_CLIPS,VOICE_PACKS);
 if(typeof module!=='undefined')module.exports=VOICE_CLIPS;
