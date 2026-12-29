@@ -5,8 +5,8 @@
    only whole words are ever spoken. */
 const store={};
 global.localStorage={getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]},key:()=>null,length:0};
-global.window=global;global.matchMedia=()=>({matches:false});global.document={addEventListener(){},querySelectorAll:()=>[],documentElement:{dataset:{}}};
-require('../shared/academy.js');require('../shared/reading.js');
+global.window=global;global.matchMedia=()=>({matches:false});global.document={readyState:'loading',addEventListener(){},querySelectorAll:()=>[],documentElement:{dataset:{world:'read'}}};
+require('../../shared/academy.js');require('../shared/reading.js');
 const S=window.Reading.sight,fails=[];let n=0;
 const bad=(m,q)=>{if(fails.length<40)fails.push(m+(q?' :: '+JSON.stringify({w:q.w,choices:q.choices}):''))};
 /* The plan's word sets (plans/reading-town-plan.md §4). Set 3 lists "said" again; it is already in Set 2. */

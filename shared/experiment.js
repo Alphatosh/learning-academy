@@ -1,17 +1,27 @@
-/* Chemistry Lab experiment engine (copied from the Physics Lab's lab.js): Predict → Test → Explain. Every module's Practice runs through this.
-   Lab.experiment(box, item, kit, onDone)
+/* The labs' practice engine (Physics, Biology and Chemistry Labs): Predict → Test → Explain, and Observe → Sort.
+   Every module's Practice runs through this. Load after the lab's own engine (physics.js, biology.js or chemistry.js) and shared/sim.js.
+   Lab.experiment(box, item, kit, onDone): Predict → Test → Explain
      item: one experiment from the module's data (ask, say (how to read it aloud, if different), key, result, why:{q,opts,a}, plus the setups the kit understands)
      kit:  {choices(item) → [{id,label}], outcome(item) → id, lanes(item) → [{label,letter,colour,kind,setup}],
-            scene(kind, setup, lane) → {html, mount(el), run() → Promise, text(what)}, skill}
+            scene(kind, setup, lane) → {html, mount(el), run() → Promise, text(what)}, skill,
+            said(text) → how to read a line aloud, for example −3 °C as "minus 3 degrees" (may be left out),
+            after(item, box) → something to show once the test has run (may be left out)}
      onDone(firstTry): called when the child presses Next; firstTry is true if the "why" was right the first time.
-   1. Predict: tap a guess. A wrong guess never costs anything ("chemists get surprised all the time").
-   2. Test: ▶ runs every lane's simulation side by side, and each lane shows what happened.
-   3. Explain: Ozzie says what happened, then asks why (3 choices). A wrong "why" is recorded with Academy.miss,
-      shakes, and shows the right reason. */
+     1. Predict: tap a guess. A wrong guess never costs anything ("scientists get surprised all the time").
+     2. Test: ▶ runs every lane's simulation side by side, and each lane shows what happened.
+     3. Explain: the guide says what happened, then asks why (3 choices). A wrong "why" is recorded with Academy.miss,
+        shakes, and shows the right reason.
+   Lab.sort(box, item, kit, onDone): Observe → Sort. Look at a card (kit.card(item) → html), pick the group or answer
+     (kit.choices(item)), and see the reason (kit.reason(item)). A wrong pick is recorded with Academy.miss, shakes and shows
+     the right answer with its reason. onDone(firstTry) as for experiments. */
 window.Lab=(()=>{
-const A=Academy,P=Chem,esc=P.esc;
+/* One row per lab: its engine (sounds and guide, in the lab's own shared folder), its guide, and what the guide says after a surprise. */
+const LABS={
+  phys:{engine:()=>Phys,guide:'Newt',surprise:'Scientists get surprised all the time. That’s how they learn.'},
+  bio:{engine:()=>Bio,guide:'Wren',surprise:'Biologists get surprised all the time. That’s how they find things out.'},
+  chem:{engine:()=>Chem,guide:'Ozzie',surprise:'Chemists get surprised all the time. That’s how they discover things.'}};
+const A=Academy,L=LABS[document.documentElement.dataset.world],P=L.engine(),esc=P.esc,says=P[L.guide].says;
 function experiment(box,item,kit,onDone){
-  /* kit.said(text): how to read a line aloud (for example −3 °C as "minus 3 degrees"). */
   const SAY=t=>A.say(kit.said?kit.said(t):t);
   const choices=kit.choices(item),key=kit.outcome(item),lanes=kit.lanes(item);
   const scenes=lanes.map(l=>kit.scene(l.kind,l.setup,l));
@@ -40,8 +50,8 @@ function experiment(box,item,kit,onDone){
   function explain(){const right=guess===key,ans=choices.find(c=>c.id===key).label;
     box.querySelectorAll('.guess .gpick').forEach(x=>{if(x.dataset.id===key)x.classList.add('good');else if(x.dataset.id===guess)x.classList.add('miss')});
     const head=right?'<b>You predicted it!</b> ':`<b>Surprise!</b> The answer was: ${esc(ans)}. `;
-    const tail=right?'':' Chemists get surprised all the time. That’s how they discover things.';
-    $('#xOut').innerHTML=P.Ozzie.says(`<p>${head}${esc(item.result)}${tail}</p>`,right?'happy':'think');
+    const tail=right?'':' '+L.surprise;
+    $('#xOut').innerHTML=says(`<p>${head}${esc(item.result)}${tail}</p>`,right?'happy':'think');
     P.Sfx.play(right?'good':'oops');
     /* The "why" question: the right reason and two others, in a shuffled order. */
     const opts=A.shuffle(item.why.opts.map((t,i)=>({t,ok:i===item.why.a})));
@@ -59,4 +69,22 @@ function experiment(box,item,kit,onDone){
       $('#wFb').innerHTML=`<p class="explain"><b>${missed?'Not quite. Here’s the reason:':'Yes!'}</b> ${esc(right)}.</p><div class="row" style="margin-top:12px"><button class="btn acc" id="wNext">Next &rarr;</button></div>`;
       SAY((missed?'Not quite. Here is the reason: ':'Yes! ')+right);$('#wNext').focus();$('#wNext').onclick=()=>onDone(!missed)}}
 }
-return{experiment}})();
+function sort(box,item,kit,onDone){
+  const choices=kit.choices(item),key=kit.outcome(item);let done=false;
+  const plain=t=>t.replace(/^[^\p{L}\p{N}]+/u,'');
+  box.innerHTML=`<div class="exp sortq">
+    <ol class="pte" aria-label="Question steps"><li class="now" data-s="o">Observe</li><li data-s="s">Sort</li></ol>
+    <div class="prompt"><button class="spk" id="sSay" aria-label="Hear the question">🔊</button><p class="ask" tabindex="-1">${esc(item.ask)}</p></div>
+    ${kit.card?`<div class="obs">${kit.card(item)}</div>`:''}
+    <div class="guess sorts" role="group" aria-label="Your answer">${choices.map(c=>`<button class="gpick" data-id="${c.id}">${esc(c.label)}</button>`).join('')}</div>
+    <div id="sFb" aria-live="polite"></div></div>`;
+  const $=s=>box.querySelector(s);
+  const sayAsk=()=>A.say((item.say||item.ask)+' '+choices.map(c=>plain(c.label)).join('. Or, '));$('#sSay').onclick=sayAsk;sayAsk();
+  box.querySelector('.sorts').onclick=e=>{const b=e.target.closest('.gpick');if(!b||done)return;done=true;const right=b.dataset.id===key,why=kit.reason(item);
+    box.querySelectorAll('.sorts .gpick').forEach(x=>{x.disabled=true;x.setAttribute('aria-pressed',x===b);if(x.dataset.id===key)x.classList.add('good')});
+    box.querySelectorAll('.pte li').forEach(li=>{li.classList.toggle('now',li.dataset.s==='s');li.classList.toggle('did',li.dataset.s==='o')});
+    if(!right){A.miss(kit.skill);b.classList.add('miss');A.shake(b);P.Sfx.play('oops')}else P.Sfx.play('good');
+    const ans=choices.find(c=>c.id===key).label;
+    $('#sFb').innerHTML=says(`<p><b>${right?'Yes!':'Not quite.'}</b> ${right?'':`The answer is: ${esc(ans)}. `}${esc(why)}</p>`,right?'happy':'think')+`<div class="row" style="margin-top:12px"><button class="btn acc" id="sNext">Next &rarr;</button></div>`;
+    A.say((right?'Yes! ':'Not quite. The answer is: '+plain(ans)+'. ')+why);$('#sNext').focus();$('#sNext').onclick=()=>onDone(right)}}
+return{experiment,sort}})();
