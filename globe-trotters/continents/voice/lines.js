@@ -8,5 +8,8 @@ for(const t of ['Good prediction. Now press Test to find out.','You predicted it
 {const vm=require('vm'),fs=require('fs'),b={window:{},localStorage:{getItem:()=>null,setItem(){}}};vm.createContext(b);
   vm.runInContext(fs.readFileSync(path.join(__dirname,'..','..','..','shared','burrow.js'),'utf8'),b);const S=b.window.Burrow.STICKERS;
   for(const id of Object.keys(S).filter(k=>k.startsWith('cont-')))out.add(`Your passport is full! You earned 3 stars. Skye gives you a sticker for your burrow: the ${S[id].name}!`)}
+/* every question the levels can ask, its choices and its explanation (found by making many thousands) */
+{const X=require('../continents.js'),T=new Set([...X.LEVELS.flatMap(L=>L.types||[]),...(X.PRO_TYPES||[])].flat());
+  for(const type of T)for(const band of ['rookie','pro'])for(let i=0;i<4000;i++){const q=X.question({type,n:4,band});out.add(q.say);out.add('Not quite. '+q.explainSay+' Tap Next.');(q.choices||[]).forEach(c=>c.say&&out.add(c.say))}}
 module.exports=[...out];
 if(require.main===module)console.log(JSON.stringify(module.exports,null,1));

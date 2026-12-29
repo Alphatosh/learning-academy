@@ -134,7 +134,7 @@ function play(L,mount,opts={}){
   async function stuck(st,why){misses++;helped++;pipMood(mount,'think');fx('wrong');const H=arr(st.hints),k=misses;
     if(k<=2&&H.length){post((why?why+' ':'')+(H[k-1]||H[H.length-1]),'nudge');return}
     if(k===4&&st.switchTo){pic.innerHTML=st.switchTo.pic;stage.hidden=false;post(st.switchTo.say,'nudge');reveal(pic);return}
-    if(st.goal){post(`${why?why+' ':''}Watch me help.`,'nudge');await tool.auto(st.goal);if(stopped)return;tool.lock(false);
+    if(st.goal){post(`${why?why+' ':''}Watch me help.`,'nudge');await tool.auto(st.goal);if(window.Voice&&Voice.after)await new Promise(r=>Voice.after(r,0,{skip:false}));if(stopped)return;tool.lock(false);
       post('Your turn! Press “I’m done” when it looks right.','nudge');tool.focus();return}
     if(st.watch){post(st.watch.say,'nudge');if(tool&&st.watch.show)await tool.highlight(st.watch.show);return}
     post(H[H.length-1]||'Try again.','nudge')}

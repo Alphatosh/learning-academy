@@ -86,14 +86,16 @@ function Pad(box,g,o={}){
       const end=()=>{if(id===demoRun){demoBusy=false;setTimeout(()=>{if(id===demoRun)Ldemo.innerHTML=''},opts.keep?60000:900)}res()};
       const nextStroke=()=>{if(id!==demoRun)return res();if(i>=to)return end();const s=v[i++];
         if(opts.speak)A.say(s.talk);
-        if(s.dot){Ldemo.insertAdjacentHTML('beforeend',`<circle class="demoD" cx="${f(s.pts[0][0])}" cy="${f(s.pts[0][1])}" r="5"/>`);return setTimeout(nextStroke,still?900:650)}
+        /* each stroke's words are said to the end before the next stroke starts */
+        const nextAfter=ms=>opts.speak&&window.Voice?Voice.after(nextStroke,ms,{skip:false}):setTimeout(nextStroke,ms);
+        if(s.dot){Ldemo.insertAdjacentHTML('beforeend',`<circle class="demoD" cx="${f(s.pts[0][0])}" cy="${f(s.pts[0][1])}" r="5"/>`);return nextAfter(still?900:650)}
         const path=document.createElementNS(NS,'path'),dot=document.createElementNS(NS,'circle');path.setAttribute('class','demoS');path.setAttribute('d',dOf(s.pts));
         dot.setAttribute('class','pen');dot.setAttribute('r','5.5');Ldemo.append(path,dot);
-        if(still){path.style.strokeDasharray='';const e=s.pts[s.pts.length-1];dot.setAttribute('cx',e[0]);dot.setAttribute('cy',e[1]);return setTimeout(nextStroke,1300)}
+        if(still){path.style.strokeDasharray='';const e=s.pts[s.pts.length-1];dot.setAttribute('cx',e[0]);dot.setAttribute('cy',e[1]);return nextAfter(1300)}
         const len=s.len,t0=performance.now();
         const step=t=>{if(id!==demoRun)return res();const d=Math.min(len,(t-t0)/1000*speed),j=Math.min(s.pts.length-1,Math.round(d/STEP)),p=s.pts[j];
           path.style.strokeDasharray=`${f(d)} 99999`;dot.setAttribute('cx',f(p[0]));dot.setAttribute('cy',f(p[1]));
-          if(d<len)requestAnimationFrame(step);else setTimeout(nextStroke,450)};
+          if(d<len)requestAnimationFrame(step);else nextAfter(450)};
         requestAnimationFrame(step)};
       setTimeout(nextStroke,250)})}
   function stop(){demoRun++;demoBusy=false;Ldemo.innerHTML=''}

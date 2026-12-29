@@ -1,4 +1,4 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 57 clips in 1 pack, 0.9 MB. Do not edit by hand.
+/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 65 clips in 1 pack, 1.0 MB. Do not edit by hand.
    VOICE_CLIPS: each piece of a line (see shared/voice.js) → its recorded clip. VOICE_PACKS: the files in this folder that
    hold the clips (shared/voice-make/pack.js), each with its clips and their sizes in bytes, in order. */
 var VOICE_CLIPS={"a scale is a ladder of notes":"c9d6f6fdc4.mp3",
@@ -37,6 +37,7 @@ var VOICE_CLIPS={"a scale is a ladder of notes":"c9d6f6fdc4.mp3",
 "now climb higher doh ray mee fah soh":"e771168b65.mp3",
 "now let the air out very slowly with ooo like a long train whistle":"20c8559d68.mp3",
 "now put them together up and back down again like a fire engine":"1e829b6237.mp3",
+"now you try":"b628af66c9.mp3",
 "put a hand on your tummy":"68256162f3.mp3",
 "sing higher and the line goes up":"b009deecb4.mp3",
 "sing lower and it goes down":"6430fd1d6c.mp3",
@@ -48,6 +49,12 @@ var VOICE_CLIPS={"a scale is a ladder of notes":"c9d6f6fdc4.mp3",
 "stand tall with your feet flat and your shoulders loose":"318fcca7fa.mp3",
 "start with the first three":"e33b7261b5.mp3",
 "staying in the green zone most of the time is great singing":"75d539455d.mp3",
+"tap check when you are ready":"0ffce986b2.mp3",
+"tap next to go on":"fef9a42c19.mp3",
+"tap start practice":"7e335ee54a.mp3",
+"tap the glowing button to go on":"e03da3ee9a.mp3",
+"tap the glowing level to start":"4d87b1d54a.mp3",
+"tap your answer":"87eaa09ae0.mp3",
 "the next block waits for you":"91a5bdda12.mp3",
 "the slower the air comes out the longer your note lasts":"44ae2b85c0.mp3",
 "the step from mee to fah is a tiny one half as big as the others":"744dd5a067.mp3",
@@ -57,8 +64,9 @@ var VOICE_CLIPS={"a scale is a ladder of notes":"c9d6f6fdc4.mp3",
 "use one long ooo":"68f35c974b.mp3",
 "when you sing your voice turns into a line":"f849c59ca3.mp3",
 "your hand helps your voice find the note":"3322e7f494.mp3",
+"your turn":"677da924e2.mp3",
 "your voice can slide without stopping like a playground slide":"ef9df7ab97.mp3"};
-var VOICE_PACKS=[{"f":"pack-b914e8c6a7.mp3","c":[["c9d6f6fdc4.mp3",12237],
+var VOICE_PACKS=[{"f":"pack-7b9f20000f.mp3","c":[["c9d6f6fdc4.mp3",12237],
 ["3e83c7feda.mp3",14397],
 ["e352e4b75b.mp3",19317],
 ["5d2fb8fa0b.mp3",20517],
@@ -114,6 +122,14 @@ var VOICE_PACKS=[{"f":"pack-b914e8c6a7.mp3","c":[["c9d6f6fdc4.mp3",12237],
 ["68f35c974b.mp3",9117],
 ["f849c59ca3.mp3",15357],
 ["3322e7f494.mp3",13437],
-["ef9df7ab97.mp3",21477]]}];
+["ef9df7ab97.mp3",21477],
+["b628af66c9.mp3",7077],
+["0ffce986b2.mp3",9357],
+["fef9a42c19.mp3",8877],
+["7e335ee54a.mp3",9237],
+["e03da3ee9a.mp3",11757],
+["4d87b1d54a.mp3",11517],
+["87eaa09ae0.mp3",7437],
+["677da924e2.mp3",6477]]}];
 if(typeof window!=='undefined'&&window.Voice)Voice.add('voice/',VOICE_CLIPS,VOICE_PACKS);
 if(typeof module!=='undefined')module.exports=VOICE_CLIPS;

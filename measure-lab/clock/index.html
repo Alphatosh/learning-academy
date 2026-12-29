@@ -17,6 +17,7 @@
 <script src="../../shared/voice.js"></script>
 <script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
+<script src="../../shared/guide.js"></script>
 <script src="../shared/milli.js"></script>
 <script src="clock.js"></script>
 <script src="../shared/room.js"></script>
@@ -106,7 +107,7 @@ function learn(c,el,L){const live=c.tool;
   el.innerHTML=`<div class="pair"><div id="lc" style="display:grid;gap:10px;justify-items:center"></div>${c.lcd?M.lcd(c.t):''}</div>
     <p class="cap" id="lcap" aria-live="polite">${esc(X.shown(c.t,L))}</p>${live?'<p class="hint">Drag near the edge to turn the long hand, or near the middle for the short hand.</p>':''}`;
   if(live)tool(el.querySelector('#lc'),{t:c.t,five:c.five,snap:L.snap,label:'A clock you can turn',
-    onMove:t=>{el.querySelector('#lcap').textContent=X.shown(t,L)},onDone:t=>A.say("It's "+X.said(t,L))});
+    onMove:t=>{el.querySelector('#lcap').textContent=X.shown(t,L)},onDone:t=>A.say(X.itsSay(t,L))});
   else el.querySelector('#lc').innerHTML=M.face({t:c.t,five:c.five,label:hands(c.t)})}
 
 /* ---------- A question ---------- */
@@ -126,7 +127,7 @@ function ask(q,el,api){const L=X.levelOf(q.level);
 let you=0,tock=0;
 const paint=el=>{el.querySelector('.you').style.setProperty('--p',you);el.querySelector('.tock').style.setProperty('--p',tock);
   el.querySelector('.race').setAttribute('aria-label',`Your kart is ${you} of ${X.GOAL} steps along. Tock the tortoise is ${tock} steps along.`)};
-const game={name:'Clock Race',icon:'🏁',
+const game={name:'Clock Race',icon:'🏁',how:'Every right answer moves your car ahead. Take your time. Nothing is timed.',
   start(el,headStart){you=headStart;tock=0;el.innerHTML=`<div class="race" role="img"><p class="lname">You</p><div class="lane"><span class="racer you" aria-hidden="true">🏎️</span></div><p class="lname">Tock the tortoise</p><div class="lane"><span class="racer tock" aria-hidden="true">🐢</span></div></div>`;paint(el)},
   step(el,ok){if(ok)you=Math.min(X.GOAL,you+1);else tock=Math.min(X.GOAL-1,tock+1);paint(el);return you>=X.GOAL},
   result(m){return['You crossed the finish line!',tock?`Tock the tortoise got ${tock} step${tock>1?'s':''} along.`:'Tock the tortoise is still at the start!']}};

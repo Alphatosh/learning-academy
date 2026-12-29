@@ -16,6 +16,7 @@
 <script src="../../shared/voice.js"></script>
 <script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
+<script src="../../shared/guide.js"></script>
 <script src="../shared/science.js"></script>
 <script src="../../shared/fx.js"></script>
 <script src="../../shared/buddy.js"></script>
@@ -135,13 +136,14 @@ let kb=false;addEventListener('keydown',()=>kb=true,true);addEventListener('poin
 let asked={},lv=null,mode='',q=null,busy=false,done=0,res=[],bloom=0,misses=0,qi=0,last=null,timers=[],sunny=false,sayId=0,pr={};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function later(fn,ms){const n=lv&&lv.n,m=mode;timers.push(setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
+/* moves on, but only once the voice has finished (shared/voice.js) */ function afterTalk(fn,ms){const n=lv&&lv.n,m=mode;timers.push(Voice.after(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
 function stopTimers(){timers.forEach(clearTimeout);timers=[];sayId++}
 /* Speak the question, then each choice's name while it lights up, so every name is tied to its picture. */
 function speakQ(){const id=++sayId;if(!A.soundOn()||!q)return;const btns=[...$('#qCh').querySelectorAll('button')];
   const parts=[[q.say,null],...q.choices.map((o,i)=>[o.w,btns[i]])];let i=0;
   const nx=()=>{btns.forEach(b=>b.classList.remove('saying'));if(id!==sayId||i>=parts.length)return;const [t,b]=parts[i++];if(b)b.classList.add('saying');
     let gone=false;const go=()=>{if(gone)return;gone=true;if(id===sayId)setTimeout(nx,150)};
-    if(!A.say(t,{onend:go}))go();else setTimeout(go,4000)};nx()}
+    if(!A.say(t,{onend:go}))go();else Voice.guard(go)};nx()}
 const quiet=()=>{sayId++;document.querySelectorAll('.saying').forEach(b=>b.classList.remove('saying'))};
 const band=()=>A.get('band','sprout')==='rookie'?'rookie':'sprout',nCh=()=>band()==='sprout'?3:4;
 const tokenId=()=>'sci.sun.senses.'+lv.n;
@@ -225,8 +227,8 @@ function answer(e){const b=e.target.closest('button');if(!b||b.disabled||busy)re
   const ok=b.dataset.v===q.ans,right=all.find(x=>x.dataset.v===q.ans);right.classList.add('good');
   if(ok){const p=A.pick(['Yes!','Great job!','You got it!','Super!']);$('#fb').innerHTML=`<p class="yes">${p}</p>`;A.say(p);
     Fx.right(mode==='practice'?done:bloom);Buddy.mood(bea(),'happy');
-    if(mode==='practice'){res[done]=1;done++;if(pr[q.skill]!=='miss')pr[q.skill]='ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1200)}
-    else{bloom++;paintTrail();later(bloom>=TRAIL?finishPlay:nextQ,A.reduce?900:1500)}}
+    if(mode==='practice'){res[done]=1;done++;if(pr[q.skill]!=='miss')pr[q.skill]='ok';paintDots();afterTalk(done>=GOAL?finishPractice:nextQ,1200)}
+    else{bloom++;paintTrail();afterTalk(bloom>=TRAIL?finishPlay:nextQ,A.reduce?900:1500)}}
   else{A.shake(b);A.miss(q.skill);Fx.wrong();Buddy.mood(bea(),'think',60000);
     if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
     $('#fb').innerHTML=`<div class="exp">${q.show.map(o=>emo(o.e,o.w)).join('')}<p class="explain">Not quite. ${esc(q.explain)}</p></div><button class="btn acc" id="go">Next &rarr;</button>`;

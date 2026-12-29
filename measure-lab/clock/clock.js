@@ -36,12 +36,12 @@ const LEVELS=[
    {id:'qto',e:'🕓',title:'Quarter to',t:T(3,45),say:'Three quarters of the way round, to the 9, is 45 minutes. There is a quarter of an hour left before 4 o\'clock, so we say quarter to 4. The short hand is nearly at the 4.'},
    {id:'quarters',e:'🍕',title:'Four quarters',t:T(3,0),tool:true,say:'An hour has four quarters, like a pizza cut in four. O\'clock, quarter past, half past, quarter to, and o\'clock again. Drag the long hand to each one.'}]},
  {n:4,id:'five',name:'Count by fives',blurb:'Every number is 5 minutes. Digital clocks too.',stage:2,mins:FIVES,snap:5,show:'digital',types:['read','set','match'],sk:'SS4.1',cc:'2.MD.7',
-  learn:[{id:'fives',e:'🖐️',title:'Count by fives',t:T(4,25),five:true,tool:true,say:'For the long hand, each number is 5 more minutes. The 1 is 5, the 2 is 10, the 3 is 15, all the way round to the 12, which is 60 minutes, a whole hour. When the long hand is on the 5, it is 25 minutes past.'},
+  learn:[{id:'fives',try:'Try it. Drag the long hand round the clock.',e:'🖐️',title:'Count by fives',t:T(4,25),five:true,tool:true,say:'For the long hand, each number is 5 more minutes. The 1 is 5, the 2 is 10, the 3 is 15, all the way round to the 12, which is 60 minutes, a whole hour. When the long hand is on the 5, it is 25 minutes past.'},
    {id:'digital',e:'⌚',title:'Digital clocks',t:T(4,25),lcd:true,say:'A digital clock shows the hour, then two dots, then the minutes. Four twenty-five means 25 minutes after 4 o\'clock. It is the same time as the clock with hands.'}]},
  {n:5,id:'minute',name:'To the minute',blurb:'The little marks, and the hour just before the next one.',stage:3,mins:ALL,snap:1,show:'digital',types:['read','set','match'],sk:'SS3.1, SS4.1',cc:'3.MD.1',
-  learn:[{id:'marks',e:'📏',title:'The little marks',t:T(4,7),five:true,tool:true,say:'Between the numbers are little marks, and each one is 1 minute. To read four oh seven, count by fives to the 1, that is 5, then 2 more marks: 7 minutes.'},
+  learn:[{id:'marks',try:'Try it. Drag the long hand from mark to mark.',e:'📏',title:'The little marks',t:T(4,7),five:true,tool:true,say:'Between the numbers are little marks, and each one is 1 minute. To read four oh seven, count by fives to the 1, that is 5, then 2 more marks: 7 minutes.'},
    {id:'nearly',e:'🕔',title:'Nearly the next hour',t:T(4,52),say:'At four fifty-two, the short hand is nearly at the 5, but it has not reached it yet, so the hour is still 4.'},
-   {id:'units',e:'⏳',title:'Minutes and hours',t:T(2,0),tool:true,say:'60 minutes make 1 hour. 30 minutes is half an hour, and 15 minutes is a quarter of an hour. 24 hours make a whole day, and 7 days make a week.'}]}];
+   {id:'units',try:'Try it. Drag the long hand round the clock.',e:'⏳',title:'Minutes and hours',t:T(2,0),tool:true,say:'60 minutes make 1 hour. 30 minutes is half an hour, and 15 minutes is a quarter of an hour. 24 hours make a whole day, and 7 days make a week.'}]}];
 const levelOf=n=>LEVELS.find(L=>L.n===n);
 
 const SKILLS={};
@@ -80,15 +80,19 @@ function wrongs(t,L,n){const h=hourOf(t),m=minOf(t),ok=x=>L.mins.includes(minOf(
   if(m===0)add(mk(12,0)),add(mk(h,30));
   let guard=0;while(out.length<n-1&&guard++<400)add(mk(1+Math.floor(Math.random()*12),pick(L.mins)));
   return out.slice(0,n-1)}
+/* To the minute there are 720 times. Each is recorded once, as a choice, so level 5 says a time as a piece of its own after a
+   colon ("Set the clock to this time: Four oh seven."), and the same recording fits every sentence (shared/voice.js, split). */
+const capT=s=>s.charAt(0).toUpperCase()+s.slice(1),exact=L=>L.n===5;
+const itsSay=(t,L)=>exact(L)?`Now it says: ${capT(said(t,L))}.`:`It's ${said(t,L)}`;
 function question(o){const L=levelOf(o.level)||LEVELS[0],type=o.type||'read',n=4;let t,key,g=0;
   do{t=timeAt(L);key=type+':'+t}while(key===o.last&&g++<20);
   const skill='meas.clock.'+L.id,level=L.n;
   if(type==='set'){const t0=pick([0,mk(6,0),mk(9,0),mk(3,0)].filter(x=>x!==t));
     return{type,key,skill,level,mode:'set',t,start:t0,snap:L.snap,five:L.n>=4,ans:t,
-      ask:`Set the clock to ${shown(t,L)}.`,say:`Set the clock to ${said(t,L)}. Drag the hands, then tap Check.`}}
+      ask:`Set the clock to ${shown(t,L)}.`,say:`Set the clock to ${exact(L)?'this time: '+capT(said(t,L)):said(t,L)}. Drag the hands, then tap Check.`}}
   const ts=shuffle([t,...wrongs(t,L,n)]);
   if(type==='match')return{type,key,skill,level,mode:'pick',t,ans:t,pic:{lcd:t},choices:ts.map(x=>({id:x,w:'',say:''})),
-    ask:`Which clock shows ${digital(t)}?`,say:`Which clock shows ${digitalSay(t)}?`};
+    ask:`Which clock shows ${digital(t)}?`,say:exact(L)?`Which clock shows this time: ${capT(digitalSay(t))}?`:`Which clock shows ${digitalSay(t)}?`};
   return{type:'read',key,skill,level,mode:'pick',t,ans:t,pic:{clock:t},choices:ts.map(x=>({id:x,w:shown(x,L),say:said(x,L)})),
     ask:'What time does the clock show?',say:'What time does the clock show?'}}
 const check=(q,v)=>Number(v)===q.ans;
@@ -98,10 +102,11 @@ function explain(q,v){const L=levelOf(q.level)||LEVELS[0];v=Number(v);
   const said0=q.mode==='set'?`You set ${shown(v,L)}. `:q.type==='match'?`That clock shows ${shown(v,L)}. `:'';
   const soon=v===mk(nextHour(hourOf(q.ans)),minOf(q.ans))&&minOf(q.ans)>0?` The short hand hasn't reached the ${nextHour(hourOf(q.ans))} yet, so the hour is still ${hourOf(q.ans)}.`:'';
   return said0+why(q.ans,L)+soon}
-const explainSay=(q,v)=>sayDigits(explain(q,v));
+const explainSay=(q,v)=>{const s=explain(q,v);return sayDigits(q.level!==5?s:s.replace(/^You set (\d+:\d\d)/,'You set it to: $1').replace(/^That clock shows (\d+:\d\d)/,'That clock shows: $1').replace(/, so it's (\d+:\d\d)/,'. So the time is: $1'))
+  .replace(/: ([a-z]+ [a-z]+[a-z' -]*)\./g,(x,t)=>q.level===5&&/^(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) /.test(t)?`: ${capT(t)}.`:x)};
 
 /* ---------- 🏁 Clock Race: 8 right answers reach the flag; a slip gives Tock the tortoise one step ---------- */
 const GOAL=8,HEAD=2;
 
-Object.assign(W,{LEVELS,SKILLS,GOAL,HEAD,levelOf,coachPick,question,check,missOf,explain,explainSay,why,shown,said,wrongs});
+Object.assign(W,{itsSay,LEVELS,SKILLS,GOAL,HEAD,levelOf,coachPick,question,check,missOf,explain,explainSay,why,shown,said,wrongs});
 })(typeof window!=='undefined'?(window.Clock=window.Clock||{}):module.exports);
