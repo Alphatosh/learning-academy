@@ -71,7 +71,7 @@ h1 .wordmark{display:block;width:min(100%,380px);height:auto}
 <header class="hero"><div class="wrap">
   <div>
     <h1><img class="wordmark" src="shared/brand/wordmark-b-on-dark.svg" alt="Wickhollow" width="627" height="150"></h1>
-    <p>Pick a world to play in. Every world teaches one subject with the same steps: learn it, practise it, play a game, earn stars.</p>
+    <p>Pick a world to play in, or a building in the town below. Every world teaches one subject with the same steps: learn it, practise it, play a game, earn stars.</p>
     <div class="who"><button data-player></button><a class="btn go" href="burrow/index.html"><span aria-hidden="true">🏡</span> My Burrow</a></div>
   </div>
   <svg class="scene" viewBox="0 0 520 260" role="img" aria-label="Wick, a round teal creature with a little flame on its head, peeking out of a glowing doorway in a green hill under a sunny sky">
@@ -83,6 +83,7 @@ h1 .wordmark{display:block;width:min(100%,380px);height:auto}
 </div></header>
 
 <main><div class="wrap">
+  <section class="town" id="town" aria-labelledby="townT"></section>
   <h2>Worlds</h2>
   <div class="worlds">
     <a class="world" href="math-arcade/index.html" style="--c:var(--red)">
@@ -230,6 +231,11 @@ h1 .wordmark{display:block;width:min(100%,380px);height:auto}
 <script>window.HAD_PLAYERS=(()=>{try{return!!localStorage.getItem('academy-profiles')}catch(e){return false}})()</script>
 <script src="shared/profiles.js"></script>
 <script src="shared/academy-map.js"></script>
+<script src="shared/burrow.js"></script>
+<script src="shared/mastery.js"></script>
+<script src="shared/voice.js"></script>
+<script src="voice/clips.js"></script>
+<script src="shared/town.js"></script>
 <script>
 /* Stars per player and per world, read straight from each world's saves (shared/profiles.js keys: arcade-p1.stars).
    A world that hasn't been opened since kid profiles came in still has its old shared save (arcade-stars); that
@@ -259,6 +265,7 @@ function paintPlayers(){const box=document.getElementById('players');if(!P){box.
     </article>`}).join('');
   box.insertAdjacentHTML('beforeend',`<div class="plink"><a class="btn" href="grown-ups.html"><span aria-hidden="true">📋</span> Grown-ups' page</a></div>`)}
 paintWorlds();paintPlayers();
+if(window.Town)Town.paint(document.getElementById('town'));
 document.addEventListener('academy-profile',()=>{paintWorlds();paintPlayers()});
 /* First visit in this tab: ask who's playing here, once for the whole Academy. Every world then uses that player.
    A family with one player who has already played isn't asked every time: that player is picked (the chip still
