@@ -85,7 +85,7 @@ function paint(el){if(!el||!window.Mastery||!window.AcademyMap)return;style();co
   const bldgs=M.WORLDS.map((W,i)=>{const rooms=all.filter(x=>x.room.world===W.id),lit=rooms.filter(x=>x.state==='lit').length,
       done=rooms.reduce((a,x)=>a+x.done,0),total=rooms.reduce((a,x)=>a+x.total,0);
     const label=`${W.name}: ${rooms.length} room${rooms.length===1?'':'s'}, ${lit} lit${total?`, ${done} of ${total} levels mastered`:''}`;
-    return`<li><a class="bld" href="${esc(W.folder)}index.html" aria-label="${esc(label)}">${building(W,rooms,i)}<b>${esc(W.name)}</b><small>${lit?`${lit} of ${rooms.length} lit`:rooms.some(x=>x.played)?'Lights coming on':'Not visited yet'}</small></a></li>`}).join('');
+    return`<li><a class="bld" href="${esc(W.folder)}index.html" aria-label="${esc(label)}">${building(W,rooms,i)}<b>${esc(W.name)}</b><small>${lit?`${lit} of ${rooms.length} lit`:rooms.some(x=>x.state!=='dark')?'Lights coming on':'Not visited yet'}</small></a></li>`}).join('');
   el.innerHTML=`${STARS}<h2 id="townT">Your town</h2>
     <div class="square">${WICK}<div class="bubble" aria-live="polite"><p><b>${esc(w.say)}</b>${w.more?' '+esc(w.more):''}</p>
       <div class="row"><button class="spk" id="wickSay" aria-label="Hear Wick">🔊</button>${w.href?`<a class="btn go" href="${esc(w.href)}">${esc(w.go)}</a>`:''}</div></div></div>
