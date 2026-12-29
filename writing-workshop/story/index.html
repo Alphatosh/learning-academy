@@ -93,6 +93,7 @@ const dBand=d=>d&&(d.band==='pro'||d.band==='rookie')?d.band:band();
 const benchOpen=()=>A.get('unlock',false)||Object.values(A.get('fixit-best',{})).some(s=>s>0);
 let run=0,timer=0,reading=false;
 function later(fn,ms){const r=run;clearTimeout(timer);timer=setTimeout(()=>{if(r===run)fn()},ms)}
+/* moves on, but only once the voice has finished (shared/voice.js) */ function afterTalk(fn,ms){const r=run;clearTimeout(timer);timer=Voice.after(()=>{if(r===run)fn()},ms)}
 
 /* ---------- saving: only in this browser, for this player (write-p1.stories, write-p1.story-draft).
    If this browser won't keep anything (a private window, storage full), the same data lives in memory until the
@@ -164,7 +165,7 @@ function pick(i){const r=ROWS[i],d=draft()||newDraft();steps($('#pSteps'),`pick-
     if(was&&was!==id&&(r.id==='hero'||r.id==='place'))for(const k in d.typed)d.typed[k]=S.swap(d.typed[k],r.id,was,id);
     d.picks[r.id]=id;saveDraft(d);
     document.querySelectorAll('#pCards .scard').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
-    A.say(S.label(r.id,c));later(()=>{location.hash=i<ROWS.length-1?`#pick-${i+1}`:'#write-0'},A.reduce?250:650)};
+    A.say(S.label(r.id,c));afterTalk(()=>{location.hash=i<ROWS.length-1?`#pick-${i+1}`:'#write-0'},A.reduce?250:650)};
   document.querySelectorAll('#pCards .scard').forEach(b=>b.onclick=()=>choose(b.dataset.id));
   $('#pRandom').onclick=()=>{const now=(draft()||{picks:{}}).picks[r.id];choose(A.pick(r.cards.filter(x=>x.id!==now)).id)};
   $('#pBack').onclick=()=>{location.hash=i?`#pick-${i-1}`:'#'};

@@ -16,6 +16,7 @@
 <script src="../../shared/voice.js"></script>
 <script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
+<script src="../../shared/guide.js"></script>
 <script src="../shared/reading.js"></script>
 <style>
 /* VOICE: a gentle gardener: no clock, every prompt spoken, praise for trying.
@@ -125,6 +126,7 @@ const COLS=['#ff6b8b','#ffb000','#8a5ae0','#ff7a2e','#3fa3ff','#e8412c','#d94fc4
 let lv=null,mode='',q=null,busy=false,done=0,res=[],planted=0,misses=0,qi=0,last=null,timer=0,seeded=false,pr={};
 /* Every delayed step checks it still belongs to the screen that started it, so leaving mid-answer can't break anything. */
 function later(fn,ms){clearTimeout(timer);const n=lv&&lv.n,m=mode;timer=setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms)}
+/* moves on, but only once the voice has finished (shared/voice.js) */ function afterTalk(fn,ms){clearTimeout(timer);const n=lv&&lv.n,m=mode;timer=Voice.after(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms)}
 const band=()=>A.get('read-band','sprout'),nCh=()=>band()==='sprout'?3:4;
 const tokenId=()=>'read.sounds.'+lv.n;
 
@@ -206,8 +208,8 @@ function answer(e){const b=e.target.closest('button');if(!b||b.disabled||busy)re
   all.forEach(x=>x.disabled=true);
   if(b===right){b.classList.add('good');const p=A.pick(['Yes!','Great job!','You got it!','Super!']);
     $('#fb').innerHTML=`<p class="yes">${p}</p>`;A.say(p);
-    if(mode==='practice'){res[done]=1;done++;pr[q.skill]=pr[q.skill]||'ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1100)}
-    else{planted++;paintBed(true);later(planted>=BED?finishPlay:nextQ,1300)}}
+    if(mode==='practice'){res[done]=1;done++;pr[q.skill]=pr[q.skill]||'ok';paintDots();afterTalk(done>=GOAL?finishPractice:nextQ,1100)}
+    else{planted++;paintBed(true);afterTalk(planted>=BED?finishPlay:nextQ,1300)}}
   else{A.shake(b);right.classList.add('good');A.miss(q.skill);
     if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
     $('#fb').innerHTML=`<div class="exp">${R.pic(q.W)}<p class="explain">Not quite. ${q.explain}</p></div><button class="btn acc" id="go">Next &rarr;</button>`;

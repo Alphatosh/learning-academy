@@ -17,6 +17,7 @@
 <script src="../../shared/voice.js"></script>
 <script src="voice/clips.js"></script>
 <script src="../shared/arcade.js"></script>
+<script src="../../shared/guide.js"></script>
 <script src="../../shared/fx.js"></script>
 <script src="../../shared/buddy.js"></script>
 <script src="../../shared/burrow.js"></script>
@@ -170,6 +171,7 @@ let kb=false;addEventListener('keydown',()=>kb=true,true);addEventListener('poin
 let lv=null,mode='',q=null,busy=false,done=0,res=[],built=0,misses=0,qi=0,last=null,timers=[],pr={},lastSaid='';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const later=(fn,ms)=>{const n=lv&&lv.n,m=mode;timers.push(setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))};
+/* moves on, but only once the voice has finished (shared/voice.js) */ const afterTalk=(fn,ms)=>{const n=lv&&lv.n,m=mode;timers.push(Voice.after(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))};
 const stopTimers=()=>{timers.forEach(clearTimeout);timers=[]};
 const say=t=>{lastSaid=t;Lab.say(t)};
 const P=(o,label,cls='')=>`<span class="pic ${cls}">${X.pic(o,label?esc(label):'')}</span>`;
@@ -358,8 +360,8 @@ function answer(e){const b=e.target.closest('button');if(!b||b.disabled||busy)re
   const all=[...$('#qCh').querySelectorAll('button')];busy=true;all.forEach(x=>x.disabled=true);
   const ok=b.dataset.v===q.ans,right=all.find(x=>x.dataset.v===q.ans);right.classList.add('good');
   if(ok){const p=A.pick(Lab.PRAISE);$('#fb').innerHTML=`<p class="yes">${p}</p>`;say(p);pipFace('happy');Lab.fx('right',mode==='practice'?done:built);
-    if(mode==='practice'){res[done]=1;done++;if(pr[q.skill]!=='miss')pr[q.skill]='ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1200)}
-    else{built++;paintCastle();later(built>=X.GOAL?finishPlay:nextQ,A.reduce?900:1500)}}
+    if(mode==='practice'){res[done]=1;done++;if(pr[q.skill]!=='miss')pr[q.skill]='ok';paintDots();afterTalk(done>=GOAL?finishPractice:nextQ,1200)}
+    else{built++;paintCastle();afterTalk(built>=X.GOAL?finishPlay:nextQ,A.reduce?900:1500)}}
   else{A.shake(b);A.miss(q.skill);pipFace('think',60000);Lab.fx('wrong');if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
     $('#fb').innerHTML=`<p class="explain">Not quite. ${esc(q.explain)}</p><button class="btn" id="go">Next &rarr;</button>`;
     say('Not quite. '+q.explainSay+' Tap Next.');

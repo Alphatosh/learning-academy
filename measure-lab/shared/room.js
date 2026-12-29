@@ -6,7 +6,7 @@
      learn(card, el, L)   draws a Learn card's picture or tool into el; returns a line to say, or nothing
      ask(q, el, api)      draws a question's picture and answer controls into el; calls api.answer(value, button) once;
                           returns {reveal(ok, value)} to show the right answer afterwards
-     game     {name, icon, start(el, head), step(el, ok, q) → true when won, result(misses) → [title, line]}
+     game     {name, icon, how (one line: what a right answer does), start(el, head), step(el, ok, q) → true when won, result(misses) → [title, line]}
    Which levels are open comes from shared/milli.js: at or below the player's grade, or the level before it mastered (3 stars).
    Everything is read aloud; there's no clock or timer anywhere (the Clock Race moves on right answers, not on time). */
 window.Room=(()=>{
@@ -14,6 +14,7 @@ const A=Academy,M=Measure,$=s=>document.querySelector(s),esc=M.esc,GOAL=5;
 let cfg,X,lv=null,mode='',q=null,qa=null,busy=false,done=0,res=[],pr={},qi=0,last=null,timers=[],sayId=0,misses=0,won=false,head=false;
 let kb=false;addEventListener('keydown',()=>kb=true,true);addEventListener('pointerdown',()=>kb=false,true);
 const later=(fn,ms)=>{const n=lv&&lv.n,m=mode;timers.push(setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))};
+/* moves on, but only once the voice has finished (shared/voice.js) */ const afterTalk=(fn,ms)=>{const n=lv&&lv.n,m=mode;timers.push(Voice.after(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))};
 const stopTimers=()=>{timers.forEach(clearTimeout);timers=[];sayId++};
 const grade=()=>M.gradeNow(A.get('grade',null));
 const bestOf=()=>A.get(cfg.best,{});
@@ -21,11 +22,14 @@ const isOpen=L=>M.levelOpen(X.LEVELS,L.n,bestOf(),grade(),A.get('unlock',false))
 const tokenId=()=>cfg.token(lv.n);
 
 /* Say the question, then each choice while it lights up, so every spoken name is tied to its button. */
-function speakQ(){const id=++sayId;if(!A.soundOn()||!q)return;const btns=[...document.querySelectorAll('#qAns [data-v]')];
-  const parts=[[q.say,null],...(q.choices||[]).filter(o=>o.say).map(o=>[o.say,btns.find(b=>b.dataset.v===String(o.id))])];let i=0;
+/* The first question of a round starts with what this part is (first), and the first one that is answered by tapping a choice
+   ends with "Tap your answer.", so a child who can't read yet always knows what to do. */
+function speakQ(first){const id=++sayId;if(!A.soundOn()||!q)return;const btns=[...document.querySelectorAll('#qAns [data-v]')];
+  const parts=[...(first?[[first,null]]:[]),[q.say,null],...(q.choices||[]).filter(o=>o.say).map(o=>[o.say,btns.find(b=>b.dataset.v===String(o.id))]),...(tapHint()&&!tapSaid?[[TAP,null]]:[])];let i=0;if(tapHint())tapSaid=true;
   const nx=()=>{btns.forEach(b=>b.classList.remove('saying'));if(id!==sayId||i>=parts.length)return;const [t,b]=parts[i++];if(b)b.classList.add('saying');
     let gone=false;const go=()=>{if(gone)return;gone=true;if(id===sayId)setTimeout(nx,150)};
-    if(!A.say(t,{onend:go}))go();else setTimeout(go,3000+t.length*90)};nx()}
+    if(!A.say(t,{onend:go}))go();else Voice.guard(go)};nx()}
+let tapSaid=false;const TAP='Tap your answer.',tapHint=()=>!!q&&!/\btap\b/i.test(q.say)&&!!document.querySelector('#qAns [data-v]');
 const quiet=()=>{sayId++;document.querySelectorAll('.saying').forEach(b=>b.classList.remove('saying'))};
 
 function levels(){const best=bestOf(),tk=A.tokens(),g=grade();
@@ -47,10 +51,11 @@ function learn(id){mode='learn';steps('learn');const cards=lv.learn,c=cards.find
     <div class="ltabs">${cards.map(x=>`<a href="#${lv.n}-learn-${x.id}"${x===c?' aria-current="true"':''}><span aria-hidden="true" class="emo">${x.e}</span>${esc(x.title)}</a>`).join('')}</div>
     <div class="lhead"><span class="milli-sm" aria-hidden="true">${M.milli(64,'')}</span><h2>${esc(c.title)}</h2></div>
     <div class="prompt" style="justify-content:start;margin-top:8px"><button class="spk" id="lSay" aria-label="Hear this card">🔊</button><p class="lsay">${esc(c.say)}</p></div>
+    ${c.try?`<p class="ltry">${esc(c.try)}</p>`:''}
     <div id="lPic" class="lpic"></div>
     <div class="row lnext">${i>0?`<a class="btn alt" href="#${lv.n}-learn-${cards[i-1].id}">&larr; ${esc(cards[i-1].title)}</a>`:''}${i<cards.length-1?`<a class="btn acc" href="#${lv.n}-learn-${cards[i+1].id}">Next: ${esc(cards[i+1].title)} &rarr;</a>`:`<a class="btn" href="#${lv.n}-practice">Start practice &rarr;</a>`}</div></div>`;
   cfg.learn(c,$('#lPic'),lv);
-  const line=`${c.title}. ${c.say}`;$('#lSay').onclick=()=>A.say(line);A.say(line)}
+  const line=`${c.title}${/[?!]$/.test(c.title)?'':'.'} ${c.say}${c.try?' '+c.try:''}`;$('#lSay').onclick=()=>A.say(line);A.say(line)}
 
 /* ---------- Practice and the game share one question card ---------- */
 function frame(){$('#stage').innerHTML=`<div class="card qcard">
@@ -58,29 +63,31 @@ function frame(){$('#stage').innerHTML=`<div class="card qcard">
     <p class="note" id="note"></p>
     <div class="prompt" id="qPrompt"><button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p id="qText"></p></div>
     <div id="qAns" class="qans"></div>
+    <p class="taph" id="tapH" hidden>👆 ${TAP}</p>
     <div class="fb" id="fb" aria-live="polite"></div>
     <div class="done" id="done" hidden></div></div>`;
-  $('#qSay').onclick=speakQ}
+  $('#qSay').onclick=()=>speakQ()}
 function paintDots(){const d=$('#dots');if(!d)return;d.setAttribute('aria-label',`Question ${Math.min(done+1,GOAL)} of ${GOAL}`);
   d.innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${res[i]===1?'on':res[i]===0?'try':''}"></i>`).join('')}
 
-function startPractice(){mode='practice';steps('practice');done=0;res=[];pr={};qi=Math.floor(Math.random()*lv.types.length);last=null;frame();paintDots();nextQ()}
+const HOW='Practice time. Here are 5 questions.';let intro='';   // said before the first question of a round
+function startPractice(){mode='practice';steps('practice');done=0;res=[];pr={};qi=Math.floor(Math.random()*lv.types.length);last=null;frame();paintDots();intro=HOW;tapSaid=false;$('#note').textContent=HOW;nextQ()}
 /* The head start is used up only when the game is won, so leaving or reloading never wastes it. */
 function startPlay(){mode='play';steps('play');misses=0;won=false;qi=0;last=null;frame();head=(A.tokens()[tokenId()]||0)>0;
-  cfg.game.start($('#game'),head?X.HEAD:0);if(head)$('#note').textContent=`${cfg.game.icon} Head start: you begin ${X.HEAD} steps ahead!`;nextQ()}
+  cfg.game.start($('#game'),head?X.HEAD:0);if(head)$('#note').textContent=`${cfg.game.icon} Head start: you begin ${X.HEAD} steps ahead!`;else $('#note').textContent=cfg.game.how;intro=cfg.game.how;tapSaid=false;nextQ()}
 
 function nextQ(){busy=false;const ts=lv.types,type=mode==='practice'&&ts.length>1?ts[qi%ts.length]:A.pick(ts);qi++;
   q=X.question({type,level:lv.n,last});last=q.key;
   $('#qText').textContent=q.ask;$('#fb').innerHTML='';
   qa=cfg.ask(q,$('#qAns'),{answer});
-  const f=$('#qAns [data-v],#qAns button');if(f&&kb)f.focus({preventScroll:true});speakQ()}
+  const f=$('#qAns [data-v],#qAns button');if(f&&kb)f.focus({preventScroll:true});$('#tapH').hidden=!tapHint();speakQ(intro);intro=''}
 
-function answer(v,el){if(busy)return;quiet();busy=true;
+function answer(v,el){if(busy)return;quiet();busy=true;$('#tapH').hidden=true;
   document.querySelectorAll('#qAns button').forEach(x=>x.disabled=true);
   const ok=X.check(q,v);qa&&qa.reveal&&qa.reveal(ok,v);
   if(ok){const p=A.pick(['Yes!','Great job!','You got it!','Super!']);$('#fb').innerHTML=`<p class="yes">${p}</p>${q.good?`<p class="explain">${esc(q.good)}</p>`:''}`;A.say(p+(q.good?' '+q.good:''));
-    if(mode==='practice'){res[done]=1;done++;if(pr[q.skill]!=='miss')pr[q.skill]='ok';paintDots();later(done>=GOAL?finishPractice:nextQ,q.good?2600:1500)}
-    else{won=cfg.game.step($('#game'),true,q);later(won?finishPlay:nextQ,A.reduce?1300:(q.good?2600:1900))}}
+    if(mode==='practice'){res[done]=1;done++;if(pr[q.skill]!=='miss')pr[q.skill]='ok';paintDots();afterTalk(done>=GOAL?finishPractice:nextQ,q.good?2600:1500)}
+    else{won=cfg.game.step($('#game'),true,q);afterTalk(won?finishPlay:nextQ,A.reduce?1300:(q.good?2600:1900))}}
   else{if(el&&el.tagName==='BUTTON')A.shake(el);const miss=X.missOf?X.missOf(q,v):q.skill;A.miss(miss);
     if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else{misses++;cfg.game.step($('#game'),false,q)}
     const why=X.explain(q,v);
@@ -88,7 +95,7 @@ function answer(v,el){if(busy)return;quiet();busy=true;
     A.say('Not quite. '+(X.explainSay?X.explainSay(q,v):why)+' Tap Next.');
     $('#go').onclick=()=>mode==='practice'&&done>=GOAL?finishPractice():nextQ();$('#go').focus({preventScroll:true})}}
 
-function finish(html,speak){['#qPrompt','#qAns','#fb','#note'].forEach(s=>$(s).hidden=true);
+function finish(html,speak){['#qPrompt','#qAns','#fb','#note','#tapH'].forEach(s=>$(s).hidden=true);
   const d=$('#done');d.innerHTML=html;d.hidden=false;A.confetti();A.say(speak);d.querySelector('.btn').focus()}
 /* Misses are cleared only for skills answered right, with no slips, in this practice. */
 function finishPractice(){const got=A.trained(tokenId(),Object.keys(pr).filter(k=>pr[k]==='ok'),1);A.addStars(1);const right=res.filter(x=>x===1).length;

@@ -17,6 +17,7 @@
 <script src="../../shared/voice.js"></script>
 <script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
+<script src="../../shared/guide.js"></script>
 <script src="../shared/bolt.js"></script>
 <script src="../shared/runner.js"></script>
 <script src="../turtle/turtle.js"></script>
@@ -290,7 +291,7 @@ function puzzle(el,p,lv,opt={}){const bolt=isBolt(lv),BEST=p.best,need=needOf(lv
     const view=q('#watch .code');watchView=view;
     q('#copy').onclick=()=>{if(busy)return;ed.set(p.sol);say('The code is in your box. Press ▶ Run to run it.','good');q('#run').focus()};
     const res=PL.run(p.sol,pz),r=PP.run(p,lv.kind,res);lastRes=res;lastR=r;say('Watch Bolt…');A.say('Watch me! Here is one way that works.');
-    play(res,r,'normal',p.sol,()=>{lightView(view,0);say('Now you try! Type the same code in your box, or put it in with 📥.','good');A.say('Now you try!');hints()},view)}
+    play(res,r,'normal',p.sol,()=>{lightView(view,0);say('Now you try! Type the same code in your box, or put it in with 📥.','good');C.sayNext('Now you try!');hints()},view)}
   /* A Snake Hint puts in the start of a short answer (at most half of its lines), never the whole of it. */
   function snake(){const head=PL.ready?PL.hint(p.sol,Math.max(2,Math.ceil(BEST/2))):'';if(!head)return false;
     const norm=s=>s.split('\n').map(l=>l.replace(/\s+$/,'')).filter(l=>l.trim()).join('\n');if(norm(ed.value).startsWith(norm(head)))return false;

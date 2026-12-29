@@ -1,4 +1,4 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 89 clips in 1 pack, 1.1 MB. Do not edit by hand.
+/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 90 clips in 2 packs, 1.1 MB. Do not edit by hand.
    VOICE_CLIPS: each piece of a line (see shared/voice.js) → its recorded clip. VOICE_PACKS: the files in this folder that
    hold the clips (shared/voice-make/pack.js), each with its clips and their sizes in bytes, in order. */
 var VOICE_CLIPS={"a window lights up when you master a level":"0ec7636a38.mp3",
@@ -36,6 +36,7 @@ var VOICE_CLIPS={"a window lights up when you master a level":"0ec7636a38.mp3",
 "let's go back to rhyme harbour":"2f071843b5.mp3",
 "let's go back to rhythm drum":"c75199bdf6.mp3",
 "let's go back to robot path":"2e4919f315.mp3",
+"let's go back to ruler room":"3b6dce4f0e.mp3",
 "let's go back to safe online":"70d2a41852.mp3",
 "let's go back to sentence builder":"b7cac80dfc.mp3",
 "let's go back to shape lab":"e6bb55d66a.mp3",
@@ -178,6 +179,6 @@ var VOICE_PACKS=[{"f":"pack-d29231b684.mp3","c":[["7fc78c8e79.mp3",5517],
 ["3f384fc8e5.mp3",14397],
 ["cfc4f3ae2a.mp3",14037],
 ["155e468aeb.mp3",13677],
-["db99fc7bfa.mp3",14157]]}];
+["db99fc7bfa.mp3",14157]]},{"f":"pack-2520cb41ab.mp3","c":[["3b6dce4f0e.mp3",10557]]}];
 if(typeof window!=='undefined'&&window.Voice)Voice.add('voice/',VOICE_CLIPS,VOICE_PACKS);
 if(typeof module!=='undefined')module.exports=VOICE_CLIPS;

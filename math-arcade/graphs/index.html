@@ -16,6 +16,7 @@
 <script src="../../shared/voice.js"></script>
 <script src="voice/clips.js"></script>
 <script src="../shared/arcade.js"></script>
+<script src="../../shared/guide.js"></script>
 <script src="graphs.js"></script>
 <script src="../../shared/fx.js"></script>
 <script src="../../shared/buddy.js"></script>
@@ -224,6 +225,7 @@ let kb=false;addEventListener('keydown',()=>kb=true,true);addEventListener('poin
 let lv=null,mode='',q=null,busy=false,done=0,res=[],pos=0,riv=[0,0,0],misses=0,qi=0,asked={},timers=[],turbo=false,sayId=0,pr={},bv=[];
 const esc=X.esc;
 function later(fn,ms){const n=lv&&lv.n,m=mode;timers.push(setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
+/* moves on, but only once the voice has finished (shared/voice.js) */ function afterTalk(fn,ms){const n=lv&&lv.n,m=mode;timers.push(Voice.after(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
 function stopTimers(){timers.forEach(clearTimeout);timers=[];sayId++}
 
 /* ---------- speech: the room's recorded clips (shared/voice.js), else the browser's voice; always optional ---------- */
@@ -237,6 +239,7 @@ function speak(t,o){if(!canSpeak())return false;if(VO)VO.stop();synth.cancel();c
   if(v){u.voice=v;u.lang=v.lang}else u.lang='en-CA';u.rate=.9*(VO?VO.speed():1);u.pitch=1.05;if(o&&o.onend){u.onend=o.onend;u.onerror=o.onend}synth.speak(u);return true}
 function say(t,o={}){if(!soundOn())return false;if(VO&&VO.play(t,{onend:o.onend,fallback:x=>speak(x,o)})){if(canSpeak())synth.cancel();return true}return speak(t,o)}
 function hush(){if(VO)VO.stop();if(canSpeak())synth.cancel()}
+if(window.Guide)Guide.app={say,soundOn};
 function paintSound(){const on=soundOn(),can=canSound();document.documentElement.classList.toggle('nosound',!on);
   document.querySelectorAll('[data-sound]').forEach(b=>{b.setAttribute('aria-pressed',on);b.textContent=on?'🔊 Sound on':can?'🔇 Sound off':'🔇 No sound here'})}
 document.querySelectorAll('[data-sound]').forEach(b=>b.onclick=()=>{if(!canSound())return;A.set('graphs-voice',!soundOn());if(!soundOn())hush();paintSound()});
@@ -253,7 +256,7 @@ if(window.Profiles&&Profiles.canSave&&!Profiles.picked())Profiles.picker({requir
 function speakQ(){const id=++sayId;if(!soundOn()||!q)return;const btns=[...$('#qCh').querySelectorAll('button')];
   const parts=[[q.say,null],...q.choices.map((o,i)=>o.say&&!q.build?[o.say,btns[i]]:null).filter(Boolean)];let i=0;
   const nx=()=>{btns.forEach(b=>b.classList.remove('saying'));if(id!==sayId||i>=parts.length)return;const[t,b]=parts[i++];if(b)b.classList.add('saying');
-    let gone=false;const go=()=>{if(gone)return;gone=true;if(id===sayId)setTimeout(nx,150)};if(!say(t,{onend:go}))go();else setTimeout(go,3000+t.length*90)};nx()}
+    let gone=false;const go=()=>{if(gone)return;gone=true;if(id===sayId)setTimeout(nx,150)};if(!say(t,{onend:go}))go();else Voice.guard(go)};nx()}
 const quiet=()=>{sayId++;document.querySelectorAll('.saying').forEach(b=>b.classList.remove('saying'))};
 
 /* ---------- levels ---------- */
@@ -445,8 +448,8 @@ function answer(b,v){if(busy||!b||b.disabled)return;quiet();
   document.querySelectorAll('#qShow .hit').forEach(h=>h.onclick=null);document.querySelectorAll('#qShow .stp button').forEach(x=>x.disabled=true);
   if(!q.build){const right=all.find(x=>x.dataset.v===q.ans);if(right)right.classList.add('good')}
   if(ok){const p=X.pick(['Yes!','Great job!','You got it!','Super!']);$('#fb').innerHTML=`<p class="yes">${p}</p>`;say(p);tally('happy');fx('right',mode==='practice'?done:pos);
-    if(mode==='practice'){res[done]=1;done++;if(pr[q.skill]!=='miss')pr[q.skill]='ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1200)}
-    else{pos++;riv=riv.map(r=>Math.min(RACE-1,r+(Math.random()<.45?1:0)));paintRace();later(pos>=RACE?finishPlay:nextQ,A.reduce?900:1500)}}
+    if(mode==='practice'){res[done]=1;done++;if(pr[q.skill]!=='miss')pr[q.skill]='ok';paintDots();afterTalk(done>=GOAL?finishPractice:nextQ,1200)}
+    else{pos++;riv=riv.map(r=>Math.min(RACE-1,r+(Math.random()<.45?1:0)));paintRace();afterTalk(pos>=RACE?finishPlay:nextQ,A.reduce?900:1500)}}
   else{A.shake(b);A.miss(q.skill);tally('think',60000);fx('wrong');
     if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else{misses++;riv=riv.map(r=>Math.min(RACE-1,r+(Math.random()<.6?1:0)));paintRace()}
     if(q.build){const B=q.build;bv=B.want.slice();const g=$('#qShow .gwrap');g.innerHTML=B.kind==='bar'?X.svg.barSvg(B.D,{build:bv,step:B.step,max:B.max}):B.kind==='picto'?X.svg.pictoSvg(B.D,{build:bv,rows:B.max}):X.svg.lineSvg(B.P,{hide:B.i,build:bv,max:B.max});

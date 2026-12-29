@@ -67,7 +67,8 @@ const ROOMS=[
   R('geo','continents/','🌍','Continents & Oceans','The seven continents, the five oceans, and Canada’s three coasts',['geo.cont.','geo.ocean.','geo.fact.','geo.compass.cont.']),
   R('geo','canada/','🍁','Canada','The provinces and territories, their capitals, and their neighbours',['geo.can.','geo.cap.','geo.canfact.','geo.ticket.can.']),
   R('meas','compare/','🐭','Compare It','Taller, longer, heavier and holds more, and putting things in order',['meas.cmp.','meas.head.cmp.']),
-  R('meas','clock/','🕐','Tell the Time',"O'clock to the minute, on a clock with hands and a digital clock",['meas.clock.','meas.head.clock.'])];
+  R('meas','clock/','🕐','Tell the Time',"O'clock to the minute, on a clock with hands and a digital clock",['meas.clock.','meas.head.clock.']),
+  R('meas','ruler/','📏','Ruler Room','Paper clips, centimetres, metres, all the way round a shape, and millimetres',['meas.len.','meas.head.len.'])];
 ROOMS.forEach(r=>{r.path=WORLDS.find(w=>w.id===r.world).folder+r.folder});
 /* What the Wickhollow town map (shared/mastery.js) reads for each room: how many levels it has, and the save that keeps
    each level's best game stars ({level: stars}; 3 stars = mastered). keys: the level names when they aren't 1, 2, 3...
@@ -95,7 +96,7 @@ const TRACK={
   'physics-lab/circuits/':{levels:4},'physics-lab/machines/':{levels:4},
   'biology-lab/habitats/':{levels:4},'chemistry-lab/states/':{levels:4},
   'globe-trotters/continents/':{levels:4,best:'cont-best'},'globe-trotters/canada/':{levels:4,best:'can-best'},
-  'measure-lab/compare/':{levels:5,best:'cmp-best'},'measure-lab/clock/':{levels:5,best:'clock-best'}};
+  'measure-lab/compare/':{levels:5,best:'cmp-best'},'measure-lab/clock/':{levels:5,best:'clock-best'},'measure-lab/ruler/':{levels:6,best:'ruler-best'}};
 ROOMS.forEach(r=>Object.assign(r,{levels:0},TRACK[r.path]||{}));
 const world=id=>WORLDS.find(w=>w.id===id);
 const roomAt=path=>ROOMS.find(r=>r.path===path)||null;

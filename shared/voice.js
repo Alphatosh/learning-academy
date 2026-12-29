@@ -9,6 +9,9 @@
    uses the built-in voice for the whole line, so one line never mixes two voices. If a clip can't load (offline before
    it was ever heard, say), the rest of the line goes to the built-in voice.
 
+   Moving on: a room must never change the page while a line is still being said. V.after(fn, ms) is the one way to do that:
+   it waits until the talking has finished, at every talking speed, and offers a Next button to a child who won't wait.
+
    Clips load only when they are first said, then the device keeps them, so a family downloads only what they hear, and a
    clip that was said once also works offline. A room's clips are kept in a few pack files (see load() below). With sw.js
    (registered here) a page that was used once also works offline, and the grown-ups' page can save every clip at once. Talking speed (Slow, Normal, Fast) is one setting for the whole device, set on the grown-ups' page.
@@ -41,7 +44,7 @@ const SPEEDS={slow:.8,normal:1,fast:1.15},SPEED_KEY='voice-speed',CACHE='academy
 const V={split,key,SPEEDS,SPEED_KEY,CACHE};
 if(typeof window==='undefined'){if(typeof module!=='undefined')module.exports=V;return}
 
-let base='',clips=null,el=null,tok=0,timers=[];
+let base='',clips=null,el=null,tok=0,timers=[],line=0,since=0;   // line: the token of the line being said (or loading), 0 when quiet
 V.speedName=()=>{try{const v=localStorage.getItem(SPEED_KEY);return SPEEDS[v]?v:'normal'}catch(e){return 'normal'}};
 V.speed=()=>SPEEDS[V.speedName()];
 V.setSpeed=n=>{try{localStorage.setItem(SPEED_KEY,SPEEDS[n]?n:'normal')}catch(e){}};
@@ -69,8 +72,11 @@ async function clip(url){const p=at.get(url);
   b=typed(b);
   if(c)try{c.put(key,new Response(b,{headers:{'Content-Type':MP3}})).catch(()=>{})}catch(e){}
   return b}
+/* A slow or broken connection: give a clip 7 seconds, then ask once more, before the built-in voice has to take over. */
+const inTime=(p,ms)=>new Promise((ok,no)=>{const t=setTimeout(()=>no(new Error('clip: too slow')),ms);p.then(v=>{clearTimeout(t);ok(v)},e=>{clearTimeout(t);no(e)})});
+const get=url=>inTime(clip(url),7000).catch(()=>inTime(clip(url),7000));
 function load(url){if(blobs.has(url)){const b=blobs.get(url);blobs.delete(url);blobs.set(url,b);return b}
-  const b=clip(url).then(x=>URL.createObjectURL(x));
+  const b=get(url).then(x=>URL.createObjectURL(x));
   b.catch(()=>blobs.delete(url));blobs.set(url,b);
   while(blobs.size>60){const [k,v]=blobs.entries().next().value;blobs.delete(k);v.then(u=>URL.revokeObjectURL(u),()=>{})}
   return b}
@@ -97,9 +103,9 @@ V.has=text=>!!clips&&split(text).every(p=>clips[key(p)]);
 /* Play a line. o.onend: called when it's over (or stopped by an error). o.rate: 1 is normal.
    o.onstart() and o.onboundary({name:'word',charIndex}) work as they do for the built-in voice.
    o.fallback(rest): say these words with the built-in voice if a clip fails. Returns false when a clip is missing. */
-V.play=(text,o={})=>{if(!V.ready())return false;const ps=split(text),files=ps.map(p=>clips[key(p)]);
+V.play=(text,o={})=>{V.last=String(text);if(!V.ready())return false;const ps=split(text),files=ps.map(p=>clips[key(p)]);
   if(!files.length||files.some(f=>!f))return false;
-  const a=player(),me=++tok,rate=(o.rate||1)*V.speed();let i=0,began=false;
+  const a=player(),me=line=++tok,rate=(o.rate||1)*V.speed();let i=0,began=false;since=Date.now();
   /* Read-along (Story Library): clips carry no word timings, so each word is lit at the share of its piece's time that
      the letters before it take, which is close for a calm, even voice. Each word's place is found in the line as given. */
   const at=[],re=/\S+/g;let m;while((m=re.exec(String(text))))at.push(m.index);
@@ -110,8 +116,8 @@ V.play=(text,o={})=>{if(!V.ready())return false;const ps=split(text),files=ps.ma
       if(ci!=null)timers.push(setTimeout(()=>{if(me===tok)o.onboundary({name:'word',charIndex:ci})},t*1000))})};
   a.onplaying=()=>{if(me!==tok)return;if(!began){began=true;if(o.onstart)o.onstart({})}marks(i-1)};
   files.forEach(f=>load(base+f));   // start fetching every piece now, so they join up without a gap
-  const end=()=>{if(me!==tok)return;a.onended=a.onerror=a.onplaying=null;if(o.onend)o.onend()};
-  const fail=()=>{if(me!==tok)return;tok++;const rest=ps.slice(Math.max(0,i-1)).filter(p=>p!=='or').join(' ');
+  const end=()=>{if(me!==tok)return;line=0;a.onended=a.onerror=a.onplaying=null;if(o.onend)o.onend()};
+  const fail=()=>{if(me!==tok)return;tok++;line=0;const rest=ps.slice(Math.max(0,i-1)).filter(p=>p!=='or').join(' ');
     if(o.fallback&&rest)o.fallback(rest);else if(o.onend)o.onend()};
   const next=()=>{if(me!==tok)return;if(i>=files.length){end();return}
     load(base+files[i++]).then(u=>{if(me!==tok)return;a.src=u;a.playbackRate=rate;a.defaultPlaybackRate=rate;
@@ -120,8 +126,33 @@ V.play=(text,o={})=>{if(!V.ready())return false;const ps=split(text),files=ps.ma
       ()=>fail())};
   a.onended=()=>next();a.onerror=()=>fail();
   a.pause();next();return true};
-V.stop=()=>{tok++;clear();if(el){el.onended=el.onerror=el.onplaying=null;try{el.pause()}catch(e){}}};
+V.stop=()=>{tok++;line=0;clear();if(el){el.onended=el.onerror=el.onplaying=null;try{el.pause()}catch(e){}}};
 V.speaking=()=>!!el&&!el.paused&&!el.ended&&el.src!==SILENT;
+/* Is a line being said, or about to be (still loading), in the recorded voice or the device's own? Some devices leave
+   speechSynthesis.speaking on for ever, so a line that seems to last over 45 seconds no longer counts. */
+let synthSince=0,asked=0;
+V.busy=()=>{const t=Date.now(),sy=typeof speechSynthesis!=='undefined'&&(speechSynthesis.speaking||speechSynthesis.pending);
+  if(!sy)synthSince=0;else if(!synthSince||t-asked>2000)synthSince=t;asked=t;
+  return !!(line&&line===tok&&t-since<45000)||!!(sy&&t-synthSince<45000)};
+/* For a chain of lines (a question, then each choice): call fn if a device's own voice never says that it has finished.
+   Call it right after saying a line. If anything else is said, or the line is hushed, the chain is over and fn isn't called. */
+V.guard=fn=>{const me=tok;let idle=0;const id=setInterval(()=>{if(me!==tok){clearInterval(id);return}
+  idle=V.busy()?0:idle+1;if(idle>=3){clearInterval(id);fn()}},300);return id};
+/* Move on when the talking has finished: calls fn after at least ms, and not before the voice has been quiet for a moment.
+   If the talking goes on for a while, a Next button comes up, so a child can move on early. o.skip:false leaves it out.
+   Returns a timer id: clearTimeout(id) calls the whole thing off. With the sound off it is a plain timer. */
+let nextBtn=null,nextId=0;
+const noNext=()=>{if(nextBtn){nextBtn.remove();nextBtn=null}nextId=0};
+V.after=(fn,ms,o={})=>{const t0=Date.now();let quiet=0;
+  const go=()=>{clearInterval(id);if(nextId===id)noNext();fn()};
+  const id=setInterval(()=>{const t=Date.now(),b=V.busy();if(b)quiet=0;else if(!quiet)quiet=t;
+    if(t-t0>=ms&&!b&&(t-quiet>=200||quiet-t0<120)){go();return}
+    if(b&&o.skip!==false&&t-t0>=Math.max(ms,1200)&&nextId!==id){noNext();nextId=id;const n=nextBtn=document.createElement('button');n.type='button';n.className='voice-next';n.textContent='Next \u279C';
+      n.style.cssText='position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;min-height:56px;padding:12px 30px;border:3px solid #fff;border-radius:999px;background:#1d4f91;color:#fff;font:800 1.2rem "Baloo 2",system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer';
+      n.onclick=()=>{V.stop();try{speechSynthesis.cancel()}catch(e){}go()};document.body.appendChild(n);
+      const gone=setInterval(()=>{if(nextBtn!==n){clearInterval(gone)}else if(!V.busy()){clearInterval(gone);noNext()}},250)}},60);
+  return id};
+if(typeof addEventListener==='function')addEventListener('hashchange',noNext);
 /* The grown-ups' page: save every clip of every room on this device, or remove them. shared/voice-files.json lists every
    pack and the clips in it; a pack is fetched whole only if some of its clips aren't saved yet, then cut into its clips,
    each saved under its own name. onstep(done,total) reports progress in clips. Resolves to {saved, failed, full, total}. */

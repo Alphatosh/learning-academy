@@ -16,6 +16,7 @@
 <script src="../../shared/voice.js"></script>
 <script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
+<script src="../../shared/guide.js"></script>
 <script src="../shared/reading.js"></script>
 <style>
 /* VOICE: the Builder's Yard foreman, now building a bridge: no clock, every word spoken, praise for trying.
@@ -138,6 +139,7 @@ const A=Academy,R=Reading,B=R.bridge,$=s=>document.querySelector(s),GOAL=5,PLANK
 const COLS=['#b5833a','#9a6a3a','#c58b4a','#8a5a2b','#b07a3a','#a06e36','#c9955a','#8f5f30','#b98545','#a5733d'];
 let lv=null,mode='',q=null,busy=false,done=0,res=[],laid=0,made=0,misses=0,last=null,timers=[],canoed=false,pr={},slots=[],tiles=[],drag=null,noClick=false,sayId=0;
 function later(fn,ms){const n=lv&&lv.n,m=mode;timers.push(setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
+/* moves on, but only once the voice has finished (shared/voice.js) */ function afterTalk(fn,ms){const n=lv&&lv.n,m=mode;timers.push(Voice.after(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
 function stopTimers(){timers.forEach(clearTimeout);timers=[];sayId++}
 const band=()=>A.get('read-band','sprout');
 const tokenId=()=>'read.canoe.'+lv.n;
@@ -312,8 +314,8 @@ function check(){if(busy||!ready())return;busy=true;paint();
   else blendShow(els,tl,'',mine(()=>wrong(word)))}
 function right(els){if(q.checked)return;q.checked=1;els.forEach(x=>x.classList.add('good'));const p=A.pick(['Yes!','Great building!','You built it!','Super!']);
   $('#fb').innerHTML=`<p class="yes">${p} ${R.cap(q.W.w)}!</p>`;A.say(`${p} ${q.W.w}!`);$('#acts').hidden=true;$('#tiles').hidden=true;
-  if(mode==='practice'){res[done]=1;done++;pr[q.skill]=pr[q.skill]||'ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1300)}
-  else{laid++;made++;paintBridge(true);later(laid>=PLANKS?finishPlay:nextQ,A.reduce?1100:1400)}}
+  if(mode==='practice'){res[done]=1;done++;pr[q.skill]=pr[q.skill]||'ok';paintDots();afterTalk(done>=GOAL?finishPractice:nextQ,1300)}
+  else{laid++;made++;paintBridge(true);afterTalk(laid>=PLANKS?finishPlay:nextQ,A.reduce?1100:1400)}}
 function wrong(word){if(q.checked)return;q.checked=1;const els=[...$('#slots').querySelectorAll('.slot')];els.forEach(x=>A.shake(x));A.miss(q.skill);
   if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
   /* Show the right word, block by block, in the slots. */

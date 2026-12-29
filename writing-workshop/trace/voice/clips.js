@@ -1,4 +1,4 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 174 clips in 1 pack, 2.2 MB. Do not edit by hand.
+/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 182 clips in 2 packs, 2.3 MB. Do not edit by hand.
    VOICE_CLIPS: each piece of a line (see shared/voice.js) → its recorded clip. VOICE_PACKS: the files in this folder that
    hold the clips (shared/voice-make/pack.js), each with its clips and their sizes in bytes, in order. */
 var VOICE_CLIPS={"add the dot":"f610914346.mp3",
@@ -34,6 +34,7 @@ var VOICE_CLIPS={"add the dot":"f610914346.mp3",
 "go slant down to the right then slant up to the right then slant down to the right then slant up to the right":"e5a818e5da.mp3",
 "go slant down to the right then up":"299289f1c3.mp3",
 "learn each letter practise five then light up the night in firefly night":"51f6645dc6.mp3",
+"now you try":"b628af66c9.mp3",
 "pros get a narrow path":"f82d0fa7da.mp3",
 "rookies get a wide path":"9cdca9f62b.mp3",
 "start at the bottom line on the left":"cb995dc6ed.mp3",
@@ -50,6 +51,12 @@ var VOICE_CLIPS={"add the dot":"f610914346.mp3",
 "start just below the middle line on the right":"91f4abc7b9.mp3",
 "start near the top on the left":"20f9e7b2cf.mp3",
 "start near the top on the right":"1f7a5f3ccb.mp3",
+"tap check when you are ready":"0ffce986b2.mp3",
+"tap next to go on":"fef9a42c19.mp3",
+"tap start practice":"7e335ee54a.mp3",
+"tap the glowing button to go on":"e03da3ee9a.mp3",
+"tap the glowing level to start":"4d87b1d54a.mp3",
+"tap your answer":"87eaa09ae0.mp3",
 "then across":"fb5f96ec50.mp3",
 "this is a capital aitch as in hat":"5acb19c9ac.mp3",
 "this is a capital ar as in rocket":"b3e40e59a4.mp3",
@@ -174,7 +181,8 @@ var VOICE_CLIPS={"add the dot":"f610914346.mp3",
 "trace the small zed":"fe498de9ac.mp3",
 "trace the three":"2da786bc54.mp3",
 "trace the two":"05ea40c75f.mp3",
-"trace the zero":"ea559943df.mp3"};
+"trace the zero":"ea559943df.mp3",
+"your turn":"677da924e2.mp3"};
 var VOICE_PACKS=[{"f":"pack-900243a1ff.mp3","c":[["f610914346.mp3",7197],
 ["a9facb974f.mp3",6117],
 ["b8c55e2c9d.mp3",7197],
@@ -348,6 +356,13 @@ var VOICE_PACKS=[{"f":"pack-900243a1ff.mp3","c":[["f610914346.mp3",7197],
 ["fe498de9ac.mp3",8757],
 ["2da786bc54.mp3",8037],
 ["05ea40c75f.mp3",7677],
-["ea559943df.mp3",7917]]}];
+["ea559943df.mp3",7917]]},{"f":"pack-566450a9c0.mp3","c":[["b628af66c9.mp3",7077],
+["0ffce986b2.mp3",9357],
+["fef9a42c19.mp3",8877],
+["7e335ee54a.mp3",9237],
+["e03da3ee9a.mp3",11757],
+["4d87b1d54a.mp3",11517],
+["87eaa09ae0.mp3",7437],
+["677da924e2.mp3",6477]]}];
 if(typeof window!=='undefined'&&window.Voice)Voice.add('voice/',VOICE_CLIPS,VOICE_PACKS);
 if(typeof module!=='undefined')module.exports=VOICE_CLIPS;
