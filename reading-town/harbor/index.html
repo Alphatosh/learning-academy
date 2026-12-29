@@ -16,6 +16,7 @@
 <script src="../../shared/voice.js"></script>
 <script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
+<script src="../../shared/guide.js"></script>
 <script src="../shared/reading.js"></script>
 <style>
 /* VOICE: a cheerful harbour master: no clock, every picture named aloud, praise for trying.
@@ -127,6 +128,7 @@ const A=Academy,R=Reading,H=R.rhyme,$=s=>document.querySelector(s),GOAL=5,SAIL=8
 let lv=null,mode='',q=null,busy=false,done=0,res=[],sailed=0,misses=0,qi=0,last=null,picked=[],timers=[],winded=false,sayId=0,pr={};
 /* Delayed steps are cancelled when the screen changes, and check they still belong to the screen that started them. */
 function later(fn,ms){const n=lv&&lv.n,m=mode;timers.push(setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
+/* moves on, but only once the voice has finished (shared/voice.js) */ function afterTalk(fn,ms){const n=lv&&lv.n,m=mode;timers.push(Voice.after(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
 function stopTimers(){timers.forEach(clearTimeout);timers=[];sayId++}
 /* Speak the question, then each picture's name while that picture lights up, so every name is tied to its picture. */
 function speakQ(){const id=++sayId;if(!A.soundOn()||!q)return;const btns=[...$('#qCh').querySelectorAll('button')];
@@ -217,8 +219,8 @@ function answer(e){const b=e.target.closest('button');if(!b||b.disabled||busy)re
   const rightBtns=all.filter(x=>rightSet().includes(x.dataset.v));
   if(ok){rightBtns.forEach(x=>x.classList.add('good'));const p=A.pick(['Yes!','Great job!','You got it!','Super!']);
     $('#fb').innerHTML=`<p class="yes">${p}</p>`;A.say(p);
-    if(mode==='practice'){res[done]=1;done++;pr[q.skill]=pr[q.skill]||'ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1200)}
-    else{load();sailed++;later(()=>{const bt=$('#boat');if(bt)bt.classList.add('go');paintDock()},500);later(sailed>=SAIL?finishPlay:nextQ,A.reduce?900:1600)}}
+    if(mode==='practice'){res[done]=1;done++;pr[q.skill]=pr[q.skill]||'ok';paintDots();afterTalk(done>=GOAL?finishPractice:nextQ,1200)}
+    else{load();sailed++;later(()=>{const bt=$('#boat');if(bt)bt.classList.add('go');paintDock()},500);afterTalk(sailed>=SAIL?finishPlay:nextQ,A.reduce?900:1600)}}
   else{all.filter(x=>chosen.includes(x.dataset.v)).forEach(x=>A.shake(x));rightBtns.forEach(x=>x.classList.add('good'));A.miss(q.skill);
     if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
     const shown=q.type==='load'?[q.T,q.A]:q.type==='pair'?q.P:[q.O];

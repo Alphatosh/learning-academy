@@ -183,7 +183,7 @@ function playGame(G,mount,opts={}){
       tries++;A.shake($('.lp-done',ctl));Lab.pipMood(mount,'think');Lab.fx('wrong');
       if(tries===1){post(`${r.msg?r.msg+' ':''}${st.hints[0]}`,'nudge');return}
       /* from the second miss: "watch me" does a step on the tool; if that finishes it, the round is won with help */
-      busy=true;post(`${r.msg?r.msg+' ':''}Watch me help.`,'nudge');await tool.auto(st.goal);busy=false;if(stopped)return;
+      busy=true;post(`${r.msg?r.msg+' ':''}Watch me help.`,'nudge');await tool.auto(st.goal);if(window.Voice&&Voice.after)await new Promise(r=>Voice.after(r,0,{skip:false}));busy=false;if(stopped)return;
       if(tool.check(st.goal).ok){tool.lock(true);ctl.innerHTML='';win(st.done);return}
       tool.lock(false);post('Your turn! Press “I’m done” when it looks right.','nudge');tool.focus()};
     tool.focus()}

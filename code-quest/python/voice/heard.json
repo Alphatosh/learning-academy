@@ -30,6 +30,7 @@
  "Program B: Bolt reached the charger! 5 lines of code.",
  "Program B: That didn’t work: Bolt walked off the paper.",
  "Python is very fussy. Spelling, small letters, the dot and the brackets all matter. Here one word is spelled wrong. Press run to see what Python says, and how we explain it. Mistakes are normal. Every programmer reads error messages all day!",
+ "Tap the glowing level to start.",
  "The square function is ready. Call it twice to draw both squares. One of size 3 and one of size 5.",
  "These two programs have the same words. The only difference is the spaces in front of bolt dot right. In which one is bolt dot right inside the loop, so it happens on every lap? Watch both.",
  "This is real Python, the language grown-up programmers use. The first line, import bolt, lets Python talk to Bolt. Then each line is one command. bolt dot forward moves Bolt one square the way it faces. Press watch and see each line light up.",

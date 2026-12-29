@@ -17,6 +17,7 @@
 <script src="../../shared/voice.js"></script>
 <script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
+<script src="../../shared/guide.js"></script>
 <script src="../shared/milli.js"></script>
 <script src="ruler.js"></script>
 <script src="../shared/room.js"></script>
@@ -256,7 +257,7 @@ const paint=el=>{let pl='',tk='';for(let i=0;i<X.GOAL;i++)pl+=i<got?`<g class="$
   for(let i=0;i<=X.GOAL;i++)tk+=`<path d="M${BX+i*PW} 156v12" stroke="#2e2300" stroke-width="2.5"/><text x="${BX+i*PW}" y="184" text-anchor="middle" font-size="17" fill="#2e2300">${i}${i===X.GOAL?' m':''}</text>`;
   const s=el.querySelector('.bridge');s.querySelector('.pls').innerHTML=pl;s.querySelector('.tks').innerHTML=tk;s.querySelector('.who').style.transform=`translate(${got?BX+got*PW-28:56}px,76px)`;
   s.setAttribute('aria-label',`Milli's bridge is ${got} of ${X.GOAL} metres long.`)};
-const game={name:"Milli's Bridge",icon:'🌉',
+const game={name:"Milli's Bridge",icon:'🌉',how:'Every right answer adds a plank to the bridge. Help Milli get across.',
   start(el,head){got=head;fresh=-1;el.innerHTML=`<svg class="bridge sv" style="max-width:none" viewBox="0 0 680 194" role="img"><rect width="680" height="194" fill="#cfe8fb"/><rect x="0" y="112" width="680" height="82" fill="#4f9fdc"/><path d="M110 128q15-9 30 0${'t30 0'.repeat(14)}" fill="none" stroke="#fff" stroke-width="3" opacity=".6"/><path d="M0 98H${BX-2}V194H0Z" fill="#6dbb5e"/><path d="M${BX+8*PW+2} 98H680V194H${BX+8*PW+2}Z" fill="#6dbb5e"/><rect x="${BX-14}" y="156" width="${8*PW+34}" height="34" rx="4" fill="#f2c230" stroke="#a36f00" stroke-width="2"/><g class="tks"></g><g class="pls"></g><path d="M604 96L650 78V96Z" fill="#ffcf3d" stroke="#a36f00" stroke-width="2.5" stroke-linejoin="round"/><circle cx="632" cy="90" r="3" fill="#d99a00"/><circle cx="643" cy="87" r="2.4" fill="#d99a00"/><g class="who"><g transform="translate(0 -4) scale(.62)">${M.MILLI}</g></g></svg>`;paint(el)},
   step(el,ok){if(ok){fresh=got;got=Math.min(X.GOAL,got+1)}else fresh=-1;paint(el);return got>=X.GOAL},
   result(){return["The bridge is finished!",'Milli walked 8 metres to her cheese.']}};

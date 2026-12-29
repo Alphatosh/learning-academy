@@ -1,4 +1,4 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 38 clips in 1 pack, 0.5 MB. Do not edit by hand.
+/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 52 clips in 1 pack, 0.6 MB. Do not edit by hand.
    VOICE_CLIPS: each piece of a line (see shared/voice.js) → its recorded clip. VOICE_PACKS: the files in this folder that
    hold the clips (shared/voice-make/pack.js), each with its clips and their sizes in bytes, in order. */
 var VOICE_CLIPS={"after 1 2 3 4 play it 8 times once on every beat":"5f4b40f10e.mp3",
@@ -6,8 +6,11 @@ var VOICE_CLIPS={"after 1 2 3 4 play it 8 times once on every beat":"5f4b40f10e.
 "d sits in the middle of the 2 black keys":"e9ef7ddd6a.mp3",
 "e is the white key just right of the 2 black keys":"5bf0aac66a.mp3",
 "f is the white key just left of the 3 black keys":"1544ffb36c.mp3",
+"find c":"58654c39e7.mp3",
 "find d":"60d79a97a0.mp3",
 "find e":"f8de05fddf.mp3",
+"find f":"509f3f6a0c.mp3",
+"find g":"8d85d139b4.mp3",
 "find middle c on your piano the c just left of the 2 black keys nearest the middle":"7b604fa28b.mp3",
 "g is between the first and second of the 3 black keys":"d3b6dfb599.mp3",
 "here is hot cross buns":"718160e301.mp3",
@@ -16,6 +19,7 @@ var VOICE_CLIPS={"after 1 2 3 4 play it 8 times once on every beat":"5f4b40f10e.
 "listen then try it on your piano":"1d6e3e2322.mp3",
 "listen to 1 2 3 4":"df23a2e247.mp3",
 "not quite":"f51c508584.mp3",
+"now you try":"b628af66c9.mp3",
 "pick any one key on the screen":"22befacab4.mp3",
 "play c on your piano":"d6ff1c87f7.mp3",
 "play d on your piano":"cf16e09a39.mp3",
@@ -27,7 +31,14 @@ var VOICE_CLIPS={"after 1 2 3 4 play it 8 times once on every beat":"5f4b40f10e.
 "play mary had a little lamb one note at a time":"ecd8c64b39.mp3",
 "play ode to joy one note at a time":"43313ba47b.mp3",
 "play this note on your piano":"c749a5b64f.mp3",
+"practice done":"4c5036c1cf.mp3",
 "put your right thumb on it":"77695fb66c.mp3",
+"tap check when you are ready":"0ffce986b2.mp3",
+"tap next to go on":"fef9a42c19.mp3",
+"tap start practice":"7e335ee54a.mp3",
+"tap the glowing button to go on":"e03da3ee9a.mp3",
+"tap the glowing level to start":"4d87b1d54a.mp3",
+"tap your answer":"87eaa09ae0.mp3",
 "the next key lights up":"01860264ca.mp3",
 "the song waits for you":"e61d03dd81.mp3",
 "then play each note when the ball touches its block":"b230885ae3.mp3",
@@ -38,8 +49,11 @@ var VOICE_CLIPS={"after 1 2 3 4 play it 8 times once on every beat":"5f4b40f10e.
 "this note is f":"1c549ea87c.mp3",
 "this note is g":"37733579aa.mp3",
 "when the studio hears it the key lights up":"c83c752253.mp3",
-"your other fingers rest on d e f and g one finger for each key":"b4e3e7516b.mp3"};
-var VOICE_PACKS=[{"f":"pack-ea3277c8c3.mp3","c":[["5f4b40f10e.mp3",24957],
+"you earned a star":"d6c475d800.mp3",
+"you earned a star and a balloon":"ee83188f2f.mp3",
+"your other fingers rest on d e f and g one finger for each key":"b4e3e7516b.mp3",
+"your turn":"677da924e2.mp3"};
+var VOICE_PACKS=[{"f":"pack-33d2512418.mp3","c":[["5f4b40f10e.mp3",24957],
 ["da28834b7e.mp3",19437],
 ["e9ef7ddd6a.mp3",15117],
 ["5bf0aac66a.mp3",19437],
@@ -76,6 +90,20 @@ var VOICE_PACKS=[{"f":"pack-ea3277c8c3.mp3","c":[["5f4b40f10e.mp3",24957],
 ["1c549ea87c.mp3",8517],
 ["37733579aa.mp3",8517],
 ["c83c752253.mp3",14517],
-["b4e3e7516b.mp3",27477]]}];
+["b4e3e7516b.mp3",27477],
+["509f3f6a0c.mp3",6837],
+["b628af66c9.mp3",7077],
+["4c5036c1cf.mp3",7437],
+["0ffce986b2.mp3",9357],
+["fef9a42c19.mp3",8877],
+["7e335ee54a.mp3",9237],
+["e03da3ee9a.mp3",11757],
+["4d87b1d54a.mp3",11517],
+["87eaa09ae0.mp3",7437],
+["d6c475d800.mp3",7797],
+["ee83188f2f.mp3",11157],
+["677da924e2.mp3",6477],
+["58654c39e7.mp3",6957],
+["8d85d139b4.mp3",6837]]}];
 if(typeof window!=='undefined'&&window.Voice)Voice.add('voice/',VOICE_CLIPS,VOICE_PACKS);
 if(typeof module!=='undefined')module.exports=VOICE_CLIPS;

@@ -17,6 +17,7 @@
 <script src="../../shared/voice.js"></script>
 <script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
+<script src="../../shared/guide.js"></script>
 <script src="../shared/writing.js"></script>
 <script src="../shared/pad.js"></script>
 <style>
@@ -62,6 +63,7 @@ const tokenId=n=>`write.jar.${n}`;
 const skill=ch=>`write.trace.${ch}`;
 let lv=null,mode='',run=0,timer=0,pad=null;
 function later(fn,ms){const r=run;clearTimeout(timer);timer=setTimeout(()=>{if(r===run)fn()},ms)}
+/* moves on, but only once the voice has finished (shared/voice.js) */ function afterTalk(fn,ms){const r=run;clearTimeout(timer);timer=Voice.after(()=>{if(r===run)fn()},ms)}
 /* keyboard users get a Skip button on tracing questions */
 addEventListener('keydown',e=>{if(e.key!=='Tab')return;document.body.classList.add('kbd');const sk=document.getElementById('skip');if(sk&&!sk.dataset.used)sk.hidden=false});
 addEventListener('pointerdown',()=>document.body.classList.remove('kbd'));
@@ -166,7 +168,7 @@ function traceItem(g,guides,cb){const fb=$('#fb');fb.innerHTML='';let slips=0,sk
   /* the Skip button shows after 3 slips, or always for keyboard users */
   const sk=$('#skip');sk.classList.remove('kbonly');sk.hidden=!document.body.classList.contains('kbd');
   sk.onclick=()=>{if(skipped)return;skipped=true;sk.dataset.used=1;pad.stop();pad.freeze();tell(`Here's how ${g.label} goes.`);$('#tools').innerHTML='';
-    pad.demo(0,null,{speak:false,keep:true}).then(()=>later(()=>answer(false),600))};
+    pad.demo(0,null,{speak:false,keep:true}).then(()=>afterTalk(()=>answer(false),600))};
   fb.innerHTML=''}
 
 /* "Where do you start?": tap the right dot. */
@@ -190,7 +192,7 @@ function startPractice(){mode='practice';steps('practice');done=0;res=[];pr={};l
 function nextPractice(){const type=PRACTICE[done],ch=Wr.pickChar(lv.list,A.get('miss',{}),last);last=ch;const g=Wr.glyph(ch);
   const after=(ok,now)=>{res[done]=ok?1:0;done++;paintDots();
     if(ok){pr[skill(ch)]=pr[skill(ch)]||'ok'}else{pr[skill(ch)]='miss';A.miss(skill(ch))}
-    const go=()=>done>=GOAL?finishPractice():nextPractice();if(now)go();else later(go,1100)};
+    const go=()=>done>=GOAL?finishPractice():nextPractice();if(now)go();else afterTalk(go,1100)};
   if(type==='start')startItem(g,after);else traceItem(g,'full',after)}
 
 /* ---------- Play: Firefly Night ---------- */
@@ -201,7 +203,7 @@ function startPlay(){mode='play';steps('play');got=0;misses=0;last=null;frame();
 function nextPlay(){const ch=Wr.pickChar(lv.list,A.get('miss',{}),last);last=ch;const g=Wr.glyph(ch);
   const guides=band()==='rookie'?'full':got<3?'full':got<6?'dot':'ghost';
   if(band()==='pro'&&mode==='play'){const n=$('#note');if(got===3&&guides==='dot')n.textContent='The arrows are hiding now. Start at the green dot.';else if(got===6)n.textContent='Only the path is left. Can you remember where to start?'}
-  traceItem(g,guides,(ok)=>{if(!ok){misses++;A.miss(skill(ch))}got++;paintJar(true);later(got>=FULL?finishPlay:nextPlay,1300)})}
+  traceItem(g,guides,(ok)=>{if(!ok){misses++;A.miss(skill(ch))}got++;paintJar(true);afterTalk(got>=FULL?finishPlay:nextPlay,1300)})}
 
 /* ---------- Finishing ---------- */
 function finish(html,speak){['#padBox','#tools','#fb','#note'].forEach(s=>{const e=$(s);if(e)e.hidden=true});const pq=$('.qcard .prompt');if(pq)pq.hidden=true;

@@ -17,6 +17,7 @@
 <script src="../../shared/voice.js"></script>
 <script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
+<script src="../../shared/guide.js"></script>
 <script src="../shared/milli.js"></script>
 <script src="compare.js"></script>
 <script src="../shared/room.js"></script>
@@ -142,10 +143,10 @@ function scale(el,items,o={}){const [l,r]=items,tip=r.g>l.g?1:-1;
 function pots(el,items,o={}){const mx=Math.max(...items.map(x=>x.ht));const [a,b]=items;
   el.insertAdjacentHTML('beforeend',`<div class="pots">${items.map(it=>`<${o.tap?'button':'div'} class="pic" data-v="${it.id}" aria-label="${esc(it.w)}">${potSVG(it,mx)}</${o.tap?'button':'div'}>`).join('')}</div>
     <button class="btn alt tool" id="pour">💧 Fill the ${esc(a.w.replace(/^the /,''))} and pour it in</button><p class="result" id="pres" aria-live="polite"></p>`);
-  let poured=false;const sv=[...el.querySelectorAll('.pots svg')],go=quiet=>{if(poured)return;poured=true;const btn=el.querySelector('#pour');if(btn)btn.disabled=true;water(sv[0],a.ht,a);
+  let poured=false,done=false;const sv=[...el.querySelectorAll('.pots svg')],go=quiet=>{if(poured)return;poured=true;const btn=el.querySelector('#pour');if(btn)btn.disabled=true;water(sv[0],a.ht,a);
     setTimeout(()=>{water(sv[0],0,a);const lvl=a.v/(b.wd*b.wd);water(sv[1],lvl,b);
-      const t=lvl>b.ht+.01?`It spilled over! ${cap(a.w)} holds more.`:`There's room left. ${cap(b.w)} holds more.`;el.querySelector('#pres').textContent=t;if(!quiet)A.say(t)},1200)};
-  el.querySelector('#pour').onclick=()=>go(false);return()=>go(true)}
+      const t=lvl>b.ht+.01?`It spilled over! ${cap(a.w)} holds more.`:`There's room left. ${cap(b.w)} holds more.`;el.querySelector('#pres').textContent=t;if(!quiet)Voice.after(()=>{if(btn&&btn.isConnected&&!done)A.say(t)},0,{skip:false})},1200)};
+  el.querySelector('#pour').onclick=()=>go(false);return()=>{done=true;go(true)}}
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 
 /* ---------- Learn ---------- */
@@ -175,7 +176,7 @@ function ask(q,el,api){el.innerHTML='';let test=null;
 let got=0,fresh=-1;
 const paint=el=>{const b=el.querySelector('.basket');b.setAttribute('aria-label',`${got} of ${X.GOAL} picnic treats in the basket`);
   b.innerHTML='<span class="lead emo" aria-hidden="true">🧺</span>'+X.FOOD.map((f,i)=>`<span class="${i<got?'got':''}${i===fresh?' new':''}"><span class="emo" aria-hidden="true">${i<got?f:''}</span></span>`).join('')};
-const game={name:"Milli's Picnic",icon:'🧺',
+const game={name:"Milli's Picnic",icon:'🧺',how:'Every right answer puts something in the picnic basket. Help Milli fill it.',
   start(el,head){got=head;fresh=-1;el.innerHTML='<div class="basket" role="img"></div>';paint(el)},
   step(el,ok){if(ok){fresh=got;got=Math.min(X.GOAL,got+1)}else fresh=-1;paint(el);return got>=X.GOAL},
   result(){return['The picnic basket is full!','Milli says thank you for the picnic!']}};

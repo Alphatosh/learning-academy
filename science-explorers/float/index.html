@@ -16,6 +16,7 @@
 <script src="../../shared/voice.js"></script>
 <script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
+<script src="../../shared/guide.js"></script>
 <script src="float.js"></script>
 <script src="../../shared/fx.js"></script>
 <script src="../../shared/buddy.js"></script>
@@ -160,6 +161,7 @@ let kb=false;addEventListener('keydown',()=>kb=true,true);addEventListener('poin
 let lv=null,mode='',timers=[],done=0,res=[],pr={},used=[],sunny=false,game=null,sel=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function later(fn,ms){const n=lv&&lv.n,m=mode;timers.push(setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
+/* moves on, but only once the voice has finished (shared/voice.js) */ function afterTalk(fn,ms){const n=lv&&lv.n,m=mode;timers.push(Voice.after(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
 function stopTimers(){timers.forEach(clearTimeout);timers=[]}
 const band=()=>A.get('band','sprout')==='rookie'?'rookie':'sprout',nWhy=()=>band()==='sprout'?2:3;
 const tokenId=()=>'sci.sun.float.'+lv.n;
@@ -325,7 +327,7 @@ function paintGame(){const b=$('#bub');b.setAttribute('aria-label',`${game.right
   document.querySelector('.bin[data-bin=sink]').setAttribute('aria-label',`Sinks: ${game.placed.filter(p=>p.bin==='sink').length} things`)}
 function tryDrop(id,bin){if(game.done)return;const r=game.drop(id,bin);if(r.gone)return;const binEl=document.querySelector(`.bin[data-bin=${bin}]`);sel=null;
   if(r.ok){paintGame();Fx.right(game.right-1);
-    if(r.done){later(finishPlay,A.reduce?600:1000);gSay(`Yes! ${r.result}`);return}
+    if(r.done){afterTalk(finishPlay,A.reduce?600:1000);gSay(`Yes! ${r.result}`);return}
     gSay(`Yes! ${r.result}`);const f=$('#heap .it');if(f&&kb)f.focus({preventScroll:true})}
   else{A.miss(r.skill);A.shake(binEl);paintSel();Fx.wrong();
     gSay(`Not quite. ${r.result} ${r.why} Try it in the other one.`,`<p><b>Not quite.</b> ${P(id,F.ITEM[id].short)} ${esc(r.result)} ${esc(r.why)}</p><p style="margin-top:6px">Try it in the other one.</p>`)}}
