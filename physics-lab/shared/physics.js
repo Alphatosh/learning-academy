@@ -103,7 +103,10 @@ function room(R,hooks){
   const tokenId=()=>`phys.${R.id}.${lv.n}`;
   const playName=L=>typeof R.play==='function'?R.play(L):R.play;
   function later(fn,ms){clearTimeout(timer);const n=lv&&lv.n,m=mode;timer=setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms)}
-  function levels(){const tk=A.tokens();
+  /* A level mastered before its sticker existed (every game in it at 3 stars): its sticker goes quietly into the burrow's tray */
+  function catchUp(){const B=window.Burrow,RM=ROOMS[R.id];if(!B||!RM||!RM.playStars)return;
+    for(const L of R.levels){const id=R.id+'-'+L.n;if(B.STICKERS[id]&&!B.has(id)&&levelStars(R.id,L)>=RM.playStars(L))B.give(id)}}
+  function levels(){catchUp();const tk=A.tokens();
     $('#levels').innerHTML=R.levels.map(L=>{const sub=`<span class="sub">${esc(L.sub)} · ages ${L.ages}</span>`,head=`<b><span aria-hidden="true">${L.icon||''}</span> Level ${L.n}: ${esc(L.name)}</b>`;
       if(!isOpen(R.id,L.n))return`<div class="lvl off"><span class="tag soon">🔒 Practise level ${L.n-1} first</span>${head}${sub}</div>`;
       const t=tk[`phys.${R.id}.${L.n}`]||0,done=A.get(R.id+'-done',{})[L.n];
