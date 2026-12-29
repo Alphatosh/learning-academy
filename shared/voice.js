@@ -130,17 +130,17 @@ V.stop=()=>{tok++;line=0;clear();if(el){el.onended=el.onerror=el.onplaying=null;
 V.speaking=()=>!!el&&!el.paused&&!el.ended&&el.src!==SILENT;
 /* Is a line being said, or about to be (still loading), in the recorded voice or the device's own? Some devices leave
    speechSynthesis.speaking on for ever, so a line that seems to last over 45 seconds no longer counts. */
-let synthSince=0;
+let synthSince=0,asked=0;
 V.busy=()=>{const t=Date.now(),sy=typeof speechSynthesis!=='undefined'&&(speechSynthesis.speaking||speechSynthesis.pending);
-  if(!sy)synthSince=0;else if(!synthSince)synthSince=t;
+  if(!sy)synthSince=0;else if(!synthSince||t-asked>2000)synthSince=t;asked=t;
   return !!(line&&line===tok&&t-since<45000)||!!(sy&&t-synthSince<45000)};
-/* Move on when the talking has finished: calls fn after at least ms, and not before the voice has been quiet for a moment.
-   If the talking goes on for a while, a Next button comes up, so a child can move on early. o.skip:false leaves it out.
-   Returns a timer id: clearTimeout(id) calls the whole thing off. With the sound off it is a plain timer. */
 /* For a chain of lines (a question, then each choice): call fn if a device's own voice never says that it has finished.
    Call it right after saying a line. If anything else is said, or the line is hushed, the chain is over and fn isn't called. */
 V.guard=fn=>{const me=tok;let idle=0;const id=setInterval(()=>{if(me!==tok){clearInterval(id);return}
   idle=V.busy()?0:idle+1;if(idle>=3){clearInterval(id);fn()}},300);return id};
+/* Move on when the talking has finished: calls fn after at least ms, and not before the voice has been quiet for a moment.
+   If the talking goes on for a while, a Next button comes up, so a child can move on early. o.skip:false leaves it out.
+   Returns a timer id: clearTimeout(id) calls the whole thing off. With the sound off it is a plain timer. */
 let nextBtn=null,nextId=0;
 const noNext=()=>{if(nextBtn){nextBtn.remove();nextBtn=null}nextId=0};
 V.after=(fn,ms,o={})=>{const t0=Date.now();let quiet=0;

@@ -1,4 +1,4 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 547 clips in 2 packs, 7.6 MB. Do not edit by hand.
+/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 555 clips in 3 packs, 7.7 MB. Do not edit by hand.
    VOICE_CLIPS: each piece of a line (see shared/voice.js) → its recorded clip. VOICE_PACKS: the files in this folder that
    hold the clips (shared/voice-make/pack.js), each with its clips and their sizes in bytes, in order. */
 var VOICE_CLIPS={"1":"3efa52e02f.mp3",
@@ -320,6 +320,7 @@ var VOICE_CLIPS={"1":"3efa52e02f.mp3",
 "nearly all of the marbles are red":"ce5233c394.mp3",
 "not quite":"f51c508584.mp3",
 "now you can see which group has more":"b7acfbf125.mp3",
+"now you try":"b628af66c9.mp3",
 "only a few of the marbles are red":"92b89a8aa4.mp3",
 "pencil":"b68b20fcbf.mp3",
 "pick the one with more blue marbles":"eba84f82a5.mp3",
@@ -414,12 +415,18 @@ var VOICE_CLIPS={"1":"3efa52e02f.mp3",
 "tap a column to make it match the tally":"da8c17d38a.mp3",
 "tap a thing first":"4069b21393.mp3",
 "tap a thing then tap the group it goes in":"2f6165d1b3.mp3",
+"tap check when you are ready":"0ffce986b2.mp3",
 "tap each column to add pictures":"f237c3ce2b.mp3",
 "tap graph grand prix to race":"11c82a2c4a.mp3",
 "tap next":"98da08d46c.mp3",
+"tap next to go on":"fef9a42c19.mp3",
+"tap start practice":"7e335ee54a.mp3",
 "tap the animals as they come to the pond":"ed64cb4114.mp3",
+"tap the glowing button to go on":"e03da3ee9a.mp3",
+"tap the glowing level to start":"4d87b1d54a.mp3",
 "tap the graph to set each bar":"9316b61c31.mp3",
 "tap the graph to set each bar or use the arrows":"b145ed2624.mp3",
+"tap your answer":"87eaa09ae0.mp3",
 "teddy bear":"d6ea2508ef.mp3",
 "test it":"a7aa140d39.mp3",
 "that is called extrapolating":"087da7679d.mp3",
@@ -547,7 +554,8 @@ var VOICE_CLIPS={"1":"3efa52e02f.mp3",
 "your bar graph matches the tally chart":"a73af39faf.mp3",
 "your picture graph matches the tally chart":"898b794597.mp3",
 "your teacher shows a graph from a newspaper":"efee2e4077.mp3",
-"your teacher shows a graph of how many people live in each province":"505978a758.mp3"};
+"your teacher shows a graph of how many people live in each province":"505978a758.mp3",
+"your turn":"677da924e2.mp3"};
 var VOICE_PACKS=[{"f":"pack-a6bc33b28a.mp3","c":[["3efa52e02f.mp3",5157],
 ["3f526cec84.mp3",5277],
 ["939f26f07a.mp3",7197],
@@ -1093,6 +1101,13 @@ var VOICE_PACKS=[{"f":"pack-a6bc33b28a.mp3","c":[["3efa52e02f.mp3",5157],
 ["a73af39faf.mp3",14997],
 ["898b794597.mp3",16077],
 ["efee2e4077.mp3",15237],
-["505978a758.mp3",21597]]}];
+["505978a758.mp3",21597]]},{"f":"pack-566450a9c0.mp3","c":[["b628af66c9.mp3",7077],
+["0ffce986b2.mp3",9357],
+["fef9a42c19.mp3",8877],
+["7e335ee54a.mp3",9237],
+["e03da3ee9a.mp3",11757],
+["4d87b1d54a.mp3",11517],
+["87eaa09ae0.mp3",7437],
+["677da924e2.mp3",6477]]}];
 if(typeof window!=='undefined'&&window.Voice)Voice.add('voice/',VOICE_CLIPS,VOICE_PACKS);
 if(typeof module!=='undefined')module.exports=VOICE_CLIPS;

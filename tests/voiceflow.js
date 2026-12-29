@@ -16,7 +16,7 @@ const opt=(k,d)=>{const a=process.argv.find(x=>x.startsWith('--'+k+'='));return 
 const SPEED=opt('speed','normal'),LAG=+opt('lag',150),TAPS=+opt('taps',500),SEED=+opt('seed',7),BASE='http://academy.test/learning-academy/',BPS=5000;   // clips are 40 kbit/s
 class Loader extends ResourceLoader{fetch(u){if(!u.startsWith(BASE))return Promise.resolve(Buffer.from(''));
   try{return Promise.resolve(fs.readFileSync(path.join(ROOT,decodeURIComponent(u.slice(BASE.length).split(/[?#]/)[0]))))}catch(e){return Promise.resolve(Buffer.from(''))}}}
-const tick=()=>new Promise(r=>setImmediate(r)),beat=()=>new Promise(r=>setTimeout(r,3));   // jsdom changes the page's address a moment after a tap
+const tick=()=>new Promise(r=>setImmediate(r)),beat=async()=>{for(let i=0;i<3;i++)await new Promise(r=>setTimeout(r,2))};   // jsdom changes the page's address a moment after a tap
 
 async function play(room,o={}){
   const speed=o.speed||SPEED,lag=o.lag==null?LAG:o.lag,out={room,lines:0,cut:[],robot:[],order:[]};

@@ -107,6 +107,8 @@ $('#introSay').onclick=()=>A.say('Bolt is going online! Help Bolt keep passwords
 const plain=s=>s.replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{27BF}\uFE0F]/gu,'').replace(/\b[a-z]+(-[a-z]+){2,}\b/g,m=>m.replace(/-/g,' ')).replace(/\d{4,}|abcdefgh|aaaaaaaa/g,m=>[...m].join(' ')).replace(/\s+/g,' ').trim();
 const near=e=>{if(innerWidth<761&&e)e.scrollIntoView({block:'nearest',behavior:A.reduce?'auto':'smooth'})};
 const ABC=['A','B','C'];
+/* An answer, said as a piece of its own after "A:", so one recording fits wherever it stands (shared/voice.js, split). */
+const opt=t=>{t=t.replace(/[“”"]/g,'').trim();t=t.charAt(0).toUpperCase()+t.slice(1);return /[.!?…]$/.test(t)?t:t+'.'};
 
 /* ---------- One question, used by Learn, Practice and Story time ----------
    o: {next: words on the button after answering ('' for none), onNext(), onAnswer(ok), tokens(), useToken(), quiet} */
@@ -118,7 +120,7 @@ function question(el,q,o){const x=S.view(q);let done=false;
       <div class="acts" id="tk"></div>
       <div class="fb" id="fb" aria-live="polite" style="justify-items:start"></div></div></div>`;
   const $$=s=>el.querySelector(s),btns=[...el.querySelectorAll('.opt')];
-  const words=()=>plain(`${x.say?x.say+' ':''}${x.scr?`${x.scr.who}: ${x.scr.text}${/[.!?…]$/.test(x.scr.text)?'':'.'} `:''}${x.q} ${x.of.map((t,i)=>btns[i].classList.contains('gone')?'':`${ABC[i]}: ${t}.`).join(' ')}`),talk=()=>A.say(words());
+  const words=()=>plain(`${x.say?x.say+' ':''}${x.scr?`${x.scr.who}: ${x.scr.text}${/[.!?…]$/.test(x.scr.text)?'':'.'} `:''}${x.q} ${x.of.map((t,i)=>btns[i].classList.contains('gone')?'':`${ABC[i]}: ${opt(t)}`).join(' ')}`),talk=()=>A.say(words());
   $$('#qSay').onclick=talk;if(!o.quiet)talk();
   const n=o.tokens?o.tokens():0;
   if(n){$$('#tk').innerHTML=`<button class="btn alt" id="tok">🛡️ Use a Shield (${n})</button>`;$$('#tok').onclick=()=>{if(done)return;o.useToken();const i=A.pick([0,1,2].filter(k=>k!==x.at));btns[i].classList.add('gone');btns[i].disabled=true;$$('#tk').innerHTML='<span class="muted">🛡️ The Shield took one answer away.</span>';A.say('The Shield took one answer away.');btns.find(b=>!b.disabled).focus()}}
@@ -129,7 +131,7 @@ function question(el,q,o){const x=S.view(q);let done=false;
     C.Sfx.play(ok?'gem':'step');const pic=$$('.boltpic');if(pic&&ok)pic.classList.add('happy');
     const lead=ok?A.pick(['Yes!','You got it!','Good thinking!','That’s right!']):`The best answer is ${ABC[x.at]}.`,then=x.then?` ${x.then}`:'';
     $$('#fb').innerHTML=`<p class="${ok?'yes':'explain'}"${ok?'':' style="font-weight:700"'}>${lead}</p><p class="explain">${esc(x.why)}</p>${x.then?`<p class="line">${esc(x.then)}</p>`:''}${o.next?`<button class="btn acc" id="next">${o.next} &rarr;</button>`:''}`;
-    A.say(plain(`${ok?lead:`The best answer is ${ABC[x.at]}: ${x.of[x.at]}.`} ${x.why}${then}`));o.onAnswer&&o.onAnswer(ok);
+    A.say(plain(`${ok?lead:`The best answer is ${ABC[x.at]}: ${opt(x.of[x.at])}`} ${x.why}${then}`));o.onAnswer&&o.onAnswer(ok);
     const nx=$$('#next'),fb=$$('#fb');if(nx){nx.onclick=o.onNext;nx.focus({preventScroll:true});near(fb&&fb.offsetHeight<=innerHeight-16?fb:nx)}else{$$('#ask').focus({preventScroll:true});near($$('#fb'))}};
   return words}
 
@@ -149,7 +151,7 @@ function learn(lv,id){let scene=null;const t=lv.learn.find(x=>x.id===id),body=$(
     box.innerHTML=`<div class="side" style="max-width:640px"><p class="pw" id="pw"></p><div class="meter" id="mt" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p class="msg" id="msg"></p><div class="words" role="group" aria-label="Words to tap">${S.WORDS.map(w=>`<button class="btn alt" data-w="${w}">${w}</button>`).join('')}</div><div class="acts"><button class="btn" id="over">↺ Start again</button></div></div>`;
     const paint=talk=>{$('#pw').innerHTML=got.length?esc(got.join('-')):'<span class="muted" style="font-size:20px">Your pretend password goes here</span>';$('#mt').className='meter'+(got.length===4?' full':'');[...$('#mt').children].forEach((i,k)=>i.classList.toggle('on',k<got.length));
       $('#msg').textContent=S.BUILD[got.length];$('#msg').className='msg'+(got.length===4?' good':'');box.querySelectorAll('[data-w]').forEach(b=>b.setAttribute('aria-disabled',got.includes(b.dataset.w)||got.length===4));
-      if(talk){const s=`${got.join(' ')}${got.length?'. ':''}${S.BUILD[got.length]}`;$('#live').textContent=s;A.say(s)}};
+      if(talk){const s=`${got.join(', ')}${got.length?'. ':''}${S.BUILD[got.length]}`;$('#live').textContent=s;A.say(s)}};
     box.querySelector('.words').onclick=e=>{const b=e.target.closest('[data-w]');if(!b||b.getAttribute('aria-disabled')==='true')return;got.push(b.dataset.w);C.Sfx.play(got.length===4?'win':'on');paint(true)};
     $('#over').onclick=()=>{got=[];paint(true)};paint()}
   else scene=question(box,t.scene,{quiet:true});

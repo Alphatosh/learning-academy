@@ -232,8 +232,8 @@ function learn(lv,id){stopAll();const t=lv.learn.find(x=>x.id===id),body=$('#lbo
   else if(t.kind==='keys'){const pc=pic(two(`<div class="keys" id="keys" role="group" aria-label="Letter keys">${[...'ABCDE'].map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div><p class="muted" style="margin:0">Got a real keyboard? Press a letter on that!</p><p class="msg" id="msg" aria-live="polite"></p>`),{parts:lv.parts});let busy=false;
     const off=v=>$('#keys').querySelectorAll('button').forEach(b=>b.setAttribute('aria-disabled',v));
     const go=L=>{if(busy)return;busy=true;off(true);pc.clear('good');pc.show('screen','');pc.mark('keyboard','good');msg(`Keyboard: “${L} was pressed!”`);
-      later(()=>pc.send('keyboard','processor',()=>{pc.mark('processor','good');msg(`Processor: “The program says show ${L}.”`);
-        later(()=>pc.send('processor','screen',()=>{pc.mark('screen','good');pc.show('screen',L);C.Sfx.play('win');msg(`Screen: here’s your ${L}!`,'good');busy=false;off(false)}),1900)}),1500)};
+      afterTalk(()=>pc.send('keyboard','processor',()=>{pc.mark('processor','good');msg(`Processor: “The program says show ${L}.”`);
+        afterTalk(()=>pc.send('processor','screen',()=>{pc.mark('screen','good');pc.show('screen',L);C.Sfx.play('win');msg(`Screen: here’s your ${L}!`,'good');busy=false;off(false)}),1900)}),1500)};
     $('#keys').onclick=e=>{const b=e.target.closest('[data-k]');if(b)go(b.dataset.k)};
     const kd=e=>{if(/^[a-z]$/i.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&!document.querySelector('[role=dialog]'))go(e.key.toUpperCase())};document.addEventListener('keydown',kd);offKeys=()=>document.removeEventListener('keydown',kd)}
   else if(t.kind==='cards')box.innerHTML=`<div class="two">${t.cards.map(([e,b,x])=>`<div class="fcard"><span class="em" aria-hidden="true">${e}</span><b>${esc(b)}</b><p>${esc(x)}</p></div>`).join('')}</div><p class="explain" style="margin-top:14px">${esc(t.end)}</p>`;

@@ -1,4 +1,4 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 270 clips in 1 pack, 3.3 MB. Do not edit by hand.
+/* Made by shared/voice-make/make.py (af_heart, speed 0.82): 277 clips in 2 packs, 3.3 MB. Do not edit by hand.
    VOICE_CLIPS: each piece of a line (see shared/voice.js) → its recorded clip. VOICE_PACKS: the files in this folder that
    hold the clips (shared/voice-make/pack.js), each with its clips and their sizes in bytes, in order. */
 var VOICE_CLIPS={"a big log floats and a little pebble sinks":"9e1845cfb3.mp3",
@@ -80,6 +80,7 @@ var VOICE_CLIPS={"a big log floats and a little pebble sinks":"9e1845cfb3.mp3",
 "not quite":"f51c508584.mp3",
 "now make the same clay into a boat with tall sides":"295578d92b.mp3",
 "now tap into the tub to find out":"cde520e53c.mp3",
+"now you try":"b628af66c9.mp3",
 "nut and bolt":"71da31f5f6.mp3",
 "one is full of water":"5074f63cf5.mp3",
 "one is wood and one is steel":"6fe1646d7a.mp3",
@@ -102,8 +103,13 @@ var VOICE_CLIPS={"a big log floats and a little pebble sinks":"9e1845cfb3.mp3",
 "surprise":"8906f0e1e8.mp3",
 "tap a thing then tap floats or sinks":"af42801d4e.mp3",
 "tap bath time sort to play":"80d07015d3.mp3",
+"tap check when you are ready":"0ffce986b2.mp3",
 "tap next to go on":"fef9a42c19.mp3",
+"tap start practice":"7e335ee54a.mp3",
+"tap the glowing button to go on":"e03da3ee9a.mp3",
+"tap the glowing level to start":"4d87b1d54a.mp3",
 "tap them and watch":"4e0fb315a9.mp3",
+"tap your answer":"87eaa09ae0.mp3",
 "the apple floats":"0b2a118f4e.mp3",
 "the big log floats":"7ce87a5294.mp3",
 "the boat shape holds lots of air so the whole boat is light for its size":"0ae0701e03.mp3",
@@ -270,7 +276,8 @@ var VOICE_CLIPS={"a big log floats and a little pebble sinks":"9e1845cfb3.mp3",
 "you earned 3 stars":"bfb6cd5c6d.mp3",
 "you earned a star":"d6c475d800.mp3",
 "you earned a star and some sunshine":"e5fe62d240.mp3",
-"you predicted it":"d13c17281f.mp3"};
+"you predicted it":"d13c17281f.mp3",
+"your turn":"677da924e2.mp3"};
 var VOICE_PACKS=[{"f":"pack-4b6e0e8bab.mp3","c":[["9e1845cfb3.mp3",15237],
 ["1d101e6c0f.mp3",16557],
 ["befe89efaa.mp3",13917],
@@ -540,6 +547,12 @@ var VOICE_PACKS=[{"f":"pack-4b6e0e8bab.mp3","c":[["9e1845cfb3.mp3",15237],
 ["bfb6cd5c6d.mp3",9357],
 ["d6c475d800.mp3",7797],
 ["e5fe62d240.mp3",12117],
-["d13c17281f.mp3",7797]]}];
+["d13c17281f.mp3",7797]]},{"f":"pack-581537f41d.mp3","c":[["b628af66c9.mp3",7077],
+["0ffce986b2.mp3",9357],
+["7e335ee54a.mp3",9237],
+["e03da3ee9a.mp3",11757],
+["4d87b1d54a.mp3",11517],
+["87eaa09ae0.mp3",7437],
+["677da924e2.mp3",6477]]}];
 if(typeof window!=='undefined'&&window.Voice)Voice.add('voice/',VOICE_CLIPS,VOICE_PACKS);
 if(typeof module!=='undefined')module.exports=VOICE_CLIPS;

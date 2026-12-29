@@ -78,7 +78,7 @@ function learn(lv,id){const k=lv.bulbs,vals=BL.values(k).join(', '),box=$('#lbod
       const fits=v[i]<=left,t=fits?`Does ${v[i]} fit in ${left}? Yes! Light it. ${left} take away ${v[i]} leaves ${left-v[i]}.`:`Does ${v[i]} fit in ${left}? No, it's too big. Leave it off.`;
       if(fits){on[i]=true;left-=v[i];C.Sfx.play('on')}$('#lb').innerHTML=bulbs(k,on,{still:true});$('#lt').innerHTML=totalHTML(on);$('#lmsg').textContent=t;
       i++;const me=gen;let went=false;const go=()=>{if(went||me!==gen)return;went=true;setTimeout(()=>{if(me===gen)step()},300)};
-      if(!A.say(t,{onend:go}))setTimeout(go,2200);else setTimeout(go,9000)};
+      if(!A.say(t,{onend:go}))setTimeout(go,2200);else Voice.guard(go)};
     step()}}
 let gen=0;
 

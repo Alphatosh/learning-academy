@@ -113,6 +113,8 @@ const U={
   ee:{beats:1,on:[0,.5],name:'ti-ti',say:'ti ti',what:'ti-ti is two quick claps that fit into one beat.'},
   h:{beats:2,on:[0],name:'ta-a',say:'taa ah',what:'ta-a is one sound held for two beats.'}};
 const claps=u=>U[u].on.length;
+/* A colon, then a capital: the voice says each beat's word from its own recording (shared/voice.js, split). */
+const cap1=s=>s.charAt(0).toUpperCase()+s.slice(1);
 /* A 4-beat bar using the units given. The newest unit (last in the list) is always in it. */
 function makeBar(units,o={}){const newest=units[units.length-1];
   for(let tries=0;tries<200;tries++){const b=[];let left=4;
@@ -242,13 +244,13 @@ const ROOMS={
       const ch=A.shuffle(opts.slice());
       return{id:bar.join(' '),skill:this.skillOf(newest),text:'Listen. Which rhythm did you hear?',speak:'Listen. Which rhythm did you hear?',icon:'👂',
         ear:bar,answer:'choices',wide:true,choices:ch.map((b,i)=>({v:b.join(' '),html:barSVG(b,{labels}),label:'Rhythm '+(i+1)+': '+b.map(u=>U[u].name).join(', '),cls:'rh'})),ans:bar.join(' '),
-        explain:`You heard <b>${bar.map(u=>U[u].name).join(' ')}</b>. Tap ▶ Hear it and clap along.`,explainSay:'You heard '+bar.map(u=>U[u].say).join(', '),reveal:barSVG(bar,{labels:true}),replay:bar}}
+        explain:`You heard <b>${bar.map(u=>U[u].name).join(' ')}</b>. Tap ▶ Hear it and clap along.`,explainSay:'You heard: '+cap1(bar.map(u=>U[u].say).join(', '))+'.',reveal:barSVG(bar,{labels:true}),replay:bar}}
     const n=bar.reduce((s,u)=>s+claps(u),0),nums=new Set([n]);
     for(const d of A.shuffle([-2,-1,1,2,3]))if(nums.size<4&&n+d>=1&&n+d<=8)nums.add(n+d);
     return{id:bar.join(' '),skill:this.skillOf(bar.includes(newest)?newest:'q'),text:'How many claps are in this rhythm?',speak:'How many claps are in this rhythm?',icon:'👏',
       show:barSVG(bar,{labels}),answer:'choices',choices:[...nums].sort((a,b)=>a-b).map(x=>({v:String(x),html:String(x),label:String(x)})),ans:String(n),replay:bar,
       explain:`${bar.map(u=>`${U[u].name} = ${claps(u)}`).join(', ')}. So ${bar.map(claps).join(' + ')} = <b>${n}</b> claps.`,
-      explainSay:`${bar.map(u=>`${U[u].say} is ${claps(u)}`).join(', ')}. So that's ${n} claps.`}},
+      explainSay:`${bar.map(u=>`${U[u].say} is ${claps(u)}`).join('. ')}. So that's ${n} claps.`}},
   learn(lv,id){
     if(id==='beat')return{title:'The steady beat',beat:true,
       text:'Music has a <b>steady beat</b>, like a ticking clock or your heartbeat: 1, 2, 3, 4. Tap <b>Play it</b> and pat your knees on every beat.',
