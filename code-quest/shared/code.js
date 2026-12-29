@@ -66,6 +66,7 @@ function room(R,hooks){
   const $=s=>document.querySelector(s);let lv=null,mode='',timer=0;
   const tokenId=()=>`code.${R.id}.${lv.n}`;
   function later(fn,ms){clearTimeout(timer);const n=lv&&lv.n,m=mode;timer=setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms)}
+  /* moves on, but only once the voice has finished (shared/voice.js) */ function afterTalk(fn,ms){clearTimeout(timer);const n=lv&&lv.n,m=mode;timer=Voice.after(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms)}
   function levels(){const tk=A.tokens();
     $('#levels').innerHTML=R.levels.map(L=>{const sub=`<span class="sub">${esc(L.sub)}</span>`,head=`<b><span aria-hidden="true">${L.icon||''}</span> Level ${L.n}: ${esc(L.name)}</b>`;
       if(!isOpen(R.id,L.n))return`<div class="lvl off"><span class="tag soon">🔒 Practise level ${L.n-1} first</span>${head}${sub}</div>`;
@@ -109,7 +110,7 @@ function room(R,hooks){
     else if(step==='play'){mode='play';steps('play');frame();hooks.play(lv,api)}
     else learn(arg);
     if(step==='practice'||step==='play')$('#vLevel').scrollIntoView({block:'start'});else scrollTo({top:0})}
-  const api={get lv(){return lv},get mode(){return mode},$,later,tokenId,finishPractice,finishPlay,route};
+  const api={get lv(){return lv},get mode(){return mode},$,later,afterTalk,tokenId,finishPractice,finishPlay,route};
   addEventListener('hashchange',route);route();return api}
 
 return{Sfx,DIR,arrow,arrowWords,ROOMS,isOpen,levelStars,coach,room,esc}})();

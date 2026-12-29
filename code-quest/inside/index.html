@@ -17,6 +17,7 @@
 <script src="../../shared/voice.js"></script>
 <script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
+<script src="../../shared/guide.js"></script>
 <script src="parts.js"></script>
 <script src="../shared/bolt.js"></script>
 <script src="../../shared/burrow.js"></script>
@@ -108,6 +109,7 @@ const cap=s=>s[0].toUpperCase()+s.slice(1);
 /* Everything timed goes through later(), so leaving a page or tab stops it. */
 let timers=[],raf=0,offKeys=null;
 const later=(f,ms)=>{const t=setTimeout(f,ms);timers.push(t);return t};
+/* moves on, but only once the voice has finished (shared/voice.js) */ const afterTalk=(f,ms)=>{const t=Voice.after(f,ms);timers.push(t);return t};
 function stopAll(){timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(raf);if(offKeys){offKeys();offKeys=null}}
 
 /* ---------- The picture ---------- */
@@ -240,7 +242,7 @@ function learn(lv,id){stopAll();const t=lv.learn.find(x=>x.id===id),body=$('#lbo
       msg(d==='in'?`These bring things IN: the ${I.listOf(on.map(k=>P[k].name))}.`:`These send things OUT to you: the ${I.listOf(on.map(k=>P[k].name))}.`,'good')}}
   else if(t.kind==='watch'){const d=lv.demo,seq=d.hops.map(h=>h.a),pc=pic(two(`<div id="tr">${tripHTML(seq,0)}</div><div class="acts"><button class="btn acc go" id="lw">▶ Watch</button></div><p class="msg" id="msg" aria-live="polite"></p>`),{parts:lv.parts});
     let busy=false;$('#lw').onclick=()=>{if(busy)return;busy=true;$('#lw').setAttribute('aria-disabled',true);pc.clear('good');pc.show('screen','');pc.show('memory','');const go=i=>{if(i>=d.hops.length){busy=false;$('#lw').setAttribute('aria-disabled',false);C.Sfx.play('win');return}
-        pc.send(i?seq[i-1]:null,seq[i],()=>{pc.clear('good');pc.mark(seq[i],'good');if(seq[i]==='memory')pc.show('memory','A');if(seq[i]==='screen')pc.show('screen','A');$('#tr').innerHTML=tripHTML(seq,i+1);msg(d.hops[i].done);later(()=>go(i+1),2700)})};go(0)}}
+        pc.send(i?seq[i-1]:null,seq[i],()=>{pc.clear('good');pc.mark(seq[i],'good');if(seq[i]==='memory')pc.show('memory','A');if(seq[i]==='screen')pc.show('screen','A');$('#tr').innerHTML=tripHTML(seq,i+1);msg(d.hops[i].done);afterTalk(()=>go(i+1),2700)})};go(0)}}
   else if(t.kind==='lab'){let s=I.labStart();const pc=pic(two(`<div class="acts" id="lb"></div><p class="msg" id="msg" aria-live="polite"></p>`),{parts:lv.parts});
     const paint=f=>{pc.show('screen',s.shown?'⭐':'');pc.show('memory',s.mem?'⭐':'');pc.show('storage',s.sto?'⭐':'');pc.power(s.on);
       $('#lb').innerHTML=[['draw','✏️ Draw a star'],['save','💾 Save'],['open','📂 Open'],['power',s.on?'🔌 Power off':'🔌 Power on']].map(([k,l])=>`<button class="btn ${k==='power'?'acc':'alt'}" data-a="${k}"${!s.on&&k!=='power'?' disabled':''}>${l}</button>`).join('');if(f)$(`[data-a="${f}"]`).focus()};

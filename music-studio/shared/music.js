@@ -491,6 +491,7 @@ function room(R,hooks={}){
   const $=s=>document.querySelector(s),GOAL=5,FULL=10;
   let lv=null,mode='',q=null,busy=false,done=0,res=[],got=[],misses=0,qi=0,last=null,timer=0,boosted=false,pr={};
   function later(fn,ms){clearTimeout(timer);const n=lv&&lv.n,m=mode;timer=setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms)}
+  /* moves on, but only once the voice has finished (shared/voice.js) */ function afterTalk(fn,ms){clearTimeout(timer);const n=lv&&lv.n,m=mode;timer=Voice.after(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms)}
   const band=()=>A.get('band','rookie');
   const tokenId=()=>`music.${R.id}.${lv.n}`;
   function paintBand(){document.querySelectorAll('#band button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===band()))}
@@ -591,8 +592,8 @@ function room(R,hooks={}){
     else if(band()==='rookie')A.say(q.speak)}
 
   function right(){const p=A.pick(R.cheers||['Yes!','Great job!','You got it!','Super!','Nice playing!']);$('#fb').innerHTML=`<p class="yes">${p}</p>`;
-    if(mode==='practice'){res[done]=1;done++;pr[q.skill]=pr[q.skill]||'ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1200)}
-    else{got.push(q);paintMeter(true);later(got.length>=FULL?finishPlay:nextQ,1300)}}
+    if(mode==='practice'){res[done]=1;done++;pr[q.skill]=pr[q.skill]||'ok';paintDots();afterTalk(done>=GOAL?finishPractice:nextQ,1200)}
+    else{got.push(q);paintMeter(true);afterTalk(got.length>=FULL?finishPlay:nextQ,1300)}}
   function wrong(explain,say,extra=''){A.miss(q.skill);
     if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
     $('#fb').innerHTML=`${extra}<p class="explain">Not quite. ${explain}</p><div class="row" style="justify-content:center">${q.replay?'<button class="btn alt" id="again2">▶ Hear it</button>':''}<button class="btn acc" id="go">Next &rarr;</button></div>`;

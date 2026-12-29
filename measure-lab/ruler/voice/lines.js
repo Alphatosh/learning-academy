@@ -2,9 +2,9 @@
    (found by making many thousands of questions), the lines its tools say, and the room's fixed lines. heard.json (found by
    playing, shared/voice-make/harvest.js) has the rest.  Run from the repo root:  node measure-lab/ruler/voice/lines.js  prints them as JSON. */
 const path=require('path'),X=require(path.join(__dirname,'..','ruler.js')),out=new Set();
-const room=require(path.join(__dirname,'../../shared/voice-room.js'));room(X,"Milli's Bridge",out);
+const room=require(path.join(__dirname,'../../shared/voice-room.js'));room(X,"Milli's Bridge",out,'Every right answer adds a plank to the bridge. Help Milli get across.');
 const cm=n=>X.spoken(X.len(n,'cm')),not=(q,v)=>out.add('Not quite. '+X.explainSay(q,v)+' Tap Next.');
-for(const L of X.LEVELS){for(const c of L.learn)out.add(`${c.title}. ${c.say}`);
+for(const L of X.LEVELS){for(const c of L.learn)out.add(`${c.title}${/[?!]$/.test(c.title)?"":"."} ${c.say}`);
   for(const type of L.types)for(let i=0;i<30000;i++){const q=X.question({type,level:L.n});out.add(q.say);q.choices.forEach(c=>c.say&&out.add(c.say));
     if(q.mode==='pick'){for(const c of q.choices)if(!X.check(q,c.id))not(q,c.id)}
     else if(q.mode==='lay'){not(q,q.ans-1);not(q,q.ans+1)}

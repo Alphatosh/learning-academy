@@ -32,6 +32,9 @@ if os.path.exists(os.path.join(out, 'heard.json')):          # found by playing 
     lines += json.load(open(os.path.join(out, 'heard.json')))
 if os.path.exists(os.path.join(out, 'lines.js')):            # listed by hand
     lines += json.loads(subprocess.check_output(['node', os.path.join(out, 'lines.js')], cwd=root))
+page = os.path.join(root, room, 'index.html')
+if os.path.exists(page) and 'shared/guide.js' in open(page, encoding='utf-8').read():   # "Tap Next to go on." and the like
+    lines += json.loads(subprocess.check_output(['node', '-p', 'JSON.stringify(Object.values(require("./shared/guide.js").LINES))'], cwd=root))
 lines = list(dict.fromkeys(lines))
 pieces = json.loads(subprocess.check_output(['node', '-e', '''
 const V=require(process.argv[1]),L=JSON.parse(require('fs').readFileSync(0,'utf8')),m=new Map();

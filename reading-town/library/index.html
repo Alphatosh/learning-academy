@@ -16,6 +16,7 @@
 <script src="../../shared/voice.js"></script>
 <script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
+<script src="../../shared/guide.js"></script>
 <script src="../shared/reading.js"></script>
 <style>
 /* VOICE: a warm librarian: every story read aloud, no clock, "let's look back in the story" after a slip.
@@ -145,6 +146,7 @@ const SPINES=['#e8412c','#1f6fc0','#55a447','#e07a1f','#7b4fd6','#ff8fb1','#1495
 let lv=null,mode='',q=null,busy=false,done=0,res=[],plan=[],shelf=[],misses=0,timers=[],fueled=false,marks=0,pr={},talk=0,storyShown=null;
 /* Delayed steps are cancelled when the screen changes, and check they still belong to the screen that started them. */
 function later(fn,ms){const n=lv&&lv.key,m=mode;timers.push(setTimeout(()=>{if(lv&&lv.key===n&&mode===m)fn()},ms))}
+/* moves on, but only once the voice has finished (shared/voice.js) */ function afterTalk(fn,ms){const n=lv&&lv.key,m=mode;timers.push(Voice.after(()=>{if(lv&&lv.key===n&&mode===m)fn()},ms))}
 function stopTimers(){timers.forEach(clearTimeout);timers=[]}
 /* Anything being read aloud (a story or a question) stops when talk changes. */
 function quiet(){talk++;A.hush();document.querySelectorAll('.w.lit,.choice.saying').forEach(x=>x.classList.remove('lit','saying'))}
@@ -295,7 +297,7 @@ function right(){const p=A.pick(['Yes!','Great reading!','You got it!','Well don
     $('#fb').innerHTML=`<p class="yes">${p}</p><p class="explain">${q.Q.tip?esc(q.Q.tip):`The story says: <b>${esc(q.S.lines[q.line])}</b>`}</p><button class="btn acc" id="go">Next &rarr;</button>`;
     A.say(p);$('#fb').scrollIntoView({block:'nearest'});$('#go').onclick=next;$('#go').focus({preventScroll:true});return}
   $('#fb').innerHTML=`<p class="yes">${p} It's the ${q.ans}.</p>`;A.say(`${p} ${q.ans}.`);
-  later(next,A.reduce?1300:1700)}
+  afterTalk(next,A.reduce?1300:1700)}
 function wrong(b,o){A.shake(b);A.miss(q.skill);score(false);showProof();
   if(q.pro){/* The right answer, why the picked one isn't right, then the tip or the sentence to look back at. */
     $('#fb').innerHTML=`<p class="explain">Right answer: <b>${esc(stop(q.ans))}</b>.</p><p class="explain">You picked <i>${esc(stop(o.w))}</i>. ${esc(o.why)}</p>

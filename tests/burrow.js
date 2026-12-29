@@ -14,6 +14,8 @@ let fails=0;const ok=(c,m)=>{if(c)console.log('  ok  '+m);else{fails++;console.l
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const store={};   // one localStorage for every page, like one browser
 function stubs(w,o){const fast=w.setTimeout.bind(w);w.setTimeout=(fn,ms,...a)=>fast(fn,Math.min(+ms||0,5),...a);
+  /* waits measured with the clock (Voice.after) run fast too */
+  const every=w.setInterval.bind(w),D0=Date.now();w.setInterval=(fn,ms,...a)=>every(fn,Math.min(+ms||0,5),...a);w.Date.now=()=>D0+(Date.now()-D0)*400;
   Object.defineProperty(w,'localStorage',{configurable:true,value:{getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]},key:i=>Object.keys(store)[i],get length(){return Object.keys(store).length}}});
   const ss={};Object.defineProperty(w,'sessionStorage',{configurable:true,value:{getItem:k=>k in ss?ss[k]:null,setItem:(k,v)=>{ss[k]=String(v)}}});
   ss['academy-player']=o.player||'p1';

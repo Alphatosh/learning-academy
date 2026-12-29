@@ -16,6 +16,7 @@
 <script src="../../shared/voice.js"></script>
 <script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
+<script src="../../shared/guide.js"></script>
 <script src="../shared/reading.js"></script>
 <style>
 /* VOICE: a cheerful race marshal: no clock, every word spoken, a spin-out is just a quick lesson.
@@ -121,6 +122,7 @@ const KART=(color,num)=>`<svg viewBox="-14 0 104 50" aria-hidden="true"><path cl
 let lv=null,mode='',q=null,busy=false,done=0,res=[],pos=0,asked=0,streak=0,misses=0,last=null,timers=[],fueled=false,pr={};
 /* Delayed steps are cancelled when the screen changes, and check they still belong to the screen that started them. */
 function later(fn,ms){const n=lv&&lv.n,m=mode;timers.push(setTimeout(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
+/* moves on, but only once the voice has finished (shared/voice.js) */ function afterTalk(fn,ms){const n=lv&&lv.n,m=mode;timers.push(Voice.after(()=>{if(lv&&lv.n===n&&mode===m)fn()},ms))}
 function stopTimers(){timers.forEach(clearTimeout);timers=[]}
 const band=()=>A.get('read-band','sprout');
 const tokenId=()=>'read.fuel.'+lv.n;
@@ -199,10 +201,10 @@ function answer(b){if(busy||!q)return;busy=true;const pick=b.dataset.w,ok=pick==
   if(ok)right();else wrong(b,pick)}
 function right(){const p=A.pick(['Zoom!','Yes!','Great reading!','Vroom!']);
   $('#fb').innerHTML=`<p class="yes">${p}</p><p class="sent">${S.mark(q.W)}</p>`;A.say(`${p} ${q.w}.`);
-  if(mode==='practice'){res[done]=1;done++;pr[q.skill]=pr[q.skill]||'ok';paintDots();later(done>=GOAL?finishPractice:nextQ,1400);return}
+  if(mode==='practice'){res[done]=1;done++;pr[q.skill]=pr[q.skill]||'ok';paintDots();afterTalk(done>=GOAL?finishPractice:nextQ,1400);return}
   asked++;streak++;const turbo=streak%3===0;pos+=turbo?2:1;
   if(turbo){$('#fb').insertAdjacentHTML('afterbegin',`<p class="yes">🔥 Turbo! ${streak} in a row!</p>`);const k=$('#k0');k.classList.add('turbo');later(()=>k.classList.remove('turbo'),900)}
-  paintTrack();later(pos>=TRACK?finishPlay:nextQ,A.reduce?1100:1500)}
+  paintTrack();afterTalk(pos>=TRACK?finishPlay:nextQ,A.reduce?1100:1500)}
 function wrong(b,pick){A.shake(b);A.miss(q.skill);
   if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}
   else{asked++;streak=0;misses++;const k=$('#k0');k.classList.remove('spin');void k.offsetWidth;k.classList.add('spin');paintTrack()}

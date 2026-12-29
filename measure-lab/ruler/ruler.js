@@ -64,11 +64,11 @@ const LEVELS=[
  {n:4,id:'metres',name:'Metres',blurb:'Big things, and which unit to pick.',stage:3,types:['unit','about','conv','longer'],sk:'SS3.3',cc:'2.MD.1, 2.MD.3, 4.MD.1',
   learn:[{id:'metre',e:'🚪',title:'One metre',say:'A metre is 100 centimetres. A doorknob is about 1 metre above the floor. A door is about 2 metres tall.',show:{door:true}},
    {id:'choose',e:'🤔',title:'Centimetres or metres?',say:'Use centimetres for small things, like a crayon or your shoe. Use metres for big things, like a bus or a swimming pool.',show:{things:['crayon','shoe','bus','pool']}},
-   {id:'hundreds',e:'💯',title:'Metres to centimetres',say:'Every metre is 100 centimetres. So 3 metres is 300 centimetres. To change metres to centimetres, count by hundreds.',show:{sticks:3,max:5}}]},
+   {id:'hundreds',try:'Try it. Tap the buttons to add a metre or take one away.',e:'💯',title:'Metres to centimetres',say:'Every metre is 100 centimetres. So 3 metres is 300 centimetres. To change metres to centimetres, count by hundreds.',show:{sticks:3,max:5}}]},
  {n:5,id:'round',name:'All the way round',blurb:'Walk round a shape and add up every side.',stage:3,types:['round','two','shape','side'],sk:'SS3.3',cc:'3.MD.8',
   learn:[{id:'walk',e:'🐭',title:'Walk all the way round',say:'The distance all the way round a shape is called its perimeter. Milli walks along every side and adds them up. Tap Walk round to go with her.',show:{shape:{kind:'rect',w:6,h:4,all:true}}},
-   {id:'match',e:'🟰',title:'Sides across are the same',say:'In a rectangle, the sides across from each other are the same length. So even if only two sides have numbers, you know all four.',show:{shape:{kind:'rect',w:7,h:3}}},
-   {id:'missing',e:'❓',title:'Find the missing side',say:'If you know how far it is all the way round, add up the sides you know and take that away. What is left is the missing side. Here, 12 take away 7 is 5.',show:{shape:{kind:'tri',t:[3,4,5],hide:1,P:12}}}]},
+   {id:'match',try:'Try it. Tap Show the other sides.',e:'🟰',title:'Sides across are the same',say:'In a rectangle, the sides across from each other are the same length. So even if only two sides have numbers, you know all four.',show:{shape:{kind:'rect',w:7,h:3}}},
+   {id:'missing',try:'Try it. Tap Show the missing side.',e:'❓',title:'Find the missing side',say:'If you know how far it is all the way round, add up the sides you know and take that away. What is left is the missing side. Here, 12 take away 7 is 5.',show:{shape:{kind:'tri',t:[3,4,5],hide:1,P:12}}}]},
  {n:6,id:'mm',name:'Millimetres',blurb:'The tiny marks, and mm, cm and m together.',stage:5,types:['readmm','convmm','unitmm','cutmm'],sk:'SS5.2',cc:'4.MD.1, 5.MD.1',
   learn:[{id:'tiny',e:'🐜',title:'Ten little spaces',say:'Each centimetre is split into 10 little spaces. Each little space is 1 millimetre. A loonie is about 2 millimetres thick, and an ant is about 5 millimetres long.',show:{mm:{kind:'pencil',L:30}}},
    {id:'read',e:'🔎',title:'Read the little marks',say:'Count the centimetres by tens, then add the little marks. This ribbon goes past the 4, which is 40 millimetres, and 7 more marks. It is 47 millimetres long.',show:{mm:{kind:'ribbon',L:47}}},
@@ -141,7 +141,7 @@ const MAKE={
    return{mode:'pick',skill:'meas.len.cm',pic:{ruler:{...o,L:n,s:0}},ans:n,key:n+o.kind,choices:opts(n,shuffle([n+1,n-1,n+2]),4,v=>len(v,'cm')),ask:`How long is the ${o.kind}?`}},
  slide(){const s=rnd(1,4),n=rnd(3,12-s),o=obj(),e=s+n;
    return{mode:'pick',skill:'meas.len.zero',pic:{ruler:{...o,L:n,s,slide:true}},s,ans:n,key:s+'+'+n+o.kind,choices:opts(n,[e,n+1,n-1],4,v=>len(v,'cm')),
-     ask:`How long is the ${o.kind}? Look where it starts.`}},
+     ask:`How long is the ${o.kind}? Look where it starts. You can slide the ruler to help.`}},
  cut(){const n=rnd(2,12);let t;do t=rnd(1,12);while(Math.abs(t-n)<2);
    return{mode:'cut',unit:'cm',skill:'meas.len.cm',pic:{cut:{mm:false,start:t}},ans:n,key:'c'+n,ask:`Make Milli's plank ${len(n,'cm')} long.`,tail:' Drag the end of the plank. Then tap Check.'}},
  diff(){const b=rnd(2,8),d=rnd(2,12-b),a=b+d,ks=shuffle(OBJ.slice()).slice(0,2),cs=shuffle(COLS.slice()).slice(0,2);

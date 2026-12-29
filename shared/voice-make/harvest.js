@@ -25,6 +25,8 @@ function stubs(w,heard){
   w.setTimeout=(fn,ms,...a)=>fast(fn,Math.min(+ms||0,8),...a);
   w.setInterval=(fn,ms,...a)=>slowI(fn,Math.max(4,Math.min(+ms||0,8)),...a);
   w.requestAnimationFrame=fn=>fast(()=>fn(w.performance.now()),4);w.cancelAnimationFrame=()=>{};
+  /* the page's clock runs as fast as its timers do, for waits measured with Date.now (Voice.after, guide.js) */
+  const D0=Date.now(),RealDate=Date;w.Date.now=()=>D0+(RealDate.now()-D0)*150;
   w.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){},addListener(){}});
   w.scrollTo=()=>{};w.Element.prototype.scrollIntoView=function(){};
   w.HTMLElement.prototype.focus=function(){};

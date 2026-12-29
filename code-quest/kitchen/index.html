@@ -17,6 +17,7 @@
 <script src="../../shared/voice.js"></script>
 <script src="voice/clips.js"></script>
 <script src="../shared/academy.js"></script>
+<script src="../../shared/guide.js"></script>
 <script src="kitchen.js"></script>
 <script src="../shared/bolt.js"></script>
 <script src="../../shared/burrow.js"></script>
@@ -88,7 +89,7 @@
 const A=Academy,C=Code,K=Kitchen,$=s=>document.querySelector(s),esc=C.esc;
 $('#introSay').onclick=()=>A.say('An algorithm is a list of steps, in order, that gets something done. Put recipe steps in order, then sort the kitchen with the fewest swaps! Then pick a level.');
 const swapsW=n=>`${n} swap${n===1?'':'s'}`;
-let timers=[];const later=(f,ms)=>timers.push(setTimeout(f,ms));const clearT=()=>{timers.forEach(clearTimeout);timers=[]};
+let timers=[];const later=(f,ms)=>timers.push(setTimeout(f,ms));/* moves on once the voice has finished */const afterTalk=(f,ms)=>timers.push(Voice.after(f,ms));const clearT=()=>{timers.forEach(clearTimeout);timers=[]};
 const plain=s=>s.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,'').trim();
 
 /* ---------- Recipes: tap the cards in order ---------- */
@@ -170,7 +171,7 @@ function sorter(el,p,thing,o={}){const n=p.items.length,start=p.items.slice(),be
   /* Bolt sorts it "smallest first", from the start. */
   function watchMe(){watched=true;busy=true;clearT();el.querySelectorAll('#again,#hint,#tip').forEach(b=>b.disabled=true);a=start.slice();swaps=0;sel=null;paint();const pl=K.plan(start);say('Watch: smallest first…');A.say('Watch me. Smallest first.');
     pl.forEach((s,k)=>later(()=>{a=K.swap(a,...s);swaps++;C.Sfx.play('step');paint(s);say(`Swap ${k+1}: the size ${a[s[0]]} ${W[0]} goes to spot ${s[0]+1}.`)},900*(k+1)));
-    later(()=>{busy=false;q('#again').disabled=false;a=start.slice();swaps=0;paint();say(`That was ${swapsW(pl.length)}. Now you try!`,'good');A.say('Now you try!');h=1;hints()},900*(pl.length+1)+900)}
+    afterTalk(()=>{busy=false;q('#again').disabled=false;a=start.slice();swaps=0;paint();say(`That was ${swapsW(pl.length)}. Now you try!`,'good');A.say('Now you try!');h=1;hints()},900*(pl.length+1)+900)}
   paint();hints();
   return{stop:clearT,watch:watchMe,get swaps(){return swaps}}}
 
@@ -184,8 +185,9 @@ function learn(lv,id){stopAll();const t=lv.learn.find(x=>x.id===id),body=$('#lbo
     if(t.try){cur=recipe(box,t.recipe);return}
     const list=(order,id)=>`<div class="mini" id="${id}">${order.map((k,i)=>`<span>${i+1}. <span aria-hidden="true">${r.steps[k].e}</span> ${esc(r.steps[k].t)}</span>`).join('')}</div>`;
     const play=(wrap,order,end,btn)=>{box.querySelectorAll('.opt button').forEach(b=>b.disabled=true);box.querySelectorAll('.opt').forEach(o=>{o.classList.remove('won','lost');o.querySelector('.msg').textContent='';o.querySelectorAll('.now').forEach(x=>x.classList.remove('now'))});const items=[...wrap.querySelector('.mini').children];
-      items.forEach((s,i)=>later(()=>{items.forEach(x=>x.classList.remove('now'));s.classList.add('now');C.Sfx.play('step');A.say(plain(r.steps[order[i]].t))},i*1800));
-      later(()=>{items.forEach(x=>x.classList.remove('now'));end();box.querySelectorAll('.opt button').forEach(b=>b.disabled=false)},order.length*1800+300)};
+      /* each step is read to the end before the next one lights up */
+      const step=i=>{items.forEach(x=>x.classList.remove('now'));if(i>=items.length){end();box.querySelectorAll('.opt button').forEach(b=>b.disabled=false);return}
+        items[i].classList.add('now');C.Sfx.play('step');A.say(plain(r.steps[order[i]].t));timers.push(Voice.after(()=>step(i+1),1800,{skip:false}))};step(0)};
     if(!t.wrong){const order=r.steps.map((_,i)=>i);box.innerHTML=`<div class="ktwo"><div class="opt" id="o0"><b>${r.icon} ${esc(r.name)}</b>${list(order,'m0')}<div class="acts"><button class="btn acc go" id="w0">▶ Watch</button></div><p class="msg" aria-live="polite"></p></div></div>`;
       $('#w0').onclick=()=>play($('#o0'),order,()=>{const s=`Done! ${r.steps.length} steps, in order, and the ${r.name.toLowerCase()} is ready.`;$('#o0 .msg').textContent=s;$('#o0').classList.add('won');C.Sfx.play('win');A.say(s)},$('#w0'));return}
     const ways=[t.wrong,r.steps.map((_,i)=>i)];
@@ -204,8 +206,8 @@ function learn(lv,id){stopAll();const t=lv.learn.find(x=>x.id===id),body=$('#lbo
     $('#lw').onclick=()=>{clearT();let a=t.items.slice();const el=$('#srt'),pl=K.plan(a),srt=[...a].sort((x,y)=>x-y),msg=$('#lmsg');$('#lw').disabled=true;
       const show=fl=>{el.innerHTML=rowHTML(a,lv.thing,fl,true)};show([]);
       const go=i=>{if(i>=a.length-1){const m=`Sorted in ${swapsW(pl.length)}!`;msg.textContent=m;msg.className='msg good';C.Sfx.play('win');A.say(m);$('#lw').disabled=false;return}
-        const want=srt[i];if(a[i]===want){const m=`Spot ${i+1} needs size ${want}. It’s already there: leave it!`;msg.textContent=m;msg.className='msg';A.say(m);later(()=>go(i+1),2600);return}
-        const j=a.indexOf(want);a=K.swap(a,i,j);C.Sfx.play('step');show([i,j]);const m=`Spot ${i+1} needs the smallest one left: size ${want}. Swap it in!`;msg.textContent=m;msg.className='msg';A.say(m);later(()=>go(i+1),2800)};
+        const want=srt[i];if(a[i]===want){const m=`Spot ${i+1} needs size ${want}. It’s already there: leave it!`;msg.textContent=m;msg.className='msg';A.say(m);afterTalk(()=>go(i+1),2600);return}
+        const j=a.indexOf(want);a=K.swap(a,i,j);C.Sfx.play('step');show([i,j]);const m=`Spot ${i+1} needs the smallest one left: size ${want}. Swap it in!`;msg.textContent=m;msg.className='msg';A.say(m);afterTalk(()=>go(i+1),2800)};
       go(0)};return}
   cur=sorter(box,{items:t.items},lv.thing,{free:!!t.free})}
 
