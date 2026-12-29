@@ -1,23 +1,28 @@
-/* Learning Academy shared styles (Globe Trotters copy, from Science Explorers'). Copied from the Math Arcade's arcade.css (tokens, controls, celebration)
-   plus a per-world --accent colour, a sound toggle and speak buttons. Subject drawings live in each world's own files. */
+/* The Academy look, for every world but the Math Arcade (which has math-arcade/shared/arcade.css): colours, controls, celebration,
+   the sound toggle and speak buttons, and one accent colour per world. A world's own look and drawings live in its own files. */
 :root{color-scheme:light dark;
 --bg:light-dark(#f3f4f6,#14151a);--ink:light-dark(#1d1f24,#eceef2);--soft:light-dark(#596070,#a3a8b3);
 --card:light-dark(#ffffff,#1f2128);--line:light-dark(#dde1e8,#353843);
 --red:#e8412c;--red2:light-dark(#c4301d,#ff7a66);--asph:#26282e;--sun:#ffcf3d;--grass:#55a447;
 --blue:light-dark(#1f6fc0,#72b5f7);--good:light-dark(#2f8a3d,#62d070);
 --accent:var(--asph);--accent2:var(--ink)}
-/* One accent per world (plans/starter-kit.md). Set data-world on <html>. */
-[data-world=math]{--accent:#e8412c;--accent2:light-dark(#c4301d,#ff7a66)}
+/* One accent per world: set data-world on <html>. A new world adds its line here. */
 [data-world=read]{--accent:#7b4fd6;--accent2:light-dark(#6338c2,#b9a0ff)}
 [data-world=write]{--accent:#14958f;--accent2:light-dark(#0e7570,#5fd6cf)}
 /* Science Explorers: the starter kit's green #55a447 is too light behind white text (3.1:1), so its darker #2f7a2a is used (5.3:1). */
 [data-world=sci]{--accent:#2f7a2a;--accent2:light-dark(#3d8331,#8bd77e)}
-[data-world=bio]{--accent:#2f8a3d;--accent2:light-dark(#2f8a3d,#6fd07c)}
-[data-world=chem]{--accent:#e07a1f;--accent2:light-dark(#b45e10,#ffab5e)}
+/* Biology Lab: white text on leaf green #2f8a3d is 4.4:1, so the top bar and buttons use the darker #2a7d37 (5.0:1). */
+[data-world=bio]{--accent:#2a7d37;--accent2:light-dark(#2a7d37,#6fd07c)}
+/* The Chemistry Lab's orange #e07a1f is too faint under white text (3.0:1), so the top bar and buttons use #b35a10 (4.8:1),
+   and the bright orange is --hi, for highlights. */
+[data-world=chem]{--accent:#b35a10;--accent2:light-dark(#9c4c0b,#ffab5e);--hi:#e07a1f}
 [data-world=phys]{--accent:#1f6fc0;--accent2:light-dark(#1f6fc0,#72b5f7)}
+[data-world=music]{--accent:#c2338a;--accent2:light-dark(#a3226f,#ff8fd0)}
+[data-world=code]{--accent:#0a7ea4;--accent2:light-dark(#08698a,#6fd3f2)}
 /* Globe Trotters: sienna, the brown of an old paper atlas (5.6:1 behind white text). */
 [data-world=geo]{--accent:#a0522d;--accent2:light-dark(#8a4524,#f0a77a)}
-[data-world=music]{--accent:#c2338a;--accent2:light-dark(#a3226f,#ff8fd0)}
+/* Measure Lab: indigo, the blue of a builder's blueprint (white text on it is 7.3:1). */
+[data-world=meas]{--accent:#3c4fa8;--accent2:light-dark(#3446a0,#a3b1f5)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
