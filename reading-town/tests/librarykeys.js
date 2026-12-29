@@ -6,8 +6,8 @@
    and speak only whole words. */
 const store={};
 global.localStorage={getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]},key:()=>null,length:0};
-global.window=global;global.matchMedia=()=>({matches:false});global.document={addEventListener(){},querySelectorAll:()=>[],documentElement:{dataset:{}}};
-require('../shared/academy.js');require('../shared/reading.js');
+global.window=global;global.matchMedia=()=>({matches:false});global.document={readyState:'loading',addEventListener(){},querySelectorAll:()=>[],documentElement:{dataset:{world:'read'}}};
+require('../../shared/academy.js');require('../shared/reading.js');
 const R=window.Reading,L=R.library,fails=[];let n=0;
 const bad=m=>{if(fails.length<60)fails.push(m)};
 const words=s=>s.toLowerCase().match(/[a-z]+/g)||[];

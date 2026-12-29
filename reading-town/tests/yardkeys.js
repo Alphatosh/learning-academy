@@ -4,8 +4,8 @@
    make another real word, never sound like a block of the word, and that only whole words and letter names are spoken. */
 const store={};
 global.localStorage={getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]},key:()=>null,length:0};
-global.window=global;global.matchMedia=()=>({matches:false});global.document={addEventListener(){},querySelectorAll:()=>[],documentElement:{dataset:{}}};
-require('../shared/academy.js');require('../shared/reading.js');
+global.window=global;global.matchMedia=()=>({matches:false});global.document={readyState:'loading',addEventListener(){},querySelectorAll:()=>[],documentElement:{dataset:{world:'read'}}};
+require('../../shared/academy.js');require('../shared/reading.js');
 const R=window.Reading,Y=R.yard,fails=[],short={};let n=0;
 const bad=(m,q)=>{if(fails.length<40)fails.push(m+(q?' :: '+JSON.stringify({w:q.W.w,tiles:q.tiles}):''))};
 const V='aeiou',DIG=['sh','ch','th','ck'];
