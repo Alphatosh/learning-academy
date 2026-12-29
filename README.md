@@ -63,7 +63,7 @@ The fonts (Baloo 2 and Nunito, under the SIL Open Font License) are kept in `sha
 
 ## Checks
 
-Some worlds have answer-key checks that run with Node from the repo root:
+`node tests/all.js` runs every check that needs no browser, side by side, and says which failed (`--quick` leaves out the longest searches; the options are at the top of the file). GitHub runs it on every pull request. Each check can also be run on its own with Node from the repo root:
 
 ```sh
 node music-studio/tests/keys.js
