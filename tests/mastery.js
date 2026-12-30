@@ -44,7 +44,7 @@ const two=()=>JSON.stringify({list:[{id:'p1',avatar:'fox',name:''},{id:'p2',avat
       ok(lit||byId,`${r.path} really saves ${r.best}`)}}
   /* every room page shows as many level cards as the map says (rooms with no levels show none, or modes that aren't levels) */
   for(const r of M.ROOMS){if(!r.levels)continue;store={'academy-profiles':two()};
-    const w=await open(r.path+'index.html');const cards=[...w.document.querySelectorAll('.lvl')].filter(e=>e.getAttribute('href')!=='#free').length;
+    const w=await open(r.path+'index.html');const cards=[...w.document.querySelectorAll('.lvl')].filter(e=>!['#free','#puzzle'].includes(e.getAttribute('href'))).length;
     if(r.path==='math-arcade/lab/')ok(cards===0&&r.levels===7,'Hands-on Lab: 7 mini-games, counted by their stickers');
     else ok(cards===r.levels,`${r.path}: ${r.levels} levels on the map, ${cards} level cards on the page`);w.close()}
 
