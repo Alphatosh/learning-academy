@@ -47,7 +47,7 @@ a.world:focus-visible{outline:4px solid var(--c);outline-offset:3px}
 .grown ul{margin:0;padding-left:20px}
 footer{color:var(--soft);font-size:14px;text-align:center;padding:0 20px 30px}
 .who{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
-.who .pf-chip{color:#fff}
+.who .pf-chip{color:#fff}.who .btn:not(.go){color:var(--ink)}
 .players{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;margin-bottom:34px}
 .player{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px 16px;display:grid;gap:10px}
 .player.now{border-color:var(--sun)}
@@ -72,7 +72,7 @@ h1 .wordmark{display:block;width:min(100%,380px);height:auto}
   <div>
     <h1><img class="wordmark" src="shared/brand/wordmark-b-on-dark.svg" alt="Wickhollow" width="627" height="150"></h1>
     <p>Pick a world to play in, or a building in the town below. Every world teaches one subject with the same steps: learn it, practise it, play a game, earn stars.</p>
-    <div class="who"><button data-player></button><a class="btn go" href="burrow/index.html"><span aria-hidden="true">🏡</span> My Burrow</a></div>
+    <div class="who"><button data-player></button><a class="btn go" href="burrow/index.html"><span aria-hidden="true">🏡</span> My Burrow</a> <a class="btn" href="grown-ups.html"><span aria-hidden="true">📋</span> For grown-ups</a></div>
   </div>
   <svg class="scene" viewBox="0 0 520 260" role="img" aria-label="Wick, a round teal creature with a little flame on its head, peeking out of a glowing doorway in a green hill under a sunny sky">
     <circle cx="450" cy="56" r="32" fill="#ffcf3d"/>
@@ -221,7 +221,7 @@ h1 .wordmark{display:block;width:min(100%,380px);height:auto}
       <li>There are no ads. Nothing is timed except the Math Arcade's Kart Cup races, which show a clock and open the next track for a top-3 finish; the Training Arena and Hands-on Lab teach the same skills with no clock. Wrong answers show the right one with a short explanation.</li>
       <li>Reading Town, Music Studio, Writing Workshop, Code Quest, Science Explorers, the Physics Lab, the Biology Lab, the Chemistry Lab, Globe Trotters and the Measure Lab speak words aloud in one recorded voice that sounds the same on every device (a line without a recording, or a story your child types, uses the device's built-in voice), and Music Studio plays notes made by the browser. The recordings are small files that load only when a line is first said, and stay on the device so a room that was opened once keeps talking without internet. On the <a href="grown-ups.html">grown-ups' page</a> you can set the talking speed (Slow, Normal or Fast) and save every voice on the device before a trip. You can turn the sound off on every page.</li>
       <li>In Code Quest, children's programs run only in their own browser.</li>
-      <li><b>Each player's progress:</b> the <a href="grown-ups.html">grown-ups' page</a> shows the skills each player has practised, the ones they missed most, and when they last played.</li>
+      <li><b>Each player's progress:</b> the <a href="grown-ups.html">grown-ups' page</a> shows how each child is doing: the days they played, the levels they’ve mastered, what could use a little more practice, and what to try next, each with a button that opens the right room.</li>
       <li><b>Use it like an app:</b> on an iPhone or iPad, open this page in Safari, tap the Share button, then <b>Add to Home Screen</b>. On Android, open it in Chrome, tap the ⋮ menu, then <b>Add to Home screen</b> or <b>Install app</b>. It then opens from its own icon like an app. On an iPhone or iPad the app keeps its own saves, so stars already earned in Safari won't show there: it starts fresh.</li>
     </ul>
   </section>

@@ -6,7 +6,7 @@
    - saves from before kid profiles (old shared keys) count for the first player on the hub, and still do after a
      world moves them into that player (nothing is lost or counted twice);
    - every player's stars from every world show on the hub, and "last played" appears once a room saves something;
-   - the grown-ups' page shows each player's stars, misses by plain name, practised skills and rooms;
+   - the grown-ups' page shows how each player is doing, what to practise (only after 3 misses), what to try next, and their rooms;
    - "Reset this world" asks a grown-up first, then deletes one player's saves in one world and nothing else;
    - removing a player deletes their "last played" too;
    - the app manifest and its icons load, and every page links them with a path that works;
@@ -66,7 +66,7 @@ for(const v of VIEWS){console.log('\n'+v.name);const W=v.name;
   if(await p.isVisible('.pf-ov'))bad(W,'one player: the hub asked again');else if(!await p.evaluate(()=>sessionStorage.getItem('academy-player')))bad(W,'one player: not picked');else ok('one player: picked without asking on a new visit');
   /* 1c. The grown-ups' page opened first on a brand-new device */
   await ls({});await p.goto(BASE+'grown-ups.html');await p.waitForTimeout(150);
-  if(!/stars in every world/.test(await p.textContent('#view')))bad(W,'grown-ups\' page is empty on a brand-new device');else ok('grown-ups\' page works on a brand-new device');
+  if(!/hasn’t played yet[\s\S]*Good first rooms/.test(await p.textContent('#view')))bad(W,'grown-ups\' page is empty on a brand-new device');else ok('grown-ups\' page works on a brand-new device');
 
   /* 2. Old saves: from before kid profiles, plus two players, one world already on profiles */
   const OLD={'arcade-stars':5,'music-stars':3,'academy-stars':2,'academy-read-best':{1:3},'music-miss':{'music.note.64':4},
@@ -98,18 +98,19 @@ for(const v of VIEWS){console.log('\n'+v.name);const W=v.name;
   await press('a[href="grown-ups.html"]');await p.waitForURL(/grown-ups/);await p.waitForTimeout(120);
   const tabs=await p.$$eval('.tab',b=>b.map(x=>x.getAttribute('aria-selected')));if(tabs.join()!=='false,true')bad(W,`tabs ${tabs}: Mia (playing) should be shown first`);
   let view=(await p.textContent('#view')).replace(/\s+/g,' ');
-  for(const want of['⭐ 4','Rocks in the way (plan a path around rocks)','missed 2 times','Code Quest · Robot Path','Go, Bolt, go!','Bug hunt','🤖 Robot Path (today)'])
+  for(const want of['Mia is just getting started','No levels mastered yet','Nothing needs extra practice right now','Try next','Go, Bolt, go!','🤖 Robot Path last played today'])
     if(!view.includes(want))bad(W,`grown-ups' page for Mia lacks "${want}"`);
-  if(view.indexOf('Rocks in the way')>view.indexOf('Loop Land'))bad(W,'misses not sorted, most first');
+  if(/Missed/.test(view))bad(W,'a miss or two was brought up for Mia');
   await shot('grown-ups-mia');await sideways('grown-ups page');
   await press('#t-p1');view=(await p.textContent('#view')).replace(/\s+/g,' ');
-  for(const want of['⭐ 11','Reading E on the staff','missed 4 times','last played: not noted yet'])if(!view.includes(want))bad(W,`grown-ups' page for Fox lacks "${want}"`);
-  if(!fails.some(f=>f.startsWith(W)&&/grown-ups/.test(f)))ok('grown-ups\' page: stars, misses by name (most first), practised skills, rooms and dates');
+  for(const want of['Getting started','Middle C, D, E','Missed 4 times, mostly reading E on the staff','Every subject'])if(!view.includes(want))bad(W,`grown-ups' page for Fox lacks "${want}"`);
+  if(!fails.some(f=>f.startsWith(W)&&/grown-ups/.test(f)))ok('grown-ups\' page: a headline, more practice only after 3 misses, what to try next, rooms and dates');
   const pick=await p.evaluate(()=>sessionStorage.getItem('academy-player'));if(pick!=='p2')bad(W,'looking at the Fox on the grown-ups\' page changed who is playing');
-  const link=await p.getAttribute('.miss a','href');if(!link||!fs.existsSync(path.join(ROOT,link)))bad(W,`"practise it" link ${link} goes nowhere`);
+  const link=await p.getAttribute('.practise a','href');if(!link||!fs.existsSync(path.join(ROOT,link.split('#')[0])))bad(W,`"Practise" link ${link} goes nowhere`);
   await shot('grown-ups-fox');
 
   /* 4b. Resetting one world for the Fox: only Music Studio's saves go, after the grown-up check */
+  if(await p.isVisible('[data-reset="music"]'))bad(W,'the resets are not folded away');await press('#settings > summary');
   await press('[data-reset="music"]');await p.waitForSelector('.pf-gate');
   if(!/Reset Music Studio for Fox\?/.test(await p.textContent('.pf-ov h2')))bad(W,'the reset check does not name the world and the player');
   const [ra,rb]=(await p.textContent('.pf-gate label')).match(/(\d+) × (\d+)/).slice(1).map(Number);
@@ -117,7 +118,7 @@ for(const v of VIEWS){console.log('\n'+v.name);const W=v.name;
   const rs=await p.evaluate(()=>['music-p1.stars','music-p1.miss','arcade-p1.stars','academy-p1.stars','code-p1.stars','code-p2.stars'].map(k=>localStorage.getItem(k)));
   if(rs[0]!==null||rs[1]!==null)bad(W,`resetting Music Studio left the Fox's saves: ${rs.slice(0,2)}`);
   if(rs.slice(2).join()!=='5,2,1,4')bad(W,`resetting Music Studio touched another world or player: ${rs.slice(2)}`);
-  view=(await p.textContent('#view')).replace(/\s+/g,' ');if(!view.includes('⭐ 8'))bad(W,'the Fox does not show 8 stars after the reset');
+  view=(await p.textContent('#view')).replace(/\s+/g,' ');if(/Middle C, D, E/.test(view))bad(W,'the Fox still shows Music Studio practice after the reset');
   if(!/Music Studio is reset for Fox/.test(await p.textContent('#said')))bad(W,'no message after resetting a world');
   else if(!fails.some(f=>f.startsWith(W)&&/reset/.test(f)))ok('"Reset this world" asks a grown-up, then deletes one world for one player only');
   await shot('grown-ups-reset');await sideways('grown-ups page after a reset');
