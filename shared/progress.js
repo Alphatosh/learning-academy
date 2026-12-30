@@ -5,7 +5,7 @@
    What it will and won't say (every sentence on the page has to be something the saves can carry):
      - Mastered: 3 stars in a level's game, or its sticker. Progressing: 2 stars. Started: 1 star, or practised, or a miss there.
      - Not tried yet is only ever "not tried yet". It never counts against a child.
-     - More practice: a level that isn't mastered yet where a skill was missed MISSES times or more with no clean practice since, or
+     - More practice: a level that isn't mastered yet where a skill was missed MISSES times or more with no good practice round since, or
        where the best game so far is 1 star of 3. A miss or two is never mentioned. Practising the skill clears its misses.
      - Try next: the next level in a room they've been in, or a room they haven't tried that suits their grade.
      - Days played are recorded from Dec 30, 2026 on. Before that only the last visit to each room is known, so the page says so.
@@ -27,8 +27,8 @@ const schoolYear=(d=new Date())=>d.getMonth()>=8?d.getFullYear():d.getFullYear()
 function grade(id){const s=read('meas-'+id+'.grade',null);if(!s||typeof s.g!=='number')return null;const y=typeof s.y==='number'?s.y:schoolYear();
   return Math.max(-2,Math.min(6,s.g+Math.max(0,schoolYear()-y)))}
 function setGrade(id,g){try{localStorage.setItem('meas-'+id+'.grade',JSON.stringify(g==null?null:{g,y:schoolYear()}))}catch(e){}}
-const short=g=>g===0?'Kindergarten':gradeName(g);
-const range=([a,b])=>a===b?short(a):a>=1?`Grades ${a} to ${b}`:`${short(a)} to ${short(b)}`;
+const short=g=>g===0?'K':gradeName(g);
+const range=([a,b])=>a===b?gradeName(a):a>=1?`Grades ${a} to ${b}`:`${short(a)} to ${short(b)}`;
 
 /* ---------- Dates ---------- */
 const midnight=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
@@ -81,7 +81,7 @@ function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const n
   const practise=[];
   /* a skill's name inside a sentence: "The “d” sound" → "the “d” sound", but "Alberta" stays */
   const low=t=>/^(The|A|An|Words|Which|What|Why|How|[A-Z][a-z]+ing)\b/.test(t)?t.charAt(0).toLowerCase()+t.slice(1):t;
-  const missed=(n,ms)=>`Missed ${times(n)}${ms.length?`, mostly ${ms.slice(0,2).map(m=>low(m.name)).join(' and ')},`:','} with no clean practice since.`;
+  const missed=(n,ms)=>`Missed ${times(n)}${ms.length?`, mostly ${ms.slice(0,2).map(m=>low(m.name)).join(' and ')}.`:' and still needs a good practice round.'}`;
   for(const r of rooms){
     for(const l of r.levels){if(l.state==='mastered')continue;const big=l.miss.filter(m=>m.n>=MISSES),n=l.miss.reduce((a,m)=>a+m.n,0),hard=l.stars===1;
       if(!big.length&&!hard)continue;
@@ -109,13 +109,14 @@ function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const n
   /* the room whose grades sit closest around the child's */
   const near=(r,at)=>r.room.grades?Math.abs((r.room.grades[0]+r.room.grades[1])/2-at):9,at=g!=null?g:about?(about[0]+about[1])/2:-1;
   const fresh=rooms.filter(r=>r.total&&!r.tried&&!EXTRA.has(r.room.path)&&fits(r)&&open(r)).sort((a,b)=>near(a,at)-near(b,at)),newWorld=fresh.filter(r=>!worlds.find(w=>w.w===r.world).tried);
+  const brief=r=>r.room.skill.split(/[:(]/)[0].trim();
   const start=r=>{const l=(g!=null&&r.levels.find(l=>l.grade===g&&r.world.id==='meas'))||r.levels[0];
-    return{r,l,fresh:true,title:r.room.name,why:`${r.room.skill}. Not tried yet; made for ${range(r.room.grades)}.`,href:r.room.path+'index.html'}};
+    return{r,l,fresh:true,title:r.room.name,why:`${brief(r)}. Not tried yet. For ${range(r.room.grades)}.`,href:r.room.path+'index.html'}};
   const tried=rooms.some(r=>r.tried)||worlds.some(w=>w.tried);
   if(!tried){/* brand new: reading, math and one more, at the grade if it's set, else rooms that start at the beginning */
     const ok=rooms.filter(r=>r.total&&!EXTRA.has(r.room.path)&&r.room.grades&&r.room.grades[0]<=at&&r.room.grades[1]>=at&&open(r)),used=new Set();
     for(const set of[['reading','write'],['arcade','meas'],['sci','phys','geo','code','music']]){const r=ok.filter(r=>set.includes(r.world.id)&&!used.has(r)).sort((a,b)=>set.indexOf(a.world.id)-set.indexOf(b.world.id)||near(a,at)-near(b,at))[0];
-      if(r){used.add(r);next.push({...start(r),why:`${r.room.skill}. Made for ${range(r.room.grades)}.`})}}}
+      if(r){used.add(r);next.push({...start(r),why:`${brief(r)}. For ${range(r.room.grades)}.`})}}}
   else{next.push(...on.slice(0,practise.length?1:2));const f=newWorld[0]||fresh[0];if(f)next.push(start(f));if(next.length<2)next.push(...on.slice(next.filter(x=>!x.fresh).length).slice(0,2-next.length))}
 
   /* ---------- The headline ---------- */
@@ -128,7 +129,7 @@ function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const n
   else{mood='well';headline='Going well'}
   const bits=[];
   if(tried){if(sinceLast!=null&&sinceLast<7)bits.push(weekKnown?`Played on ${daysPlayed} of the last 7 days`:`Last played ${when(last)}`);else if(sinceLast!=null&&mood!=='quiet')bits.push(`Last played ${when(last)}`);
-    bits.push(mastered.length?`${bits.length?'':'Has '}mastered ${plural(mastered.length,'level')} so far${masteredWeek.length?`, ${masteredWeek.length} of them this week`:''}`:`${bits.length?'no':'No'} levels mastered yet`)}
-  const line=bits.length?bits.join(' and ')+'.':g==null?'Set a grade for first rooms that fit, or let them pick a building in the town.':'Pick a first room below, or let them pick a building in the town.';
+    bits.push(mastered.length?`${plural(mastered.length,'level')} mastered so far${masteredWeek.length?`, ${masteredWeek.length===mastered.length?'all':masteredWeek.length} this week`:''}`:'No levels mastered yet')}
+  const line=bits.length?bits.join('. ')+'.':g==null?'Set a grade for first rooms that fit, or let them pick a building in the town.':'Pick a first room below, or let them pick a building in the town.';
   return{id,p,name,grade:g,tried,mood,headline,line,week,weekKnown,since:days.since,daysPlayed,last,lastRoom,levels:all.length,mastered,masteredWeek,latest,practise,next,rooms,worlds,stars:worlds.reduce((a,w)=>a+w.stars,0)}}
 return{child,grade,setGrade,gradeName,GRADES,range,when}})();

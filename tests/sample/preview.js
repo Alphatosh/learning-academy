@@ -9,7 +9,7 @@ h=h.replace(/<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\n/g,'');
 h=h.replace('<link href="shared/fonts/fonts.css" rel="stylesheet">',()=>`<style>${String(F('shared/fonts/fonts.css')).replace(/url\((['"]?)([^)'"]+)\1\)/g,(m,q,u)=>`url(data:font/woff2;base64,${F('shared/fonts/'+u).toString('base64')})`)}</style>`);
 h=h.replace(/<script src="([^"]+)"><\/script>/g,(m,p)=>/^voice\/|shared\/voice\.js/.test(p)?'':js(p));
 h=h.replace('<script>',()=>js('tests/sample/family.js')+'\n<script>');
-h=h.replace('<main>','<p style="margin:0;padding:8px 16px;background:#ffcf3d;color:#2e2300;font-weight:700;text-align:center">Preview with made-up children. Nothing here is a real child’s progress.</p>\n<main>');
+h=h.replace('<main>','<p style="margin:0;padding:8px 16px;background:#ffcf3d;color:#2e2300;font-weight:700;text-align:center">Preview with made-up children</p>\n<main>');
 h=h.replace('</body>',`<script>document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a||/^https?:/.test(a.getAttribute('href')))return;e.preventDefault();e.stopPropagation();
 const s=document.querySelector('#said');s.textContent=a.matches('[data-play]')?'In the app, this opens “'+a.querySelector('.nm').firstChild.textContent+'” with '+Profiles.label(Profiles.list().find(p=>p.id===shown))+' playing.':'In the app, this goes back to the town.';s.scrollIntoView({block:'center',behavior:'smooth'})},true)</script>\n</body>`);
 fs.writeFileSync(out,h);console.log(`Wrote ${out} (${Math.round(h.length/1024)} KB)`);
