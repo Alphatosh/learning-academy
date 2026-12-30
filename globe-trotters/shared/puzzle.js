@@ -53,7 +53,7 @@ function start(box,c){
   const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
   const id=()=>ids[cur];
   function next(){if(off)return;busy=false;here=0;$s('.pz-hint').innerHTML='';
-    if(cur>=ids.length){piece.style.display='none';c.onDone&&c.onDone(slips);return}
+    if(cur>=ids.length){piece.style.display='none';/* the whole map is done: no empty tray under it */const n=svg.viewBox.baseVal;n.height=M.h;$s('.pz-tray').remove();svg.style.maxWidth='';c.onDone&&c.onDone(slips);return}
     const k=id();pe.setAttribute('d',M.cont[k]);pp.setAttribute('d',M.cont[k]);pp.setAttribute('fill',P[k].col);pp.setAttribute('stroke',P[k].col);piece.style.display='';piece.setAttribute('aria-label','Puzzle piece: '+P[k].w);
     piece.classList.add('pz-still');const b=core(M.cont[k],M.w),s=fitOf(b.width,b.height,M.w,TH);
     home={x:M.w/2-s*(b.x+b.width/2),y:M.h+TH/2-s*(b.y+b.height/2),s};set(home);void piece.getBoundingClientRect();piece.classList.remove('pz-still');
@@ -90,7 +90,7 @@ function start(box,c){
 /* the puzzle's look, added to the page once */
 const CSS=`.pz .pz-piece{transition:transform .32s ease;cursor:grab;touch-action:none;transform-origin:0 0;filter:drop-shadow(0 6px 6px rgba(0,0,0,.28))}
 .pz .pz-piece.pz-drag,.pz .pz-piece.pz-still{transition:none}.pz .pz-piece.pz-drag{cursor:grabbing}
-.pz .pz-spot{cursor:pointer}.pz .pz-spot:focus{outline:none}.pz .pz-spot:focus-visible{stroke:#1d1f24;stroke-width:4;stroke-dasharray:none}
+.pz .pz-spot{cursor:pointer}.pz .pz-spot:focus{outline:none}.pz .pz-spot:focus-visible{fill:#ffe9a8;stroke:#ffe9a8}
 .pz-glow{animation:pzglow 1.1s ease-in-out infinite alternate}@keyframes pzglow{from{opacity:.35}to{opacity:.95}}
 .pzcount{font:800 20px 'Baloo 2',sans-serif;margin:0}
 @media(prefers-reduced-motion:reduce){.pz .pz-piece{transition:none}.pz-glow{animation:none;opacity:.8}}`;
