@@ -24,7 +24,9 @@ function start(box,c){
   const M=c.M,P=c.places,ids=c.ids.slice(),TH=Math.round(M.h*0.3),H=M.h+TH,tol=c.tol||40,hintAfter=c.hintAfter||1;
   const lake=M.lake?`<path d="${M.lake}" fill="${SEA}" pointer-events="none"/>`:'';
   const spot=id=>c.joined?`fill="${SPOT}" stroke="${SPOT}" stroke-width="1"`:`fill="${SPOT}" stroke="${EDGE}" stroke-width="1.6" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"`;
-  box.innerHTML=`<svg class="wmap pz" viewBox="0 0 ${M.w} ${H}" role="group" aria-label="${esc(c.label||'Map puzzle')}">`
+  /* as big as fits: the whole puzzle, tray included, stays on one screen */
+  const r=(M.w/H).toFixed(3),fit=`display:block;width:100%;max-width:min(100%,calc((100vh - 140px)*${r}));max-width:min(100%,calc((100dvh - 140px)*${r}));margin:0 auto`;
+  box.innerHTML=`<svg class="wmap pz" style="${fit}" viewBox="0 0 ${M.w} ${H}" role="group" aria-label="${esc(c.label||'Map puzzle')}">`
     +`<path d="${M.sphere}" fill="${SEA}"/>`+(c.under||'')+(c.lakeOver?'':lake)
     +`<g class="pz-spots">${ids.map((id,i)=>`<path class="pz-spot" data-r="${id}" d="${M.cont[id]}" ${spot(id)} stroke-linejoin="round" tabindex="0" role="button" aria-label="Empty spot ${i+1}"/>`).join('')}</g>`
     +`<g class="pz-hint" pointer-events="none"></g><g class="pz-placed" pointer-events="none"></g>`+(c.lakeOver?lake:'')
