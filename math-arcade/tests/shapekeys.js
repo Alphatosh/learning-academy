@@ -26,9 +26,12 @@ function sidesDrawn(it){const o=S.outline(it.k,it.v);if(o.t!=='p')return 0;const
   return P.filter((p,i)=>{const a=P[(i+P.length-1)%P.length],b=P[(i+1)%P.length],cr=(p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0]);
     const la=Math.hypot(p[0]-a[0],p[1]-a[1]),lb=Math.hypot(b[0]-p[0],b[1]-p[1]);return Math.abs(cr)/(la*lb)>Math.sin(12*Math.PI/180)}).length}
 /* "2 triangle faces and 3 rectangle faces" fits a solid if the numbers match, counting a square face as a rectangle too */
-function facesFit(k,words){const want={};words.replace(/(\d+) (square|rectangle|triangle) face/g,(_,n,x)=>want[x]=+n);
-  const F=FACE3[k],tot=Object.values(F).reduce((a,b)=>a+b,0),has=x=>x==='rectangle'?(F.rectangle||0)+(F.square||0):F[x]||0;
-  return Object.values(want).reduce((a,b)=>a+b,0)===tot&&Object.entries(want).every(([x,n])=>has(x)===n)}
+/* "4 faces, all triangles" fits if every face is a triangle; "2 triangle faces and 3 rectangle faces" fits any solid with
+   exactly that many of each named kind, whatever else it has (so "4 triangle faces" would wrongly fit a square pyramid too) */
+function facesFit(k,words){const F=FACE3[k],tot=Object.values(F).reduce((a,b)=>a+b,0),has=x=>x==='rectangle'?(F.rectangle||0)+(F.square||0):F[x]||0;
+  const all=words.match(/(\d+) faces, all (square|rectangle|triangle)s/);if(all)return tot===+all[1]&&has(all[2])===tot;
+  const want={};words.replace(/(\d+) (square|rectangle|triangle) face/g,(_,n,x)=>want[x]=+n);
+  return Object.keys(want).length>0&&Object.entries(want).every(([x,n])=>has(x)===n)}
 /* the rules a group follows: every kind all of them are (all squares are rectangles too), their colour, their size */
 const sharedRules=g=>[...Object.keys(CORNERS).filter(v=>g.every(it=>IS(it.k,v))).map(v=>['k',v]),['c',g[0].c],['s',g[0].s]].filter(([f,v])=>g.every(it=>f==='k'?IS(it.k,v):it[f]===v));
 const families=g=>new Set(sharedRules(g).map(r=>r[0])).size;
@@ -78,7 +81,7 @@ for(const L of S.LEVELS)for(const type of L.types){const seen=new Set();
     const ids=new Set(q.choices.map(o=>o.id)),ws=new Set(q.choices.map(o=>o.w));
     if(ids.size!==q.choices.length)bad(q,'two choices share an id');
     if(ws.size!==q.choices.length&&!['find','corners','turned','stamp'].includes(type))bad(q,'two choices have the same words');
-    if(/\ba [aeiou]/i.test(q.explain+' '+q.explainSay+' '+(q.T&&q.T.w||'')+' '+q.choices.map(o=>o.w).join(' ')))bad(q,'"a" before a vowel');
+    if(/\ba [aeiou]/i.test(q.ask+' '+q.explain+' '+q.explainSay+' '+(q.T&&q.T.w||'')+' '+q.choices.map(o=>o.w).join(' ')))bad(q,'"a" before a vowel');
     const r=right(q);if(r.length!==1)bad(q,`${r.length} right choices`);else if(r[0].id!==q.ans)bad(q,'the room marks another choice as right');
     for(const o of q.choices)if(!S.pic(o).startsWith('<svg')&&o.pic!=='none')bad(q,'a choice has no picture');
     if(q.T&&!S.pic(q.T).startsWith('<svg'))bad(q,'the target has no picture');

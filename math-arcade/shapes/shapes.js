@@ -47,7 +47,7 @@ const PNAME={3:'triangle',4:'quadrilateral',5:'pentagon',6:'hexagon',8:'octagon'
 const regular=(n,r=43,a0=-90)=>Array.from({length:n},(_,i)=>{const a=(a0+i*360/n)*Math.PI/180;return[+(r*Math.cos(a)).toFixed(1),+(r*Math.sin(a)).toFixed(1)]});
 const POLY={
   3:{reg:regular(3,44,-90).map(([x,y])=>[x,y+8]),a:[[-40,30],[42,36],[10,-38]],b:[[-36,36],[36,36],[-36,-38]]},
-  4:{reg:regular(4,46,-45),a:[[-30,-34],[38,-22],[30,36],[-40,24]],b:[[-22,-30],[22,-30],[44,30],[-44,30]],c:[[0,-42],[30,-6],[0,42],[-30,-6]],d:[[0,-40],[34,38],[0,14],[-34,38]]},
+  4:{reg:regular(4,46,-45),a:[[-25,-26],[44,-31],[24,26],[-46,29]],b:[[-22,-30],[22,-30],[44,30],[-44,30]],c:[[0,-42],[30,-6],[0,42],[-30,-6]],d:[[0,-40],[34,38],[0,14],[-34,38]]},
   5:{reg:regular(5,44,-90).map(([x,y])=>[x,y+4]),a:[[-34,-4],[0,-40],[34,-4],[34,38],[-34,38]],b:[[-40,-10],[-6,-40],[40,-18],[30,36],[-28,36]]},
   6:{reg:regular(6,44,0),a:[[-42,0],[-24,-34],[20,-34],[42,-6],[24,34],[-26,34]],b:[[-38,-38],[-6,-38],[-6,6],[38,6],[38,38],[-38,38]]},
   8:{reg:regular(8,44,-112.5),a:[[-42,-14],[-26,-34],[26,-34],[42,-14],[42,14],[26,34],[-26,34],[-42,14]],
@@ -69,7 +69,7 @@ function outline(k,v){switch(k){
   case'opentri':return{t:'open',d:'M-8 -32 L-42 34 H42 L6 -26'};             // a triangle with a gap: not closed
   case'curvytri':return{t:'path',d:'M0 -40 Q40 -6 42 34 H-42 Z'};          // one side bends
   case'opensq':return{t:'open',d:'M-14 -36 H-36 V36 H36 V-36 H14'};
-  case'quad':return{t:'p',pts:[[-30,-34],[38,-22],[30,36],[-40,24]]};      // 4 sides, but no square corners
+  case'quad':return{t:'p',pts:POLY[4].a};                                   // 4 sides, but no square corners
   case'trap':return{t:'p',pts:[[-22,-30],[22,-30],[44,30],[-44,30]]};
   case'opencircle':return{t:'open',d:'M24 -32 A40 40 0 1 0 34 20'};
   case'curvyrect':return{t:'path',d:'M-44 -25 H44 V25 Q0 10 -44 25 Z'};
@@ -164,14 +164,14 @@ function print(k,label){const o=outline(k,k==='rectangle'?'wide':'');
 const box3=(w,h,d)=>[[-w,-h,-d],[w,-h,-d],[w,h,-d],[-w,h,-d],[-w,-h,d],[w,-h,d],[w,h,d],[-w,h,d]];
 const BOXF=[[0,1,2,3],[4,5,6,7],[0,1,5,4],[3,2,6,7],[1,2,6,5],[0,3,7,4]];
 const POLY3={
-  cube:{name:'cube',V:box3(1,1,1),F:BOXF,like:'a dice or a building block'},
+  cube:{name:'cube',V:box3(1,1,1),F:BOXF,like:'a building block or a number cube'},
   box:{name:'rectangular prism',V:box3(1.6,.95,.75),F:BOXF,like:'a cereal box or a brick'},
   triprism:{name:'triangular prism',V:[[-1.6,-1,-1],[-1.6,-1,1],[-1.6,.9,0],[1.6,-1,-1],[1.6,-1,1],[1.6,.9,0]],
     F:[[0,1,2],[3,4,5],[0,1,4,3],[1,2,5,4],[0,2,5,3]],like:'a tent or a chocolate bar box'},
   sqpyramid:{name:'square pyramid',V:[[-1.2,-1,-1.2],[1.2,-1,-1.2],[1.2,-1,1.2],[-1.2,-1,1.2],[0,1.25,0]],
     F:[[0,1,2,3],[0,1,4],[1,2,4],[2,3,4],[3,0,4]],like:'the pyramids in Egypt'},
   tripyramid:{name:'triangular pyramid',V:[[-1.37,-1,.61],[.16,-1,-1.49],[1.21,-1,.88],[0,1.2,0]],
-    F:[[0,1,2],[0,1,3],[1,2,3],[2,0,3]],like:'a pyramid with a triangle at the bottom'}};
+    F:[[0,1,2],[0,1,3],[1,2,3],[2,0,3]],like:'a four-sided game die'}};
 const P3KINDS=Object.keys(POLY3);
 /* the shape of each face, worked out from its corners: 3 corners is a triangle; 4 is a square if all sides match, else a rectangle */
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
@@ -197,6 +197,11 @@ function layout3(k){const S=POLY3[k],R=S.V.map(VIEW),c=mid(R);
   const P=R.map(([x,y])=>[+(50+(x-cx)*sc).toFixed(1),+(50-(y-cy)*sc).toFixed(1)]);
   const E=S.E.map(e=>({a:e.a,b:e.b,seen:e.f.some(fi=>vis[fi]>.01),m:mid([P[e.a],P[e.b]])}));
   const front=R.map((p,i)=>S.F.some((f,fi)=>vis[fi]>.01&&f.includes(i)));
+  /* where each edge's number goes in Learn: the middle of a front edge; along a back edge, wherever is furthest from the others */
+  const along=(e,t)=>[P[e.a][0]+(P[e.b][0]-P[e.a][0])*t,P[e.a][1]+(P[e.b][1]-P[e.a][1])*t].map(v=>+v.toFixed(1));
+  const placed=E.filter(e=>e.seen).map(e=>(e.lab=e.m));
+  for(const e of E.filter(e=>!e.seen)){let best=null,bd=-1;for(const t of [.5,.35,.65,.25,.75]){const q=along(e,t),d=Math.min(99,...placed.map(p=>Math.hypot(p[0]-q[0],p[1]-q[1])));if(d>bd+.5){bd=d;best=q}}
+    e.lab=best;placed.push(best)}
   /* the order Learn lights them in: the ones you can see first, then the ones at the back */
   const faceOrder=S.F.map((f,i)=>i).sort((a,b)=>(vis[b]>.01)-(vis[a]>.01)||a-b),edgeOrder=E.map((e,i)=>i).sort((a,b)=>E[b].seen-E[a].seen||Math.round((E[a].m[1]-E[b].m[1])/6)||E[a].m[0]-E[b].m[0]);
   /* light from above: tops are lightest, sides facing right darkest */
@@ -214,8 +219,9 @@ function poly3(k,label,o={}){const L=layout3(k),{P,E,vis,S}=L,pt=i=>P[i].join(',
   let lit='';
   if(lf!=null&&!behind)lit=`<polygon points="${S.F[lf].map(pt).join(' ')}" fill="#ffcf3d" fill-opacity=".9" stroke="#a36f00" stroke-width="3" stroke-linejoin="round"/>`;
   const LE=lt.edges?L.edgeOrder.slice(0,lt.edges).map(i=>E[i]):[];
+  const at=e=>e.lab;
   if(lt.edges)lit=LE.map((e,i)=>`<line x1="${P[e.a][0]}" y1="${P[e.a][1]}" x2="${P[e.b][0]}" y2="${P[e.b][1]}" stroke="#e8412c" stroke-width="5" stroke-linecap="round" ${e.seen?'':'stroke-dasharray="6 4"'}/>`).join('')+
-    LE.map((e,i)=>`<g><circle cx="${e.m[0]}" cy="${e.m[1]}" r="5.5" fill="#fff" stroke="#e8412c" stroke-width="2"/><text x="${e.m[0]}" y="${e.m[1]+3}" font-size="8" font-weight="800" text-anchor="middle" fill="#1d1f24" font-family="Nunito,sans-serif">${i+1}</text></g>`).join('');
+    LE.map((e,i)=>{const [x,y]=at(e);return`<g><circle cx="${x}" cy="${y}" r="5.5" fill="#fff" stroke="#e8412c" stroke-width="2"/><text x="${x}" y="${y+3}" font-size="8" font-weight="800" text-anchor="middle" fill="#1d1f24" font-family="Nunito,sans-serif">${i+1}</text></g>`}).join('');
   const dots=o.dots===false?'':P.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${L.front[i]?2.6:2.2}" fill="#1d1f24" ${L.front[i]?'':'opacity=".55"'}/>`).join('');
   return`<svg viewBox="0 0 100 100" ${label?`role="img" aria-label="${label}"`:'aria-hidden="true"'}>${back}${faces}${front}${dots}${lit}</svg>`}
 /* what you can count from the front alone (the mistake to expect: forgetting the faces, edges and corners at the back) */
@@ -283,7 +289,7 @@ const fc=(item,id,w,f)=>({id,pic:'flat',item,w,f:f||{k:item.k}});
 const randPoly=(n,o={})=>{const v=o.v||pick(PVARS(n));return{k:'poly',v:n+v,c:o.c||pick(CNAMES),s:'mid',r:o.r!=null?o.r:pick([0,0,0,90,180,270])}};
 const pnameOf=it=>PNAME[polyN(it)];
 /* what a screen reader hears for a polygon: how many sides, not its name (the name is the question) */
-const plook=it=>`a closed shape with ${polyN(it)} straight sides`;
+const plook=it=>`a shape with ${polyN(it)} straight sides`;
 /* shapes that are not polygons, with what's wrong with them */
 const NOTPOLY={circle:['a round shape','A circle is curved all the way around, with no straight sides.'],
   oval:['a stretched round shape','An oval is curved, with no straight sides.'],
@@ -489,7 +495,7 @@ const MAKE3={
    const what=at==='vertices'?'vertices (corners)':at,whatSay=at==='vertices'?'vertices, or corners,':at;
    const why={faces:`A ${S.name} has ${a} faces: ${faceWords(k)}. Some faces are at the back, where you can’t see them.`,
      edges:`A ${S.name} has ${a} edges. An edge is where two faces meet. The dashed lines are the edges at the back.`,
-     vertices:`A ${S.name} has ${a} vertices. A vertex is a corner, where edges meet. Some are at the back.`}[at];
+     vertices:`A ${S.name} has ${a} vertices. A vertex is a corner, where edges meet.${seen<a?' Some are at the back.':''}`}[at];
    return{type,key:'c3'+k+at,skill:'shape.'+at,ask:`How many ${what} does this ${S.name} have?`,T:{pic:'poly3',k,w:an(S.name)+', with dashed lines for the edges at the back',say:`How many ${whatSay} does this ${S.name} have?`},
      choices:ch,ans:ch.find(o=>o.f.x===a).id,solid:k,attr:at,explain:why,explainSay:why,show:[]}},
  /* which solid has these faces (or these counts)? */
@@ -497,9 +503,10 @@ const MAKE3={
    /* a cube and a rectangular prism both have 6 faces, 12 edges and 8 vertices, and a square is a rectangle too, so they are never both choices when the answer is one of them */
    const twin={cube:'box',box:'cube'}[k];const pool=shuffle(P3KINDS.filter(x=>x!==k&&x!==twin)).slice(0,n-1);
    const ch=shuffle([k,...pool]).map((x,i)=>({id:'c'+i,pic:'poly3',k:x,w:POLY3[x].name,f:{k:x}}));
-   const c=S.counts,desc=byCount?`${c.faces} faces, ${c.edges} edges and ${c.vertices} vertices`:faceWords(k);
+   /* faces of one kind are asked as "4 faces, all triangles": "4 triangle faces" would fit a square pyramid too */
+   const kinds=[...new Set(S.kinds)],c=S.counts,desc=byCount?`${c.faces} faces, ${c.edges} edges and ${c.vertices} vertices`:kinds.length===1?`${c.faces} faces, all ${kinds[0]}s`:faceWords(k);
    return{type,key:'ws'+k+byCount,skill:'shape.solidfaces',ask:`Which solid has ${desc}?`,T:null,choices:ch,ans:ch.find(o=>o.f.k===k).id,solid:k,byCount,
-     explain:`The ${S.name} has ${faceWords(k)}, so ${c.faces} faces, ${c.edges} edges and ${c.vertices} vertices.`,explainSay:`The ${S.name} has ${desc}.`,show:[]}}};
+     explain:`The ${S.name} has ${faceWords(k)}, ${c.edges} edges and ${c.vertices} vertices.`,explainSay:`The ${S.name} has ${desc}.`,show:[]}}};
 
 /* ---------- the picture for any choice or target ---------- */
 function pic(o,label=''){switch(o.pic){

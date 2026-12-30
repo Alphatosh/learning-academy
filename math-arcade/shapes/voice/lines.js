@@ -76,7 +76,7 @@ for(const k of ['circle','opentri','curvytri','oval'])add(`Not a polygon. ${NOTP
 add('Solids have faces, edges and vertices. Pick a solid, then pick what to count. Dashed lines are the edges at the back.');
 add('A face is a flat side. Tap Next face to light them up one at a time. Some are at the back.');
 add('An edge is where two faces meet. Tap Next edge to light them up. The dashed ones are at the back.');
-add('A vertex is a corner, where edges meet. Tap each one to count it. Some are at the back.');
+add('A vertex is a corner, where edges meet. Tap each one to count it. Some are at the back.');add('A vertex is a corner, where edges meet. Tap each one to count it.');
 for(let i=1;i<12;i++)add(i+'.');
 for(const k of P3KINDS){const P=POLY3[k],nm=P.name;add(`${cap(an(nm))}, like ${P.like}. Pick faces, edges or vertices to count.`);
   S.layout3(k).faceOrder.forEach((fi,i)=>{if(i<P.kinds.length-1)add(`${i+1}. ${cap(an(P.kinds[fi]))}.`)});
