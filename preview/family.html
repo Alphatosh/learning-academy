@@ -98,6 +98,7 @@ main .wrap{padding-top:14px;padding-bottom:40px;display:grid;gap:14px}
 .lv .new{color:var(--soft)}
 .key{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:6px 16px;margin:0 0 12px;font-size:15px}
 .key>span{display:flex;gap:8px;align-items:center}.key b{font-weight:800}
+@media(min-width:640px){.key{display:flex;flex-wrap:wrap;gap:6px 22px}}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:4px 16px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:inherit;font-size:16px;text-decoration:none;cursor:pointer}
 .btn[aria-pressed=true]{border-color:var(--sun);background:color-mix(in srgb,var(--sun) 22%,var(--card))}
 .gradebox{background:var(--bg);border-radius:16px;padding:12px;margin:0 0 12px}
@@ -1813,7 +1814,7 @@ function view(c){const name=esc(c.name);
   h+=`<section class="card" aria-labelledby="hN"><h2 id="hN"><span aria-hidden="true">👉</span> ${c.tried?'Try next':'Good first rooms'}</h2>${c.next.length?`<ul class="go">${c.next.map(x=>row(x)).join('')}</ul>`:'<p class="soft">${name} has mastered every level.</p>'}</section></div>`;
   const on=c.worlds.filter(w=>w.tried).sort((a,b)=>b.last-a.last||b.done-a.done),off=c.worlds.filter(w=>!w.tried);
   h+=`<section class="card" aria-labelledby="hS"><h2 id="hS">Every subject</h2>${on.length?`<div class="key"><span>${dot('mastered')}<span><b>Mastered:</b> 3 stars</span></span><span>${dot('progressing')}<span><b>Progressing:</b> 2 stars</span></span><span>${dot('started')}<span><b>Just started:</b> 0 or 1 star</span></span><span>${dot('new')}<b>Not tried yet</b></span></div>`:''}
-    ${on.map(sub).join('')}${off.length?`<p class="soft${on.length?' sub':''}" style="${on.length?'padding-top:12px':''}">${on.length?'Not tried yet':'Subjects'}: ${off.map(w=>`<span style="white-space:nowrap"><span aria-hidden="true">${w.w.icon}</span> ${esc(w.w.name)}</span>`).join(', ')}.</p>`:''}</section>`;
+    ${on.map(sub).join('')}${off.length?`<p class="soft${on.length?' sub':''}" style="${on.length?'padding-top:12px':''}">${on.length?'Not tried yet: ':''}${off.map(w=>`<span style="white-space:nowrap"><span aria-hidden="true">${w.w.icon}</span> ${esc(w.w.name)}</span>`).join(', ')}.</p>`:''}</section>`;
   return h}
 function sub(w){const tried=w.rooms.filter(r=>r.tried),not=w.rooms.filter(r=>!r.tried),pc=n=>w.total?(100*n/w.total).toFixed(1):0;
   return`<details class="sub" data-keep="${w.w.id}"${openSubs.has(w.w.id)?' open':''}><summary><span class="ic" aria-hidden="true">${w.w.icon}</span><span class="nm">${esc(w.w.name)}</span><span class="ch" aria-hidden="true">›</span>
