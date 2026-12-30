@@ -7,6 +7,7 @@
    The pretend child waits until the voice stops, then taps something. Two things are counted as faults:
      cut      a line stopped before its end by the page itself (a timer moved on), not by a tap;
      robot    a line said by the device's built-in voice, because a piece of it has no recording.
+   And one thing is listed, but isn't a fault: left, a sentence left out of a longer line because it has no recording.
    --save adds every device-voice line it hears to the room's voice/heard.json, so make.py records it next time.
    Needs jsdom 26 (npm install jsdom@26), found as shared/voice-make/harvest.js finds it. */
 const fs=require('fs'),path=require('path'),ROOT=path.join(__dirname,'..');
@@ -19,13 +20,14 @@ class Loader extends ResourceLoader{fetch(u){if(!u.startsWith(BASE))return Promi
 const tick=()=>new Promise(r=>setImmediate(r)),beat=async()=>{for(let i=0;i<3;i++)await new Promise(r=>setTimeout(r,2))};   // jsdom changes the page's address a moment after a tap
 
 async function play(room,o={}){
-  const speed=o.speed||SPEED,lag=o.lag==null?LAG:o.lag,out={room,lines:0,cut:[],robot:[],order:[]};
+  const speed=o.speed||SPEED,lag=o.lag==null?LAG:o.lag,out={room,lines:0,cut:[],robot:[],left:[],order:[]};
   const html=fs.readFileSync(path.join(ROOT,room,'index.html'),'utf8');
-  let now=0,q=[],ids=0,inTap=false,cur=null;   // cur: the line being said {t, end}
+  let now=0,q=[],ids=0,inTap=false,byTap=null,cur=null;   // cur: the line being said {t, end}
   const add=(fn,ms,rep)=>{const id=++ids;q.push({id,at:now+Math.max(0,+ms||0),fn,rep});return id},del=id=>{q=q.filter(x=>x.id!==id)};
   const stopped=why=>{if(cur&&!cur.done){cur.done=true;const left=cur.left();if(!inTap&&left>450)out.cut.push({line:cur.t,left:Math.round(left),by:why||''})}cur=null};
   const vc=new VirtualConsole();
   const dom=new JSDOM(html,{url:BASE+room+'/index.html'+(o.hash||''),runScripts:'dangerously',resources:new Loader(),pretendToBeVisual:false,virtualConsole:vc,beforeParse(w){
+    w.addEventListener('hashchange',()=>{if(byTap===w.location.hash){byTap=null;inTap=true;setImmediate(()=>inTap=false)}});
     w.localStorage.setItem('academy-profiles',JSON.stringify({v:1,list:[{id:'p1',avatar:'fox',name:''}],current:'p1',next:2,adopted:{}}));w.sessionStorage.setItem('academy-player','p1');
     w.localStorage.setItem('voice-speed',speed);
     w.setTimeout=(f,ms,...a)=>add(()=>typeof f==='function'&&f(...a),ms);w.clearTimeout=w.clearInterval=del;w.setInterval=(f,ms,...a)=>add(()=>f(...a),ms,Math.max(16,+ms||0));
@@ -51,7 +53,7 @@ async function play(room,o={}){
       v.play=(t,x={})=>{const line={t:String(t)},parts=v.split(line.t).map(p=>out.clips[v.key(p)]);const total=parts.reduce((s,f)=>s+(out.bytes[f]||0),0)/BPS*1000/(v.speed()*(x.rate||1));
         const prev=cur;let ended=false;const y={...x,onstart:e=>{line.on=now;x.onstart&&x.onstart(e)},onend:e=>{ended=true;line.done=true;if(cur===line)cur=null;x.onend&&x.onend(e)},fallback:r=>{line.done=true;if(cur===line)cur=null;x.fallback&&x.fallback(r)}};
         line.left=()=>line.on==null?total:Math.max(0,line.on+total-now);cur=line;const ok=P(t,y);
-        if(!ok){cur=prev;return ok}cur=prev;stopped('next line: '+line.t.slice(0,60));if(!ended)cur=line;out.lines++;out.order.push(line.t);return ok};
+        if(!ok){cur=prev;return ok}cur=prev;stopped('next line: '+line.t.slice(0,60));if(!ended)cur=line;out.lines++;out.order.push(line.t);for(const l of v.left||[])out.left.push({line:line.t,left:l});return ok};
       v.stop=()=>{if(cur&&!cur.u)stopped('hush');return S()}}});
     const node=()=>new Proxy({},{get:(t,k)=>k==='connect'?()=>node():k==='then'?undefined:/^(start|stop|disconnect|close|resume|suspend|.*AtTime|cancelScheduledValues)$/.test(String(k))?()=>Promise.resolve():k==='currentTime'?now/1000:k==='state'?'running':k==='sampleRate'?44100:/^create|destination/.test(String(k))?(k==='destination'?node():()=>node()):node()});
     w.AudioContext=w.webkitAudioContext=function(){return node()};w.HTMLCanvasElement.prototype.getContext=()=>node();
@@ -65,8 +67,10 @@ async function play(room,o={}){
   const step=async()=>{q.sort((a,b)=>a.at-b.at||a.id-b.id);const e=q.shift();if(!e)return false;now=Math.max(now,e.at);if(e.rep)q.push({...e,at:now+e.rep});try{e.fn()}catch(x){}await tick();await tick();return true};
   /* run the clock until the voice has been quiet for `quiet` ms (or a long time has gone by) */
   const settle=async(quiet=700)=>{const t0=now;let since=now;while(now-t0<60000){if(cur)since=now;if(now-since>=quiet)return;const nx=q.length?Math.min(...q.map(x=>x.at)):Infinity;if(!cur&&nx>since+quiet){now=since+quiet;return}if(!await step())return}};
-  const tap=async e=>{inTap=true;try{const P=w.PointerEvent||w.MouseEvent;for(const t of['pointerdown','pointerup'])e.dispatchEvent(new P(t,{bubbles:true,pointerId:1}));e.click()}catch(x){}await tick();await beat();inTap=false};
-  const api={w,d,out,settle,tap,step,get now(){return now},speaking:()=>!!cur,go:async h=>{inTap=true;w.location.hash=h;await beat();await beat();inTap=false}};
+  /* a tap on a link changes the address, and the page hears of it a moment later: that is still the tap */
+  const moved=()=>{byTap=w.location.hash};
+  const tap=async e=>{inTap=true;try{const P=w.PointerEvent||w.MouseEvent;for(const t of['pointerdown','pointerup'])e.dispatchEvent(new P(t,{bubbles:true,pointerId:1}));e.click()}catch(x){}await tick();await beat();moved();inTap=false};
+  const api={w,d,out,settle,tap,step,get now(){return now},speaking:()=>!!cur,go:async h=>{inTap=true;w.location.hash=h;await beat();moved();inTap=false}};
   try{if(A&&A.set)A.set('unlock',true)}catch(e){}
   await settle();
   if(o.script)await o.script(api);
@@ -83,9 +87,9 @@ if(require.main===module)(async()=>{process.on('uncaughtException',()=>{});proce
   if(!rooms.length)for(const w of fs.readdirSync(ROOT))if(!/^(\.|shared|videos|tests|voice)/.test(w)&&fs.statSync(path.join(ROOT,w)).isDirectory())for(const r of fs.readdirSync(path.join(ROOT,w)))if(fs.existsSync(path.join(ROOT,w,r,'voice','clips.js')))rooms.push(w+'/'+r);
   let bad=0;for(const r of rooms){const o=await play(r);const uniq=a=>[...new Map(a.map(x=>[typeof x==='string'?x:x.line,x])).values()];
     bad+=o.cut.length+o.robot.length;
-    if(flag('save')&&o.robot.length){const f=path.join(ROOT,r,'voice','heard.json');let old=[];try{old=JSON.parse(fs.readFileSync(f,'utf8'))}catch(e){}
-      fs.writeFileSync(f,JSON.stringify([...new Set([...old,...o.robot.filter(l=>l.trim())])].sort(),null,1)+'\n')}if(flag('list'))console.log(o.order.join('\n'));
-    if(flag('json'))console.log(JSON.stringify({room:r,lines:o.lines,cut:o.cut,robot:o.robot}));
+    if(flag('save')&&o.robot.length+o.left.length){const f=path.join(ROOT,r,'voice','heard.json');let old=[];try{old=JSON.parse(fs.readFileSync(f,'utf8'))}catch(e){}
+      fs.writeFileSync(f,JSON.stringify([...new Set([...old,...o.robot.filter(l=>l.trim()),...o.left.map(x=>x.line)])].sort(),null,1)+'\n')}if(flag('list'))console.log(o.order.join('\n'));
+    if(flag('json'))console.log(JSON.stringify({room:r,lines:o.lines,cut:o.cut,robot:o.robot,left:o.left}));
     else{console.log(`${o.cut.length||o.robot.length?'✗':'✓'} ${r}: ${o.lines} lines heard, ${o.cut.length} cut short, ${o.robot.length} in the device's voice`);
-      uniq(o.cut).slice(0,5).forEach(c=>console.log(`    cut ${c.left/1000}s early: ${c.line.slice(0,110)}   [${c.by}]`));uniq(o.robot).slice(0,5).forEach(t=>console.log('    device voice: '+t.slice(0,140)))}}
+      uniq(o.cut).slice(0,5).forEach(c=>console.log(`    cut ${c.left/1000}s early: ${c.line.slice(0,110)}   [${c.by}]`));uniq(o.robot).slice(0,5).forEach(t=>console.log('    device voice: '+t.slice(0,140)));[...new Set(o.left.map(x=>x.left))].slice(0,5).forEach(t=>console.log('    left out: '+t.slice(0,140)))}}
   process.exit(bad&&!flag('save')?1:0)})();

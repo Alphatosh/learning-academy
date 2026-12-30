@@ -13,5 +13,9 @@ for(const t of ['Well lifted!'])out.add(t);for(let n=0;n<=12;n++)out.add(`You go
 {const path=require('path'),vm=require('vm'),fs=require('fs'),b={window:{},localStorage:{getItem:()=>null,setItem(){}}};vm.createContext(b);
   vm.runInContext(fs.readFileSync(path.join(__dirname,'..','..','..','shared','burrow.js'),'utf8'),b);const S=b.window.Burrow.STICKERS;
   for(const id of Object.keys(S).filter(k=>k.startsWith('machines-')))out.add(`Professor Newt gives you a sticker for your burrow: the ${S[id].name}!`)}
+/* what each game says about its load and the strongest pull (machines/index.html, play) */
+{const M=require('../machines.js'),k=n=>`${n} block${n===1?'':'s'}`;for(const lv of M.LEVELS||[])for(const c of lv.play||[]){out.add(`Lift ${c.thing} to the green line, 1 metre up.`);out.add(`It weighs ${k(c.load)}.`);out.add(`Newt’s hardest pull is only ${k(c.pull)}.`)}
+  for(let n=1;n<=12;n++)out.add(`Newt pulled only ${n} metre${n===1?'':'s'} of rope.`)}
+{const M=require('../machines.js');for(const lv of M.LEVELS)for(const c of lv.play||[])for(const x of M.all(c))out.add(M.tryIt(c,x).ok?M.moreText(c,x):M.missText(c,x))}
 module.exports=[...out];
 if(require.main===module)console.log(JSON.stringify(module.exports,null,1));

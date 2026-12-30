@@ -5,8 +5,10 @@
    shared/voice-make/make.py; nothing is sent anywhere when a child plays, and no account or key is needed.
 
    How a line is played: it is cut into pieces (each sentence, and the "or" between choices), and each piece is looked up.
-   If every piece has a clip, they play one after another. If any piece is missing, play() returns false and the room
-   uses the built-in voice for the whole line, so one line never mixes two voices. If a clip can't load (offline before
+   If every piece has a clip, they play one after another. If a sentence in the middle of a longer line has no clip, it is
+   left out (its words are on the screen) rather than said in another voice. If what's missing is a question, a choice or
+   most of the line, play() returns false and the room uses the built-in voice for the whole line, so one line never mixes
+   two voices. If a clip can't load (offline before
    it was ever heard, say), the rest of the line goes to the built-in voice.
 
    Moving on: a room must never change the page while a line is still being said. V.after(fn, ms) is the one way to do that:
@@ -28,13 +30,16 @@ function split(text){
     .replace(/,\s+or,\s+/gi,' '+OR+' ').replace(/(^|\s)Or,\s+/g,'$1'+OR+' ');
   const out=[];let cur='';
   /* A list of short choices ("lemon, bus, elf?") is said word by word, so every order of the words is covered. */
-  const push=()=>{const p=cur.trim();cur='';if(!p)return;const bits=p.split(', ');
+  const push=()=>{const p=cur.trim();cur='';if(!key(p))return;   // nothing to say (a lone picture or full stop)
+    const bits=p.split(', ');
     if(bits.length>1&&bits.every(b=>b.split(' ').length<=2))bits.forEach(b=>out.push(b));else out.push(p)};
   for(let i=0;i<t.length;i++){const c=t[i];
     if(c===OR){push();out.push('or');continue}
     cur+=c;if('.!?'.indexOf(c)>=0&&(i+1>=t.length||t[i+1]===' ')&&!(c==='.'&&ABBR.test(cur)))push();
     /* "Here is the reason: It is made of wood." → two pieces, so the reason is recorded once, not once per lead-in. */
-    else if(c===':'&&t[i+1]===' '&&/[A-Z0-9]/.test(t[i+2]||''))push()}
+    /* "Look at step 3: it sends Bolt up." is cut there too, and "Line 3: this repeat is empty.":
+       any step or line goes with any reason. */
+    else if(c===':'&&t[i+1]===' '&&(/[A-Z0-9]/.test(t[i+2]||'')||/^(Look at .*|Line \d+):$/.test(cur)))push()}
   push();return out}
 /* A piece → its lookup key: lower case, letters, numbers and apostrophes only. */
 const key=p=>String(p).toLowerCase().replace(/[\u2018\u2019]/g,"'").replace(/[^a-z0-9']+/g,' ').trim();
@@ -102,9 +107,11 @@ V.ready=()=>!!clips&&!!player();
 V.has=text=>!!clips&&split(text).every(p=>clips[key(p)]);
 /* Play a line. o.onend: called when it's over (or stopped by an error). o.rate: 1 is normal.
    o.onstart() and o.onboundary({name:'word',charIndex}) work as they do for the built-in voice.
-   o.fallback(rest): say these words with the built-in voice if a clip fails. Returns false when a clip is missing. */
-V.play=(text,o={})=>{V.last=String(text);if(!V.ready())return false;const ps=split(text),files=ps.map(p=>clips[key(p)]);
-  if(!files.length||files.some(f=>!f))return false;
+   o.fallback(rest): say these words with the built-in voice if a clip fails. Returns false when too much is missing.
+   V.left: the sentences left out of the last line. */
+const enough=(all,ps,o)=>ps.length===all.length||(ps.length*2>=all.length&&!o.onboundary&&!all.includes('or')&&!all.some(p=>!clips[key(p)]&&/\?\W*$/.test(p)));
+V.play=(text,o={})=>{V.last=String(text);V.left=[];if(!V.ready())return false;const all=split(text),ps=all.filter(p=>clips[key(p)]),files=ps.map(p=>clips[key(p)]);
+  if(!files.length||!enough(all,ps,o))return false;V.left=all.filter(p=>!clips[key(p)]);
   const a=player(),me=line=++tok,rate=(o.rate||1)*V.speed();let i=0,began=false;since=Date.now();
   /* Read-along (Story Library): clips carry no word timings, so each word is lit at the share of its piece's time that
      the letters before it take, which is close for a calm, even voice. Each word's place is found in the line as given. */
@@ -158,7 +165,7 @@ if(typeof addEventListener==='function')addEventListener('hashchange',noNext);
    each saved under its own name. onstep(done,total) reports progress in clips. Resolves to {saved, failed, full, total}. */
 V.saveAll=async(onstep,signal)=>{
   const listUrl=new URL('voice-files.json',V.sharedUrl).href,J=await (await fetch(listUrl)).json(),packs=J.packs,total=J.clips;
-  const c=await caches.open(CACHE),root=new URL('../',V.sharedUrl).href;let done=0,failed=0,k=0,full=false;
+  const root=new URL('../',V.sharedUrl).href;await V.dropOld(J);const c=await caches.open(CACHE);let done=0,failed=0,k=0,full=false;
   const step=()=>{if(onstep)onstep(done,total)};
   async function worker(){while(k<packs.length){if(signal&&signal.aborted)return;const p=packs[k++],dir=root+p.f.replace(/[^/]*$/,'');
     const miss=[];let s=0,left=p.c.length;
@@ -169,6 +176,11 @@ V.saveAll=async(onstep,signal)=>{
         await c.put(u,new Response(all.slice(s,s+n,MP3),{headers:{'Content-Type':MP3}}));done++;left--;step()}}
     catch(e){failed+=left;done+=left;step();if(e&&e.name==='QuotaExceededError'){full=true;k=packs.length}}}}   // the device is full: stop
   await Promise.all([worker(),worker(),worker()]);return{saved:done-failed,failed,full,total}};
+/* Clips that a newer recording has replaced are of no more use: take them off this device. J: voice-files.json. Resolves to
+   how many went. The grown-ups' page does it when it opens, and saving every voice does it first. */
+V.dropOld=async J=>{try{if(!J||!J.packs||!J.packs.length)return 0;const root=new URL('../',V.sharedUrl).href,keep=new Set();
+  for(const p of J.packs){const dir=root+p.f.replace(/[^/]*$/,'');for(const [f] of p.c)keep.add(dir+f)}
+  const c=await caches.open(CACHE);let n=0;for(const r of await c.keys())if(r.url.startsWith(root)&&/\/voice\/[0-9a-f]{10}\.mp3$/.test(r.url)&&!keep.has(r.url)){await c.delete(r);n++}return n}catch(e){return 0}};
 V.removeAll=async()=>{box=undefined;try{return await caches.delete(CACHE)}catch(e){return false}};
 V.savedCount=async()=>{try{const c=await caches.open(CACHE);return (await c.keys()).filter(r=>/\/voice\/[0-9a-f]{10}\.mp3$/.test(r.url)).length}catch(e){return 0}};
 root.Voice=V;
