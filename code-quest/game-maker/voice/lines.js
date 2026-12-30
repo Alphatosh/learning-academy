@@ -6,4 +6,7 @@ const dir=path.join(__dirname,'..'),files=fs.readdirSync(dir).filter(f=>f.endsWi
 /* the end of a level's game, and Bolt's sticker for 3 stars (shared/voice-make/end-lines.js) */
 const {endLines}=require('../../../shared/voice-make/end-lines.js');
 module.exports=[...new Set([...[...fromScripts([path.join(dir,'..','shared','bolt.js'),...files])],...endLines({titles:['Game jam done!','You won your own game!'],prefix:'game',guide:'Bolt',earned:'new'})])];
+/* the page says goals, hints and what went wrong with the signs and arrows put into words: the same change here */
+{const src=fs.readFileSync(path.join(dir,'index.html'),'utf8').match(/const speak=(t=>[\s\S]*?\.trim\(\));/)[1],speak=new Function('return '+src)();
+  module.exports=[...new Set([...module.exports,...module.exports.map(speak).filter(Boolean),'Not yet.','Here is a program that works.'])]}
 if(require.main===module)console.log(JSON.stringify(module.exports,null,1));

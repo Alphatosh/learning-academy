@@ -14,7 +14,7 @@ for(const room of walk(ROOT)){rooms++;const dir=path.join(room,'voice'),name=pat
   const used=new Set(Object.values(C));for(const f of R.at.keys())if(!used.has(f))fails.push(`${name}: a pack holds an unused clip ${f}: run node shared/voice-make/pack.js ${name}`);
   const packs=new Set(R.packs.map(p=>p.f));
   for(const p of R.packs){const pf=path.join(dir,p.f),n=p.c.reduce((t,c)=>t+c[1],0);
-    if(!fs.existsSync(pf))fails.push(`${name}: missing pack ${p.f}`);else if(fs.statSync(pf).size!==n)fails.push(`${name}: pack ${p.f} isn't the size clips.js gives`);
+    if(!fs.existsSync(pf))fails.push(`${name}: missing pack ${p.f} (after a clone or a pull: node shared/voice-make/fetch.js)`);else if(fs.statSync(pf).size!==n)fails.push(`${name}: pack ${p.f} isn't the size clips.js gives`);
     if(n>P.CAP)fails.push(`${name}: pack ${p.f} is over 5 MB`)}
   for(const f of here)if(f.endsWith('.mp3')&&!packs.has(f)&&!(P.CLIP.test(f)&&used.has(f)&&!R.at.has(f)))fails.push(`${name}: ${f} is a voice file nothing uses`);
   let L=[];if(fs.existsSync(path.join(dir,'heard.json')))L=L.concat(JSON.parse(fs.readFileSync(path.join(dir,'heard.json'),'utf8')));
@@ -24,5 +24,8 @@ for(const room of walk(ROOT)){rooms++;const dir=path.join(room,'voice'),name=pat
   if(iv<0||ic<0||iv>ic||(ia>=0&&ic>ia))fails.push(`${name}: index.html must load shared/voice.js, then voice/clips.js, before the world's academy.js`)}
 {const want=JSON.stringify(require('./offline-list.js').json());let have='';try{have=fs.readFileSync(path.join(ROOT,'shared','voice-files.json'),'utf8').trim()}catch(e){}
   if(have!==want)fails.push('shared/voice-files.json is out of date: run node shared/voice-make/offline-list.js')}
+/* the packs are kept in the "voice" release (store.js), never in git, where every old recording would stay for good */
+try{const inGit=require('child_process').execFileSync('git',['ls-files','--','*.mp3'],{cwd:ROOT,maxBuffer:1e8,stdio:['ignore','pipe','ignore']}).toString().split('\n').filter(f=>/(^|\/)voice\/[^/]*\.mp3$/.test(f));
+  if(inGit.length)fails.push(`${inGit.length} voice files are in git (${inGit[0]}): git rm --cached them, then node shared/voice-make/publish.js`)}catch(e){}   // not a git copy
 console.log(`Recorded voice: ${rooms} rooms, ${clips} clips, ${lines} lines. ${fails.length} problems.`);
 if(fails.length){console.log(fails.slice(0,60).join('\n'));process.exit(1)}

@@ -1,0 +1,36 @@
+# Publishes the site: the files in main, plus the recorded voice from this repo's "voice" release (shared/voice-make/store.js).
+# If any voice pack can't be had, nothing is published and the site stays as it was.
+# Needs Settings > Pages > Build and deployment > Source: GitHub Actions.
+name: Site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: site
+  cancel-in-progress: false
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node shared/voice-make/fetch.js
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: mkdir ../site && cp -r . ../site/ && rm -rf ../site/.git ../site/.github && mv ../site _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

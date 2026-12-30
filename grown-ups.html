@@ -208,7 +208,7 @@ let redraw=0;window.addEventListener('storage',e=>{if(e.key&&!/^academy-profiles
   $('#vtry').onclick=sample;
   const can='caches'in window&&isSecureContext;let total=0,job=null;
   async function count(){if(!can){saved.textContent='This browser can’t save voices for use without internet.';save.hidden=true;return}
-    if(!total)try{const j=await (await fetch('shared/voice-files.json')).json();total=j.clips;$('#vsize').textContent=j.mb}catch(e){}
+    if(!total)try{const j=await (await fetch('shared/voice-files.json')).json();total=j.clips;$('#vsize').textContent=j.mb;await V.dropOld(j)}catch(e){}
     const n=await V.savedCount();rm.hidden=!n||!!job;
     saved.textContent=!n?'No voices saved yet.':total&&n>=total?'Every voice is saved on this device.':`${n.toLocaleString()} of ${total?total.toLocaleString():'all'} voices saved on this device.`;
     save.hidden=!!job||(total&&n>=total)}

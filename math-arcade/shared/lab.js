@@ -69,6 +69,16 @@ function voiceBar(el,lastSaid){if(!canSound()){el.innerHTML='<span class="muted 
   el.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{setVoice({rate:b.dataset.rate});paint();say(lastSaid())});paint()}
 
 /* ---------- lessons and saved progress ---------- */
+/* Number sets. Every line that Pip says is recorded, so a lesson or a game can't use just any numbers: it has SETS sets
+   of them, and goes on to the next set each time it is played. A set is made by the lesson's own make() (or the game's
+   rounds()) with a dice that always rolls the same for that set. lab/voice/lines.js lists the lines of every set.
+   Changing a lesson's words or numbers changes its lines: record the room again (shared/voice-make/make.py). */
+const SETS=6;
+function numbers(id,set,make){let s=7;for(const c of id+'/'+set)s=(s*31+c.charCodeAt(0))>>>0;
+  const real=Math.random;Math.random=()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+  try{return make()}finally{Math.random=real}}
+function nextSet(id,make){const s=A.get('lab',{}),n=((s.set||{})[id]||0)%SETS;s.set=Object.assign({},s.set,{[id]:n+1});A.set('lab',s);return numbers(id,n,make)}
+
 const LESSONS=[];
 function lesson(l){LESSONS.push(l);return l}
 const doneMap=()=>A.get('lab',{}).done||{};
@@ -81,7 +91,7 @@ function markDone(id,help){const s=A.get('lab',{});s.done=s.done||{};s.done[id]=
 
 /* ---------- the lesson player ---------- */
 function play(L,mount,opts={}){
-  let steps=L.make(),i=0,tool=null,misses=0,busy=false,stopped=false,helped=0;
+  let steps=nextSet(L.id,()=>L.make()),i=0,tool=null,misses=0,busy=false,stopped=false,helped=0;
   mount.innerHTML=`<div class="lp">
     <div class="lp-top"><button class="btn alt lp-exit">&larr; Lessons</button><h1 class="lp-title">${L.title}</h1>
       ${L.video?`<a class="btn alt" href="../../videos/index.html#${L.video}">🎬 Watch the film</a>`:''}<div class="lp-voice"></div></div>
@@ -150,7 +160,7 @@ function play(L,mount,opts={}){
       ${race?`<a class="btn alt" href="../race/index.html#${c&&c.cup==="rookie"?"rookie":"pro"}">Race with it</a>`:''}<button class="btn alt lp-all">All lessons</button></div>`;
     if(nx)$('.lp-nx',ctl).onclick=()=>opts.onNext&&opts.onNext(nx);
     if(ex.game)$('.lp-game',ctl).onclick=()=>opts.onGame&&opts.onGame(ex.game);
-    $('.lp-again',ctl).onclick=()=>{tool&&tool.destroy();tool=null;toolEl.innerHTML='';steps=L.make();i=0;helped=0;show()};$('.lp-all',ctl).onclick=()=>opts.onExit&&opts.onExit();
+    $('.lp-again',ctl).onclick=()=>{tool&&tool.destroy();tool=null;toolEl.innerHTML='';steps=nextSet(L.id,()=>L.make());i=0;helped=0;show()};$('.lp-all',ctl).onclick=()=>opts.onExit&&opts.onExit();
     focusFirst();opts.onDone&&opts.onDone(L)}
 
   show();
@@ -163,5 +173,5 @@ function near(ans,lo=0,n=4,hi=Infinity){const s=new Set([ans]);for(const d of A.
 const count=n=>Array.from({length:n},(_,k)=>k+1).join(', ');
 const skip=(s,g)=>Array.from({length:g},(_,k)=>(k+1)*s).join(', ');
 
-return{lesson,LESSONS,play,doneMap,lessonLog,today,near,count,skip,say,hush,canSpeak,spoken,voiceBar,OWL,PRAISE,pipMood,fx,soundOn:()=>canSound()&&voiceCfg().on};
+return{lesson,LESSONS,SETS,numbers,nextSet,play,doneMap,lessonLog,today,near,count,skip,say,hush,canSpeak,spoken,voiceBar,OWL,PRAISE,pipMood,fx,soundOn:()=>canSound()&&voiceCfg().on};
 })();

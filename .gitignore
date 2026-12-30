@@ -1,1 +1,3 @@
 __pycache__/
+# Recorded voice packs live in this repo's "voice" release, not in git: node shared/voice-make/fetch.js puts them here.
+**/voice/*.mp3
