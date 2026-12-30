@@ -1,4 +1,4 @@
-/* Puts the recorded voice packs in their rooms (<room>/voice/pack-<hex>.mp3), from the "voice" branch (store.js).
+/* Puts the recorded voice packs in their rooms (<room>/voice/pack-<hex>.mp3), from the "recorded-voice" branch (store.js).
    Run from the repo root after a clone, or after pulling a change to the voice:  node shared/voice-make/fetch.js
    Only packs that are missing are downloaded, and every one is checked against its name. Packs that the app no longer uses
    are deleted. The site's publishing step runs this too. Exits with code 1 if a pack can't be had, so a site with no voice

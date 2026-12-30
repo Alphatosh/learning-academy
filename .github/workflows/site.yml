@@ -1,4 +1,4 @@
-# Publishes the site: the files in main, plus the recorded voice from this repo's "voice" branch (shared/voice-make/store.js).
+# Publishes the site: the files in main, plus the recorded voice from this repo's "recorded-voice" branch (shared/voice-make/store.js).
 # If any voice pack can't be had, nothing is published and the site stays as it was.
 # Needs Settings > Pages > Build and deployment > Source: GitHub Actions.
 name: Site

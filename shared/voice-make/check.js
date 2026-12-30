@@ -24,7 +24,7 @@ for(const room of walk(ROOT)){rooms++;const dir=path.join(room,'voice'),name=pat
   if(iv<0||ic<0||iv>ic||(ia>=0&&ic>ia))fails.push(`${name}: index.html must load shared/voice.js, then voice/clips.js, before the world's academy.js`)}
 {const want=JSON.stringify(require('./offline-list.js').json());let have='';try{have=fs.readFileSync(path.join(ROOT,'shared','voice-files.json'),'utf8').trim()}catch(e){}
   if(have!==want)fails.push('shared/voice-files.json is out of date: run node shared/voice-make/offline-list.js')}
-/* the packs are kept on the "voice" branch (store.js), never on main, where every old recording would stay for good */
+/* the packs are kept on the "recorded-voice" branch (store.js), never on main, where every old recording would stay for good */
 try{const inGit=require('child_process').execFileSync('git',['ls-files','--','*.mp3'],{cwd:ROOT,maxBuffer:1e8,stdio:['ignore','pipe','ignore']}).toString().split('\n').filter(f=>/(^|\/)voice\/[^/]*\.mp3$/.test(f));
   if(inGit.length)fails.push(`${inGit.length} voice files are in main's git (${inGit[0]}): git rm --cached them, then node shared/voice-make/publish.js`)}catch(e){}   // not a git copy
 console.log(`Recorded voice: ${rooms} rooms, ${clips} clips, ${lines} lines. ${fails.length} problems.`);

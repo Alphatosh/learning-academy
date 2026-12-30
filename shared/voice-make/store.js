@@ -1,12 +1,12 @@
 /* Where the recorded voice packs are kept. They aren't on main, where every old recording would stay in the history for
-   good: they are on a branch of their own, "voice", which is always one commit with no history. Publishing a new voice
+   good: they are on a branch of their own, "recorded-voice", which is always one commit with no history. Publishing a new voice
    (publish.js) replaces that commit, so the branch holds the packs in use and the ones replaced in the last 30 days, and
    nothing older. A pack is named by its contents (pack.js), so an unchanged room keeps its files.
    shared/voice-files.json, which is on main, says which packs the app needs. packs.json on the branch: each pack → the day
    it was added. Used by fetch.js and publish.js.
    VOICE_REMOTE: another address to use in place of this repository's own; VOICE_TOKEN: a token for a private one. */
 const fs=require('fs'),path=require('path'),os=require('os'),crypto=require('crypto'),cp=require('child_process'),ROOT=path.join(__dirname,'..','..');
-const BRANCH='voice',LIST=path.join(ROOT,'shared','voice-files.json');
+const BRANCH='recorded-voice',LIST=path.join(ROOT,'shared','voice-files.json');
 /* [{f: path from the root, name: the pack's file name, bytes}] from a voice-files.json (its text) */
 const packs=text=>(JSON.parse(text).packs||[]).map(   // (before Dec 26, 2026 the list had no packs)
   p=>({f:p.f,name:p.f.split('/').pop(),bytes:p.c.reduce((t,c)=>t+c[1],0)}));

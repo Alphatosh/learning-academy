@@ -1,4 +1,4 @@
-/* Puts the app's voice packs on the "voice" branch (store.js), as one commit that replaces the last one. Run it from the
+/* Puts the app's voice packs on the "recorded-voice" branch (store.js), as one commit that replaces the last one. Run it from the
    repo root after recording, before the pull request, so its checks and the site can fetch the packs. It needs a git that
    may push here, and all of main's history (not a shallow clone):
      node shared/voice-make/publish.js            uploads the packs that are new, and leaves out the ones no longer needed
