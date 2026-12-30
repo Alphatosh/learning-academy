@@ -190,24 +190,32 @@ const sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0
 const mid=pts=>pts[0].map((_,i)=>pts.reduce((t,p)=>t+p[i],0)/pts.length);
 /* where everything lands in a 100 × 100 box: corners, the middles of edges, which faces and edges you can see */
 function layout3(k){const S=POLY3[k],R=S.V.map(VIEW),c=mid(R);
-  const vis=S.F.map(f=>{let n=cross(sub(R[f[1]],R[f[0]]),sub(R[f[2]],R[f[0]]));if(dot(n,sub(mid(f.map(i=>R[i])),c))<0)n=n.map(v=>-v);
-    return n[2]/Math.hypot(...n)});
+  const N=S.F.map(f=>{let n=cross(sub(R[f[1]],R[f[0]]),sub(R[f[2]],R[f[0]]));if(dot(n,sub(mid(f.map(i=>R[i])),c))<0)n=n.map(v=>-v);
+    const l=Math.hypot(...n);return n.map(v=>v/l)}),vis=N.map(n=>n[2]);
   const xs=R.map(p=>p[0]),ys=R.map(p=>p[1]),w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys),sc=78/Math.max(w,h);
   const cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2;
   const P=R.map(([x,y])=>[+(50+(x-cx)*sc).toFixed(1),+(50-(y-cy)*sc).toFixed(1)]);
   const E=S.E.map(e=>({a:e.a,b:e.b,seen:e.f.some(fi=>vis[fi]>.01),m:mid([P[e.a],P[e.b]])}));
   const front=R.map((p,i)=>S.F.some((f,fi)=>vis[fi]>.01&&f.includes(i)));
-  return{P,E,vis,front,S}}
-/* the drawing. o.lit: {face: index} or {edges: n (the first n edges)} or {verts: [indexes]}, for the Learn tool */
+  /* the order Learn lights them in: the ones you can see first, then the ones at the back */
+  const faceOrder=S.F.map((f,i)=>i).sort((a,b)=>(vis[b]>.01)-(vis[a]>.01)||a-b),edgeOrder=E.map((e,i)=>i).sort((a,b)=>E[b].seen-E[a].seen||a-b);
+  /* light from above: tops are lightest, sides facing right darkest */
+  const light=N.map(n=>n[1]>.6?1.3:n[0]>.3?.78:1);
+  return{P,E,vis,front,S,faceOrder,edgeOrder,light}}
+/* the drawing. o.lit: {face: n} lights the nth face, {edges: n} the first n edges, both in the order Learn counts them */
 const P3COL='#1f9e8f';
 function poly3(k,label,o={}){const L=layout3(k),{P,E,vis,S}=L,pt=i=>P[i].join(','),c=o.col||P3COL;
   const back=E.filter(e=>!e.seen).map(e=>`<line x1="${P[e.a][0]}" y1="${P[e.a][1]}" x2="${P[e.b][0]}" y2="${P[e.b][1]}" stroke="#1d1f24" stroke-width="2" stroke-dasharray="4 4" opacity=".55"/>`).join('');
-  const faces=S.F.map((f,i)=>vis[i]>.01?`<polygon points="${f.map(pt).join(' ')}" fill="${shade(c,vis[i]>.75?1.3:vis[i]>.45?1:.75)}" opacity=".92"/>`:'').join('');
+  const lt=o.lit||{},lf=lt.face!=null?L.faceOrder[lt.face]:null,behind=lf!=null&&vis[lf]<=.01;
+  /* a face at the back shows through the faces in front, which go see-through while it's lit */
+  const faces=(behind?`<polygon points="${S.F[lf].map(pt).join(' ')}" fill="#ffcf3d" stroke="#a36f00" stroke-width="3" stroke-dasharray="5 4" stroke-linejoin="round"/>`:'')+
+    S.F.map((f,i)=>vis[i]>.01?`<polygon points="${f.map(pt).join(' ')}" fill="${shade(c,L.light[i])}" opacity="${behind?.38:.92}"/>`:'').join('');
   const front=E.filter(e=>e.seen).map(e=>`<line x1="${P[e.a][0]}" y1="${P[e.a][1]}" x2="${P[e.b][0]}" y2="${P[e.b][1]}" stroke="#1d1f24" stroke-width="2.5" stroke-linecap="round"/>`).join('');
-  let lit='';const lt=o.lit||{};
-  if(lt.face!=null){const f=S.F[lt.face];lit=`<polygon points="${f.map(pt).join(' ')}" fill="#ffcf3d" fill-opacity="${vis[lt.face]>.01?.9:.55}" stroke="#a36f00" stroke-width="3" ${vis[lt.face]>.01?'':'stroke-dasharray="5 4"'} stroke-linejoin="round"/>`}
-  if(lt.edges)lit=E.slice(0,lt.edges).map((e,i)=>`<line x1="${P[e.a][0]}" y1="${P[e.a][1]}" x2="${P[e.b][0]}" y2="${P[e.b][1]}" stroke="#e8412c" stroke-width="5" stroke-linecap="round" ${e.seen?'':'stroke-dasharray="6 4"'}/>`).join('')+
-    E.slice(0,lt.edges).map((e,i)=>`<g><circle cx="${e.m[0]}" cy="${e.m[1]}" r="5.5" fill="#fff" stroke="#e8412c" stroke-width="2"/><text x="${e.m[0]}" y="${e.m[1]+3}" font-size="8" font-weight="800" text-anchor="middle" fill="#1d1f24" font-family="Nunito,sans-serif">${i+1}</text></g>`).join('');
+  let lit='';
+  if(lf!=null&&!behind)lit=`<polygon points="${S.F[lf].map(pt).join(' ')}" fill="#ffcf3d" fill-opacity=".9" stroke="#a36f00" stroke-width="3" stroke-linejoin="round"/>`;
+  const LE=lt.edges?L.edgeOrder.slice(0,lt.edges).map(i=>E[i]):[];
+  if(lt.edges)lit=LE.map((e,i)=>`<line x1="${P[e.a][0]}" y1="${P[e.a][1]}" x2="${P[e.b][0]}" y2="${P[e.b][1]}" stroke="#e8412c" stroke-width="5" stroke-linecap="round" ${e.seen?'':'stroke-dasharray="6 4"'}/>`).join('')+
+    LE.map((e,i)=>`<g><circle cx="${e.m[0]}" cy="${e.m[1]}" r="5.5" fill="#fff" stroke="#e8412c" stroke-width="2"/><text x="${e.m[0]}" y="${e.m[1]+3}" font-size="8" font-weight="800" text-anchor="middle" fill="#1d1f24" font-family="Nunito,sans-serif">${i+1}</text></g>`).join('');
   const dots=o.dots===false?'':P.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${L.front[i]?2.6:2.2}" fill="#1d1f24" ${L.front[i]?'':'opacity=".55"'}/>`).join('');
   return`<svg viewBox="0 0 100 100" ${label?`role="img" aria-label="${label}"`:'aria-hidden="true"'}>${back}${faces}${front}${dots}${lit}</svg>`}
 /* what you can count from the front alone (the mistake to expect: forgetting the faces, edges and corners at the back) */

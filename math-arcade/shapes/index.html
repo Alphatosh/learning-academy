@@ -135,6 +135,7 @@ a.lvl:hover{border-color:var(--pip)}
 .tally{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .tally span{padding:6px 14px;border-radius:999px;background:var(--bg);font:800 17px 'Baloo 2',sans-serif}
 .tally b{color:var(--pip2)}
+.mpick [aria-pressed=true]{background:var(--pip);border-color:var(--pip);color:#fff}
 .frow{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:44px}.frow .pic{width:40px;height:40px}
 </style>
 </head>
@@ -366,7 +367,7 @@ const TOOLS={
  fev(c,el){let k='cube',m='faces',n=0;const done={};
    el.innerHTML=`<div class="tool"><div class="bench"><div class="big" id="sol" style="position:relative"></div></div>
      <div><div class="btns" role="group" aria-label="Pick a solid">${X.P3KINDS.map(x=>`<button class="pbtn" data-k="${x}" aria-pressed="false">${P({pic:'poly3',k:x})}${esc(X.POLY3[x].name)}</button>`).join('')}</div>
-     <div class="btns" role="group" aria-label="What to count">${['faces','edges','vertices'].map(x=>`<button class="btn alt" data-m="${x}" aria-pressed="false">${X.cap(x)}</button>`).join('')}</div>
+     <div class="btns mpick" role="group" aria-label="What to count">${['faces','edges','vertices'].map(x=>`<button class="btn alt" data-m="${x}" aria-pressed="false">${X.cap(x)}</button>`).join('')}</div>
      <div class="btns"><button class="btn" id="nextp"></button></div><div class="frow" id="frow" aria-hidden="true"></div><div class="tally" id="tally"></div></div></div>`;
    const S=()=>X.POLY3[k],nm=()=>S().name;
    const tally=()=>{const d=done[k]||{};el.querySelector('#tally').innerHTML=['faces','edges','vertices'].map(x=>`<span>${X.cap(x)}: <b>${d[x]!=null?d[x]:'?'}</b></span>`).join('')};
@@ -380,7 +381,7 @@ const TOOLS={
    const start=()=>{n=0;el.querySelector('#frow').innerHTML='';paint();
      pip(m==='faces'?'A face is a flat side. Tap Next face to light them up one at a time. Some are at the back.':m==='edges'?'An edge is where two faces meet. Tap Next edge to light them up. The dashed ones are at the back.':'A vertex is a corner, where edges meet. Tap each one to count it. Some are at the back.')};
    el.querySelector('#nextp').onclick=()=>{const total=m==='faces'?S().F.length:S().E.length;if(n>=total){start();return}n++;paint();
-     if(m==='faces'){const kind=S().kinds[n-1];el.querySelector('#frow').insertAdjacentHTML('beforeend',P({pic:'flat',item:{k:kind,c:'yellow',s:'big',v:kind==='rectangle'?'wide':'eq'}}));
+     if(m==='faces'){const kind=S().kinds[X.layout3(k).faceOrder[n-1]];el.querySelector('#frow').insertAdjacentHTML('beforeend',P({pic:'flat',item:{k:kind,c:'yellow',s:'big',v:kind==='rectangle'?'wide':'eq'}}));
        if(n<total){pip(`${n}. ${X.cap(X.an(kind))}.`);return}}
      finishOne(total)};
    el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{k=b.dataset.k;n=0;el.querySelector('#frow').innerHTML='';paint();pip(`${X.cap(X.an(nm()))}, like ${S().like}. Pick faces, edges or vertices to count.`)});

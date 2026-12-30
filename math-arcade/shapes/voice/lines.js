@@ -79,7 +79,7 @@ add('An edge is where two faces meet. Tap Next edge to light them up. The dashed
 add('A vertex is a corner, where edges meet. Tap each one to count it. Some are at the back.');
 for(let i=1;i<12;i++)add(i+'.');
 for(const k of P3KINDS){const P=POLY3[k],nm=P.name;add(`${cap(an(nm))}, like ${P.like}. Pick faces, edges or vertices to count.`);
-  P.kinds.forEach((x,i)=>{if(i<P.kinds.length-1)add(`${i+1}. ${cap(an(x))}.`)});
+  S.layout3(k).faceOrder.forEach((fi,i)=>{if(i<P.kinds.length-1)add(`${i+1}. ${cap(an(P.kinds[fi]))}.`)});
   add(`${P.counts.faces} faces! ${cap(an(nm))} has ${faceWords(k)}.`);add(`${P.counts.edges} edges! ${cap(an(nm))} has ${P.counts.edges} edges.`);
   add(`${P.counts.vertices} vertices! ${cap(an(nm))} has ${P.counts.vertices} vertices.`)}
 
