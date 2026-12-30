@@ -156,11 +156,12 @@ function steps(cur){const n=lv.n,s=[['learn','Learn','#'+n],['practice','Practic
   $('#steps').innerHTML=s.map(([k,t,h],i)=>`<a href="${h}"${k===cur?' aria-current="step"':''}><i>${i+1}</i>${t}</a>`).join('')}
 const mini=(o,f)=>`<span class="mini" aria-hidden="true">${o.tiles.map(t=>`<span class="${t===f?'fam':''}">${t}</span>`).join('')}</span>`;
 
+/* A tap on the picture meanwhile says its word; the check still goes on, once that word is over. */
 /* Light up blocks one by one (saying each sound only if the grown-up chose sounds), then say the whole word. */
 function blendShow(els,tl,word,then){const id=++sayId;let i=0;
-  const step=()=>{if(id!==sayId){els.forEach(e=>e.classList.remove('lit'));if(then&&busy)then();return}els.forEach(e=>e.classList.remove('lit'));
+  const step=()=>{if(id!==sayId){els.forEach(e=>e.classList.remove('lit'));if(then&&busy)Voice.after(()=>{if(busy)then()},0,{skip:false});return}els.forEach(e=>e.classList.remove('lit'));
     if(i<els.length){els[i].classList.add('lit');const s=Y.tileSound(tl[i]);if(s)A.say(s,{rate:.7});i++;setTimeout(step,A.reduce?400:520)}
-    else{els.forEach(e=>e.classList.add('lit'));if(word)A.say(word);setTimeout(()=>{if(id!==sayId)return;els.forEach(e=>e.classList.remove('lit'));if(then)then()},750)}};
+    else{els.forEach(e=>e.classList.add('lit'));if(word)A.say(word);Voice.after(()=>{els.forEach(e=>e.classList.remove('lit'));if(then&&(id===sayId||busy))then()},750,{skip:false})}};
   step()}
 
 /* ---------- Learn: one card per vowel or digraph ---------- */
