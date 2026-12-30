@@ -42,20 +42,21 @@ a{color:inherit}
 .back{color:#fff;text-decoration:none;min-height:44px;padding:0 16px;display:inline-flex;align-items:center;gap:6px;border-radius:99px;background:rgba(255,255,255,.16);font:800 17px 'Baloo 2',Nunito,sans-serif}
 :focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:8px}
 main .wrap{padding-top:14px;padding-bottom:40px;display:grid;gap:14px}
-.tabs{display:flex;gap:8px;flex-wrap:wrap}
-.tab{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:3px 16px 3px 4px;border-radius:999px;border:3px solid var(--line);background:var(--card);color:inherit;font-size:18px;cursor:pointer}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:2px 13px 2px 3px;border-radius:999px;border:3px solid var(--line);background:var(--card);color:inherit;font-size:17px;cursor:pointer}
 .tab[aria-selected=true]{border-color:var(--sun);background:color-mix(in srgb,var(--sun) 18%,var(--card))}
-.pf-face{display:inline-grid;place-items:center;flex:none;border-radius:50%;background:var(--pc);line-height:1;width:38px;height:38px;font-size:23px}
+.pf-face{display:inline-grid;place-items:center;flex:none;border-radius:50%;background:var(--pc);line-height:1}
+.tab .pf-face{width:32px;height:32px;font-size:20px}.who .pf-face{width:36px;height:36px;font-size:22px}
 .card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px 16px}
 #view{display:grid;gap:14px;border-radius:20px}
-.who{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.who{display:flex;align-items:center;gap:8px;margin:-4px 0 4px}
 .who b{font:800 19px/1.1 'Baloo 2',Nunito,sans-serif}
 .who .btn{margin-left:auto}
 .big{font-size:clamp(25px,6.4vw,34px);line-height:1.08;margin:0 0 4px}
 .soft{color:var(--soft)}.small{font-size:15px}
-.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:12px 0 0;padding:0;list-style:none;max-width:420px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:10px 0 0;padding:0;list-style:none;max-width:420px}
 .week li{display:grid;justify-items:center;gap:3px;font-size:14px;color:var(--soft)}
-.week i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 16px/1 Nunito,sans-serif;border:2px solid var(--none)}
+.week i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 16px/1 Nunito,sans-serif;border:2px solid var(--none)}
 .week .yes i{background:var(--done);border-color:var(--done);color:light-dark(#fff,#10240f)}
 .week .now{color:var(--ink);font-weight:800}
 .two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start}
@@ -66,7 +67,8 @@ main .wrap{padding-top:14px;padding-bottom:40px;display:grid;gap:14px}
 .go .nm{font:800 18px/1.2 'Baloo 2',Nunito,sans-serif}
 .go .nm small{display:block;font:700 14px/1.3 Nunito,sans-serif;color:var(--soft)}
 .go .why{grid-column:2;font-size:15px;color:var(--soft)}
-.go .do{grid-column:3;grid-row:1/span 2;font:800 16px 'Baloo 2',Nunito,sans-serif;background:var(--sun);color:#2e2300;border-radius:99px;padding:6px 14px}
+.go .do{grid-column:3;grid-row:1/span 2;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--sun);color:#2e2300}
+.go .do svg{width:18px;height:18px}
 .practise .go a{background:var(--tint)}
 .more{margin-top:8px}.more summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .sub{border-top:2px solid var(--line)}
@@ -106,7 +108,7 @@ ul.note{padding-left:20px}ul.note li{margin-bottom:6px}
 .resets li{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}.resets li span{margin-right:auto}
 .said{font-weight:700}.said:empty{display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media(max-width:400px){.go a{gap:2px 10px;padding:10px}.go .do{padding:6px 11px}}
+@media(max-width:400px){.go a{gap:2px 10px;padding:10px}}
 @media(prefers-reduced-motion:reduce){.sub .ch{transition:none}}
 @media(prefers-color-scheme:dark){.top{background:#174f8a}}
 </style>
@@ -117,7 +119,7 @@ ul.note{padding-left:20px}ul.note li{margin-bottom:6px}
   <h1>For grown-ups</h1>
 </div></header>
 
-<p style="margin:0;padding:8px 16px;background:#ffcf3d;color:#2e2300;font-weight:700;text-align:center">Preview with made-up children. Nothing here is a real child’s progress.</p>
+<p style="margin:0;padding:8px 16px;background:#ffcf3d;color:#2e2300;font-weight:700;text-align:center">Preview with made-up children</p>
 <main><div class="wrap">
   <div class="tabs" id="tabs" role="tablist" aria-label="Children"></div>
   <p class="said card" id="said" role="status" tabindex="-1"></p>
@@ -1256,7 +1258,7 @@ window.SKILL_NAMES={"bio.adapt":["biology-lab/habitats/","How adaptations happen
 window.LEVELS={"math-arcade/lab/":[{"k":"1","n":"Making equal groups"},{"k":"2","n":"Hopping on a number line"},{"k":"3","n":"Tens and ones blocks"},{"k":"4","n":"Fraction bars"},{"k":"5","n":"Rows and columns"},{"k":"6","n":"Balance scale"},{"k":"7","n":"Canadian coins"}],
 "math-arcade/shapes/":[{"k":"1","n":"Shape Friends","t":null,"s":["shape.circle","shape.triangle","shape.square","shape.rectangle","shape.corners"],"g":-2},{"k":"2","n":"Roll or Stack?","t":null,"s":["shape.rolls","shape.stacks","shape.tower"],"g":0},{"k":"3","n":"Sort and Build","t":null,"s":["shape.rule","shape.belongs","shape.copy","shape.face"],"g":1},{"k":"4","n":"Solids and Prints","t":null,"s":["shape.solids","shape.turned","shape.prints"],"g":2}],
 "math-arcade/graphs/":[{"k":"1","n":"Sort it out","t":"data.lv.1","s":["data.sort.rule","data.sort.odd","data.sort.count"],"g":0},{"k":"2","n":"Tallies and picture graphs","t":"data.lv.2","s":["data.tally.read","data.tally.make","data.picto.most","data.picto.more","data.picto.build"],"g":1},{"k":"3","n":"Likely or not?","t":"data.lv.3","s":["data.chance.words","data.chance.bag"],"g":1},{"k":"4","n":"Bar graphs","t":"data.lv.4","s":["data.bar.read","data.bar.more","data.bar.total","data.bar.build"],"g":3},{"k":"5","n":"Counting by 2s, 5s and 10s","t":"data.lv.5","s":["data.key.read","data.key.half","data.scale.read","data.scale.build"],"g":4},{"k":"6","n":"Double bar graphs","t":"data.lv.6","s":["data.double.read","data.double.more","data.double.which","data.source"],"g":5},{"k":"7","n":"Chance experiments","t":"data.lv.7","s":["data.prob.space","data.prob.frac","data.prob.exp","data.prob.expect"],"g":5},{"k":"8","n":"Line graphs","t":"data.lv.8","s":["data.line.read","data.line.between","data.line.fast","data.line.next","data.line.plot","data.line.which"],"g":6}],
-"reading-town/garden/":[{"k":"1","n":"Letter sounds s a t p i n","t":"read.sounds.1","s":["read.letter.s","read.letter.a","read.letter.t","read.letter.p","read.letter.i","read.letter.n"]},{"k":"2","n":"Letter sounds m d g o c k","t":"read.sounds.2","s":["read.letter.m","read.letter.d","read.letter.g","read.letter.o","read.letter.c","read.letter.k"]},{"k":"3","n":"Letter sounds e u r h b f l","t":"read.sounds.3","s":["read.letter.e","read.letter.u","read.letter.r","read.letter.h","read.letter.b","read.letter.f","read.letter.l"]},{"k":"4","n":"Letter sounds j v w x y z qu","t":"read.sounds.4","s":["read.letter.j","read.letter.v","read.letter.w","read.letter.x","read.letter.y","read.letter.z","read.letter.qu"]},{"k":"5","n":"Every letter sound","t":"read.sounds.5"}],
+"reading-town/garden/":[{"k":"1","n":"Letter sounds s, a, t, p, i, n","t":"read.sounds.1","s":["read.letter.s","read.letter.a","read.letter.t","read.letter.p","read.letter.i","read.letter.n"]},{"k":"2","n":"Letter sounds m, d, g, o, c, k","t":"read.sounds.2","s":["read.letter.m","read.letter.d","read.letter.g","read.letter.o","read.letter.c","read.letter.k"]},{"k":"3","n":"Letter sounds e, u, r, h, b, f, l","t":"read.sounds.3","s":["read.letter.e","read.letter.u","read.letter.r","read.letter.h","read.letter.b","read.letter.f","read.letter.l"]},{"k":"4","n":"Letter sounds j, v, w, x, y, z, qu","t":"read.sounds.4","s":["read.letter.j","read.letter.v","read.letter.w","read.letter.x","read.letter.y","read.letter.z","read.letter.qu"]},{"k":"5","n":"Every letter sound","t":"read.sounds.5"}],
 "reading-town/harbor/":[{"k":"1","n":"Words that rhyme with -at","t":"read.wind.1","s":["read.rhyme.at"]},{"k":"2","n":"Words that rhyme with -uck","t":"read.wind.2","s":["read.rhyme.uck"]},{"k":"3","n":"Words that rhyme with -an","t":"read.wind.3","s":["read.rhyme.an"]},{"k":"4","n":"Words that rhyme with -ig, -op and -en","t":"read.wind.4","s":["read.rhyme.ig","read.rhyme.op","read.rhyme.en"]},{"k":"5","n":"Mixed rhymes","t":"read.wind.5"}],
 "reading-town/yard/":[{"k":"1","n":"Building words with a","t":"read.crane.1","s":["read.build.a"]},{"k":"2","n":"Building words with i","t":"read.crane.2","s":["read.build.i"]},{"k":"3","n":"Building words with o","t":"read.crane.3","s":["read.build.o"]},{"k":"4","n":"Building words with u","t":"read.crane.4","s":["read.build.u"]},{"k":"5","n":"Building words with e","t":"read.crane.5","s":["read.build.e"]},{"k":"6","n":"Building mixed words","t":"read.crane.6"},{"k":"7","n":"Building words with sh, ch, th and ck","t":"read.crane.7","s":["read.build.sh","read.build.ch","read.build.th","read.build.ck"]}],
 "reading-town/bridge/":[{"k":"1","n":"S blends","t":"read.canoe.1","s":["read.blend.st","read.blend.sp","read.blend.sl","read.blend.sw"]},{"k":"2","n":"L and R blends","t":"read.canoe.2","s":["read.blend.l","read.blend.r"]},{"k":"3","n":"Blends at the end","t":"read.canoe.3","s":["read.blend._st","read.blend._nd","read.blend._mp","read.blend._nk","read.blend._lt","read.blend._ft"]},{"k":"4","n":"Magic e","t":"read.canoe.4","s":["read.blend.a_e","read.blend.i_e","read.blend.o_e","read.blend.u_e"]},{"k":"5","n":"Review","t":"read.canoe.5"}],
@@ -1750,13 +1752,14 @@ function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const n
   /* the room whose grades sit closest around the child's */
   const near=(r,at)=>r.room.grades?Math.abs((r.room.grades[0]+r.room.grades[1])/2-at):9,at=g!=null?g:about?(about[0]+about[1])/2:-1;
   const fresh=rooms.filter(r=>r.total&&!r.tried&&!EXTRA.has(r.room.path)&&fits(r)&&open(r)).sort((a,b)=>near(a,at)-near(b,at)),newWorld=fresh.filter(r=>!worlds.find(w=>w.w===r.world).tried);
+  const brief=r=>r.room.skill.split(/[:(]/)[0].trim();
   const start=r=>{const l=(g!=null&&r.levels.find(l=>l.grade===g&&r.world.id==='meas'))||r.levels[0];
-    return{r,l,fresh:true,title:r.room.name,why:`${r.room.skill}. Not tried yet; made for ${range(r.room.grades)}.`,href:r.room.path+'index.html'}};
+    return{r,l,fresh:true,title:r.room.name,why:`${brief(r)}. Not tried yet, and made for ${range(r.room.grades)}.`,href:r.room.path+'index.html'}};
   const tried=rooms.some(r=>r.tried)||worlds.some(w=>w.tried);
   if(!tried){/* brand new: reading, math and one more, at the grade if it's set, else rooms that start at the beginning */
     const ok=rooms.filter(r=>r.total&&!EXTRA.has(r.room.path)&&r.room.grades&&r.room.grades[0]<=at&&r.room.grades[1]>=at&&open(r)),used=new Set();
     for(const set of[['reading','write'],['arcade','meas'],['sci','phys','geo','code','music']]){const r=ok.filter(r=>set.includes(r.world.id)&&!used.has(r)).sort((a,b)=>set.indexOf(a.world.id)-set.indexOf(b.world.id)||near(a,at)-near(b,at))[0];
-      if(r){used.add(r);next.push({...start(r),why:`${r.room.skill}. Made for ${range(r.room.grades)}.`})}}}
+      if(r){used.add(r);next.push({...start(r),why:`${brief(r)}. Made for ${range(r.room.grades)}.`})}}}
   else{next.push(...on.slice(0,practise.length?1:2));const f=newWorld[0]||fresh[0];if(f)next.push(start(f));if(next.length<2)next.push(...on.slice(next.filter(x=>!x.fresh).length).slice(0,2-next.length))}
 
   /* ---------- The headline ---------- */
@@ -1769,8 +1772,8 @@ function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const n
   else{mood='well';headline='Going well'}
   const bits=[];
   if(tried){if(sinceLast!=null&&sinceLast<7)bits.push(weekKnown?`Played on ${daysPlayed} of the last 7 days`:`Last played ${when(last)}`);else if(sinceLast!=null&&mood!=='quiet')bits.push(`Last played ${when(last)}`);
-    bits.push(mastered.length?`${bits.length?'':'Has '}mastered ${plural(mastered.length,'level')} so far${masteredWeek.length?`, ${masteredWeek.length} of them this week`:''}`:`${bits.length?'no':'No'} levels mastered yet`)}
-  const line=bits.length?bits.join(' and ')+'.':g==null?'Set a grade for first rooms that fit, or let them pick a building in the town.':'Pick a first room below, or let them pick a building in the town.';
+    bits.push(mastered.length?`${plural(mastered.length,'level')} mastered so far${masteredWeek.length?`, ${masteredWeek.length===mastered.length?'all':masteredWeek.length} this week`:''}`:'No levels mastered yet')}
+  const line=bits.length?bits.join('. ')+'.':g==null?'Set a grade for first rooms that fit, or let them pick a building in the town.':'Pick a first room below, or let them pick a building in the town.';
   return{id,p,name,grade:g,tried,mood,headline,line,week,weekKnown,since:days.since,daysPlayed,last,lastRoom,levels:all.length,mastered,masteredWeek,latest,practise,next,rooms,worlds,stars:worlds.reduce((a,w)=>a+w.stars,0)}}
 return{child,grade,setGrade,gradeName,GRADES,range,when}})();
 </script>
@@ -1784,14 +1787,14 @@ let shown=null,grading=false;const openSubs=new Set();   // which child, whether
 
 /* ---------- One child ---------- */
 /* a row that opens a room as this child */
-const row=(x,label='Open')=>`<li><a href="${esc(x.href)}" data-play><span class="ic" aria-hidden="true">${x.r.room.icon}</span>
-  <span class="nm">${esc(x.title)}${x.fresh?`<small>${esc(x.r.world.name)}</small>`:x.l?`<small>${esc(x.r.room.name)}</small>`:`<small>${esc(x.r.room.name)}</small>`}</span><span class="why">${esc(x.why)}</span><span class="do">${label}</span></a></li>`;
+const row=(x,label='Open')=>`<li><a href="${esc(x.href)}" data-play><span class="sr">${label}</span><span class="ic" aria-hidden="true">${x.r.room.icon}</span>
+  <span class="nm">${esc(x.title)}${x.fresh?`<small>${esc(x.r.world.name)}</small>`:x.l?`<small>${esc(x.r.room.name)}</small>`:`<small>${esc(x.r.room.name)}</small>`}</span><span class="why">${esc(x.why)}</span><span class="do" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M4 2 L15 9 L4 16Z" fill="currentColor"/></svg></span></a></li>`;
 const STATE={mastered:'Mastered',progressing:'Progressing, 2 of 3 stars',started:'Started',new:'Not tried yet'};
 const dot=s=>`<span class="dot ${s}" role="img" aria-label="${STATE[s]}">${s==='mastered'?'✓':''}</span>`;
 function view(c){const name=esc(c.name);
   const wk=c.week.map((d,i)=>{const dt=new Date(d.t),full=dt.toLocaleDateString(undefined,{weekday:'long'}),what=d.played?`played ${d.rooms.map(r=>r.name).join(', ')}`:d.known||i===6?'no play':'not noted';
     return`<li class="${d.played?'yes':''}${i===6?' now':''}" title="${esc(full+': '+what)}"><i aria-hidden="true">${d.played?'✓':''}</i><span aria-hidden="true">${i===6?'Today':dt.toLocaleDateString(undefined,{weekday:'short'})}</span><span class="sr">${esc(full+': '+what)}</span></li>`}).join('');
-  let h=`<section class="card" aria-label="How ${name} is doing"><div class="who">${P.face(c.p)}<b>${name}</b><button class="btn" id="gradeBtn" aria-expanded="${grading}">${c.grade==null?'Set grade':esc(PG.gradeName(c.grade))}</button></div>
+  let h=`<section class="card" aria-label="How ${name} is doing"><div class="who">${P.list().length>1?'':P.face(c.p)}<b>${name}</b><button class="btn" id="gradeBtn" aria-expanded="${grading}">${c.grade==null?'Set grade':esc(PG.gradeName(c.grade))}</button></div>
     ${grading?`<div class="gradebox"><p>What grade is ${name} in? It makes the suggestions fit, and opens the Measure Lab’s levels up to that grade. It moves up each September.</p>
       <div class="speeds">${PG.GRADES.map(([g,n])=>`<button class="btn" data-g="${g}" aria-pressed="${g===c.grade}">${n}</button>`).join('')}<button class="btn" data-g="none" aria-pressed="${c.grade==null}">Not set</button></div></div>`:''}
     <h2 class="big">${esc(c.headline)}</h2><p>${esc(c.line)}</p>
