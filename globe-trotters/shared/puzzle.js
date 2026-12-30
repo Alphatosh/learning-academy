@@ -34,11 +34,11 @@ function start(box,c){
      countries inside a continent). Spots for Rookies get an edge each; for Pros (joined) all edges come first, so only the
      coast shows and no borders inside the land. */
   const edge=(d,col,w)=>`<path d="${d}" fill="${col}" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
-  const top=(d,col,more='')=>`<path d="${d}" fill="${col}" stroke="${col}" stroke-width="0.8" stroke-linejoin="round"${more}/>`;
-  const spotTop=(id,i)=>top(M.cont[id],SPOT,` class="pz-spot" data-r="${id}" tabindex="0" role="button" aria-label="Empty spot ${i+1}"`);
+  const top=(d,col,more='',w=0.8)=>`<path d="${d}" fill="${col}" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"${more}/>`;
+  const spotTop=(id,i)=>top(M.cont[id],SPOT,` class="pz-spot" data-r="${id}" tabindex="0" role="button" aria-label="Empty spot ${i+1}"`,c.joined?2:0.8);
   const spots=c.joined?ids.map(id=>edge(M.cont[id],EDGE,2.2)).join('')+ids.map(spotTop).join(''):ids.map((id,i)=>edge(M.cont[id],EDGE,2.2)+spotTop(id,i)).join('');
   /* as big as fits: the whole puzzle, tray included, stays on one screen */
-  const r=(M.w/H).toFixed(3),fit=`display:block;width:100%;max-width:min(100%,calc((100vh - 140px)*${r}));max-width:min(100%,calc((100dvh - 140px)*${r}));margin:0 auto`;
+  const r=(M.w/H).toFixed(3),fit=`display:block;width:100%;max-width:min(100%,calc((100vh - 240px)*${r}));max-width:min(100%,calc((100dvh - 240px)*${r}));margin:0 auto`;
   box.innerHTML=`<svg class="wmap pz" style="${fit}" viewBox="0 0 ${M.w} ${H}" role="group" aria-label="${esc(c.label||'Map puzzle')}">`
     +`<path d="${M.sphere}" fill="${SEA}"/>`+(c.under||'')+(c.lakeOver?'':lake)
     +`<g class="pz-spots">${spots}</g>`
