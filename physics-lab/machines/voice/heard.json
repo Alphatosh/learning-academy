@@ -10,6 +10,7 @@
  "Lift a giant pumpkin to the green line, 1 metre up. It weighs 9 blocks. Newt’s hardest pull is only 3 blocks. There’s an extra star for pulling the least rope.",
  "Lift a marble bath to the green line, 1 metre up. It weighs 6 blocks. Newt’s hardest pull is only 3 blocks. Now you have a choice of machines. They all make the same swap. Pick a setup, then press Lift. The green line shows where the load has to go. There’s an extra star for pulling the least rope.",
  "Lift a ship’s anchor to the green line, 1 metre up. It weighs 8 blocks. Newt’s hardest pull is only 2 blocks. There’s an extra star for pulling the least rope.",
+ "Lift a sleepy pony to the green line, 1 metre up. It weighs 10 blocks. Newt’s hardest pull is only 2 blocks. There’s an extra star for pulling the least rope.",
  "Lift a treasure chest to the green line, 1 metre up. It weighs 6 blocks. Newt’s hardest pull is only 3 blocks. Moving the pivot closer to the load makes the pull weaker. Pick a setup, then press Lift. The green line shows where the load has to go. There’s an extra star for pulling the least rope.",
  "Lift an old piano to the green line, 1 metre up. It weighs 6 blocks. Newt’s hardest pull is only 3 blocks. More supporting ropes share the weight, so the pull is weaker. Pick a setup, then press Lift. The green line shows where the load has to go. There’s an extra star for pulling the least rope.",
  "Lift heavy things with a weak pull. Predict what will happen, test it, then explain why. Watch the rope as well as the load: a weaker pull always has to go farther. Pick a level to start.",
@@ -44,8 +45,10 @@
  "You lifted it with the least rope! Newt pulled only 2 metres of rope. That’s the least for his pull! A weaker pull always goes a longer way.",
  "You lifted it with the least rope! Newt pulled only 2 metres of rope. That’s the least for his pull! Each supporting rope holds a share of the load, and each one has to get shorter.",
  "You lifted it with the least rope! Newt pulled only 2 metres of rope. That’s the least for his pull! Less force always costs more distance, whichever machine you use.",
+ "You lifted it with the least rope! Newt pulled only 3 metres of rope. That’s the least for his pull! A lever swaps a hard, short pull for a weak, long one.",
  "You lifted it! Newt pulled 3 metres of rope with a pull of 2 blocks, and a harder pull needs less rope. A different machine can do it with less rope. ",
  "You lifted it! Newt pulled 3 metres of rope with a pull of 2 blocks, and a harder pull needs less rope. Move the pivot a little farther from the load. ",
  "You lifted it! Newt pulled 3 metres of rope with a pull of 2 blocks, and a harder pull needs less rope. Try a shorter ramp. ",
- "You lifted it! Newt pulled 3 metres of rope with a pull of 2 blocks, and a harder pull needs less rope. Use fewer supporting ropes. "
+ "You lifted it! Newt pulled 3 metres of rope with a pull of 2 blocks, and a harder pull needs less rope. Use fewer supporting ropes. ",
+ "You lifted it! Newt pulled 4 metres of rope with a pull of 1 and a half blocks, and a harder pull needs less rope. Try a shorter ramp. "
 ]

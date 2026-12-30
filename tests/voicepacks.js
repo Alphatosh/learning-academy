@@ -95,6 +95,8 @@ function say(pg,text){text=text||'\u{1F389}';   // a clip with no words in its k
       for(const k of keys){const x=await say(pg,k);n++;const [pf,s,len]=R.at.get(R.clips[k]);
         if(!x.played||!x.played.buf.equals(fs.readFileSync(path.join(dir,pf)).subarray(s,s+len)))bad++}}
     ok(!bad,`save: offline after saving, every room talks (${n-bad} of ${n} clips played)`);
+    /* a newer recording: the clips it replaced go, and nothing else */
+    mode.offline=false;{const J2=JSON.parse(JSON.stringify(J)),gone=J2.packs.pop();ok(await g.V.dropOld(J2)===gone.c.length&&await g.V.savedCount()===J.clips-gone.c.length,'new voice: exactly the replaced clips are taken off the device');ok(await g.V.dropOld({packs:[]})===0,'new voice: an empty list removes nothing')}
     mode.offline=false;await g.V.removeAll();ok(await g.V.savedCount()===0,'remove: no voices saved after removing')}
 
   server.close();

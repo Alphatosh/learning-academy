@@ -13,5 +13,10 @@ for(const t of ['Magnet Maze done!', 'Junk Sort done!'])out.add(t);for(let n=0;n
 {const path=require('path'),vm=require('vm'),fs=require('fs'),b={window:{},localStorage:{getItem:()=>null,setItem(){}}};vm.createContext(b);
   vm.runInContext(fs.readFileSync(path.join(__dirname,'..','..','..','shared','burrow.js'),'utf8'),b);const S=b.window.Burrow.STICKERS;
   for(const id of Object.keys(S).filter(k=>k.startsWith('magnets-')))out.add(`Professor Newt gives you a sticker for your burrow: the ${S[id].name}!`)}
+/* Magnet Maze: which way every cup is from the start (magnets/games.js) */
+{const M=require('../magnets.js');for(const L of M.LEVELS)for(const z of L.play||[])if(z.dir)for(const c of 'ABCD'){const d=M.cupDir(z,c);if(!d)continue;const w=M.dirName(d).toLowerCase(),g=M.dirName(z.dir).toLowerCase();
+  out.add(`That’s cup ${c}.`);out.add(`It’s ${w} of the start, and you want ${g}.`);out.add(`Cup ${c} is ${w} of the start.`);out.add(`Roll the ball to the cup that is ${g} of the start.`)}out.add('The red end shows north.')}
+/* Junk Sort: the score, and why each thing goes where it does (magnets/index.html) */
+{const M=require('../magnets.js');out.add('All six right!');for(let n=0;n<6;n++)out.add(`${n} of 6 right.`);for(const i of Object.keys(M.ITEMS))out.add(M.whyItem(i))}
 module.exports=[...out];
 if(require.main===module)console.log(JSON.stringify(module.exports,null,1));

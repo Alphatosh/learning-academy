@@ -174,11 +174,12 @@ function marks(o){const F=B.FAMS[o.fam],t=o.tiles,n=t.length;
   return[0,1]}
 const mini=(o,on=marks(o))=>`<span class="mini" aria-hidden="true">${o.tiles.map((t,k)=>`<span class="${on.includes(k)?'fam':''}">${t}</span>`).join('')}</span>`;
 
+/* A tap on the picture meanwhile says its word; the check still goes on, once that word is over. */
 /* Light up blocks one by one (saying each sound only if the grown-up chose sounds), then say the whole word. */
 function blendShow(els,tl,word,then){const id=++sayId;let i=0;
-  const step=()=>{if(id!==sayId){els.forEach(e=>e.classList.remove('lit'));if(then&&busy)then();return}els.forEach(e=>e.classList.remove('lit'));
+  const step=()=>{if(id!==sayId){els.forEach(e=>e.classList.remove('lit'));if(then&&busy)Voice.after(()=>{if(busy)then()},0,{skip:false});return}els.forEach(e=>e.classList.remove('lit'));
     if(i<els.length){els[i].classList.add('lit');const s=B.tileSound(tl[i]);if(s)A.say(s,{rate:.7});i++;setTimeout(step,A.reduce?400:520)}
-    else{els.forEach(e=>e.classList.add('lit'));if(word)A.say(word);setTimeout(()=>{if(id!==sayId)return;els.forEach(e=>e.classList.remove('lit'));if(then)then()},750)}};
+    else{els.forEach(e=>e.classList.add('lit'));if(word)A.say(word);Voice.after(()=>{els.forEach(e=>e.classList.remove('lit'));if(then&&(id===sayId||busy))then()},750,{skip:false})}};
   step()}
 
 /* ---------- Learn: one card per blend or magic-e vowel (Review: one card of everything) ---------- */
