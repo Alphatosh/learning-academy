@@ -76,9 +76,9 @@ function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const n
   /* ---------- The last seven days ---------- */
   const now=Date.now(),week=Array.from({length:7},(_,i)=>{const t=midnight(now);t.setDate(t.getDate()-(6-i));const key=P.dayOf(t),set=new Set((days.d[key]||[]));
     rooms.forEach(r=>{if(r.played&&P.dayOf(r.played)===key)set.add(r.room.path);r.levels.forEach(l=>{if(l.when&&P.dayOf(l.when)===key)set.add(r.room.path)})});
-    const secs=Object.values(obj(clock.d[key])).reduce((a,s)=>a+(+s||0),0),mins=secs>=30?Math.max(1,Math.round(secs/60)):0;
+    const secs=Object.values(obj(clock.d[key])).reduce((a,s)=>a+(+s||0),0),mins=secs?Math.max(1,Math.round(secs/60)):0;
     return{t:+t,key,rooms:[...set].map(x=>MAP.roomAt(x)).filter(Boolean),mins,played:set.size>0||mins>0,known:!!days.since&&key>=days.since}});
-  const daysPlayed=week.filter(d=>d.played).length,weekKnown=week.every(d=>d.known),minsWeek=week.reduce((a,d)=>a+d.mins,0);
+  const daysPlayed=week.filter(d=>d.played).length,weekKnown=week.every(d=>d.known),minsWeek=week.reduce((a,d)=>a+d.mins,0),minsKnown=week.every(d=>d.mins||!d.played);
 
   /* ---------- More practice ---------- */
   const practise=[];
@@ -146,5 +146,5 @@ function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const n
   if(tried){if(sinceLast!=null&&sinceLast<7)bits.push(weekKnown?`Played on ${daysPlayed} of the last 7 days`:`Last played ${when(last)}`);else if(sinceLast!=null&&mood!=='quiet')bits.push(`Last played ${when(last)}`);
     bits.push(mastered.length?`${plural(mastered.length,'level')} mastered so far${masteredWeek.length?`, ${masteredWeek.length===mastered.length?'all':masteredWeek.length} this week`:''}`:'No levels mastered yet')}
   const line=bits.length?bits.join('. ')+'.':g==null?`Set ${name}’s grade to get suggestions that fit, or let ${name} choose a building in the town.`:`Start with a room below, or let ${name} choose a building in the town.`;
-  return{id,p,name,grade:g,tried,mood,headline,line,week,weekKnown,minsWeek,together,since:days.since,daysPlayed,last,lastRoom,levels:all.length,mastered,masteredWeek,latest,practise,next,rooms,worlds,stars:worlds.reduce((a,w)=>a+w.stars,0)}}
+  return{id,p,name,grade:g,tried,mood,headline,line,week,weekKnown,minsWeek,minsKnown,together,since:days.since,daysPlayed,last,lastRoom,levels:all.length,mastered,masteredWeek,latest,practise,next,rooms,worlds,stars:worlds.reduce((a,w)=>a+w.stars,0)}}
 return{child,grade,setGrade,gradeName,GRADES,range,when,spent}})();

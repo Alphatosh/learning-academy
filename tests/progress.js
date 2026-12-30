@@ -95,7 +95,9 @@ function sum(w){const q=w.document.querySelector('.pf-gate .pf-nick').textConten
     r.Voice={busy:()=>true};tap();run(300);ok(secs()===idle+300,'listening to a guide counts');r.Profiles.select('p1');r.Voice=null;tap();run(60);
     ok(JSON.parse(store['hub-p1.time']).d['2026-12-30']['reading-town']>=60&&secs()===idle+300,'each child’s time is their own');
     r.Profiles.resetWorld('p1','academy-','reading-town/');ok(!JSON.parse(store['hub-p1.time']).d['2026-12-30']['reading-town']&&secs(),'a reset clears that world’s time, for that child only');r.close();
-    fresh(FOX);const g=await open('grown-ups.html');g.dispatchEvent(new g.Event('pointerdown'));g.dispatchEvent(new g.Event('pagehide'));ok(!store['hub-p1.time'],'the grown-ups’ page doesn’t count as playing');g.close();store=keep}
+    fresh(FOX);const g=await open('grown-ups.html');g.dispatchEvent(new g.Event('pointerdown'));g.dispatchEvent(new g.Event('pagehide'));ok(!store['hub-p1.time'],'the grown-ups’ page doesn’t count as playing');g.close();
+    const day=n=>{const d=new Date();d.setDate(d.getDate()-n);return g.Profiles.dayOf(d)};fresh(FOX,{'hub-p1.played':{'reading-town/garden/':Date.now()},'hub-p1.days':{since:day(2),d:{[day(2)]:['reading-town/garden/'],[day(0)]:['reading-town/garden/']}},'hub-p1.time':{since:day(0),d:{[day(0)]:{'reading-town':20}}}});
+    const h=await open('grown-ups.html'),v=text(h,'#view');ok(/A tick is a day from before we counted minutes/.test(v)&&!/min in the last 7 days/.test(v)&&h.document.querySelectorAll('.week i')[6].textContent==='1','days from before minutes were counted show a tick, and no total is claimed');h.close();store=keep}
 
   console.log('Changes ask a grown-up');
   w.document.querySelector('#t-p2').click();w.document.querySelector('#gradeBtn').click();w.document.querySelector('[data-g="1"]').click();await sleep(20);ok(!store['meas-p2.grade']&&w.document.querySelector('.pf-gate'),'setting a grade asks the sum first');
