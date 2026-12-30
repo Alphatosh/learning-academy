@@ -36,6 +36,8 @@ const COOKIE=(x,y)=>`<circle cx="${x}" cy="${y}" r="11" fill="#d9a066" stroke="#
 const CUBE=(x,y,c)=>`<rect x="${x}" y="${y}" width="14" height="14" rx="2" fill="${c}" stroke="#1d5f8f" stroke-width="1.5"/>`;
 const EGG=(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="8" ry="10" fill="#fff8e8" stroke="#c9a46a" stroke-width="1.5"/>`;
 const TRI='M50 12 L88 82 H12Z',HOUSE='M22 50 L50 22 L78 50 V86 H22Z',PYR='M50 12 L86 78 L50 90 L14 78Z';
+/* the Shape Lab's Grade 3 sticker: three hexagons of a honeycomb */
+const HEX=(x,y,r=21)=>'M'+Array.from({length:6},(_,i)=>{const a=i*Math.PI/3;return`${(x+r*Math.cos(a)).toFixed(1)} ${(y+r*Math.sin(a)).toFixed(1)}`}).join(' L')+'Z',HEXES=[[30,50],[61.5,32],[61.5,68]];
 const STICKERS={
   'weather-1':{name:'Smiling Sun',room:'science-explorers/weather/',roomName:'Weather & Seasons',level:1,
     svg:die(`<circle cx="50" cy="50" r="34"/><path d="${rays}"/>`,`<path d="${rays}" fill="#ffb400" stroke="#e08a00" stroke-width="1.5" stroke-linejoin="round"/><circle cx="50" cy="50" r="25" fill="#ffcf3d" stroke="#e08a00" stroke-width="2"/>${face(50,52,1.1)}`)},
@@ -93,6 +95,8 @@ const STICKERS={
     svg:die(`<path d="${HOUSE}"/>`,`<rect x="22" y="50" width="56" height="36" fill="#ffcf3d" stroke="#c98f00" stroke-width="2.5"/><path d="M18 52 L50 20 L82 52Z" fill="#e8412c" stroke="#9b2316" stroke-width="2.5" stroke-linejoin="round"/><rect x="44" y="64" width="12" height="22" fill="#7b4fd6"/><circle cx="32" cy="62" r="6" fill="#8fd3ff" stroke="#1f6fc0" stroke-width="2"/><rect x="62" y="57" width="10" height="10" fill="#8fd3ff" stroke="#1f6fc0" stroke-width="2"/>`)},
   'shapes-4':{name:'Pyramid',room:'math-arcade/shapes/',roomName:'Shape Lab',level:4,
     svg:die(`<path d="${PYR}"/>`,`<path d="M50 12 L14 78 L50 90Z" fill="#ffcf3d" stroke="#c98f00" stroke-width="2.5" stroke-linejoin="round"/><path d="M50 12 L86 78 L50 90Z" fill="#e0a100" stroke="#c98f00" stroke-width="2.5" stroke-linejoin="round"/>`)},
+  'shapes-5':{name:'Honeycomb',room:'math-arcade/shapes/',roomName:'Shape Lab',level:5,
+    svg:die(HEXES.map(([x,y])=>`<path d="${HEX(x,y)}"/>`).join(''),HEXES.map(([x,y],i)=>`<path d="${HEX(x,y)}" fill="${i===1?'#ffcf3d':'#f2a900'}" stroke="#a36f00" stroke-width="2.5" stroke-linejoin="round"/>`).join('')+`<ellipse cx="34" cy="56" rx="8" ry="5.5" fill="#2b1d00"/><path d="M30 51.5 V60.5 M36 51 V61" stroke="#ffcf3d" stroke-width="2.4"/><ellipse cx="31" cy="49" rx="5" ry="3.4" fill="#fff" opacity=".85"/><ellipse cx="38" cy="49" rx="4.4" ry="3" fill="#fff" opacity=".85"/>`)},
   /* Graph Lab: one for each level */
   'graphs-1':{name:'Sorting Buttons',room:'math-arcade/graphs/',roomName:'Graph Lab',level:1,
     svg:die(`<rect x="10" y="30" width="80" height="44" rx="10"/>`,`<rect x="10" y="30" width="80" height="44" rx="10" fill="#c58a4a" stroke="#8a5a26" stroke-width="2.5"/><path d="M37 32 V72 M63 32 V72" stroke="#8a5a26" stroke-width="2.5"/>${[[23,44,'#e8412c'],[23,60,'#e8412c'],[50,44,'#1f6fc0'],[50,60,'#1f6fc0'],[76,44,'#ffcf3d'],[76,60,'#ffcf3d']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="6.5" fill="${c}" stroke="#2b1d00" stroke-width="1.5"/><circle cx="${x-2}" cy="${y}" r="1" fill="#2b1d00"/><circle cx="${x+2}" cy="${y}" r="1" fill="#2b1d00"/>`).join('')}`)},

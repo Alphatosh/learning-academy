@@ -16,6 +16,19 @@ const THINGFACE={can:{bottom:'circle'},hat:{bottom:'circle'},box:{front:'rectang
 const PARTS={house:'square triangle',icecream:'circle triangle',boat:'rectangle triangle',robot:'rectangle square',tree:'rectangle triangle',
   car:'circle circle rectangle',snowman:'circle circle triangle',rocket:'circle rectangle triangle'};
 const stands=ks=>ks.slice(0,-1).every(k=>FLATTOP[k]);
+/* Grade 3: the faces, edges and vertices of each solid, and the shapes of its faces, written out again */
+const COUNT3={cube:{faces:6,edges:12,vertices:8},box:{faces:6,edges:12,vertices:8},triprism:{faces:5,edges:9,vertices:6},
+  sqpyramid:{faces:5,edges:8,vertices:5},tripyramid:{faces:4,edges:6,vertices:4}};
+const FACE3={cube:{square:6},box:{rectangle:6},triprism:{triangle:2,rectangle:3},sqpyramid:{square:1,triangle:4},tripyramid:{triangle:4}};
+/* a polygon's sides, counted from its drawing (corners where the outline really turns), not from its name */
+const ISPOLY=it=>it.k==='poly'||['triangle','square','rectangle'].includes(it.k);
+function sidesDrawn(it){const o=S.outline(it.k,it.v);if(o.t!=='p')return 0;const P=o.pts;
+  return P.filter((p,i)=>{const a=P[(i+P.length-1)%P.length],b=P[(i+1)%P.length],cr=(p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0]);
+    const la=Math.hypot(p[0]-a[0],p[1]-a[1]),lb=Math.hypot(b[0]-p[0],b[1]-p[1]);return Math.abs(cr)/(la*lb)>Math.sin(12*Math.PI/180)}).length}
+/* "2 triangle faces and 3 rectangle faces" fits a solid if the numbers match, counting a square face as a rectangle too */
+function facesFit(k,words){const want={};words.replace(/(\d+) (square|rectangle|triangle) face/g,(_,n,x)=>want[x]=+n);
+  const F=FACE3[k],tot=Object.values(F).reduce((a,b)=>a+b,0),has=x=>x==='rectangle'?(F.rectangle||0)+(F.square||0):F[x]||0;
+  return Object.values(want).reduce((a,b)=>a+b,0)===tot&&Object.entries(want).every(([x,n])=>has(x)===n)}
 /* the rules a group follows: every kind all of them are (all squares are rectangles too), their colour, their size */
 const sharedRules=g=>[...Object.keys(CORNERS).filter(v=>g.every(it=>IS(it.k,v))).map(v=>['k',v]),['c',g[0].c],['s',g[0].s]].filter(([f,v])=>g.every(it=>f==='k'?IS(it.k,v):it[f]===v));
 const families=g=>new Set(sharedRules(g).map(r=>r[0])).size;
@@ -45,7 +58,19 @@ function right(q){const C=q.choices;switch(q.type){
   case'like':return C.filter(o=>o.k===SHAPED[q.T.k]);
   case'turned':return C.filter(o=>IS(o.item.k,q.want));
   case'stamp':return C.filter(o=>FACES[q.solid].includes(o.k));
-  case'stampback':return C.filter(o=>FACES[o.k].includes(q.printK))}}
+  case'stampback':return C.filter(o=>FACES[o.k].includes(q.printK));
+  /* Grade 3 */
+  case'polyname':return C.filter(o=>o.f.n===sidesDrawn(q.item));
+  case'polyfind':return C.filter(o=>sidesDrawn(o.item)===q.want);
+  case'ispoly':return C.filter(o=>q.not?!ISPOLY(o.item):ISPOLY(o.item));
+  case'polyrule':case'polybelongs':{const n=sidesDrawn(q.group[0]);
+    if(!q.group.every(it=>sidesDrawn(it)===n))bad(q,'the group has different numbers of sides');
+    if(new Set(q.group.map(it=>it.c)).size<3)bad(q,'the group shares a colour too');
+    if(new Set(q.group.map(it=>it.v)).size<2)bad(q,'the group shapes all look the same');
+    return q.type==='polyrule'?C.filter(o=>o.w===`All have ${n} sides`):C.filter(o=>sidesDrawn(o.item)===n)}
+  case'count3d':return C.filter(o=>+o.w===COUNT3[q.solid][q.attr]);
+  case'whichsolid':{const m=q.ask.match(/(\d+) faces, (\d+) edges and (\d+) vertices/);
+    return C.filter(o=>m?(c=>c.faces===+m[1]&&c.edges===+m[2]&&c.vertices===+m[3])(COUNT3[o.k]):facesFit(o.k,q.ask))}}}
 
 for(const L of S.LEVELS)for(const type of L.types){const seen=new Set();
   for(let i=0;i<ROUNDS;i++){const q=S.question({type,n:L.nCh});count++;seen.add(q.key);
@@ -53,11 +78,21 @@ for(const L of S.LEVELS)for(const type of L.types){const seen=new Set();
     const ids=new Set(q.choices.map(o=>o.id)),ws=new Set(q.choices.map(o=>o.w));
     if(ids.size!==q.choices.length)bad(q,'two choices share an id');
     if(ws.size!==q.choices.length&&!['find','corners','turned','stamp'].includes(type))bad(q,'two choices have the same words');
+    if(/\ba [aeiou]/i.test(q.explain+' '+q.explainSay+' '+(q.T&&q.T.w||'')+' '+q.choices.map(o=>o.w).join(' ')))bad(q,'"a" before a vowel');
     const r=right(q);if(r.length!==1)bad(q,`${r.length} right choices`);else if(r[0].id!==q.ans)bad(q,'the room marks another choice as right');
     for(const o of q.choices)if(!S.pic(o).startsWith('<svg')&&o.pic!=='none')bad(q,'a choice has no picture');
     if(q.T&&!S.pic(q.T).startsWith('<svg'))bad(q,'the target has no picture');
     if(!q.explain||!q.explainSay||!S.SKILLS[q.skill])bad(q,'no explanation or an unknown skill');}
   console.log(`  ${L.n}. ${type}: ${seen.size} different questions`)}
+
+/* Grade 3: every polygon drawing has the corners its name says, and the solids' own tables agree with the ones here */
+for(const n of S.PSIDES)for(const v of S.PVARS(n)){const d=sidesDrawn({k:'poly',v:n+v});if(d!==n){console.log(`  ✗ polygon ${n}${v} is drawn with ${d} corners`);fails++}}
+for(const k of S.P3KINDS){const P=S.POLY3[k],c=P.counts,w=COUNT3[k];
+  if(c.faces!==w.faces||c.edges!==w.edges||c.vertices!==w.vertices){console.log(`  ✗ ${k}: ${JSON.stringify(c)}`);fails++}
+  if(w.vertices-w.edges+w.faces!==2){console.log(`  ✗ ${k}: vertices − edges + faces isn't 2`);fails++}
+  const f={};P.kinds.forEach(x=>f[x]=(f[x]||0)+1);const same=(x,y)=>JSON.stringify(Object.entries(x).sort())===JSON.stringify(Object.entries(y).sort());
+  if(!same(f,FACE3[k])){console.log(`  ✗ ${k} faces ${JSON.stringify(f)}`);fails++}
+  if(!S.poly3(k,'x').startsWith('<svg'))fails++}
 
 /* the pictures: every flat shape, solid, thing, picture and castle stage draws */
 for(const k of [...S.FKINDS,'oval','opentri','curvytri','opensq','quad','trap','opencircle','curvyrect'])if(!S.flat({k,c:'red'}).includes('<'))fails++;

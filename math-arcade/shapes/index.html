@@ -26,9 +26,9 @@
 <script src="shapes.js"></script>
 <style>
 /* VOICE: a bright workbench where Pip the owl shows you shapes you can turn, roll, stack, build with and press in paint. No clock.
-   IDEA: one level per school grade (Preschool and Pre-K, Kindergarten, Grade 1, Grade 2; Grades 3 to 6 next). Each level's
+   IDEA: one level per school grade (Preschool and Pre-K, Kindergarten, Grades 1 to 3; Grades 4 to 6 next). Each level's
          Learn has a hands-on tool: tap a shape's corners to count them, roll and stack everyday things, copy a picture
-         from shapes, press solids in paint. Then 5 practice questions, then 🏰 Pip's Block Castle (8 right answers build it).
+         from shapes, press solids in paint, count a polygon's sides, light up a prism's faces and edges one by one. Then 5 practice questions, then 🏰 Pip's Block Castle (8 right answers build it).
    STARS: the castle gives 1 to 3 stars. 3 stars is mastered and opens the next grade; 2 is getting there. Only a new best
           adds stars, so playing an easy level again doesn't pile them up.
    PICTURE: flat shapes, solids and everyday things drawn in shapes/shapes.js.
@@ -128,6 +128,14 @@ a.lvl:hover{border-color:var(--pip)}
 .qcard .prompt .buddy{--bs:clamp(64px,9vw,84px)}
 .done>.buddy{--bs:84px;cursor:default}
 .lvl .stk{justify-self:end;margin-top:-34px;width:52px;height:52px}.lvl .stk svg{width:100%;height:100%;display:block}
+/* Grade 3 */
+.pchart{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;list-style:none;padding:0;margin:14px 0 0}
+.pchart li{display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:14px;background:var(--bg);font-weight:700}
+.pchart .pic{width:40px;height:40px;flex:none}
+.tally{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tally span{padding:6px 14px;border-radius:999px;background:var(--bg);font:800 17px 'Baloo 2',sans-serif}
+.tally b{color:var(--pip2)}
+.frow{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:44px}.frow .pic{width:40px;height:40px}
 </style>
 </head>
 <body>
@@ -143,13 +151,14 @@ a.lvl:hover{border-color:var(--pip)}
     <section class="grown">
       <h3>For grown-ups</h3>
       <ul>
-        <li><b>One level per grade,</b> following Saskatchewan’s Shape and Space outcomes and what other provinces and the US teach in common. <b>Shape Friends</b> (Preschool and Pre-K): circle, square, triangle and rectangle, and counting corners. <b>Roll or Stack?</b> (Kindergarten, SSK.2 and SSK.3): sorting everyday things by one attribute, and towers that stand. <b>Sort and Build</b> (Grade 1, SS1.2 to SS1.4): finding a sorting rule, copying a picture made of shapes, and finding flat shapes on solid things. <b>Solids and Prints</b> (Grade 2, SS2.3 to SS2.5): cube, sphere, cone, cylinder and pyramid, shapes that are turned or stretched, and the print each solid makes in paint.</li>
+        <li><b>One level per grade,</b> following Saskatchewan’s Shape and Space outcomes and what other provinces and the US teach in common. <b>Shape Friends</b> (Preschool and Pre-K): circle, square, triangle and rectangle, and counting corners. <b>Roll or Stack?</b> (Kindergarten, SSK.2 and SSK.3): sorting everyday things by one attribute, and towers that stand. <b>Sort and Build</b> (Grade 1, SS1.2 to SS1.4): finding a sorting rule, copying a picture made of shapes, and finding flat shapes on solid things. <b>Solids and Prints</b> (Grade 2, SS2.3 to SS2.5): cube, sphere, cone, cylinder and pyramid, shapes that are turned or stretched, and the print each solid makes in paint. <b>Faces, Edges and Polygons</b> (Grade 3, SS3.4 and SS3.5): naming polygons by their number of sides (triangle, quadrilateral, pentagon, hexagon, octagon), regular or not; what makes a shape a polygon; sorting polygons by sides; and the faces, edges and vertices of prisms and pyramids.</li>
         <li><b>Stars:</b> Pip’s Block Castle gives 3 stars for at most one slip (mastered), 2 stars for two or three (getting there) and 1 star for more. Three stars open the next grade. Only a new best adds stars.</li>
-        <li><b>Every level starts with something to do,</b> not a worksheet: tap each corner to count it, roll things down a ramp and stack blocks on them, fill in a picture shape by shape, and press solids into paint to see their faces.</li>
+        <li><b>Every level starts with something to do,</b> not a worksheet: tap each corner to count it, roll things down a ramp and stack blocks on them, fill in a picture shape by shape, press solids into paint to see their faces, and light up a prism’s faces and edges one at a time, the hidden ones at the back too.</li>
         <li><b>Every question is read aloud</b> with the 🔊 buttons, and nothing needs reading for Shape Friends. A wrong answer shows the right one and says why. There’s no clock.</li>
         <li><b>A square is a special rectangle,</b> so the Lab never asks a child to pick “the rectangle” with a square on screen.</li>
         <li>Nice to try at home: hunt for circles, squares, triangles and rectangles in the kitchen, see which cans and boxes roll, or press a toy block and a cup in a little paint.</li>
-        <li>Grades 3 to 6 come next: faces, edges and polygons; symmetry and prisms; quadrilaterals, slides, flips and turns; angles and points on a grid, with Bolt from Code Quest’s Turtle Art.</li>
+        <li><b>A polygon is named by its sides, not by how it looks.</b> Grade 3 shows hexagons and octagons that aren’t the regular ones too, like an L-shaped hexagon and a T-shaped octagon, and a square is called a quadrilateral there.</li>
+        <li>Grades 4 to 6 come next: symmetry and prisms; quadrilaterals, slides, flips and turns; angles and points on a grid, with Bolt from Code Quest’s Turtle Art.</li>
         <li>Everything is saved only in this browser on this device.</li>
       </ul>
       <label><input type="checkbox" id="unlock"> Open every level for this player</label>
@@ -204,7 +213,8 @@ const LEARN={
  1:X.FKINDS.map(k=>({id:k,title:X.cap(k),tool:'corners',k})),
  2:[{id:'bench',title:'Roll or stack?',tool:'bench'},{id:'tower',title:'Towers',tool:'towers'}],
  3:[{id:'sort',title:'Sorting rules',tool:'sort'},{id:'build',title:'Copy a picture',tool:'build'},{id:'faces',title:'Shapes on things',tool:'faces'}],
- 4:[{id:'solids',title:'Meet the solids',tool:'solids'},{id:'turn',title:'Turn it',tool:'turn'},{id:'stamp',title:'Paint prints',tool:'stamp'}]};
+ 4:[{id:'solids',title:'Meet the solids',tool:'solids'},{id:'turn',title:'Turn it',tool:'turn'},{id:'stamp',title:'Paint prints',tool:'stamp'}],
+ 5:[{id:'sides',title:'Count the sides',tool:'polycount'},{id:'polygon',title:'What is a polygon?',tool:'polyornot'},{id:'fev',title:'Faces, edges, vertices',tool:'fev'}]};
 function learn(id){mode='learn';steps('learn');const cards=LEARN[lv.n],c=cards.find(x=>x.id===id)||cards[0],i=cards.indexOf(c);
   $('#stage').innerHTML=`<div class="card">
     <div class="ltabs">${cards.map(x=>`<a href="#${lv.n}-learn-${x.id}"${x===c?' aria-current="true"':''}>${esc(x.title)}</a>`).join('')}</div>
@@ -326,7 +336,56 @@ const TOOLS={
      if(!fs.length){el.querySelector('#paper').innerHTML='';pip('The sphere has no flat face. It just rolls away, and there’s no print!');return}
      const f=fs[k==='pyramid'?face:0];el.querySelector('#paper').innerHTML=P({pic:'print',k:f},'a print of '+X.an(f));
      pip(`The ${k} made ${X.an(f)}! ${k==='pyramid'?(face?'Its sides are triangles.':'Its bottom is a square. Tap Use another face to press a side.'):`Its flat face is ${X.an(f)}.`}`)};
-   paint();pip('This is my stamp pad. Pick a solid, press it in paint, and see what flat shape it prints.')}};
+   paint();pip('This is my stamp pad. Pick a solid, press it in paint, and see what flat shape it prints.')},
+
+ /* Level 5: polygons are named by their sides. Pick one, tap each corner to count, and Pip names it. */
+ polycount(c,el){const LIST=['3a','4reg','4d','5a','5reg','6reg','6b','8reg','8b'],COL={3:'blue',4:'red',5:'green',6:'yellow',8:'purple'};let v='5a',n=0;
+   const item=w=>({k:'poly',v:w,c:COL[parseInt(w)],s:'big'});
+   el.innerHTML=`<div class="tool"><div class="bench"><div class="big" id="pshape" style="position:relative"></div></div>
+     <div><div class="btns" role="group" aria-label="Pick a shape">${LIST.map(w=>`<button class="pbtn" data-v="${w}" aria-pressed="false" aria-label="A shape with ${parseInt(w)} sides">${P({pic:'flat',item:{...item(w),s:'mid'}})}</button>`).join('')}</div>
+     <ul class="pchart" aria-label="Polygon names">${X.PSIDES.map(k=>`<li>${P({pic:'flat',item:{k:'poly',v:k+'reg',c:COL[k],s:'big'}})}<span>${esc(X.cap(X.PNAME[k]))}<br><span class="muted">${k} sides</span></span></li>`).join('')}</ul></div></div>`;
+   const paint=()=>{const it=item(v),cs=X.corners(it);n=0;
+     el.querySelector('#pshape').innerHTML=P({pic:'flat',item:it},`a shape with ${parseInt(v)} sides`)+cs.map(([x,y],j)=>`<button class="cdot" style="left:${x}%;top:${y}%" data-j="${j}" aria-label="Corner ${j+1}"></button>`).join('');
+     el.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+     el.querySelectorAll('#pshape .cdot').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;b.classList.add('on');b.textContent=++n;
+       if(n<cs.length){pip(String(n)+'.');return}
+       const nm=X.PNAME[n],odd=!v.endsWith('reg')?` Its sides aren’t all the same length, and it’s still ${X.an(nm)}.`:n===4?' A square is a quadrilateral too.':'';
+       pip(`${n}! It has ${n} vertices and ${n} straight sides, so it’s ${X.an(nm)}.${odd}`)})};
+   el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{v=b.dataset.v;paint();pip('Tap each corner to count it.')});
+   paint();pip('Polygons are named by how many sides they have. Pick a shape, and tap each corner to count it. A corner is also called a vertex.')},
+
+ /* Level 5: a polygon is closed, with only straight sides. Tap a card: is it one? */
+ polyornot(c,el){const ITEMS=[{k:'poly',v:'5a',c:'green'},{k:'circle',c:'red'},{k:'poly',v:'6b',c:'yellow'},{k:'opentri',c:'blue'},
+     {k:'poly',v:'3reg',c:'blue'},{k:'curvytri',c:'purple'},{k:'poly',v:'8reg',c:'purple'},{k:'oval',c:'orange'}].map(it=>({s:'big',v:'',...it}));
+   el.innerHTML=`<div class="pcards">${ITEMS.map((it,j)=>`<button class="pcard" data-j="${j}" aria-label="Shape ${j+1}: is it a polygon?">${P({pic:'flat',item:it})}</button>`).join('')}</div>`;
+   el.querySelectorAll('.pcard').forEach(b=>b.onclick=()=>{const it=ITEMS[+b.dataset.j];
+     pip(it.k==='poly'?`Yes, a polygon! It’s closed, with ${X.polyN(it)} straight sides: ${X.an(X.PNAME[X.polyN(it)])}.`:`Not a polygon. ${X.NOTPOLY[it.k][1]}`)});
+   pip('A polygon is a closed shape with only straight sides. Tap each shape. Is it a polygon?')},
+
+ /* Level 5: count a solid's faces, edges and vertices. Faces and edges light up one at a time; tap each vertex. */
+ fev(c,el){let k='cube',m='faces',n=0;const done={};
+   el.innerHTML=`<div class="tool"><div class="bench"><div class="big" id="sol" style="position:relative"></div></div>
+     <div><div class="btns" role="group" aria-label="Pick a solid">${X.P3KINDS.map(x=>`<button class="pbtn" data-k="${x}" aria-pressed="false">${P({pic:'poly3',k:x})}${esc(X.POLY3[x].name)}</button>`).join('')}</div>
+     <div class="btns" role="group" aria-label="What to count">${['faces','edges','vertices'].map(x=>`<button class="btn alt" data-m="${x}" aria-pressed="false">${X.cap(x)}</button>`).join('')}</div>
+     <div class="btns"><button class="btn" id="nextp"></button></div><div class="frow" id="frow" aria-hidden="true"></div><div class="tally" id="tally"></div></div></div>`;
+   const S=()=>X.POLY3[k],nm=()=>S().name;
+   const tally=()=>{const d=done[k]||{};el.querySelector('#tally').innerHTML=['faces','edges','vertices'].map(x=>`<span>${X.cap(x)}: <b>${d[x]!=null?d[x]:'?'}</b></span>`).join('')};
+   const paint=()=>{const L=X.layout3(k),box=el.querySelector('#sol'),lit=m==='faces'&&n?{face:n-1}:m==='edges'&&n?{edges:n}:{};
+     box.innerHTML=P({pic:'poly3',k,opt:{lit}},X.an(nm())+', with dashed lines for the edges at the back')+(m==='vertices'?L.P.map(([x,y],j)=>`<button class="cdot" style="left:${x}%;top:${y}%" data-j="${j}" aria-label="Vertex ${j+1}"></button>`).join(''):'');
+     const nb=el.querySelector('#nextp');nb.hidden=m==='vertices';nb.textContent=m==='faces'?'Next face':'Next edge';
+     el.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));el.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+     box.querySelectorAll('.cdot').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;b.classList.add('on');b.textContent=++n;finishOne(L.P.length)});tally()};
+   const finishOne=total=>{if(n<total){pip(String(n)+'.');return}(done[k]=done[k]||{})[m]=total;tally();
+     pip(m==='faces'?`${total} faces! ${X.cap(X.an(nm()))} has ${X.faceWords(k)}.`:m==='edges'?`${total} edges! ${X.cap(X.an(nm()))} has ${total} edges.`:`${total} vertices! ${X.cap(X.an(nm()))} has ${total} vertices.`)};
+   const start=()=>{n=0;el.querySelector('#frow').innerHTML='';paint();
+     pip(m==='faces'?'A face is a flat side. Tap Next face to light them up one at a time. Some are at the back.':m==='edges'?'An edge is where two faces meet. Tap Next edge to light them up. The dashed ones are at the back.':'A vertex is a corner, where edges meet. Tap each one to count it. Some are at the back.')};
+   el.querySelector('#nextp').onclick=()=>{const total=m==='faces'?S().F.length:S().E.length;if(n>=total){start();return}n++;paint();
+     if(m==='faces'){const kind=S().kinds[n-1];el.querySelector('#frow').insertAdjacentHTML('beforeend',P({pic:'flat',item:{k:kind,c:'yellow',s:'big',v:kind==='rectangle'?'wide':'eq'}}));
+       if(n<total){pip(`${n}. ${X.cap(X.an(kind))}.`);return}}
+     finishOne(total)};
+   el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{k=b.dataset.k;n=0;el.querySelector('#frow').innerHTML='';paint();pip(`${X.cap(X.an(nm()))}, like ${S().like}. Pick faces, edges or vertices to count.`)});
+   el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{m=b.dataset.m;start()});
+   paint();pip('Solids have faces, edges and vertices. Pick a solid, then pick what to count. Dashed lines are the edges at the back.')}};
 
 /* ---------- Practice and the castle share one question card ---------- */
 function frame(){$('#stage').innerHTML=`<div class="card qcard">
