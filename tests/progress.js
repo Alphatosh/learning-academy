@@ -54,7 +54,8 @@ function sum(w){const q=w.document.querySelector('.pf-gate .pf-nick').textConten
   const pr=k.practise.map(x=>x.href);ok(!pr.some(h=>h.endsWith('garden/index.html#1')),'old misses on a level that is mastered are not brought up');
   ok(!pr.some(h=>h.endsWith('garden/index.html#2')),'two misses are not brought up');ok(pr.some(h=>h.endsWith('garden/index.html#3')),'a best game of 1 star is');ok(pr.some(h=>h.endsWith('yard/index.html#1')),'three misses are');
   ok(/last 7 days/.test(text(w,'#view'))===false&&!/0 of the last/.test(k.line),'days played are not claimed before they were noted');w.close();
-  ok(k.next.some(x=>x.href==='code-quest/robot-path/index.html#1-practice'&&/opens “Rocks in the way”/.test(x.why)),'the next level is still locked (its game was won without practising): it points to what opens it');
+  fresh(FOX,{'burrow-p1.stickers':{got:{'path-1':1},at:{}}});w=await open('grown-ups.html');k=w.Progress.child('p1');
+  ok(k.next.some(x=>x.href==='code-quest/robot-path/index.html#1-practice'&&/opens “Rocks in the way”/.test(x.why)),'the next level is still locked (its game was won without practising): it points to what opens it');w.close();
   /* everything mastered */
   fresh(FOX);const all={};w=await open('grown-ups.html');for(const r of w.AcademyMap.ROOMS)if(r.best){const pre=w.AcademyMap.world(r.world).prefix+'p1.';all[pre+r.best]=Object.fromEntries(w.LEVELS[r.path].map(L=>[L.k,3]))}
   all['burrow-p1.stickers']={got:Object.fromEntries(Object.keys(w.Burrow.STICKERS).map(x=>[x,1])),at:{}};w.close();fresh(FOX,all);w=await open('grown-ups.html');k=w.Progress.child('p1');
