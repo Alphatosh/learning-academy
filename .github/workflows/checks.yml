@@ -20,8 +20,8 @@ jobs:
           node-version: 22
       # My Burrow's check plays pages in jsdom. It's put outside the repo, so the site itself keeps no packages.
       - run: mkdir -p /tmp/hv && cd /tmp/hv && npm init -y > /dev/null && npm install --no-audit --no-fund --ignore-scripts jsdom@26
-      # The recorded voice isn't in git: it comes from this repo's "voice" release.
+      # The recorded voice comes from this repo's "voice" branch.
       - run: node shared/voice-make/fetch.js
         env:
-          GH_TOKEN: ${{ github.token }}
+          VOICE_TOKEN: ${{ github.token }}
       - run: node tests/all.js
