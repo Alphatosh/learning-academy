@@ -18,6 +18,7 @@
 <script src="../../shared/academy.js"></script>
 <script src="../../shared/guide.js"></script>
 <script src="../shared/skye.js"></script>
+<script src="../shared/puzzle.js"></script>
 <script src="../../shared/fx.js"></script>
 <script src="../../shared/buddy.js"></script>
 <script src="../../shared/burrow.js"></script>
@@ -99,6 +100,14 @@ a.lvl:hover{border-color:var(--accent)}
 .newstk{width:min(140px,38vw);margin:8px auto 0;animation:stk-in .9s cubic-bezier(.2,1.4,.4,1)}.newstk svg{width:100%;height:auto;display:block}
 @keyframes stk-in{0%{transform:scale(.2) rotate(-30deg);opacity:0}100%{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.newstk{animation:none}}
+/* 🧩 Map puzzle (shared/puzzle.js) */
+.lvl.pzcard{border-style:dashed;border-color:var(--accent)}
+.pz .pz-piece{transition:transform .32s ease;cursor:grab;touch-action:none;transform-origin:0 0;filter:drop-shadow(0 6px 6px rgba(0,0,0,.28))}
+.pz .pz-piece.pz-drag,.pz .pz-piece.pz-still{transition:none}.pz .pz-piece.pz-drag{cursor:grabbing}
+.pz .pz-spot{cursor:pointer}.pz .pz-spot:focus{outline:none}.pz .pz-spot:focus-visible{stroke:#1d1f24;stroke-width:4;stroke-dasharray:none}
+.pz-glow{animation:pzglow 1.1s ease-in-out infinite alternate}@keyframes pzglow{from{opacity:.35}to{opacity:.95}}
+.pzcount{font:800 20px 'Baloo 2',sans-serif;margin:0}
+@media(prefers-reduced-motion:reduce){.pz .pz-piece{transition:none}.pz-glow{animation:none;opacity:.8}}
 </style>
 </head>
 <body>
@@ -172,6 +181,7 @@ function levels(){const best=A.get('can-best',{}),tk=A.tokens();
     if(!isOpen(L))return`<div class="lvl off"><span class="tag soon">🔒 Finish level ${L.n-1}'s train first</span><b>${L.n}. ${esc(L.name)}</b><span class="muted">${esc(L.blurb)}</span></div>`;
     const b=best[L.n]||0,t=tk['geo.ticket.can.'+L.n]||0;
     return`<a class="lvl" href="#${L.n}">${t?`<span class="tag">🎫 ${t} Ticket</span>`:''}<b>${L.n}. ${esc(L.name)}</b><span class="muted">${esc(L.blurb)}</span><span class="stars" aria-label="Best: ${b} of 3 stars">${'★'.repeat(b)}${'☆'.repeat(3-b)}</span>${window.Burrow&&Burrow.has('can-'+L.n)?`<span class="stk" role="img" aria-label="Sticker earned: ${esc(Burrow.STICKERS['can-'+L.n].name)}">${Burrow.svg('can-'+L.n)}</span>`:''}</a>`}).join('');
+  $('#levels').insertAdjacentHTML('beforeend',puzzleCard());
   /* Coach's pick: the most-missed place or fact, back to the Learn card that teaches it (if its level is open). */
   const w=X.coachPick(A.get('miss',{}),band()),k=w&&X.SKILLS[w],L=k&&X.levelOf(k.level);
   $('#pick').innerHTML=k&&isOpen(L)?`<button class="spk" id="coachSay" aria-label="Hear the coach's pick">🔊</button><p style="margin:0"><b>Coach's pick:</b> ${k.fact?`“${esc(k.name)}?”`:`<b>${esc(k.name)}</b>`} was tricky last time.</p><a class="btn" href="#${L.n}-learn-${k.card}">Look again</a>`:'';
@@ -290,7 +300,44 @@ function finishPlay(){if(compass)A.useToken([tokenId()]);const s=misses<=1?3:mis
     `All aboard! The train is full! You earned ${s} star${s>1?'s':''}.`+(stk?` Skye gives you a sticker for your burrow: the ${SK.name}!`:nx?' Tap Next to go on.':''));
   $('#again').onclick=()=>{startPlay();$('#stage').scrollIntoView({block:'start'})}}
 
-function route(){stopTimers();A.hush();const [n,step,...more]=location.hash.slice(1).split('-'),arg=more.join('-');const L=X.LEVELS.find(x=>String(x.n)===n&&isOpen(x));
+/* ---------- 🧩 Map puzzle (shared/puzzle.js): drag all 13 provinces and territories into place ----------
+   Rookies get them west to east with the borders drawn as dashed lines, and a glowing hint after one slip.
+   Pros get them mixed up, on a blank Canada with no borders inside it, a closer drop, and the hint after two slips.
+   No clock. Stars: 3 with up to 2 slips, 2 with up to 5, else 1. A slip counts as a miss for the coach's pick. */
+let pz=null;
+const PZ_ORDER=['BC','AB','SK','MB','ON','QC','NB','NS','PE','NL','YT','NT','NU'];
+const pzName=id=>id==='NT'?'the Northwest Territories':nm(id);
+function puzzleCard(){const b=A.get('can-puzzle',0);
+  return`<a class="lvl pzcard" href="#puzzle"><span class="tag">🧩 Puzzle</span><b>Map puzzle</b><span class="muted">Drag all 13 provinces and territories into their places.</span><span class="stars" aria-label="Best: ${b} of 3 stars">${'★'.repeat(b)}${'☆'.repeat(3-b)}</span></a>`}
+function puzzle(){$('#lvTitle').textContent='🧩 Map puzzle';$('#steps').hidden=true;const pro=band()==='pro',sid=sayId;
+  $('#stage').innerHTML=`<div class="card qcard">
+    <p class="pzcount" id="pzCount"></p>
+    <div class="prompt" id="qPrompt">${BUD?Buddy.html(G.BUDDY,'Skye the snow goose: hear the question again').replace('<button','<button id="qSkye"'):''}<button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p id="qText"></p></div>
+    <div id="pzMap" style="width:100%"></div>
+    <p class="hint">Drag the piece onto the map, or tap the spot where it goes.</p>
+    <div class="done" id="done" hidden></div></div>`;
+  let ask='';const say=()=>A.say(ask);$('#qSay').onclick=say;const sb=$('#qSkye');if(sb)sb.onclick=()=>{fx('pop');skyeFace('happy',900);say()};
+  const live=()=>sid===sayId&&pz;let placed=0;
+  pz=GeoPuzzle.start($('#pzMap'),{M,places:X.PROV,ids:pro?A.shuffle(PZ_ORDER.slice()):PZ_ORDER,joined:pro,tol:pro?34:60,hintAfter:pro?2:1,fs:MO.fs,lakeOver:true,
+    under:MO.under,over:Object.entries(CM.water).map(([t,[x,y]])=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="19" font-style="italic" font-family="Nunito,sans-serif" fill="#1f4f7a" pointer-events="none">${t}</text>`).join(''),
+    pinOf:id=>CM.outside[id]?pin(id,CM.outside[id]):'',label:'Map puzzle of Canada: put each province and territory in its place',
+    onNext:(id,n,t)=>{skyeFace('idle');$('#pzCount').textContent=`Piece ${n} of ${t}`;ask=GeoPuzzle.ask(pzName(id));$('#qText').textContent=ask;say()},
+    onTapPiece:say,
+    onPlace:id=>{skyeFace('happy');fx('right',placed++);A.say(nm(id));Voice.after(()=>{if(live())pz.next()},A.reduce?700:1100)},
+    onMiss:id=>A.miss('geo.can.'+id),
+    onSlip:hint=>{skyeFace('think',60000);fx('wrong');A.say(hint?GeoPuzzle.HINT:GeoPuzzle.SLIP)},
+    onDone:slips=>{const s=slips<=2?3:slips<=5?2:1;A.addStars(s);A.set('can-puzzle',Math.max(A.get('can-puzzle',0),s));
+      ['#qPrompt','#pzCount'].forEach(k=>$(k).hidden=true);$('.qcard .hint').hidden=true;
+      const d=$('#done');d.innerHTML=`<h2>You put Canada together!</h2><div class="bigstars" role="img" aria-label="${s} of 3 stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>
+        <p>All 13 provinces and territories are in their places. You earned ${s} star${s>1?'s':''}.${s<3?' Finish with 2 slips or fewer to get 3 stars.':''}</p>
+        <div class="row" style="justify-content:center"><button class="btn acc" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Back to Globe Trotters</a></div>`;
+      d.hidden=false;A.confetti();fx('done');
+      if(BUD){d.insertAdjacentHTML('afterbegin',Buddy.html(G.BUDDY,'Skye the snow goose, dancing').replace('<button','<button id="doneBuddy" tabindex="-1"'));skyeFace('dance')}
+      A.say(`You put Canada together! You earned ${s} star${s>1?'s':''}.`);$('#again').onclick=()=>{route();$('#stage').scrollIntoView({block:'start'})};d.scrollIntoView({block:'nearest'})}})}
+
+function route(){stopTimers();A.hush();if(pz){pz.stop();pz=null}const [n,step,...more]=location.hash.slice(1).split('-'),arg=more.join('-');const L=X.LEVELS.find(x=>String(x.n)===n&&isOpen(x));
+  if(n==='puzzle'){lv=null;mode='puzzle';$('#vLevels').hidden=true;$('#vLevel').hidden=false;puzzle();scrollTo({top:0});return}
+  $('#steps').hidden=false;
   if(!L){lv=null;mode='';$('#vLevel').hidden=true;$('#vLevels').hidden=false;levels()}
   else{lv=L;$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').textContent=`Level ${L.n}: ${L.name}`;
     if(step==='practice')startPractice();else if(step==='play')startPlay();else learn(arg)}
