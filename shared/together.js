@@ -1,0 +1,277 @@
+/* Something to do together, away from the screen: one short activity for every level (and for each of the Training Arena's skills),
+   shown on the grown-ups' page (grown-ups.html) for what a child is practising. room folder → level → text; {n} is the child's name.
+   Each one is a thing to say or do in a few minutes with what's at home. Keep them short and particular, give the answer when there is
+   one, and use nothing sharp, hot or small enough to swallow for the youngest rooms. tests/progress.js checks that every level has one. */
+window.TOGETHER={
+"math-arcade/lab/":{
+1:"Put out 12 spoons. Ask {n} to share them into 3 equal groups, then 4. How many are in each group?",
+2:"Make a line of 10 steps on the floor with tape or socks. Call out “3 and 4 more” and let {n} jump it.",
+3:"Bundle straws or pencils in tens with an elastic. Ask {n} to show you 23, then 32.",
+4:"Fold a sheet of paper in half, then in half again. Ask {n} to colour one quarter, then find another way to show a half.",
+5:"Look for rows at home: an egg carton, a muffin tin, window panes. Ask {n} how many rows, how many in each, and how many in all.",
+6:"Say “7 is the same as 5 and something”. Ask {n} for the missing number, then let {n} make one up for you.",
+7:"Tip out some change. Ask {n} to make 75 cents, then make it again with fewer coins."},
+"math-arcade/arena/":{},
+"math-arcade/shapes/":{
+1:"Go on a shape walk through the house. Take turns: one names a shape, the other finds it.",
+2:"Collect a can, a ball and a box. Ask {n} to guess which will roll and which will stack, then try each one.",
+3:"Sort a few toys into two piles by a secret rule, like “has wheels”. Can {n} guess the rule? Then swap.",
+4:"Press the end of a can, a box and a cup into play dough. Ask {n} which one made each print.",
+5:"Hold up a cereal box. Ask {n} to count its faces, edges and corners. (6, 12 and 8.) Then try a tissue box or a toy tent."},
+"math-arcade/graphs/":{
+1:"Sort a pile of socks together. Ask {n} to choose the rule, then count how many are in each group.",
+2:"Stand at a window for five minutes. Ask {n} to make a tally mark for every car, dog and person that goes by.",
+3:"Take turns saying things that are certain, likely, unlikely or impossible today. “It will snow” is a good first one.",
+4:"Ask everyone at home for their favourite supper. {n} can draw a bar for each one and tell you which won, and by how many.",
+5:"Count something big together, like books on a shelf. Draw one book for every 10. What should {n} draw for 5 more? (Half a book.)",
+6:"For three days, note how many minutes you and {n} each read. Draw your bars side by side and find the day with the biggest difference.",
+7:"Flip a coin 20 times. Ask {n} to guess how many heads first, keep count, and write the result as a fraction.",
+8:"Note the outdoor temperature morning, noon and night for two days. {n} can draw the line graph and find where it changed fastest."},
+"reading-town/garden/":{
+1:"Say “sun”, slowly: sss, u, nnn. Ask {n} which sound came first. Then try “ten”, “pan” and “ant”.",
+2:"In the kitchen, ask {n} to find one thing that starts like “map”, one like “dog” and one like “cat”.",
+3:"Pick one letter: h, b or f. See who can spot three things that start with its sound before supper.",
+4:"Say “van”, “jam”, “web” and “zip”. Ask {n} for the first sound in each. Then look for one of those letters on a cereal box.",
+5:"Play I spy with sounds: “I spy something that starts with mmm.” Then let {n} do the spying."},
+"reading-town/harbor/":{
+1:"Say “cat, hat, sun”. Ask {n} which one doesn’t rhyme. Then make up a silly line together, like “The cat sat on my hat”.",
+2:"Say “duck, truck, moon”. Ask {n} which one doesn’t rhyme, then draw the duck driving the truck.",
+3:"Say “van”. Ask {n} for a word that rhymes, like “can” or “pan”. Keep taking turns until someone gets stuck.",
+4:"Say “pig”, “hop” and “ten”. Ask {n} for one rhyme for each.",
+5:"On the next drive, name something you see and ask {n} for a word that rhymes. Made-up words count."},
+"reading-town/yard/":{
+1:"Say “cat”. Ask {n} what word it makes if the last sound changes to p. (Cap.) Then turn “cap” into “map”.",
+2:"Say “sit”. Ask {n} what word it makes if the last sound changes to p. (Sip.) Then turn “sip” into “lip”.",
+3:"Say “hot”. Ask {n} what word it makes if the last sound changes to p. (Hop.) Then turn “hop” into “mop”.",
+4:"Say “cup”. Ask {n} what word it makes if the last sound changes to t. (Cut.) Then turn “cut” into “nut”.",
+5:"Say “bed”. Ask {n} to change the first sound to make “red”, then “fed”. Write the three words and look at what stays the same.",
+6:"Write “cat” on paper. Take turns changing one letter to make a new word. How long can you and {n} keep going?",
+7:"Say “ship” and “chip”. Ask {n} to point to the boat or the snack: draw both first. Then try “thin” and “chin”."},
+"reading-town/bridge/":{
+1:"Say “top”. Ask {n} to put an s in front. (Stop.) Then try “pin” and “lip”.",
+2:"Say “lock”. Ask {n} to put a c in front. (Clock.) Then try “lap” with a c, and “rip” with a t.",
+3:"Look around the house for things that end like “hand”, “lamp” or “sink”. Say each one slowly so {n} hears both end sounds.",
+4:"Write “cap”, “kit”, “hop” and “cub”. Ask {n} to add an e to the end of each and read the new words.",
+5:"Open a favourite book. Ask {n} to find three words that start with two consonants, like “st” or “tr”, and read them to you."},
+"reading-town/speedway/":{
+1:"Write “the”, “is”, “see” and “go” on scraps of paper and hide them in one room. {n} reads each one when it’s found.",
+2:"Write “you”, “said”, “was” and “look” on paper. Turn them face down. {n} turns one over, reads it and uses it in a sentence.",
+3:"Pick one word, like “they” or “what”. In tonight’s book, ask {n} to tap the page each time it comes up.",
+4:"Read a page of a book together. You read, and stop before each small word so {n} can read it."},
+"reading-town/library/":{
+1:"Hide a toy in, on or under something. Give {n} a written clue to read, like “It is in the box”.",
+2:"Look out a window together. {n} says “I see…” and you guess what it is. Then write one of the sentences down.",
+3:"Ask {n} to tell you one of the stories: who was in it, what went wrong, and how it ended.",
+4:"Find something big and something little. Help {n} write a label for each, like “a big mop”, then read them back.",
+p1:"Ask {n} about something you’ve lost at home. Where was it last? Where could it be? Then go and look.",
+p2:"Tell {n} about the worst storm you remember. Then ask which story on this shelf had weather like it.",
+p3:"Ask {n} what grew in one of the stories and what helped it. Then check on a plant at home or outside.",
+p4:"Tell {n} about a time you were nervous and did it anyway. Then ask who was brave in the stories, and how."},
+"music-studio/keys/":{
+1:"At any keyboard, ask {n} to find a group of two black keys. C is the white key just to the left. How many Cs can you find?",
+2:"At any keyboard, ask {n} to find a group of three black keys. F is the white key just to the left. Then find G, A and B.",
+3:"Name a letter from A to G and ask {n} to play it. No keyboard? Say the letters in order from C, forwards and backwards."},
+"music-studio/notes/":{
+1:"Draw five lines on paper. Ask {n} to put middle C on its own short line below them, then D and E above it.",
+2:"The spaces on the treble staff spell F, A, C, E from the bottom up. Draw five lines and ask {n} to mark all four.",
+3:"Draw five lines on paper. Point to the top line, F, and the space below it, E. Ask {n} which note comes next going down. (D.)",
+4:"Notes can spell words. Ask {n} to draw “CAB” or “BED” on five lines, then make up one for you to read."},
+"music-studio/rhythm/":{
+1:"Clap ta, ta, shh, ta: clap, clap, open hands, clap. Ask {n} to copy, then make one up for you.",
+2:"Clap some names. “Emma” is two quick claps, “Jack” is one longer one. Try {n}, then everyone in the family.",
+3:"Put on a favourite song. Ask {n} to clap once and hold hands together for two beats, all the way through."},
+"music-studio/ear/":{
+1:"Hum two notes, one high and one low. Ask {n} to stand up tall for the high one and crouch for the low one.",
+2:"Tap a short pattern on the table, then tap it again the same or changed. {n} says “same” or “different”. Then swap.",
+3:"Hum a note, then slide just a little higher or lower. Can {n} hear which way it went?"},
+"music-studio/play/":{
+1:"Sing “Hot Cross Buns” together. Ask {n} to show the notes with a hand: high, middle, low.",
+2:"Sing “Mary Had a Little Lamb” together. Then hum it and stop partway. Can {n} hum the next note?",
+3:"Hum “Ode to Joy” together. Ask {n} to raise a hand when the tune goes up and lower it when it comes down."},
+"music-studio/sing/":{
+1:"Hum one note and hold it. Ask {n} to join in on the same note. Then let {n} pick the note.",
+2:"See who can hold one note the longest without it wobbling. Take a slow breath first.",
+3:"Be sirens. Slide your voices from low to high and back down, starting together.",
+4:"Sing a tiny tune with three notes on “la”. {n} sings it back, then makes one up for you.",
+5:"Sing do, re, mi, fa, so, la, ti, do going up the stairs, one step for each note. Then come back down."},
+"writing-workshop/trace/":{
+1:"Pour a little salt or flour on a tray. Ask {n} to write l, i and t in it with a finger.",
+2:"Draw a big c on paper. Ask {n} to turn it into an a, then a d, then a g. They all start the same way.",
+3:"Write n, m and h in the air with big arms. Say it as you go: down, up and over.",
+4:"Trace u, e or s on {n}’s back with your finger. Can {n} guess the letter? Then swap.",
+5:"Use craft sticks or pencils to build v, w, x and k. Ask {n} to point to every line that slants.",
+6:"Look for capitals on a cereal box. Ask {n} to find an L, a T and an E, and copy them.",
+7:"Roll play dough into snakes. Ask {n} to bend them into C, S and B.",
+8:"Use craft sticks or pencils to build A, M and N. Ask {n} how many sticks each one takes.",
+9:"Ask {n} to write your phone number on paper as you say it, one number at a time.",
+10:"Ask {n} to write the shopping list for one meal, or to sign the next card you send."},
+"writing-workshop/sentence/":{
+1:"Say a name, like “Grandma”. Ask {n} to finish it with something that person does. Take turns, the sillier the better.",
+2:"Play “What can it do?” Say “A frog”. {n} answers with a sentence: “A frog can jump.”",
+3:"Say “The dog ran”. Ask {n} to add a word that tells about the dog. Keep adding, one word each.",
+4:"Put a toy somewhere odd. Ask {n} to write or say one sentence that tells where it is.",
+5:"At supper, {n} asks everyone one question. It has to start with who, what, where, when or why.",
+6:"Say “I like snow, but…” and let {n} finish it. Then try “I like snow, and…”.",
+7:"Say “dog the ran fast” and ask {n} to put it right. Then let {n} mix up a sentence for you."},
+"writing-workshop/fixit/":{
+1:"Read a page aloud without stopping at the periods. Ask {n} to tell you where you should have stopped.",
+2:"Write “i saw sam on monday.” Ask {n} to find the three letters that should be capitals. (I, S and M.)",
+3:"Say a mix of sentences, some asking and some telling. {n} draws a question mark in the air for each one that asks.",
+4:"Write “Watch out” and “I had toast”. Ask {n} which one needs an exclamation mark, and to read it that way.",
+5:"Ask {n} to write the names of three people and one place you know. Check each one starts with a capital.",
+6:"Ask {n} to write one sentence listing three things for lunch. Where do the commas go?",
+7:"Say “do not”, “it is” and “I am”. Ask {n} for the short form of each, and where the apostrophe goes.",
+8:"Ask {n} what someone said today. Write it down together and put quotation marks around just the words they said."},
+"code-quest/robot-path/":{
+1:"You’re the robot. {n} gives you one step at a time, like “forward” or “turn left”, to get you to the couch.",
+2:"Put two cushions on the floor as rocks. {n} says all the steps to get around them before you move.",
+3:"Write four steps to a door, with one wrong. Walk them exactly. Can {n} find the bad step and fix it?",
+4:"Put out three toys. Ask {n} for the shortest path that picks up all three, then count your steps."},
+"code-quest/loop-land/":{
+1:"Say “Clap 3 times” instead of “clap, clap, clap”. Ask {n} for a shorter way to say “hop, hop, hop, hop”.",
+2:"Climb the stairs saying “step, up, step, up”. Ask {n} which two words keep repeating.",
+3:"Take turns making a move and a number, like “spin 2 times”. Change only the number. What changes?",
+4:"Ask {n} to tell you how to set the table for everyone using the word “repeat”."},
+"code-quest/block-builder/":{
+1:"Stand facing {n}. Ask {n} to steer you to the kitchen with only “forward” and “turn left” or “turn right”.",
+2:"Walk in a square together: forward 4, turn, and again. Ask {n} how many times you repeat it. (4.)",
+3:"Walk down the hall. {n} calls the rule: “If there’s something in the way, go around it. If not, keep going.”",
+4:"Ask {n} for directions to walk twice around the table, in as few words as possible."},
+"code-quest/turtle/":{
+1:"Ask {n} to be the turtle. Give two moves, like “forward 3 steps, turn right”, and see what shape the path makes.",
+2:"Walk in a triangle, then a square. Ask {n} how many turns each one took to face the same way again.",
+3:"Draw a row of three squares without lifting the pencil. Then ask {n} where lifting it would help.",
+4:"Make up a word for a set of moves, like “zig” for step, turn, step. Ask {n} to use it in a dance.",
+5:"Write three commands, like “forward 5”. {n} walks them. Then swap, and check each word is spelled exactly.",
+6:"Make up a command with a number, like “hop 4”. Ask {n} what else could take a number, and try it."},
+"code-quest/game-maker/":{
+1:"Play “when I clap, you jump”. Then ask {n} to make a new rule: “When you…, I…”.",
+2:"Ask {n} to draw two characters and tell you what each one should do when it’s tapped.",
+3:"Play catch and keep score out loud. Ask {n} what should add a point, and what should take one away.",
+4:"Pick a game you both know. Ask {n} how you win, how you lose, and what makes it hard.",
+5:"Ask {n} to teach you the game they’re making. Play it once and say one thing you liked."},
+"code-quest/python/":{
+1:"Ask {n} to show you one line of code and tell you exactly what it does. Then guess what the next line does.",
+2:"Ask {n}: if a computer counts range(5), which numbers does it say? (0, 1, 2, 3 and 4.)",
+3:"Take turns making if rules for the day: “If it’s cold, wear a hat, or else carry it.”",
+4:"Ask {n} what angle the turtle turns to draw a square, and a triangle. (90 and 120 degrees.) Walk one to check.",
+5:"Put a sticky note that says “score” on a cup. Add and remove coins. Ask {n} what score is now.",
+6:"Name a chore, like “tidy”. Ask {n} to list its steps. From now on the one word means all of them."},
+"code-quest/kitchen/":{
+1:"Ask {n} to tell you how to make toast, one step at a time. Do exactly what you hear.",
+2:"Make a sandwich together. {n} says the steps first, and you both check whether any are missing.",
+3:"Mix up four books of different sizes. Ask {n} to sort them by swapping two at a time. Count the swaps.",
+4:"Line up six cans or jars. Ask {n} to put them in order of height, swapping two at a time. Try to beat your count."},
+"code-quest/binary/":{
+1:"Write 4, 2 and 1 on three cards. Ask {n} which ones to turn face up to make 5. (4 and 1.) Then try 6 and 7.",
+2:"Write 8, 4, 2 and 1 on cards. Ask {n} to make 10. (8 and 2.) What’s the biggest number you can make? (15.)",
+3:"Write 16, 8, 4, 2 and 1 on cards. Ask {n} to make today’s date, like 18 for the 18th. (16 and 2.)",
+4:"Let A be 1, B be 2 and so on. Ask {n} to write the first letter of your name in 1s and 0s."},
+"code-quest/inside/":{
+1:"Look at a phone or laptop together. Ask {n} which part is like the brain, and what the screen is for.",
+2:"Walk through the house and name things that take something in and things that give something out. A doorbell does both.",
+3:"Ask {n} what’s in memory and what’s in storage: the game you’re playing now, or last summer’s photos?",
+4:"Pretend a computer has no sound. Ask {n} what you should check first, second and third."},
+"code-quest/safe/":{
+1:"Make up a strong pretend password together from three random words. Ask {n} who is allowed to know a real one.",
+2:"Name things one at a time: your address, a favourite colour, your school. {n} says “private” or “fine to share”.",
+3:"Ask {n} what they’d do if a message said “You won a prize, click here!” Agree on who to tell."},
+"science-explorers/senses/":{
+1:"At a meal, ask {n} to name one thing to see, hear, smell, touch and taste.",
+2:"Ask {n} to close their eyes. Make a sound or hold out something to smell. Which sense found it?",
+3:"Put something soft or bumpy in a bag. {n} feels it without looking and guesses what it is.",
+4:"Go outside for two minutes and stay quiet. Then ask {n} what they heard, smelled and felt."},
+"science-explorers/float/":{
+1:"Fill the sink. Before you drop in each thing, like a spoon, a cork or an apple, ask {n}: float or sink?",
+2:"Find two things about the same size, like a wooden spoon and a metal one. Ask {n} which will float, then try.",
+3:"Drop a ball of foil in water, squeezed tight. Then shape another piece into a boat. Ask {n} why one floats.",
+4:"At bath time, let {n} pick five things that are safe to get wet, guess float or sink for each, and test them."},
+"science-explorers/weather/":{
+1:"Look out the window together each morning this week. {n} draws the weather, and you put the pictures in a row.",
+2:"Check tomorrow’s weather tonight. Ask {n} to put out the right clothes for it.",
+3:"Look at a tree near home. Ask {n} what it looked like last season and what it will do next.",
+4:"Ask {n} to be the weather reporter at supper: today’s weather, what to wear, and which season it is."},
+"science-explorers/plants/":{
+1:"Check on a plant together. Ask {n} what it needs today: light, water, or just time.",
+2:"Put a dry bean in a damp paper towel in a clear bag by a window. Ask {n} to draw it every two days.",
+3:"At supper, ask {n} which part of the plant you’re eating. Carrots are roots, lettuce is leaves, celery is stalks.",
+4:"Look at a plant or weed outside. Ask {n} to name each part and say what it does."},
+"physics-lab/forces/":{
+1:"Prop a board or a big book on a stack. Let {n} roll a toy car down, then add a book. What changes?",
+2:"Slide a toy car across the floor, then across a towel. Ask {n} why one stops sooner.",
+3:"Push an empty box, then the same box with books in it. Ask {n} which needs the bigger push, and why.",
+4:"Hold a rope or towel and pull gently against {n}. Ask what has to happen for it to stay still."},
+"physics-lab/magnets/":{
+1:"Find two fridge magnets with flat backs. Ask {n} to feel which ways they pull together and which ways they push or slip.",
+2:"Take a fridge magnet around the house. Ask {n} to guess first: will it stick to the spoon, the can, the door handle?",
+3:"Hold a paper clip to a magnet through one sheet of paper. Ask {n} how many sheets it takes before it drops.",
+4:"Open a compass app or a real compass outside. Ask {n} to find north, then point to school, or to Grandma’s."},
+"physics-lab/light/":{
+1:"In a dark room, shine a flashlight at a wall. Ask {n} to block the light with a hand, and say why it can’t bend around.",
+2:"Make hand shadows with a flashlight. Ask {n} how to make the shadow bigger without changing hands. (Move closer to the light.)",
+3:"On a sunny day, mark the end of {n}’s shadow in the morning, at noon and after school. When is it shortest?",
+4:"Use a small mirror to bounce a flashlight beam onto a spot {n} picks. Then let {n} aim. Never use the sun."},
+"physics-lab/circuits/":{
+1:"Open a flashlight and take the batteries out. Ask {n} why it won’t light, and what makes the path whole again.",
+2:"Count the switches in one room together. Ask {n} what happens inside when a switch is turned off.",
+3:"Find a charger cord. Ask {n} why it’s metal inside and plastic outside. Just look: no taking it apart.",
+4:"Turn off one light in a room with several. Ask {n} why the others stay on. (Each has its own loop.)"},
+"physics-lab/machines/":{
+1:"Hunt for simple machines at home. A ramp, a doorknob, a screw and a zipper all count. See if {n} can find four.",
+2:"Lay a ruler over a pencil and put a coin on one end. Ask {n} to lift it with one finger, then move the pencil and try again.",
+3:"Hold a broom level and loop a rope over it, tied to a bag. Let {n} pull down to lift the bag. Is that easier than lifting it up?",
+4:"Compare a steep path and a long gentle one to the same place. Ask {n} which is easier, and what you give up for it."},
+"biology-lab/habitats/":{
+1:"Watch a bird or squirrel for a few minutes. Ask {n} where it gets its food, water and shelter.",
+2:"Pick an animal together. Ask {n} for one body feature it has and how that helps it live where it does.",
+3:"Ask {n} what three animals near you do in winter: leave, sleep, or stay and cope. Look up the one you’re not sure of.",
+4:"Ask {n} why Arctic hares are white in winter, and what might happen to a brown one on snow."},
+"chemistry-lab/states/":{
+1:"In the kitchen, take turns finding a solid, a liquid and a gas. Ask {n} what’s in the bubbles in a fizzy drink.",
+2:"Put an ice cube on a plate and another in your hand. Ask {n} which will melt first, and why.",
+3:"Put a drop of water on a dark plate and leave it. Ask {n} where the water went when it’s gone.",
+4:"Put a little salt on one ice cube and none on another. Ask {n} to guess what will happen, then check in ten minutes."},
+"globe-trotters/continents/":{
+1:"Find a map or globe. Name a food or animal and ask {n} which continent it comes from. Check together.",
+2:"Look at a map. Ask {n} which oceans you’d cross to get to Japan, and to England.",
+3:"Take turns with clues: “It’s the coldest continent.” “It’s the biggest ocean.” The other person answers.",
+4:"Ask {n} to plan a trip around the world with four stops, naming the continent for each and the oceans between."},
+"globe-trotters/canada/":{
+1:"Name a province or territory where you know someone, or have been. Ask {n} to find it on a map and name one beside it.",
+2:"Ask {n} which province is smallest and which territory is biggest. (Prince Edward Island and Nunavut.) Then find them on a map.",
+3:"Say a province and ask {n} for its capital. Start with your own, then one you’ve both forgotten. Look it up together.",
+4:"Plan a drive from your province to the ocean. Ask {n} to name each province you’d go through."},
+"measure-lab/compare/":{
+1:"Line up three stuffed toys. Ask {n} which is tallest and which is shortest. Then stand back to back yourselves.",
+2:"Find two spoons or pencils. Ask {n} to line up one end of each first, then say which is longer.",
+3:"Hold a full can in one hand and a bag of chips in the other. Ask {n} which is heavier, and if bigger always means heavier.",
+4:"Give {n} two different cups at bath time. Which holds more? Pour one into the other to find out.",
+5:"Ask {n} to put three shoes from your family in order, shortest to longest."},
+"measure-lab/clock/":{
+1:"Next time it’s exactly an hour, like 4 o’clock, ask {n} where the two hands point.",
+2:"At half past, look at a clock with hands. Ask {n} why the short hand is between two numbers.",
+3:"Tell {n} “We leave at quarter to 5.” Ask what the clock will look like, and let {n} tell you when it’s time.",
+4:"Point to numbers on a clock and count by fives together. Ask {n} how many minutes the 7 stands for. (35.)",
+5:"Ask {n} for the exact time on a clock with hands, three times today. Check it against your phone."},
+"measure-lab/ruler/":{
+1:"Ask {n} to measure the table with spoons, end to end with no gaps. How many spoons long is it?",
+2:"Measure the hallway in your steps, then in {n}’s. Ask {n} why the numbers are different.",
+3:"Ask {n} to measure three things in centimetres. Watch that the 0 on the ruler is at the end of each one.",
+4:"Guess how many metres long your living room is. Then measure it with {n}. Who was closer?",
+5:"Ask {n} to find the distance all the way around a book. Measure two sides, then work out the rest.",
+6:"Measure a coin, a key and a fingernail with {n} in millimetres. Which is closest to 1 centimetre?"}
+};
+/* The Training Arena teaches skills, not levels: skill → text */
+window.TOGETHER["math-arcade/arena/"]={
+"count-on":"Roll two dice, or draw two cards up to 5. Ask {n} to start from the bigger number and count on.",
+"count-back":"Put out 8 crackers. {n} eats 3. How many are left? Say it as a number sentence together.",
+"make-ten":"Say a number under 10. {n} says what it needs to make 10. Then use it: 8 + 5 is 8 + 2 + 3.",
+"place-value":"Say 34 + 20. Ask {n} which part of the number changes. Then try 34 + 2, and 34 + 22.",
+"times":"Pick one times table for the week. Ask {n} two facts from it each time you go through a doorway together.",
+"share":"Say 24. Ask {n} to share it between 2, 3, 4 and 6 people. Which times fact helps each time?",
+"equals":"Say “8 + 4 is the same as 10 + something”. Ask {n} for the number. (2.) Then let {n} set one for you.",
+"fractions":"Cut two sandwiches, one into halves and one into quarters. Ask {n} which is more: one half or three quarters?",
+"integers":"Say “It’s −12 this morning and it warms up 5 degrees.” Ask {n} for the new temperature. (−7.) Then make up another.",
+"order":"Write 2 + 3 × 4. You and {n} each work it out. (14.) Then put brackets around 2 + 3 and try again. (20.)",
+"negatives":"Draw a number line from −5 to 5. Start at 2 and ask {n} to hop back 4. Where did you land? (−2.)"
+};
