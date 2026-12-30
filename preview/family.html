@@ -19,7 +19,7 @@
 <style>
 /* The grown-ups' page: how each child is doing, at a glance. The first screen answers three things for one child: how it's
    going, what could use a little more practice, and what to try next, each with a button that opens the right room as that
-   child. Then every subject (tap one to see its rooms and levels), and the settings folded away at the bottom.
+   child. Then one thing to do together away from the screen (shared/together.js), every subject (tap one to see its rooms and levels), and the settings folded away at the bottom.
    What it says comes from shared/progress.js, which only reads saves already on this device. The page changes something only
    when a grown-up sets a grade or resets a world (both after the grown-up check). Looking at a child doesn't change who's
    playing; opening a room from here does, because that child is about to play. Self-contained, like the hub. */
@@ -56,7 +56,7 @@ main .wrap{padding-top:14px;padding-bottom:40px;display:grid;gap:14px}
 .soft{color:var(--soft)}.small{font-size:15px}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:10px 0 0;padding:0;list-style:none;max-width:420px}
 .week li{display:grid;justify-items:center;gap:3px;font-size:14px;color:var(--soft)}
-.week i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 16px/1 Nunito,sans-serif;border:2px solid var(--none)}
+.week i{min-width:32px;height:32px;padding:0 4px;border-radius:99px;display:grid;place-items:center;font:800 15px/1 Nunito,sans-serif;border:2px solid var(--none)}
 .week .yes i{background:var(--sky);border-color:var(--sky);color:#fff}
 .week .now{color:var(--ink);font-weight:800}
 .two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start}
@@ -70,6 +70,7 @@ main .wrap{padding-top:14px;padding-bottom:40px;display:grid;gap:14px}
 .go .do{grid-column:3;grid-row:1/span 2;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--sun);color:#2e2300}
 .go .do svg{width:18px;height:18px}
 .practise .go a{background:var(--tint)}
+.tg{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-top:10px}
 .more{margin-top:8px}.more summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .sub{border-top:2px solid var(--line)}
 .sub summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0;cursor:pointer;list-style:none;min-height:60px}
@@ -145,7 +146,7 @@ ul.note{padding-left:20px}ul.note li{margin-bottom:6px}
     <h4>Use without internet</h4>
     <p class="note" id="vsaved" style="margin-top:0">Checking what’s saved…</p>
     <div class="speeds">
-      <button class="btn" type="button" id="vsave">Save every voice on this device (about <span id="vsize">197</span> MB)</button>
+      <button class="btn" type="button" id="vsave"><span>Save every voice (about <span id="vsize">197</span> MB)</span></button>
       <button class="btn" type="button" id="vstop" hidden>Stop saving</button>
       <button class="btn" type="button" id="vremove" hidden>Remove saved voices</button>
     </div>
@@ -181,11 +182,14 @@ function sampleFamily(now=Date.now()){
   /* days: {days ago: [rooms]}; the last visit to each room and the day record both come from it */
   const played=(id,days,since)=>{const last={},d={};Object.keys(days).map(Number).sort((a,b)=>b-a).forEach(n=>{d[key(at(n))]=days[n];days[n].forEach((r,i)=>{last[r]=at(n,1-i*.2)})});
     put(`hub-${id}.played`,last);put(`hub-${id}.days`,{since:key(at(since)),d})};
+  /* minutes a day, by world: {days ago: {world: minutes}} */
+  const time=(id,days,since)=>put(`hub-${id}.time`,{since:key(at(since)),d:Object.fromEntries(Object.entries(days).map(([n,w])=>[key(at(+n)),Object.fromEntries(Object.entries(w).map(([k,m])=>[k,m*60]))]))});
   const Y='reading-town/',MA='math-arcade/',ME='measure-lab/',SC='science-explorers/',CQ='code-quest/',PH='physics-lab/';
 
   /* Maya, Grade 1 */
   put('meas-p1.grade',{g:1,y});
   played('p1',{0:[Y+'yard/'],1:[ME+'clock/',Y+'yard/'],3:[SC+'weather/',MA+'lab/'],5:[Y+'garden/',ME+'clock/'],9:[SC+'weather/'],12:[Y+'garden/',Y+'harbor/']},20);
+  time('p1',{0:{'reading-town':14},1:{'measure-lab':12,'reading-town':9},3:{'science-explorers':11,'math-arcade':16},5:{'reading-town':8,'measure-lab':10}},20);
   put('hub-p1.won',{[Y+'garden/']:{4:at(12),5:at(5)},[Y+'yard/']:{3:at(9),4:at(1)},[ME+'clock/']:{1:at(5),2:at(1)},[SC+'weather/']:{1:at(9)}});
   put('academy-p1.stars',41);put('academy-p1.read-best',{1:3,2:3,3:3,4:3,5:3});put('academy-p1.read-rhyme-best',{1:3,2:3,3:2});put('academy-p1.read-yard-best',{1:3,2:3,3:3,4:3});
   put('academy-p1.tokens',{'read.crane.5':1});put('academy-p1.miss',{'read.build.e':5,'read.rhyme.an':1});
@@ -196,12 +200,14 @@ function sampleFamily(now=Date.now()){
   /* Leo, Kindergarten: tries a lot, and two things aren't clicking */
   put('meas-p2.grade',{g:0,y});
   played('p2',{0:[Y+'garden/'],1:[Y+'garden/',MA+'graphs/'],2:[MA+'graphs/'],4:[Y+'garden/']},14);
+  time('p2',{0:{'reading-town':9},1:{'reading-town':12,'math-arcade':6},2:{'math-arcade':7},4:{'reading-town':15}},14);
   put('academy-p2.stars',7);put('academy-p2.read-best',{1:3,2:1});put('academy-p2.tokens',{'read.sounds.1':0,'read.sounds.2':1});put('academy-p2.miss',{'read.letter.d':6,'read.letter.g':4,'read.letter.m':1});
   put('arcade-p2.stars',2);put('arcade-p2.graphs-best',{1:1});put('arcade-p2.miss',{'data.sort.rule':4,'count-on':1});put('hub-p2.won',{[Y+'garden/']:{1:at(13)}});
 
   /* Ava, Grade 4 */
   put('meas-p3.grade',{g:4,y});
   played('p3',{0:[PH+'circuits/',CQ+'turtle/'],2:[PH+'circuits/'],3:['globe-trotters/canada/'],6:[CQ+'turtle/'],10:[PH+'magnets/']},30);
+  time('p3',{0:{'physics-lab':18,'code-quest':17},2:{'physics-lab':24},3:{'globe-trotters':31},6:{'code-quest':22}},30);
   const st={};for(const[n,d]of[['magnets-1',12],['magnets-2',12],['magnets-3',11],['magnets-4',10],['circuits-1',2],['circuits-2',0],['turtle-1',9],['turtle-2',6],['blocks-1',20],['blocks-2',20],['blocks-3',19],['blocks-4',18],['can-1',3],['can-2',3]])st[n]=at(d);
   put('burrow-p3.stickers',{got:st,at:{}});put('phys-p3.stars',38);put('phys-p3.magnets-done',{1:true,2:true,3:true,4:true});put('phys-p3.circuits-done',{1:true,2:true});put('code-p3.turtle-done',{1:true,2:true});put('code-p3.blocks-done',{1:true,2:true,3:true,4:true});put('code-p3.stars',52);put('geo-p3.stars',12);put('geo-p3.can-best',{1:3,2:3,3:2});put('phys-p3.miss',{'phys.conductors':2});put('code-p3.tokens',{'code.turtle.3':1});
   put('hub-p3.won',{'globe-trotters/canada/':{1:at(3),2:at(3)}});
@@ -311,7 +317,7 @@ function daysMap(id){const m=readMap(daysKey(id));return{since:m.since||'',d:m.d
 const wonMap=id=>readMap(wonKey(id));
 /* v and old: what a world is saving under k, and what was there (as saved text), so a level that just reached 3 stars is seen */
 function played(world,k,v,old){if(!canSave||NOTPLAY.test(String(k||'')))return;const room=here();if(!room||!room.includes('/'))return;
-  const id=current().id,t=Date.now(),tag=id+' '+room;
+  const id=current().id,t=Date.now(),tag=id+' '+room;if(clock)active=t;
   if(v&&typeof v==='object'&&/-best$/.test(k)){let was={};try{was=JSON.parse(old)||{}}catch(e){}
     const now=Object.keys(v).filter(n=>v[n]>=3&&!(was[n]>=3));
     if(now.length){const w=wonMap(id),r=w[room]=w[room]||{};now.forEach(n=>{r[n]=r[n]||t});ls.set(wonKey(id),JSON.stringify(w))}}
@@ -320,8 +326,28 @@ function played(world,k,v,old){if(!canSave||NOTPLAY.test(String(k||'')))return;c
   const D=daysMap(id),day=dayOf(t),list=D.d[day]=D.d[day]||[];
   if(!list.includes(room)){list.push(room);D.since=D.since||day;Object.keys(D.d).sort().slice(0,-DAYS).forEach(x=>delete D.d[x]);ls.set(daysKey(id),JSON.stringify(D))}}
 
+/* Time played: how long a room was open and in use, for the grown-ups' page. hub-p1.time holds
+     {since:'2026-12-30', d:{'2026-12-30':{'reading-town':540, ...}}}   seconds for each world on each day, for the last 60 days
+   The clock starts at the first tap or key in a room. It runs while the page is showing and something happened in the last
+   IDLE ms (a tap, a key, the mouse moving, a save, or a guide talking), and stops when the tablet is put down or another app opens.
+   It is saved about twice a minute and when the page is left. The hub, a world's front page and the grown-ups' page don't count. */
+const TICK=10000,IDLE=90000,timeKey=id=>'hub-'+id+'.time';let clock=0,ticked=0,active=0,pend={};
+function timeMap(id){const m=readMap(timeKey(id));return{since:m.since||'',d:m.d&&typeof m.d==='object'?m.d:{}}}
+const inRoom=()=>/^[^/]+\/[^/]+\//.test(here())?here().split('/')[0]:'';
+function saveTime(){for(const[tag,s]of Object.entries(pend)){const[id,day,w]=tag.split(' ');if(s<1||!find(id))continue;
+    const T=timeMap(id),d=T.d[day]=T.d[day]||{};d[w]=Math.round((+d[w]||0)+s);T.since=T.since||day;Object.keys(T.d).sort().slice(0,-DAYS).forEach(x=>delete T.d[x]);ls.set(timeKey(id),JSON.stringify(T))}
+  pend={}}
+function tick(){const t=Date.now(),w=inRoom(),gone=t-ticked;ticked=t;if(window.Voice&&window.Voice.busy&&window.Voice.busy())active=t;
+  /* a gap much longer than a tick means the device slept: that isn't playing */
+  if(w&&gone>0&&gone<TICK*3&&t-active<IDLE){const tag=current().id+' '+dayOf(t)+' '+w;pend[tag]=(pend[tag]||0)+gone/1000;if(pend[tag]>=30)saveTime()}
+  if(t-active>=IDLE)stopClock()}
+function stopClock(){if(clock)clearInterval(clock);clock=0;saveTime()}
+function inUse(){if(!canSave)return;active=Date.now();if(!clock&&!document.hidden&&inRoom()){ticked=active;clock=setInterval(tick,TICK)}}
+if(typeof addEventListener==='function'){for(const e of['pointerdown','keydown','pointermove'])addEventListener(e,inUse,{passive:true,capture:true});
+  const leave=()=>{if(clock){tick();stopClock()}};addEventListener('pagehide',leave);document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()})}
+
 function emit(){document.dispatchEvent(new CustomEvent('academy-profile',{detail:current()}))}
-function select(id){S=load();if(!find(id))return false;const changed=current().id!==id||!picked();ss.set(TAB,id);S.current=id;save();paintChips();emit();return changed}
+function select(id){S=load();if(!find(id))return false;if(clock)tick();const changed=current().id!==id||!picked();ss.set(TAB,id);S.current=id;save();paintChips();emit();return changed}
 function add(av,name){S=load();if(S.list.length>=MAX)return null;const p=makeProfile(av,name);save();return p}
 function update(id,o){S=load();const p=find(id);if(!p)return;if(o.avatar&&AV[o.avatar]&&!taken(o.avatar,id))p.avatar=o.avatar;if('name'in o)p.name=clean(o.name);save();paintChips();emit()}
 /* Removing a player deletes every save that belongs to them, in every world. Ids are never reused. */
@@ -329,7 +355,7 @@ function remove(id){S=load();if(S.list.length<2)return false;const wasCurrent=cu
   const own=new RegExp('^[a-z][a-z0-9]*-'+id+'\\.');ls.keys().filter(k=>own.test(k)).forEach(k=>ls.del(k));
   if(S.current===id)S.current=S.list[0].id;if(wasCurrent)ss.set(TAB,'');save();paintChips();emit();return wasCurrent}
 /* Resetting one world for one player (the grown-ups' page): deletes that player's saves in that world only (stars,
-   best scores, tokens, misses, finished levels, stories) and the world's rooms in their "last played", days played and mastery dates. Settings stay:
+   best scores, tokens, misses, finished levels, stories) and the world's rooms in their "last played", days and time played and mastery dates. Settings stay:
    sound, voice, speed, level band, "unlock every level", the singing range. Other players and other worlds are never
    touched, and it works with one player too. A world not opened since profiles came in still has its old shared saves,
    which belong to the first player: those named in OLDSAVE go for them too. Stickers are cleared by the page (they
@@ -344,6 +370,7 @@ function resetWorld(id,world,folder){S=load();if(!find(id)||!/^[a-z][a-z0-9]*-$/
   if(folder){const m=playedMap(id),rooms=Object.keys(m).filter(r=>r.startsWith(folder));
     if(rooms.length){rooms.forEach(r=>delete m[r]);ls.set(playedKey(id),JSON.stringify(m));n+=rooms.length}
     const D=daysMap(id);if(D.since){Object.keys(D.d).forEach(x=>{D.d[x]=D.d[x].filter(r=>!r.startsWith(folder));if(!D.d[x].length)delete D.d[x]});ls.set(daysKey(id),JSON.stringify(D))}
+    const T=timeMap(id),tw=folder.split('/')[0];if(T.since){Object.values(T.d).forEach(d=>{delete d[tw]});ls.set(timeKey(id),JSON.stringify(T))}Object.keys(pend).forEach(k=>{if(k.startsWith(id+' ')&&k.endsWith(' '+tw))delete pend[k]});
     const w=wonMap(id),wr=Object.keys(w).filter(r=>r.startsWith(folder));if(wr.length){wr.forEach(r=>delete w[r]);ls.set(wonKey(id),JSON.stringify(w))}
     Object.keys(noted).forEach(t=>{if(t.startsWith(id+' '+folder))delete noted[t]})}
   return n}
@@ -481,7 +508,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 window.addEventListener('storage',e=>{if(e.key!==STORE)return;const mine=current().id;S=load();
   if(!find(mine)){location.reload();return}paintChips()});
 
-return{canSave,AVATARS,list,current,select,add,update,remove,resetWorld,adopt,isAdopted,prefix,key,label,avatar,face,picker,picked,paintChips,grownUp,played,playedMap,daysMap,wonMap,dayOf,MAX};
+return{canSave,AVATARS,list,current,select,add,update,remove,resetWorld,adopt,isAdopted,prefix,key,label,avatar,face,picker,picked,paintChips,grownUp,played,playedMap,daysMap,wonMap,timeMap,dayOf,MAX};
 })();
 </script>
 <script>/* The Academy map: every world, its rooms, and which skill ids belong to which room.
@@ -1644,8 +1671,285 @@ function world(id){const rooms=all().filter(x=>x.room.world===id);
 function suggest(){return all().filter(x=>x.played&&x.state!=='lit').sort((a,b)=>b.played-a.played)[0]||null}
 return{room,all,world,suggest}})();
 </script>
+<script>/* Something to do together, away from the screen: one short activity for every level (and for each of the Training Arena's skills),
+   shown on the grown-ups' page (grown-ups.html) for what a child is practising. room folder → level → text; {n} is the child's name.
+   Each one is a thing to say or do in a few minutes with what's at home. Keep them short and particular, give the answer when there is
+   one, and use nothing sharp, hot or small enough to swallow for the youngest rooms. tests/progress.js checks that every level has one. */
+window.TOGETHER={
+"math-arcade/lab/":{
+1:"Put out 12 spoons. Ask {n} to share them into 3 equal groups, then 4. How many are in each group?",
+2:"Make a line of 10 steps on the floor with tape or socks. Call out “3 and 4 more” and let {n} jump it.",
+3:"Bundle straws or pencils in tens with an elastic. Ask {n} to show you 23, then 32.",
+4:"Fold a sheet of paper in half, then in half again. Ask {n} to colour one quarter, then find another way to show a half.",
+5:"Look for rows at home: an egg carton, a muffin tin, window panes. Ask {n} how many rows, how many in each, and how many in all.",
+6:"Say “7 is the same as 5 and something”. Ask {n} for the missing number, then let {n} make one up for you.",
+7:"Tip out some change. Ask {n} to make 75 cents, then make it again with fewer coins."},
+"math-arcade/arena/":{},
+"math-arcade/shapes/":{
+1:"Go on a shape walk through the house. Take turns: one names a shape, the other finds it.",
+2:"Collect a can, a ball and a box. Ask {n} to guess which will roll and which will stack, then try each one.",
+3:"Sort a few toys into two piles by a secret rule, like “has wheels”. Can {n} guess the rule? Then swap.",
+4:"Press the end of a can, a box and a cup into play dough. Ask {n} which one made each print."},
+"math-arcade/graphs/":{
+1:"Sort a pile of socks together. Ask {n} to choose the rule, then count how many are in each group.",
+2:"Stand at a window for five minutes. Ask {n} to make a tally mark for every car, dog and person that goes by.",
+3:"Take turns saying things that are certain, likely, unlikely or impossible today. “It will snow” is a good first one.",
+4:"Ask everyone at home for their favourite supper. {n} can draw a bar for each one and tell you which won, and by how many.",
+5:"Count something big together, like books on a shelf. Draw one book for every 10. What should {n} draw for 5 more? (Half a book.)",
+6:"For three days, note how many minutes you and {n} each read. Draw your bars side by side and find the day with the biggest difference.",
+7:"Flip a coin 20 times. Ask {n} to guess how many heads first, keep count, and write the result as a fraction.",
+8:"Note the outdoor temperature morning, noon and night for two days. {n} can draw the line graph and find where it changed fastest."},
+"reading-town/garden/":{
+1:"Say “sun”, slowly: sss, u, nnn. Ask {n} which sound came first. Then try “ten”, “pan” and “ant”.",
+2:"In the kitchen, ask {n} to find one thing that starts like “map”, one like “dog” and one like “cat”.",
+3:"Pick one letter: h, b or f. See who can spot three things that start with its sound before supper.",
+4:"Say “van”, “jam”, “web” and “zip”. Ask {n} for the first sound in each. Then look for one of those letters on a cereal box.",
+5:"Play I spy with sounds: “I spy something that starts with mmm.” Then let {n} do the spying."},
+"reading-town/harbor/":{
+1:"Say “cat, hat, sun”. Ask {n} which one doesn’t rhyme. Then make up a silly line together, like “The cat sat on my hat”.",
+2:"Say “duck, truck, moon”. Ask {n} which one doesn’t rhyme, then draw the duck driving the truck.",
+3:"Say “van”. Ask {n} for a word that rhymes, like “can” or “pan”. Keep taking turns until someone gets stuck.",
+4:"Say “pig”, “hop” and “ten”. Ask {n} for one rhyme for each.",
+5:"On the next drive, name something you see and ask {n} for a word that rhymes. Made-up words count."},
+"reading-town/yard/":{
+1:"Say “cat”. Ask {n} what word it makes if the last sound changes to p. (Cap.) Then turn “cap” into “map”.",
+2:"Say “sit”. Ask {n} what word it makes if the last sound changes to p. (Sip.) Then turn “sip” into “lip”.",
+3:"Say “hot”. Ask {n} what word it makes if the last sound changes to p. (Hop.) Then turn “hop” into “mop”.",
+4:"Say “cup”. Ask {n} what word it makes if the last sound changes to t. (Cut.) Then turn “cut” into “nut”.",
+5:"Say “bed”. Ask {n} to change the first sound to make “red”, then “fed”. Write the three words and look at what stays the same.",
+6:"Write “cat” on paper. Take turns changing one letter to make a new word. How long can you and {n} keep going?",
+7:"Say “ship” and “chip”. Ask {n} to point to the boat or the snack: draw both first. Then try “thin” and “chin”."},
+"reading-town/bridge/":{
+1:"Say “top”. Ask {n} to put an s in front. (Stop.) Then try “pin” and “lip”.",
+2:"Say “lock”. Ask {n} to put a c in front. (Clock.) Then try “lap” with a c, and “rip” with a t.",
+3:"Look around the house for things that end like “hand”, “lamp” or “sink”. Say each one slowly so {n} hears both end sounds.",
+4:"Write “cap”, “kit”, “hop” and “cub”. Ask {n} to add an e to the end of each and read the new words.",
+5:"Open a favourite book. Ask {n} to find three words that start with two consonants, like “st” or “tr”, and read them to you."},
+"reading-town/speedway/":{
+1:"Write “the”, “is”, “see” and “go” on scraps of paper and hide them in one room. {n} reads each one when it’s found.",
+2:"Write “you”, “said”, “was” and “look” on paper. Turn them face down. {n} turns one over, reads it and uses it in a sentence.",
+3:"Pick one word, like “they” or “what”. In tonight’s book, ask {n} to tap the page each time it comes up.",
+4:"Read a page of a book together. You read, and stop before each small word so {n} can read it."},
+"reading-town/library/":{
+1:"Hide a toy in, on or under something. Give {n} a written clue to read, like “It is in the box”.",
+2:"Look out a window together. {n} says “I see…” and you guess what it is. Then write one of the sentences down.",
+3:"Ask {n} to tell you one of the stories: who was in it, what went wrong, and how it ended.",
+4:"Find something big and something little. Help {n} write a label for each, like “a big mop”, then read them back.",
+p1:"Ask {n} about something you’ve lost at home. Where was it last? Where could it be? Then go and look.",
+p2:"Tell {n} about the worst storm you remember. Then ask which story on this shelf had weather like it.",
+p3:"Ask {n} what grew in one of the stories and what helped it. Then check on a plant at home or outside.",
+p4:"Tell {n} about a time you were nervous and did it anyway. Then ask who was brave in the stories, and how."},
+"music-studio/keys/":{
+1:"At any keyboard, ask {n} to find a group of two black keys. C is the white key just to the left. How many Cs can you find?",
+2:"At any keyboard, ask {n} to find a group of three black keys. F is the white key just to the left. Then find G, A and B.",
+3:"Name a letter from A to G and ask {n} to play it. No keyboard? Say the letters in order from C, forwards and backwards."},
+"music-studio/notes/":{
+1:"Draw five lines on paper. Ask {n} to put middle C on its own short line below them, then D and E above it.",
+2:"The spaces on the treble staff spell F, A, C, E from the bottom up. Draw five lines and ask {n} to mark all four.",
+3:"Draw five lines on paper. Point to the top line, F, and the space below it, E. Ask {n} which note comes next going down. (D.)",
+4:"Notes can spell words. Ask {n} to draw “CAB” or “BED” on five lines, then make up one for you to read."},
+"music-studio/rhythm/":{
+1:"Clap ta, ta, shh, ta: clap, clap, open hands, clap. Ask {n} to copy, then make one up for you.",
+2:"Clap some names. “Emma” is two quick claps, “Jack” is one longer one. Try {n}, then everyone in the family.",
+3:"Put on a favourite song. Ask {n} to clap once and hold hands together for two beats, all the way through."},
+"music-studio/ear/":{
+1:"Hum two notes, one high and one low. Ask {n} to stand up tall for the high one and crouch for the low one.",
+2:"Tap a short pattern on the table, then tap it again the same or changed. {n} says “same” or “different”. Then swap.",
+3:"Hum a note, then slide just a little higher or lower. Can {n} hear which way it went?"},
+"music-studio/play/":{
+1:"Sing “Hot Cross Buns” together. Ask {n} to show the notes with a hand: high, middle, low.",
+2:"Sing “Mary Had a Little Lamb” together. Then hum it and stop partway. Can {n} hum the next note?",
+3:"Hum “Ode to Joy” together. Ask {n} to raise a hand when the tune goes up and lower it when it comes down."},
+"music-studio/sing/":{
+1:"Hum one note and hold it. Ask {n} to join in on the same note. Then let {n} pick the note.",
+2:"See who can hold one note the longest without it wobbling. Take a slow breath first.",
+3:"Be sirens. Slide your voices from low to high and back down, starting together.",
+4:"Sing a tiny tune with three notes on “la”. {n} sings it back, then makes one up for you.",
+5:"Sing do, re, mi, fa, so, la, ti, do going up the stairs, one step for each note. Then come back down."},
+"writing-workshop/trace/":{
+1:"Pour a little salt or flour on a tray. Ask {n} to write l, i and t in it with a finger.",
+2:"Draw a big c on paper. Ask {n} to turn it into an a, then a d, then a g. They all start the same way.",
+3:"Write n, m and h in the air with big arms. Say it as you go: down, up and over.",
+4:"Trace u, e or s on {n}’s back with your finger. Can {n} guess the letter? Then swap.",
+5:"Use craft sticks or pencils to build v, w, x and k. Ask {n} to point to every line that slants.",
+6:"Look for capitals on a cereal box. Ask {n} to find an L, a T and an E, and copy them.",
+7:"Roll play dough into snakes. Ask {n} to bend them into C, S and B.",
+8:"Use craft sticks or pencils to build A, M and N. Ask {n} how many sticks each one takes.",
+9:"Ask {n} to write your phone number on paper as you say it, one number at a time.",
+10:"Ask {n} to write the shopping list for one meal, or to sign the next card you send."},
+"writing-workshop/sentence/":{
+1:"Say a name, like “Grandma”. Ask {n} to finish it with something that person does. Take turns, the sillier the better.",
+2:"Play “What can it do?” Say “A frog”. {n} answers with a sentence: “A frog can jump.”",
+3:"Say “The dog ran”. Ask {n} to add a word that tells about the dog. Keep adding, one word each.",
+4:"Put a toy somewhere odd. Ask {n} to write or say one sentence that tells where it is.",
+5:"At supper, {n} asks everyone one question. It has to start with who, what, where, when or why.",
+6:"Say “I like snow, but…” and let {n} finish it. Then try “I like snow, and…”.",
+7:"Say “dog the ran fast” and ask {n} to put it right. Then let {n} mix up a sentence for you."},
+"writing-workshop/fixit/":{
+1:"Read a page aloud without stopping at the periods. Ask {n} to tell you where you should have stopped.",
+2:"Write “i saw sam on monday.” Ask {n} to find the three letters that should be capitals. (I, S and M.)",
+3:"Say a mix of sentences, some asking and some telling. {n} draws a question mark in the air for each one that asks.",
+4:"Write “Watch out” and “I had toast”. Ask {n} which one needs an exclamation mark, and to read it that way.",
+5:"Ask {n} to write the names of three people and one place you know. Check each one starts with a capital.",
+6:"Ask {n} to write one sentence listing three things for lunch. Where do the commas go?",
+7:"Say “do not”, “it is” and “I am”. Ask {n} for the short form of each, and where the apostrophe goes.",
+8:"Ask {n} what someone said today. Write it down together and put quotation marks around just the words they said."},
+"code-quest/robot-path/":{
+1:"You’re the robot. {n} gives you one step at a time, like “forward” or “turn left”, to get you to the couch.",
+2:"Put two cushions on the floor as rocks. {n} says all the steps to get around them before you move.",
+3:"Write four steps to a door, with one wrong. Walk them exactly. Can {n} find the bad step and fix it?",
+4:"Put out three toys. Ask {n} for the shortest path that picks up all three, then count your steps."},
+"code-quest/loop-land/":{
+1:"Say “Clap 3 times” instead of “clap, clap, clap”. Ask {n} for a shorter way to say “hop, hop, hop, hop”.",
+2:"Climb the stairs saying “step, up, step, up”. Ask {n} which two words keep repeating.",
+3:"Take turns making a move and a number, like “spin 2 times”. Change only the number. What changes?",
+4:"Ask {n} to tell you how to set the table for everyone using the word “repeat”."},
+"code-quest/block-builder/":{
+1:"Stand facing {n}. Ask {n} to steer you to the kitchen with only “forward” and “turn left” or “turn right”.",
+2:"Walk in a square together: forward 4, turn, and again. Ask {n} how many times you repeat it. (4.)",
+3:"Walk down the hall. {n} calls the rule: “If there’s something in the way, go around it. If not, keep going.”",
+4:"Ask {n} for directions to walk twice around the table, in as few words as possible."},
+"code-quest/turtle/":{
+1:"Ask {n} to be the turtle. Give two moves, like “forward 3 steps, turn right”, and see what shape the path makes.",
+2:"Walk in a triangle, then a square. Ask {n} how many turns each one took to face the same way again.",
+3:"Draw a row of three squares without lifting the pencil. Then ask {n} where lifting it would help.",
+4:"Make up a word for a set of moves, like “zig” for step, turn, step. Ask {n} to use it in a dance.",
+5:"Write three commands, like “forward 5”. {n} walks them. Then swap, and check each word is spelled exactly.",
+6:"Make up a command with a number, like “hop 4”. Ask {n} what else could take a number, and try it."},
+"code-quest/game-maker/":{
+1:"Play “when I clap, you jump”. Then ask {n} to make a new rule: “When you…, I…”.",
+2:"Ask {n} to draw two characters and tell you what each one should do when it’s tapped.",
+3:"Play catch and keep score out loud. Ask {n} what should add a point, and what should take one away.",
+4:"Pick a game you both know. Ask {n} how you win, how you lose, and what makes it hard.",
+5:"Ask {n} to teach you the game they’re making. Play it once and say one thing you liked."},
+"code-quest/python/":{
+1:"Ask {n} to show you one line of code and tell you exactly what it does. Then guess what the next line does.",
+2:"Ask {n}: if a computer counts range(5), which numbers does it say? (0, 1, 2, 3 and 4.)",
+3:"Take turns making if rules for the day: “If it’s cold, wear a hat, or else carry it.”",
+4:"Ask {n} what angle the turtle turns to draw a square, and a triangle. (90 and 120 degrees.) Walk one to check.",
+5:"Put a sticky note that says “score” on a cup. Add and remove coins. Ask {n} what score is now.",
+6:"Name a chore, like “tidy”. Ask {n} to list its steps. From now on the one word means all of them."},
+"code-quest/kitchen/":{
+1:"Ask {n} to tell you how to make toast, one step at a time. Do exactly what you hear.",
+2:"Make a sandwich together. {n} says the steps first, and you both check whether any are missing.",
+3:"Mix up four books of different sizes. Ask {n} to sort them by swapping two at a time. Count the swaps.",
+4:"Line up six cans or jars. Ask {n} to put them in order of height, swapping two at a time. Try to beat your count."},
+"code-quest/binary/":{
+1:"Write 4, 2 and 1 on three cards. Ask {n} which ones to turn face up to make 5. (4 and 1.) Then try 6 and 7.",
+2:"Write 8, 4, 2 and 1 on cards. Ask {n} to make 10. (8 and 2.) What’s the biggest number you can make? (15.)",
+3:"Write 16, 8, 4, 2 and 1 on cards. Ask {n} to make today’s date, like 18 for the 18th. (16 and 2.)",
+4:"Let A be 1, B be 2 and so on. Ask {n} to write the first letter of your name in 1s and 0s."},
+"code-quest/inside/":{
+1:"Look at a phone or laptop together. Ask {n} which part is like the brain, and what the screen is for.",
+2:"Walk through the house and name things that take something in and things that give something out. A doorbell does both.",
+3:"Ask {n} what’s in memory and what’s in storage: the game you’re playing now, or last summer’s photos?",
+4:"Pretend a computer has no sound. Ask {n} what you should check first, second and third."},
+"code-quest/safe/":{
+1:"Make up a strong pretend password together from three random words. Ask {n} who is allowed to know a real one.",
+2:"Name things one at a time: your address, a favourite colour, your school. {n} says “private” or “fine to share”.",
+3:"Ask {n} what they’d do if a message said “You won a prize, click here!” Agree on who to tell."},
+"science-explorers/senses/":{
+1:"At a meal, ask {n} to name one thing to see, hear, smell, touch and taste.",
+2:"Ask {n} to close their eyes. Make a sound or hold out something to smell. Which sense found it?",
+3:"Put something soft or bumpy in a bag. {n} feels it without looking and guesses what it is.",
+4:"Go outside for two minutes and stay quiet. Then ask {n} what they heard, smelled and felt."},
+"science-explorers/float/":{
+1:"Fill the sink. Before you drop in each thing, like a spoon, a cork or an apple, ask {n}: float or sink?",
+2:"Find two things about the same size, like a wooden spoon and a metal one. Ask {n} which will float, then try.",
+3:"Drop a ball of foil in water, squeezed tight. Then shape another piece into a boat. Ask {n} why one floats.",
+4:"At bath time, let {n} pick five things that are safe to get wet, guess float or sink for each, and test them."},
+"science-explorers/weather/":{
+1:"Look out the window together each morning this week. {n} draws the weather, and you put the pictures in a row.",
+2:"Check tomorrow’s weather tonight. Ask {n} to put out the right clothes for it.",
+3:"Look at a tree near home. Ask {n} what it looked like last season and what it will do next.",
+4:"Ask {n} to be the weather reporter at supper: today’s weather, what to wear, and which season it is."},
+"science-explorers/plants/":{
+1:"Check on a plant together. Ask {n} what it needs today: light, water, or just time.",
+2:"Put a dry bean in a damp paper towel in a clear bag by a window. Ask {n} to draw it every two days.",
+3:"At supper, ask {n} which part of the plant you’re eating. Carrots are roots, lettuce is leaves, celery is stalks.",
+4:"Look at a plant or weed outside. Ask {n} to name each part and say what it does."},
+"physics-lab/forces/":{
+1:"Prop a board or a big book on a stack. Let {n} roll a toy car down, then add a book. What changes?",
+2:"Slide a toy car across the floor, then across a towel. Ask {n} why one stops sooner.",
+3:"Push an empty box, then the same box with books in it. Ask {n} which needs the bigger push, and why.",
+4:"Hold a rope or towel and pull gently against {n}. Ask what has to happen for it to stay still."},
+"physics-lab/magnets/":{
+1:"Find two fridge magnets with flat backs. Ask {n} to feel which ways they pull together and which ways they push or slip.",
+2:"Take a fridge magnet around the house. Ask {n} to guess first: will it stick to the spoon, the can, the door handle?",
+3:"Hold a paper clip to a magnet through one sheet of paper. Ask {n} how many sheets it takes before it drops.",
+4:"Open a compass app or a real compass outside. Ask {n} to find north, then point to school, or to Grandma’s."},
+"physics-lab/light/":{
+1:"In a dark room, shine a flashlight at a wall. Ask {n} to block the light with a hand, and say why it can’t bend around.",
+2:"Make hand shadows with a flashlight. Ask {n} how to make the shadow bigger without changing hands. (Move closer to the light.)",
+3:"On a sunny day, mark the end of {n}’s shadow in the morning, at noon and after school. When is it shortest?",
+4:"Use a small mirror to bounce a flashlight beam onto a spot {n} picks. Then let {n} aim. Never use the sun."},
+"physics-lab/circuits/":{
+1:"Open a flashlight and take the batteries out. Ask {n} why it won’t light, and what makes the path whole again.",
+2:"Count the switches in one room together. Ask {n} what happens inside when a switch is turned off.",
+3:"Find a charger cord. Ask {n} why it’s metal inside and plastic outside. Just look: no taking it apart.",
+4:"Turn off one light in a room with several. Ask {n} why the others stay on. (Each has its own loop.)"},
+"physics-lab/machines/":{
+1:"Hunt for simple machines at home. A ramp, a doorknob, a screw and a zipper all count. See if {n} can find four.",
+2:"Lay a ruler over a pencil and put a coin on one end. Ask {n} to lift it with one finger, then move the pencil and try again.",
+3:"Hold a broom level and loop a rope over it, tied to a bag. Let {n} pull down to lift the bag. Is that easier than lifting it up?",
+4:"Compare a steep path and a long gentle one to the same place. Ask {n} which is easier, and what you give up for it."},
+"biology-lab/habitats/":{
+1:"Watch a bird or squirrel for a few minutes. Ask {n} where it gets its food, water and shelter.",
+2:"Pick an animal together. Ask {n} for one body feature it has and how that helps it live where it does.",
+3:"Ask {n} what three animals near you do in winter: leave, sleep, or stay and cope. Look up the one you’re not sure of.",
+4:"Ask {n} why Arctic hares are white in winter, and what might happen to a brown one on snow."},
+"chemistry-lab/states/":{
+1:"In the kitchen, take turns finding a solid, a liquid and a gas. Ask {n} what’s in the bubbles in a fizzy drink.",
+2:"Put an ice cube on a plate and another in your hand. Ask {n} which will melt first, and why.",
+3:"Put a drop of water on a dark plate and leave it. Ask {n} where the water went when it’s gone.",
+4:"Put a little salt on one ice cube and none on another. Ask {n} to guess what will happen, then check in ten minutes."},
+"globe-trotters/continents/":{
+1:"Find a map or globe. Name a food or animal and ask {n} which continent it comes from. Check together.",
+2:"Look at a map. Ask {n} which oceans you’d cross to get to Japan, and to England.",
+3:"Take turns with clues: “It’s the coldest continent.” “It’s the biggest ocean.” The other person answers.",
+4:"Ask {n} to plan a trip around the world with four stops, naming the continent for each and the oceans between."},
+"globe-trotters/canada/":{
+1:"Name a province or territory where you know someone, or have been. Ask {n} to find it on a map and name one beside it.",
+2:"Ask {n} which province is smallest and which territory is biggest. (Prince Edward Island and Nunavut.) Then find them on a map.",
+3:"Say a province and ask {n} for its capital. Start with your own, then one you’ve both forgotten. Look it up together.",
+4:"Plan a drive from your province to the ocean. Ask {n} to name each province you’d go through."},
+"measure-lab/compare/":{
+1:"Line up three stuffed toys. Ask {n} which is tallest and which is shortest. Then stand back to back yourselves.",
+2:"Find two spoons or pencils. Ask {n} to line up one end of each first, then say which is longer.",
+3:"Hold a full can in one hand and a bag of chips in the other. Ask {n} which is heavier, and if bigger always means heavier.",
+4:"Give {n} two different cups at bath time. Which holds more? Pour one into the other to find out.",
+5:"Ask {n} to put three shoes from your family in order, shortest to longest."},
+"measure-lab/clock/":{
+1:"Next time it’s exactly an hour, like 4 o’clock, ask {n} where the two hands point.",
+2:"At half past, look at a clock with hands. Ask {n} why the short hand is between two numbers.",
+3:"Tell {n} “We leave at quarter to 5.” Ask what the clock will look like, and let {n} tell you when it’s time.",
+4:"Point to numbers on a clock and count by fives together. Ask {n} how many minutes the 7 stands for. (35.)",
+5:"Ask {n} for the exact time on a clock with hands, three times today. Check it against your phone."},
+"measure-lab/ruler/":{
+1:"Ask {n} to measure the table with spoons, end to end with no gaps. How many spoons long is it?",
+2:"Measure the hallway in your steps, then in {n}’s. Ask {n} why the numbers are different.",
+3:"Ask {n} to measure three things in centimetres. Watch that the 0 on the ruler is at the end of each one.",
+4:"Guess how many metres long your living room is. Then measure it with {n}. Who was closer?",
+5:"Ask {n} to find the distance all the way around a book. Measure two sides, then work out the rest.",
+6:"Measure a coin, a key and a fingernail with {n} in millimetres. Which is closest to 1 centimetre?"}
+};
+/* The Training Arena teaches skills, not levels: skill → text */
+window.TOGETHER["math-arcade/arena/"]={
+"count-on":"Roll two dice, or draw two cards up to 5. Ask {n} to start from the bigger number and count on.",
+"count-back":"Put out 8 crackers. {n} eats 3. How many are left? Say it as a number sentence together.",
+"make-ten":"Say a number under 10. {n} says what it needs to make 10. Then use it: 8 + 5 is 8 + 2 + 3.",
+"place-value":"Say 34 + 20. Ask {n} which part of the number changes. Then try 34 + 2, and 34 + 22.",
+"times":"Pick one times table for the week. Ask {n} two facts from it each time you go through a doorway together.",
+"share":"Say 24. Ask {n} to share it between 2, 3, 4 and 6 people. Which times fact helps each time?",
+"equals":"Say “8 + 4 is the same as 10 + something”. Ask {n} for the number. (2.) Then let {n} set one for you.",
+"fractions":"Cut two sandwiches, one into halves and one into quarters. Ask {n} which is more: one half or three quarters?",
+"integers":"Say “It’s −12 this morning and it warms up 5 degrees.” Ask {n} for the new temperature. (−7.) Then make up another.",
+"order":"Write 2 + 3 × 4. You and {n} each work it out. (14.) Then put brackets around 2 + 3 and try again. (20.)",
+"negatives":"Draw a number line from −5 to 5. Start at 2 and ask {n} to hop back 4. Where did you land? (−2.)"
+};
+</script>
 <script>/* Each child's progress, worked out for the grown-ups' page (grown-ups.html). It only reads, and only what the rooms save.
-   Load shared/profiles.js, academy-map.js, skill-names.js, levels.js, burrow.js and mastery.js first.
+   Load shared/profiles.js, academy-map.js, skill-names.js, levels.js, burrow.js, mastery.js and together.js first.
      Progress.child('p1')     {id, name, grade, headline, line, week, mastered, masteredWeek, practise, next, worlds, last, ...}
 
    What it will and won't say (every sentence on the page has to be something the saves can carry):
@@ -1654,6 +1958,7 @@ return{room,all,world,suggest}})();
      - More practice: a level that isn't mastered yet where a skill was missed MISSES times or more with no good practice round since, or
        where the best game so far is 1 star of 3. A miss or two is never mentioned. Practising the skill clears its misses.
      - Try next: the next level in a room they've been in, or a room they haven't tried that suits their grade.
+     - Time played is counted by shared/profiles.js while a room is open and in use, from the same update on.
      - Days played are recorded from Dec 30, 2026 on. Before that only the last visit to each room is known, so the page says so.
    Everything is read through read() below, so a family account could later hand it the same keys from a cloud save. */
 window.Progress=(()=>{
@@ -1681,6 +1986,7 @@ const midnight=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMont
 const daysAgo=t=>Math.round((midnight(Date.now())-midnight(t))/DAY);
 function when(t){if(!t)return'';const g=daysAgo(t),d=new Date(t);
   return g<=0?'today':g===1?'yesterday':g<7?`${g} days ago`:'on '+d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'})}
+const spent=m=>m<60?`${m} min`:`${Math.floor(m/60)} hr${m%60?` ${m%60} min`:''}`;
 const times=n=>n===1?'once':n===2?'twice':n+' times';
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 
@@ -1703,7 +2009,7 @@ function roomOf(x,id,misses,tokens,won,stickerTimes){const r=x.room,names=(windo
   return{room:r,world:x.world,levels,total:levels.length,done,progressing,started,played:x.played,tried:!!(x.played||done||progressing||started)}}
 
 function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const name=P.label(p),g=grade(id);
-  const won=P.wonMap?P.wonMap(id):{},days=P.daysMap?P.daysMap(id):{since:'',d:{}},stk=obj(read('burrow-'+id+'.stickers',{})).got||{},ST=(window.Burrow||{}).STICKERS||{},stickerTimes={};
+  const won=P.wonMap?P.wonMap(id):{},days=P.daysMap?P.daysMap(id):{since:'',d:{}},clock=P.timeMap?P.timeMap(id):{since:'',d:{}},stk=obj(read('burrow-'+id+'.stickers',{})).got||{},ST=(window.Burrow||{}).STICKERS||{},stickerTimes={};
   for(const[s,t]of Object.entries(stk))if(ST[s]&&ST[s].room){const r=stickerTimes[ST[s].room]=stickerTimes[ST[s].room]||{};r[String(ST[s].level!=null?ST[s].level:s)]=+t||0}
   const cache={},saves=w=>cache[w.id]=cache[w.id]||{stars:+save(w,id,'stars',0)||0,miss:obj(save(w,id,'miss',{})),tokens:obj(save(w,id,'tokens',{})),learned:obj(save(w,id,'learned',{}))};
   const rooms=M.all(id).map(x=>{const s=saves(x.world);return roomOf(x,id,s.miss,s.tokens,won,stickerTimes)});
@@ -1720,8 +2026,9 @@ function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const n
   /* ---------- The last seven days ---------- */
   const now=Date.now(),week=Array.from({length:7},(_,i)=>{const t=midnight(now);t.setDate(t.getDate()-(6-i));const key=P.dayOf(t),set=new Set((days.d[key]||[]));
     rooms.forEach(r=>{if(r.played&&P.dayOf(r.played)===key)set.add(r.room.path);r.levels.forEach(l=>{if(l.when&&P.dayOf(l.when)===key)set.add(r.room.path)})});
-    return{t:+t,key,rooms:[...set].map(x=>MAP.roomAt(x)).filter(Boolean),played:set.size>0,known:!!days.since&&key>=days.since}});
-  const daysPlayed=week.filter(d=>d.played).length,weekKnown=week.every(d=>d.known);
+    const secs=Object.values(obj(clock.d[key])).reduce((a,s)=>a+(+s||0),0),mins=secs>=30?Math.max(1,Math.round(secs/60)):0;
+    return{t:+t,key,rooms:[...set].map(x=>MAP.roomAt(x)).filter(Boolean),mins,played:set.size>0||mins>0,known:!!days.since&&key>=days.since}});
+  const daysPlayed=week.filter(d=>d.played).length,weekKnown=week.every(d=>d.known),minsWeek=week.reduce((a,d)=>a+d.mins,0);
 
   /* ---------- More practice ---------- */
   const practise=[];
@@ -1768,6 +2075,15 @@ function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const n
       if(r){used.add(r);next.push({...start(r),why:`${brief(r)}. For ${range(r.room.grades)}.`})}}}
   else{next.push(...on.slice(0,practise.length?1:2));const f=newWorld[0]||fresh[0];if(f)next.push(start(f));if(next.length<2)next.push(...on.slice(next.filter(x=>!x.fresh).length).slice(0,2-next.length))}
 
+  /* ---------- Something to do together (shared/together.js), away from the screen ----------
+     For what needs practice first, then levels they've started, then what they mastered last (nothing they haven't met yet); for a new child, their first rooms. */
+  const T=window.TOGETHER||{},together=[],offer=(room,k,about)=>{const t=(T[room.path]||{})[k];
+    if(t&&!together.some(x=>x.about===about))together.push({text:t.replace(/\{n\}/g,()=>name),about,room})};
+  practise.forEach(x=>offer(x.r.room,x.l?x.l.key:(x.href.split('#')[1]||''),x.title));
+  if(tried)on.filter(x=>x.l.state!=='new').forEach(x=>offer(x.r.room,x.l.key,x.l.name));else next.forEach(x=>offer(x.r.room,x.l.key,x.title));
+  latest.forEach(x=>offer(x.r.room,x.l.key,x.l.name));if(!together.length)mastered.slice(-3).forEach(x=>offer(x.r.room,x.l.key,x.l.name));
+  together.splice(5);
+
   /* ---------- The headline ---------- */
   const sinceLast=last?daysAgo(last):null;let mood,headline;
   if(!tried){mood='new';headline=`${name} hasn’t played yet`}
@@ -1780,8 +2096,8 @@ function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const n
   if(tried){if(sinceLast!=null&&sinceLast<7)bits.push(weekKnown?`Played on ${daysPlayed} of the last 7 days`:`Last played ${when(last)}`);else if(sinceLast!=null&&mood!=='quiet')bits.push(`Last played ${when(last)}`);
     bits.push(mastered.length?`${plural(mastered.length,'level')} mastered so far${masteredWeek.length?`, ${masteredWeek.length===mastered.length?'all':masteredWeek.length} this week`:''}`:'No levels mastered yet')}
   const line=bits.length?bits.join('. ')+'.':g==null?`Set ${name}’s grade to get suggestions that fit, or let ${name} choose a building in the town.`:`Start with a room below, or let ${name} choose a building in the town.`;
-  return{id,p,name,grade:g,tried,mood,headline,line,week,weekKnown,since:days.since,daysPlayed,last,lastRoom,levels:all.length,mastered,masteredWeek,latest,practise,next,rooms,worlds,stars:worlds.reduce((a,w)=>a+w.stars,0)}}
-return{child,grade,setGrade,gradeName,GRADES,range,when}})();
+  return{id,p,name,grade:g,tried,mood,headline,line,week,weekKnown,minsWeek,together,since:days.since,daysPlayed,last,lastRoom,levels:all.length,mastered,masteredWeek,latest,practise,next,rooms,worlds,stars:worlds.reduce((a,w)=>a+w.stars,0)}}
+return{child,grade,setGrade,gradeName,GRADES,range,when,spent}})();
 </script>
 
 
@@ -1789,7 +2105,7 @@ return{child,grade,setGrade,gradeName,GRADES,range,when}})();
 const P=window.Profiles,MAP=window.AcademyMap,PG=window.Progress,$=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const read=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
-let shown=null,grading=false;const openSubs=new Set();   // which child, whether the grade picker is open, which subjects are open
+let shown=null,grading=false,turn=0;const openSubs=new Set();   // which child, whether the grade picker is open, which idea to do together, which subjects are open
 
 /* ---------- One child ---------- */
 /* a row that opens a room as this child */
@@ -1800,18 +2116,21 @@ const MARK={mastered:'<path d="M3 8.5 6.5 12 13 4.5"/>',progressing:'<path d="M8
 const dot=s=>`<span class="dot ${s}" aria-hidden="true">${MARK[s]?`<svg viewBox="0 0 16 16">${MARK[s]}</svg>`:''}</span>`;
 const says=l=>l.state==='mastered'?`Mastered${l.when?' '+PG.when(l.when):''}`:l.state==='progressing'?'Progressing: 2 of 3 stars':l.state==='started'?`Just started: ${l.stars?'1 of 3 stars':'no stars yet'}`:'';
 function view(c){const name=esc(c.name);
-  const wk=c.week.map((d,i)=>{const dt=new Date(d.t),full=dt.toLocaleDateString(undefined,{weekday:'long'}),what=d.played?`played ${d.rooms.map(r=>r.name).join(', ')}`:d.known||i===6?'no play':'no record';
-    return`<li class="${d.played?'yes':''}${i===6?' now':''}" title="${esc(full+': '+what)}"><i aria-hidden="true">${d.played?'✓':''}</i><span aria-hidden="true">${i===6?'Today':dt.toLocaleDateString(undefined,{weekday:'short'})}</span><span class="sr">${esc(full+': '+what)}</span></li>`}).join('');
+  const wk=c.week.map((d,i)=>{const dt=new Date(d.t),full=dt.toLocaleDateString(undefined,{weekday:'long'}),what=d.played?(d.rooms.length?`played ${d.rooms.map(r=>r.name).join(', ')}`:'played')+(d.mins?`, ${PG.spent(d.mins)}`:''):d.known||i===6?'no play':'no record';
+    return`<li class="${d.played?'yes':''}${i===6?' now':''}" title="${esc(full+': '+what)}"><i aria-hidden="true">${d.mins||(d.played?'✓':'')}</i><span aria-hidden="true">${i===6?'Today':dt.toLocaleDateString(undefined,{weekday:'short'})}</span><span class="sr">${esc(full+': '+what)}</span></li>`}).join('');
   let h=`<section class="card" aria-label="How ${name} is doing"><div class="who">${P.list().length>1?'':P.face(c.p)}<b>${name}</b><button class="btn" id="gradeBtn" aria-expanded="${grading}">${c.grade==null?'Set grade':esc(PG.gradeName(c.grade))}</button></div>
     ${grading?`<div class="gradebox"><p>What grade is ${name} in? We use it to pick suggestions and to open Measure Lab levels. It goes up by one every September.</p>
       <div class="speeds">${PG.GRADES.map(([g,n])=>`<button class="btn" data-g="${g}" aria-pressed="${g===c.grade}">${n}</button>`).join('')}<button class="btn" data-g="none" aria-pressed="${c.grade==null}">Not set</button></div></div>`:''}
     <h2 class="big">${esc(c.headline)}</h2><p>${esc(c.line)}</p>
-    ${c.tried?`<ul class="week" aria-label="The last 7 days">${wk}</ul>${c.weekKnown?'':`<p class="soft small" style="margin-top:8px">A blank day may be from before we started recording days.</p>`}`:''}</section>`;
+    ${c.tried?`<ul class="week" aria-label="The last 7 days">${wk}</ul>${c.minsWeek?`<p class="soft small" style="margin-top:8px">Minutes played each day. ${PG.spent(c.minsWeek)} in the last 7 days.</p>`:''}${c.weekKnown?'':`<p class="soft small" style="margin-top:8px">A blank day may be from before we started recording days.</p>`}`:''}</section>`;
   const pr=c.practise,first=pr.slice(0,2),rest=pr.slice(2);
   h+=`<div class="two">`;
   if(c.tried)h+=`<section class="card practise" aria-labelledby="hP"><h2 id="hP"><span aria-hidden="true">🔁</span> A little more practice</h2>${first.length?`<ul class="go">${first.map(x=>row(x,'Practise')).join('')}</ul>`
       +(rest.length?`<details class="more" data-keep="more"${openSubs.has('more')?' open':''}><summary>${rest.length} more</summary><ul class="go">${rest.map(x=>row(x,'Practise')).join('')}</ul></details>`:''):`<p class="soft">Nothing needs extra practice right now.</p>`}</section>`;
   h+=`<section class="card" aria-labelledby="hN"><h2 id="hN"><span aria-hidden="true">👉</span> ${c.tried?'Try next':'Good first rooms'}</h2>${c.next.length?`<ul class="go">${c.next.map(x=>row(x)).join('')}</ul>`:'<p class="soft">${name} has mastered every level.</p>'}</section></div>`;
+  if(c.together.length){const n=c.together.length,x=c.together[turn%n];
+    h+=`<section class="card" aria-labelledby="hT"><h2 id="hT"><span aria-hidden="true">🏡</span> Do this together</h2><p id="tgText" aria-live="polite">${esc(x.text)}</p>
+      <div class="tg"><span class="soft small">Goes with ${esc(x.about===x.room.name?x.about:`${x.room.name}: ${x.about}`)}</span>${n>1?'<button class="btn" id="tgNext">Another idea</button>':''}</div></section>`}
   const on=c.worlds.filter(w=>w.tried).sort((a,b)=>b.last-a.last||b.done-a.done),off=c.worlds.filter(w=>!w.tried);
   h+=`<section class="card" aria-labelledby="hS"><h2 id="hS">Every subject</h2>${on.length?`<div class="key"><span>${dot('mastered')}<span><b>Mastered:</b> 3 stars</span></span><span>${dot('progressing')}<span><b>Progressing:</b> 2 stars</span></span><span>${dot('started')}<span><b>Just started:</b> 0 or 1 star</span></span><span>${dot('new')}<b>Not tried yet</b></span></div>`:''}
     ${on.map(sub).join('')}${off.length?`<p class="soft${on.length?' sub':''}" style="${on.length?'padding-top:12px':''}">${on.length?'Not tried yet: ':''}${off.map(w=>`<span style="white-space:nowrap"><span aria-hidden="true">${w.w.icon}</span> ${esc(w.w.name)}</span>`).join(', ')}.</p>`:''}</section>`;
@@ -1830,7 +2149,7 @@ const stickerKey=p=>'burrow-'+p.id+'.stickers';
 function stickersIn(p,w){const B=window.Burrow,v=read(stickerKey(p),null);if(!B||!B.STICKERS||!v||typeof v!=='object'||!v.got)return[];
   return Object.keys(v.got).filter(id=>{const s=B.STICKERS[id];return s&&String(s.room||'').startsWith(w.folder)})}
 function resets(c){const on=c.worlds.filter(w=>w.tried);$('#reset-card').innerHTML=`<h3>Start a world over</h3><p class="note" style="margin-top:6px">This deletes ${esc(c.name)}’s stars, progress and stickers in one world. Nothing else changes. It can’t be undone.</p>
-  ${on.length?`<ul class="resets">${on.map(w=>`<li><span>${w.w.icon} ${esc(w.w.name)}</span><button class="btn" data-reset="${esc(w.w.id)}" aria-label="Reset ${esc(w.w.name)} for ${esc(c.name)}"><span aria-hidden="true">↺</span> Reset this world</button></li>`).join('')}</ul>`:`<p class="note">${esc(c.name)} hasn’t played in any world yet.</p>`}`}
+  ${on.length?`<ul class="resets">${on.map(w=>`<li><span>${w.w.icon} ${esc(w.w.name)}</span><button class="btn" data-reset="${esc(w.w.id)}" aria-label="Reset ${esc(w.w.name)} for ${esc(c.name)}"><span aria-hidden="true">↺</span> Reset</button></li>`).join('')}</ul>`:`<p class="note">${esc(c.name)} hasn’t played in any world yet.</p>`}`}
 /* After the grown-up check, delete this child's saves in this world only (see Profiles.resetWorld) and the stickers they
    earned there. Then say so, and keep the grown-up's place (Keep puts focus back on the button, which Safari doesn't focus
    on a click). */
@@ -1848,6 +2167,7 @@ $('#view').onclick=async e=>{
   /* opening a room from a child's page: that child is the one who'll play */
   if(e.target.closest('[data-play]')){P.select(shown);return}
   if(e.target.closest('#gradeBtn')){grading=!grading;paint();$('#gradeBtn').focus();return}
+  if(e.target.closest('#tgNext')){turn++;paint();$('#tgNext').focus({preventScroll:true});return}
   const b=e.target.closest('[data-g]');if(!b)return;const v=b.dataset.g==='none'?null:+b.dataset.g,was=PG.grade(shown),id=shown,p=P.list().find(x=>x.id===id);
   if(v===was){grading=false;paint();$('#gradeBtn').focus();return}
   /* moving up opens levels in the Measure Lab, so it asks the same sum as there */
@@ -1860,7 +2180,7 @@ function paint(){const cur=P.current(),list=P.list();if(!list.some(p=>p.id===sho
   const many=list.length>1;$('#tabs').hidden=!many;
   if(many){$('#view').setAttribute('role','tabpanel');$('#view').setAttribute('aria-labelledby','t-'+shown)}else{$('#view').removeAttribute('role');$('#view').removeAttribute('aria-labelledby')}
   const c=PG.child(shown);$('#view').innerHTML=view(c);resets(c)}
-const pick=id=>{shown=id;grading=false;openSubs.clear();$('#said').textContent='';paint();$('#t-'+shown).focus()};
+const pick=id=>{shown=id;grading=false;turn=0;openSubs.clear();$('#said').textContent='';paint();$('#t-'+shown).focus()};
 $('#tabs').onclick=e=>{const b=e.target.closest('.tab');if(b)pick(b.dataset.id)};
 $('#tabs').onkeydown=e=>{const b=[...document.querySelectorAll('.tab')],i=b.indexOf(document.activeElement);if(i<0)return;
   const j=e.key==='ArrowRight'?(i+1)%b.length:e.key==='ArrowLeft'?(i-1+b.length)%b.length:e.key==='Home'?0:e.key==='End'?b.length-1:-1;
