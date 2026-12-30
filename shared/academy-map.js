@@ -97,7 +97,21 @@ const TRACK={
   'biology-lab/habitats/':{levels:4},'chemistry-lab/states/':{levels:4},
   'globe-trotters/continents/':{levels:4,best:'cont-best'},'globe-trotters/canada/':{levels:4,best:'can-best'},
   'measure-lab/compare/':{levels:5,best:'cmp-best'},'measure-lab/clock/':{levels:5,best:'clock-best'},'measure-lab/ruler/':{levels:6,best:'ruler-best'}};
-ROOMS.forEach(r=>Object.assign(r,{levels:0},TRACK[r.path]||{}));
+/* The school grades each room suits, about: [from, to], where -2 is Preschool, -1 Pre-K, 0 Kindergarten and 1 to 6 are Grades 1
+   to 6. From the ages each room is written for (age 5 is Kindergarten). The grown-ups' page uses it to suggest something new
+   (shared/progress.js); it never locks anything. */
+const GRADES={
+  'math-arcade/race/':[0,6],'math-arcade/arena/':[0,6],'math-arcade/pond/':[-1,3],'math-arcade/lab/':[0,5],'math-arcade/shapes/':[-2,2],'math-arcade/graphs/':[0,6],
+  'reading-town/garden/':[-2,1],'reading-town/harbor/':[-1,1],'reading-town/yard/':[0,2],'reading-town/bridge/':[0,2],'reading-town/speedway/':[0,2],'reading-town/library/':[0,6],
+  'music-studio/keys/':[0,5],'music-studio/notes/':[0,5],'music-studio/rhythm/':[0,5],'music-studio/ear/':[0,5],'music-studio/play/':[0,5],'music-studio/sing/':[0,5],
+  'writing-workshop/trace/':[0,2],'writing-workshop/sentence/':[0,3],'writing-workshop/fixit/':[1,4],'writing-workshop/story/':[1,4],
+  'code-quest/robot-path/':[0,2],'code-quest/loop-land/':[1,3],'code-quest/block-builder/':[2,5],'code-quest/turtle/':[3,6],'code-quest/game-maker/':[4,6],
+  'code-quest/python/':[5,6],'code-quest/kitchen/':[1,4],'code-quest/binary/':[1,5],'code-quest/inside/':[1,5],'code-quest/safe/':[1,6],
+  'science-explorers/senses/':[-1,3],'science-explorers/float/':[-1,3],'science-explorers/weather/':[-1,3],'science-explorers/plants/':[-1,3],
+  'physics-lab/forces/':[3,6],'physics-lab/magnets/':[3,6],'physics-lab/light/':[3,6],'physics-lab/circuits/':[3,6],'physics-lab/machines/':[3,6],
+  'biology-lab/habitats/':[3,6],'chemistry-lab/states/':[3,6],'globe-trotters/continents/':[0,6],'globe-trotters/canada/':[1,6],
+  'measure-lab/compare/':[-2,1],'measure-lab/clock/':[1,3],'measure-lab/ruler/':[1,5]};
+ROOMS.forEach(r=>Object.assign(r,{levels:0},TRACK[r.path]||{},{grades:GRADES[r.path]||null}));
 const world=id=>WORLDS.find(w=>w.id===id);
 const roomAt=path=>ROOMS.find(r=>r.path===path)||null;
 /* names: shared/skill-names.js, {id: [room path, plain name]} */

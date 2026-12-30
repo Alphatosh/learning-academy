@@ -13,76 +13,116 @@
 <meta name="apple-mobile-web-app-title" content="Wickhollow">
 <link href="shared/fonts/fonts.css" rel="stylesheet">
 <style>
-/* The grown-ups' page: one player at a time. Stars, when they last played, the skills they practised and the ones they
-   missed most, from the saves every world keeps on this device (see "Grown-ups' page" in README.md). It only reads, except
-   "Reset this world", which deletes one player's saves in one world after the grown-up check. Picking a player here
-   doesn't change who's playing. Self-contained, like the hub. */
+/* The grown-ups' page: how each child is doing, at a glance. The first screen answers three things for one child: how it's
+   going, what could use a little more practice, and what to try next, each with a button that opens the right room as that
+   child. Then every subject (tap one to see its rooms and levels), and the settings folded away at the bottom.
+   What it says comes from shared/progress.js, which only reads saves already on this device. The page changes something only
+   when a grown-up sets a grade or resets a world (both after the grown-up check). Looking at a child doesn't change who's
+   playing; opening a room from here does, because that child is about to play. Self-contained, like the hub. */
 :root{color-scheme:light dark;
---bg:light-dark(#f3f4f6,#14151a);--ink:light-dark(#1d1f24,#eceef2);--soft:light-dark(#596070,#a3a8b3);
---card:light-dark(#ffffff,#1f2128);--line:light-dark(#dde1e8,#353843);--sky:#1f6fc0;--sun:#ffcf3d;--warn:light-dark(#a3330f,#ff9b7a)}
+--bg:light-dark(#f3f4f6,#14151a);--ink:light-dark(#1d1f24,#eceef2);--soft:light-dark(#565d6c,#a9aeba);
+--card:light-dark(#ffffff,#1f2128);--line:light-dark(#dde1e8,#353843);--sky:#1f6fc0;--sun:#ffcf3d;
+--done:light-dark(#2a7d37,#5fc06d);--mid:light-dark(#d99a00,#e8b52e);--none:light-dark(#dfe3ea,#3a3e49);--tint:light-dark(#fff6d8,#33301f)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.btn,.tab{font-family:'Baloo 2',Nunito,sans-serif;font-weight:800}
-h1{font-size:clamp(32px,5.4vw,48px);line-height:1.05;margin:0}
-h2{font-size:clamp(24px,3.2vw,30px);line-height:1.1;margin:0 0 12px}
-h3{font-size:21px;line-height:1.15;margin:0}
-p{margin:0 0 10px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4,.btn,.tab{font-family:'Baloo 2',Nunito,sans-serif;font-weight:800;margin:0}
+h1{font-size:22px;line-height:1.1}
+h2{font-size:22px;line-height:1.15;margin:0 0 10px}
+h3{font-size:19px;line-height:1.2}
+h4{font-size:17px;margin:14px 0 6px}
+p{margin:0}
 a{color:inherit}
-.wrap{max-width:1000px;margin:0 auto;padding:0 20px}
-.top{background:var(--sky);color:#fff;padding:14px 0 22px}
-.top .wrap{display:grid;gap:12px}
-.back{justify-self:start;color:#fff;text-decoration:none;min-height:44px;padding:0 16px;display:inline-flex;align-items:center;gap:6px;border-radius:99px;background:rgba(255,255,255,.16);font:800 18px 'Baloo 2',Nunito,sans-serif}
-.back:focus-visible,.btn:focus-visible,.tab:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
-.top p{opacity:.95;max-width:60ch;margin:0}
-main .wrap{padding-top:22px;padding-bottom:40px;display:grid;gap:22px}
-.tabs{display:flex;flex-wrap:wrap;gap:10px}
-.tab{display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:3px 16px 3px 4px;border-radius:999px;border:3px solid var(--line);background:var(--card);color:inherit;font-size:19px;cursor:pointer}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px}
+.top{background:var(--sky);color:#fff;padding:8px 0}
+.top .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.back{color:#fff;text-decoration:none;min-height:44px;padding:0 16px;display:inline-flex;align-items:center;gap:6px;border-radius:99px;background:rgba(255,255,255,.16);font:800 17px 'Baloo 2',Nunito,sans-serif}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:8px}
+main .wrap{padding-top:14px;padding-bottom:40px;display:grid;gap:14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:3px 16px 3px 4px;border-radius:999px;border:3px solid var(--line);background:var(--card);color:inherit;font-size:18px;cursor:pointer}
 .tab[aria-selected=true]{border-color:var(--sun);background:color-mix(in srgb,var(--sun) 18%,var(--card))}
-.tab .speeds{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.speeds label.btn{cursor:pointer}.speeds input{margin:0 4px 0 0;width:18px;height:18px}
-.pf-face{width:40px;height:40px;font-size:24px}
-.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px 20px}
-.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:12px}
-.fact{background:var(--bg);border-radius:16px;padding:12px 14px}
-.fact b{display:block;font:800 28px/1.1 'Baloo 2',Nunito,sans-serif}
-.fact span{color:var(--soft);font-size:15px}
-.rows{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.rows li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--bg)}
-.rows .ic{font-size:26px;line-height:1;grid-row:span 2}
-.rows .nm{font-weight:800}
-.rows .sub{color:var(--soft);font-size:15px;grid-column:2}
-.rows .end{grid-row:span 2;text-align:right;font-weight:700}
-.miss .end{color:var(--warn)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:4px 16px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:inherit;font-size:16px;text-decoration:none;cursor:pointer;white-space:nowrap}
-.world{border-top:2px solid var(--line);padding-top:14px;margin-top:14px}
-.world:first-of-type{border-top:0;margin-top:0;padding-top:0}
-.world h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.world h3 small{font:700 15px Nunito,sans-serif;color:var(--soft)}
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0;list-style:none}
-.tags li{padding:3px 10px;border-radius:99px;background:var(--bg);font-size:15px}
-.muted{color:var(--soft)}
-.note{color:var(--soft);font-size:15px}
-.reset{margin:10px 0 0}
-.said{margin:0;font-weight:700}.said:empty{display:none}
-.said:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
-.pf-face{display:inline-grid;place-items:center;flex:none;border-radius:50%;background:var(--pc);line-height:1}
-@media(max-width:560px){.rows li{grid-template-columns:auto minmax(0,1fr)}.rows .end{grid-row:auto;grid-column:2;text-align:left}}
+.pf-face{display:inline-grid;place-items:center;flex:none;border-radius:50%;background:var(--pc);line-height:1;width:38px;height:38px;font-size:23px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px 16px}
+#view{display:grid;gap:14px;border-radius:20px}
+.who{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.who b{font:800 19px/1.1 'Baloo 2',Nunito,sans-serif}
+.who .btn{margin-left:auto}
+.big{font-size:clamp(25px,6.4vw,34px);line-height:1.08;margin:0 0 4px}
+.soft{color:var(--soft)}.small{font-size:15px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:12px 0 0;padding:0;list-style:none;max-width:420px}
+.week li{display:grid;justify-items:center;gap:3px;font-size:14px;color:var(--soft)}
+.week i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 16px/1 Nunito,sans-serif;border:2px solid var(--none)}
+.week .yes i{background:var(--done);border-color:var(--done);color:light-dark(#fff,#10240f)}
+.week .now{color:var(--ink);font-weight:800}
+.two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start}
+.go{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.go a{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 12px;border-radius:16px;background:var(--bg);text-decoration:none;min-height:60px}
+.go a:hover{box-shadow:inset 0 0 0 2px var(--sun)}
+.go .ic{font-size:28px;line-height:1;grid-row:span 2;align-self:center}
+.go .nm{font:800 18px/1.2 'Baloo 2',Nunito,sans-serif}
+.go .nm small{display:block;font:700 14px/1.3 Nunito,sans-serif;color:var(--soft)}
+.go .why{grid-column:2;font-size:15px;color:var(--soft)}
+.go .do{grid-column:3;grid-row:1/span 2;font:800 16px 'Baloo 2',Nunito,sans-serif;background:var(--sun);color:#2e2300;border-radius:99px;padding:6px 14px}
+.practise .go a{background:var(--tint)}
+.more{margin-top:8px}.more summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.sub{border-top:2px solid var(--line)}
+.sub summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0;cursor:pointer;list-style:none;min-height:60px}
+.sub summary::-webkit-details-marker{display:none}
+.sub .ic{font-size:26px;line-height:1;grid-row:span 2}
+.sub .nm{font:800 18px/1.2 'Baloo 2',Nunito,sans-serif}
+.sub .n{grid-column:2;font-size:15px;color:var(--soft)}
+.sub .ch{grid-column:3;grid-row:1/span 2;font-size:20px;color:var(--soft);transition:transform .15s}
+.sub[open] .ch{transform:rotate(90deg)}
+.bar{display:flex;gap:2px;height:12px;border-radius:99px;overflow:hidden;background:var(--none);grid-column:2;margin:3px 0}
+.bar i{display:block;background:var(--done)}.bar i+i,.bar i.mid{background:var(--mid)}
+.rooms{padding:2px 0 14px;display:grid;gap:14px}
+.rooms h4{margin:0 0 4px;display:flex;gap:4px 8px;flex-wrap:wrap;align-items:baseline}
+.rooms h4 small{font:700 14px Nunito,sans-serif;color:var(--soft)}
+.lv{list-style:none;margin:0;padding:0;display:grid;gap:2px 18px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
+.lv li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:start;padding:3px 0}
+.dot{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font:800 13px/1 Nunito,sans-serif;border:2px solid var(--none);margin-top:1px;flex:none}
+.dot.mastered{background:var(--done);border-color:var(--done);color:light-dark(#fff,#10240f)}
+.dot.progressing,.dot.started{border-color:var(--mid);background:linear-gradient(90deg,var(--mid) 50%,transparent 50%)}
+.dot.started{background:linear-gradient(0deg,var(--mid) 30%,transparent 30%)}
+.lv .new{color:var(--soft)}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 10px;font-size:15px;color:var(--soft)}
+.key span{display:inline-flex;gap:6px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:4px 16px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:inherit;font-size:16px;text-decoration:none;cursor:pointer}
+.btn[aria-pressed=true]{border-color:var(--sun);background:color-mix(in srgb,var(--sun) 22%,var(--card))}
+.gradebox{background:var(--bg);border-radius:16px;padding:12px;margin:0 0 12px}
+.gradebox .speeds{margin-top:8px}
+.speeds{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.speeds label.btn{cursor:pointer}.speeds input{margin:0 4px 0 0;width:18px;height:18px}
+.settings>summary{cursor:pointer;font:800 20px/1.2 'Baloo 2',Nunito,sans-serif;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
+.settings>summary::-webkit-details-marker{display:none}
+.settings>summary::after{content:'›';margin-left:auto;font-size:26px;color:var(--soft)}.settings[open]>summary::after{transform:rotate(90deg)}
+.settings section{border-top:2px solid var(--line);padding:14px 0 4px;margin-top:10px}
+.note{color:var(--soft);font-size:15px;margin:0 0 10px}
+ul.note{padding-left:20px}ul.note li{margin-bottom:6px}
+.resets{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.resets li{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}.resets li span{margin-right:auto}
+.said{font-weight:700}.said:empty{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(max-width:400px){.go a{gap:2px 10px;padding:10px}.go .do{padding:6px 11px}}
+@media(prefers-reduced-motion:reduce){.sub .ch{transition:none}}
+@media(prefers-color-scheme:dark){.top{background:#174f8a}}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap">
   <a class="back" href="index.html"><span aria-hidden="true">←</span> Wickhollow</a>
   <h1>For grown-ups</h1>
-  <p>How each player is getting on: their stars, when they last played, the skills they’ve practised and the ones they missed most.</p>
 </div></header>
 
 <main><div class="wrap">
-  <div class="tabs" id="tabs" role="tablist" aria-label="Players"></div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Children"></div>
   <p class="said card" id="said" role="status" tabindex="-1"></p>
   <div id="view" tabindex="0"></div>
-  <section class="card" id="voice-card">
-    <h2>Voices</h2>
+  <details class="card settings" id="settings">
+    <summary><span aria-hidden="true">⚙️</span> Settings and help</summary>
+  <section id="voice-card">
+    <h3>Voices</h3>
     <p class="note" style="margin-top:0">Pip and the other guides read aloud from recordings, so they sound the same on every device.</p>
-    <h3 style="margin:14px 0 6px;font-size:17px">Talking speed</h3>
+    <h4>Talking speed</h4>
     <div class="speeds" role="radiogroup" aria-label="Talking speed">
       <label class="btn"><input type="radio" name="vspeed" value="slow"> Slow</label>
       <label class="btn"><input type="radio" name="vspeed" value="normal"> Normal</label>
@@ -90,7 +130,7 @@ main .wrap{padding-top:22px;padding-bottom:40px;display:grid;gap:22px}
       <button class="btn" type="button" id="vtry">🔊 Try it</button>
     </div>
     <p class="note">This changes how fast every guide talks on this device, for every player.</p>
-    <h3 style="margin:14px 0 6px;font-size:17px">Use without internet</h3>
+    <h4>Use without internet</h4>
     <p class="note" id="vsaved" style="margin-top:0">Checking what’s saved…</p>
     <div class="speeds">
       <button class="btn" type="button" id="vsave">Save every voice on this device (about <span id="vsize">197</span> MB)</button>
@@ -100,103 +140,115 @@ main .wrap{padding-top:22px;padding-bottom:40px;display:grid;gap:22px}
     <progress id="vprog" max="1" value="0" hidden style="width:100%;margin-top:10px"></progress>
     <p class="note" id="vmsg" role="status" style="margin-bottom:0">Rooms you open are kept on this device anyway, so they keep talking when the internet drops. Saving every voice is best before a trip.</p>
   </section>
-  <section class="card">
-    <h2>About these numbers</h2>
-    <ul class="note" style="margin:0;padding-left:20px">
-      <li>Everything here comes from the saves in this browser on this device. Nothing is sent anywhere, and there are no accounts.</li>
-      <li><b>Missed most</b> counts wrong answers since the skill was last practised. When a player practises a skill again, its count starts over.</li>
-      <li><b>Practised</b> lists the skills and levels a player has finished practising, and the rooms they’ve played in.</li>
-      <li>“Last played” is kept from this update on. Play from before it shows as “not noted yet”.</li>
-      <li><b>Reset this world</b> deletes one player’s stars and progress in that world only, with the stickers they earned there. Other worlds and other players stay as they are, and so do settings like sound. It can’t be undone.</li>
-      <li>On an iPhone or iPad, Wickhollow added to the Home Screen keeps its own saves, apart from Safari’s. Stars earned in Safari don’t show in the app, or the other way round.</li>
+    <section id="reset-card"></section>
+    <section>
+    <h3>How to read this page</h3>
+    <ul class="note" style="margin-top:8px">
+      <li><b>Mastered</b> means 3 stars in a level’s game. <b>Progressing</b> means 2 stars. <b>Started</b> means they’ve practised it or earned 1 star.</li>
+      <li><b>A little more practice</b> shows a level when one of its skills was missed 3 times or more with no clean practice round since, or when the best game so far is 1 of 3 stars. Everyone misses a few, so a miss or two isn’t shown. A practice round where they get it right clears it.</li>
+      <li><b>Not tried yet</b> only means that. It never counts against a child.</li>
+      <li><b>Days played</b> are noted from the first time a child plays after this page’s December 2026 update. Before that, only the last visit to each room is known.</li>
+      <li>Everything here comes from the saves in this browser on this device, so play on another tablet or phone doesn’t show. Nothing is sent anywhere, and there are no accounts.</li>
+      <li>On an iPhone or iPad, Wickhollow added to the Home Screen keeps its own saves, apart from Safari’s.</li>
     </ul>
-  </section>
+    </section>
+  </details>
 </div></main>
 
 <script src="shared/profiles.js"></script>
 <script src="shared/academy-map.js"></script>
 <script src="shared/skill-names.js"></script>
+<script src="shared/levels.js"></script>
 <script src="shared/burrow.js"></script>
+<script src="shared/mastery.js"></script>
+<script src="shared/progress.js"></script>
 <script src="shared/voice.js"></script>
 <script src="voice/clips.js"></script>
 <script>
-const P=window.Profiles,MAP=window.AcademyMap,$=s=>document.querySelector(s);
+const P=window.Profiles,MAP=window.AcademyMap,PG=window.Progress,$=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const read=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
-/* A world's save for this player: its own key once the world has moved to profiles, or (for the first player only)
-   the old shared key of a world not opened since then. */
-function save(w,p,k,d){if(P.isAdopted(w.prefix))return read(w.prefix+p.id+'.'+k,d);
-  return P.list()[0].id===p.id?read(w.prefix+k,d):d}
-const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
-function when(t){if(!t)return'not noted yet';const d=new Date(t),n=new Date(),day=86400000,
-  g=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/day);
-  return g<=0?'today':g===1?'yesterday':g<7?`${g} days ago`:d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:d.getFullYear()===n.getFullYear()?undefined:'numeric'})}
-/* Plain name for a skill id; one we don't have a name for says which room it's from. */
-function named(id,w){const s=MAP.skill(id,w.id);return{...s,label:s.name||(s.room?`A skill in ${s.room.name}`:`A skill in ${w.name}`)}}
+let shown=null,grading=false;const openSubs=new Set();   // which child, whether the grade picker is open, which subjects are open
 
-function report(p){const played=P.playedMap(p.id),worlds=MAP.WORLDS.map(w=>{
-    /* tokens are spent in games (the count drops to 0), so a key that's there at all means it was practised;
-       the Math Arcade also keeps the skills learned for good */
-    const stars=+save(w,p,'stars',0)||0,miss=obj(save(w,p,'miss',{})),tokens={...obj(save(w,p,'learned',{})),...obj(save(w,p,'tokens',{}))};
-    const rooms=Object.entries(played).filter(([r])=>r.startsWith(w.folder)).sort((a,b)=>b[1]-a[1]);
-    const last=rooms.length?rooms[0][1]:0,stickers=stickersIn(p,w).length;
-    return{w,stars,miss,tokens,rooms,last,stickers}});
-  const total=worlds.reduce((a,x)=>a+x.stars,0),last=Math.max(0,...worlds.map(x=>x.last));
-  const misses=worlds.flatMap(x=>Object.entries(x.miss).filter(([,n])=>+n>0).map(([id,n])=>({...named(id,x.w),n:+n})))
-    .sort((a,b)=>b.n-a.n||a.label.localeCompare(b.label));
-  const top=misses.slice(0,6),active=worlds.filter(x=>x.stars||x.rooms.length||x.stickers||Object.keys(x.tokens).length||Object.keys(x.miss).length);
-  const lastRoom=last?worlds.flatMap(x=>x.rooms).find(([,t])=>t===last):null,LR=lastRoom&&MAP.roomAt(lastRoom[0]);
-  const name=esc(P.label(p));
-  let h=`<section class="card" aria-label="${name}: summary"><h2>${P.face(p)} ${name}</h2><div class="sum">
-    <div class="fact"><b>⭐ ${total}</b><span>star${total===1?'':'s'} in every world</span></div>
-    <div class="fact"><b>${active.length} of ${MAP.WORLDS.length}</b><span>worlds tried</span></div>
-    <div class="fact"><b>${last?when(last):'—'}</b><span>last played${LR?` (${esc(LR.icon+' '+LR.name)})`:''}</span></div>
-    <div class="fact"><b>${misses.length}</b><span>skill${misses.length===1?'':'s'} with misses to practise</span></div></div></section>`;
-  h+=`<section class="card miss"><h2>Missed most</h2>${top.length?`<ul class="rows">${top.map(m=>`<li><span class="ic" aria-hidden="true">${m.room?m.room.icon:m.world.icon}</span>
-      <span class="nm">${esc(m.label)}</span><span class="end">missed ${m.n} time${m.n===1?'':'s'}</span>
-      <span class="sub">${esc(m.world.name)}${m.room?` · ${esc(m.room.name)}`:''}${m.room?` · <a href="${esc(m.room.path)}index.html">practise it</a>`:''}</span></li>`).join('')}</ul>
-      ${misses.length>top.length?`<p class="note" style="margin-top:10px">${misses.length-top.length} more skill${misses.length-top.length===1?' has':'s have'} a miss or two.</p>`:''}`
-    :`<p class="muted">No misses to practise right now.</p>`}</section>`;
-  const idle=worlds.filter(x=>!active.includes(x));
-  h+=`<section class="card"><h2>Each world</h2>${active.length?'':'<p class="muted">Nothing played yet.</p>'}${active.map(x=>{const tk=Object.keys(x.tokens).map(id=>named(id,x.w)),
-      seen=new Set(),pr=tk.filter(t=>!seen.has(t.label)&&seen.add(t.label));
-    return`<div class="world"><h3><span aria-hidden="true">${x.w.icon}</span> ${esc(x.w.name)} <small>⭐ ${x.stars} · ${x.last?'last played '+when(x.last):x.stars||pr.length?'last played: not noted yet':'not played yet'}</small></h3>
-      ${x.rooms.length?`<p class="note" style="margin:6px 0 0">Rooms: ${x.rooms.map(([r,t])=>{const R=MAP.roomAt(r);return R?`${esc(R.icon+' '+R.name)} (${when(t)})`:''}).filter(Boolean).join(', ')||'the world’s front page'}</p>`:''}
-      ${pr.length?`<p class="note" style="margin:8px 0 0"><b>Practised:</b></p><ul class="tags">${pr.map(t=>`<li>${esc(t.label)}</li>`).join('')}</ul>`:''}
-      <p class="reset"><button class="btn" data-reset="${esc(x.w.id)}" aria-label="Reset ${esc(x.w.name)} for ${name}"><span aria-hidden="true">↺</span> Reset this world</button></p></div>`}).join('')}
-    ${idle.length?`<p class="note" style="margin:${active.length?'14px':'0'} 0 0">${active.length?'Not tried yet':'Worlds'}: ${idle.map(x=>esc(x.w.icon+' '+x.w.name)).join(', ')}</p>`:''}</section>`;
+/* ---------- One child ---------- */
+/* a row that opens a room as this child */
+const row=(x,label='Open')=>`<li><a href="${esc(x.href)}" data-play><span class="ic" aria-hidden="true">${x.r.room.icon}</span>
+  <span class="nm">${esc(x.title)}${x.fresh?`<small>${esc(x.r.world.name)}</small>`:x.l?`<small>${esc(x.r.room.name)}</small>`:`<small>${esc(x.r.room.name)}</small>`}</span><span class="why">${esc(x.why)}</span><span class="do">${label}</span></a></li>`;
+const STATE={mastered:'Mastered',progressing:'Progressing, 2 of 3 stars',started:'Started',new:'Not tried yet'};
+const dot=s=>`<span class="dot ${s}" role="img" aria-label="${STATE[s]}">${s==='mastered'?'✓':''}</span>`;
+function view(c){const name=esc(c.name);
+  const wk=c.week.map((d,i)=>{const dt=new Date(d.t),full=dt.toLocaleDateString(undefined,{weekday:'long'}),what=d.played?`played ${d.rooms.map(r=>r.name).join(', ')}`:d.known||i===6?'no play':'not noted';
+    return`<li class="${d.played?'yes':''}${i===6?' now':''}" title="${esc(full+': '+what)}"><i aria-hidden="true">${d.played?'✓':''}</i><span aria-hidden="true">${i===6?'Today':dt.toLocaleDateString(undefined,{weekday:'short'})}</span><span class="sr">${esc(full+': '+what)}</span></li>`}).join('');
+  let h=`<section class="card" aria-label="How ${name} is doing"><div class="who">${P.face(c.p)}<b>${name}</b><button class="btn" id="gradeBtn" aria-expanded="${grading}">${c.grade==null?'Set grade':esc(PG.gradeName(c.grade))}</button></div>
+    ${grading?`<div class="gradebox"><p>What grade is ${name} in? It makes the suggestions fit, and opens the Measure Lab’s levels up to that grade. It moves up each September.</p>
+      <div class="speeds">${PG.GRADES.map(([g,n])=>`<button class="btn" data-g="${g}" aria-pressed="${g===c.grade}">${n}</button>`).join('')}<button class="btn" data-g="none" aria-pressed="${c.grade==null}">Not set</button></div></div>`:''}
+    <h2 class="big">${esc(c.headline)}</h2><p>${esc(c.line)}</p>
+    ${c.tried?`<ul class="week" aria-label="The last 7 days">${wk}</ul>${c.weekKnown?'':`<p class="soft small" style="margin-top:8px">${c.since?'Days are still filling in: earlier play may be missing here.':'Each day they play will show here from now on.'}</p>`}`:''}</section>`;
+  const pr=c.practise,first=pr.slice(0,2),rest=pr.slice(2);
+  h+=`<div class="two">`;
+  if(c.tried)h+=`<section class="card practise" aria-labelledby="hP"><h2 id="hP"><span aria-hidden="true">🔁</span> A little more practice</h2>${first.length?`<ul class="go">${first.map(x=>row(x,'Practise')).join('')}</ul>`
+      +(rest.length?`<details class="more" data-keep="more"${openSubs.has('more')?' open':''}><summary>${rest.length} more</summary><ul class="go">${rest.map(x=>row(x,'Practise')).join('')}</ul></details>`:''):`<p class="soft">Nothing stands out right now.</p>`}</section>`;
+  h+=`<section class="card" aria-labelledby="hN"><h2 id="hN"><span aria-hidden="true">👉</span> ${c.tried?'Try next':'Good first rooms'}</h2>${c.next.length?`<ul class="go">${c.next.map(x=>row(x)).join('')}</ul>`:'<p class="soft">Every level here is mastered. Going back to a favourite keeps it fresh.</p>'}</section></div>`;
+  const on=c.worlds.filter(w=>w.tried).sort((a,b)=>b.last-a.last||b.done-a.done),off=c.worlds.filter(w=>!w.tried);
+  h+=`<section class="card" aria-labelledby="hS"><h2 id="hS">Every subject</h2>${on.length?`<div class="key"><span>${dot('mastered')} Mastered</span><span>${dot('progressing')} Progressing</span><span>${dot('started')} Started</span><span>${dot('new')} Not tried yet</span></div>`:''}
+    ${on.map(sub).join('')}${off.length?`<p class="soft${on.length?' sub':''}" style="padding-top:12px">${on.length?'Not tried yet':'Subjects to explore'}: ${off.map(w=>`<span style="white-space:nowrap"><span aria-hidden="true">${w.w.icon}</span> ${esc(w.w.name)}</span>`).join(', ')}.</p>`:''}</section>`;
   return h}
+function sub(w){const tried=w.rooms.filter(r=>r.tried),not=w.rooms.filter(r=>!r.tried),pc=n=>w.total?(100*n/w.total).toFixed(1):0;
+  return`<details class="sub" data-keep="${w.w.id}"${openSubs.has(w.w.id)?' open':''}><summary><span class="ic" aria-hidden="true">${w.w.icon}</span><span class="nm">${esc(w.w.name)}</span><span class="ch" aria-hidden="true">›</span>
+    <span class="n">${w.total?`<span class="bar" aria-hidden="true">${w.done?`<i style="width:${pc(w.done)}%"></i>`:''}${w.working?`<i class="mid" style="width:${pc(w.working)}%"></i>`:''}</span>`:''}${w.done} of ${w.total} levels mastered${w.working?`, ${w.working} under way`:''}</span></summary>
+    <div class="rooms">${tried.map(r=>`<div><h4><span aria-hidden="true">${r.room.icon}</span> ${esc(r.room.name)} <small>${r.played?`last played ${PG.when(r.played)}`:''}</small></h4>${r.total?`<ul class="lv">${r.levels.map(l=>
+      `<li class="${l.state}">${dot(l.state)}<span>${esc(l.name)}${l.state==='mastered'&&l.when?` <span class="soft small">${PG.when(l.when)}</span>`:''}</span></li>`).join('')}</ul>`
+        :r.skills&&r.skills.length?`<p class="soft small">Learned here: ${esc(r.skills.join(', '))}.</p>`:`<p class="soft small">${esc(r.room.skill)}. This room has no levels to master.</p>`}</div>`).join('')}
+      ${not.length?`<p class="soft small">Rooms not tried yet: ${not.map(r=>esc(r.room.icon+' '+r.room.name)).join(', ')}.</p>`:''}</div></details>`}
 
-/* My Burrow stickers this player earned in a world's rooms (each sticker names its room). */
+/* ---------- Reset a world ---------- */
+/* My Burrow stickers this child earned in a world's rooms (each sticker names its room). */
 const stickerKey=p=>'burrow-'+p.id+'.stickers';
 function stickersIn(p,w){const B=window.Burrow,v=read(stickerKey(p),null);if(!B||!B.STICKERS||!v||typeof v!=='object'||!v.got)return[];
   return Object.keys(v.got).filter(id=>{const s=B.STICKERS[id];return s&&String(s.room||'').startsWith(w.folder)})}
-/* "Reset this world": after the grown-up check, delete this player's saves in this world only (see Profiles.resetWorld)
-   and the stickers they earned there. Then say so, and keep the grown-up's place (Keep puts focus back on the button,
-   which Safari doesn't focus on a click). */
+function resets(c){const on=c.worlds.filter(w=>w.tried);$('#reset-card').innerHTML=`<h3>Start a world over</h3><p class="note" style="margin-top:6px">Deletes ${esc(c.name)}’s stars and progress in one world, with the stickers earned there. Other worlds, other children and settings stay as they are. It can’t be undone.</p>
+  ${on.length?`<ul class="resets">${on.map(w=>`<li><span>${w.w.icon} ${esc(w.w.name)}</span><button class="btn" data-reset="${esc(w.w.id)}" aria-label="Reset ${esc(w.w.name)} for ${esc(c.name)}"><span aria-hidden="true">↺</span> Reset this world</button></li>`).join('')}</ul>`:`<p class="note">Nothing to reset yet.</p>`}`}
+/* After the grown-up check, delete this child's saves in this world only (see Profiles.resetWorld) and the stickers they
+   earned there. Then say so, and keep the grown-up's place (Keep puts focus back on the button, which Safari doesn't focus
+   on a click). */
 function reset(p,w){const name=P.label(p),stories=w.id==='write'?', including the stories they wrote':'';
   return P.grownUp({title:`Reset ${w.name} for ${name}?`,why:`${name}’s stars and progress in ${w.name} will be deleted${stories}, with any stickers from there. Other worlds and other players stay as they are, and so do settings like sound. This can’t be undone.`,yes:'Reset',no:'Keep',danger:true})
     .then(ok=>{if(!ok){const b=document.querySelector(`[data-reset="${w.id}"]`);if(b)b.focus();return false}P.resetWorld(p.id,w.prefix,w.folder);
       const ids=stickersIn(p,w);if(ids.length){const v=read(stickerKey(p),{got:{},at:{}});ids.forEach(id=>{delete v.got[id];if(v.at)delete v.at[id]});
         try{localStorage.setItem(stickerKey(p),JSON.stringify(v))}catch(e){}}
-      tabs();const s=$('#said');s.textContent=`${w.icon} ${w.name} is reset for ${name}. Their other worlds are as they were.`;s.focus();return true})}
-$('#view').onclick=e=>{const b=e.target.closest('[data-reset]');if(!b)return;const w=MAP.world(b.dataset.reset),p=P.list().find(x=>x.id===shown);
+      paint();const s=$('#said');s.textContent=`${w.icon} ${w.name} is reset for ${name}. Their other worlds are as they were.`;s.focus();return true})}
+$('#reset-card').onclick=e=>{const b=e.target.closest('[data-reset]');if(!b)return;const w=MAP.world(b.dataset.reset),p=P.list().find(x=>x.id===shown);
   if(w&&p){$('#said').textContent='';reset(p,w)}};
-let shown=null;
-function tabs(){const cur=P.current(),list=P.list();if(!list.some(p=>p.id===shown))shown=cur.id;
+
+/* ---------- Taps ---------- */
+$('#view').onclick=async e=>{
+  /* opening a room from a child's page: that child is the one who'll play */
+  if(e.target.closest('[data-play]')){P.select(shown);return}
+  if(e.target.closest('#gradeBtn')){grading=!grading;paint();$('#gradeBtn').focus();return}
+  const b=e.target.closest('[data-g]');if(!b)return;const v=b.dataset.g==='none'?null:+b.dataset.g,was=PG.grade(shown),id=shown,p=P.list().find(x=>x.id===id);
+  if(v===was){grading=false;paint();$('#gradeBtn').focus();return}
+  /* moving up opens levels in the Measure Lab, so it asks the same sum as there */
+  if(v!=null&&(was==null||v>was)&&!await P.grownUp({title:`Set ${PG.gradeName(v)}?`,why:`${P.label(p)}’s suggestions will fit ${PG.gradeName(v)}, and the Measure Lab opens every level up to it.`,yes:'Set grade'}))return;
+  PG.setGrade(id,v);grading=false;paint();$('#gradeBtn').focus()};
+document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.keep;if(k)e.target.open?openSubs.add(k):openSubs.delete(k)},true);
+
+function paint(){const cur=P.current(),list=P.list();if(!list.some(p=>p.id===shown))shown=cur.id;
   $('#tabs').innerHTML=list.map(p=>`<button class="tab" role="tab" id="t-${p.id}" aria-controls="view" aria-selected="${p.id===shown}" tabindex="${p.id===shown?0:-1}" data-id="${p.id}">${P.face(p)}<span>${esc(P.label(p))}</span></button>`).join('');
   const many=list.length>1;$('#tabs').hidden=!many;
   if(many){$('#view').setAttribute('role','tabpanel');$('#view').setAttribute('aria-labelledby','t-'+shown)}else{$('#view').removeAttribute('role');$('#view').removeAttribute('aria-labelledby')}
-  $('#view').innerHTML=report(list.find(p=>p.id===shown))}
-$('#tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;shown=b.dataset.id;$('#said').textContent='';tabs();$('#t-'+shown).focus()};
+  const c=PG.child(shown);$('#view').innerHTML=view(c);resets(c)}
+const pick=id=>{shown=id;grading=false;openSubs.clear();$('#said').textContent='';paint();$('#t-'+shown).focus()};
+$('#tabs').onclick=e=>{const b=e.target.closest('.tab');if(b)pick(b.dataset.id)};
 $('#tabs').onkeydown=e=>{const b=[...document.querySelectorAll('.tab')],i=b.indexOf(document.activeElement);if(i<0)return;
   const j=e.key==='ArrowRight'?(i+1)%b.length:e.key==='ArrowLeft'?(i-1+b.length)%b.length:e.key==='Home'?0:e.key==='End'?b.length-1:-1;
-  if(j<0)return;e.preventDefault();shown=b[j].dataset.id;tabs();$('#t-'+shown).focus()};
-tabs();
+  if(j<0)return;e.preventDefault();pick(b[j].dataset.id)};
+paint();
+/* Coming back with the browser's Back button after a child played: show the new stars. */
+addEventListener('pageshow',e=>{if(e.persisted)paint()});
 /* Another tab saved something (a child playing): show it, but only for saves this page reads, at most every few
    seconds, and keep the grown-up's place. */
-let redraw=0;window.addEventListener('storage',e=>{if(e.key&&!/^academy-profiles$|^hub-|\.(stars|miss|tokens|learned|stickers)$|-(stars|miss|tokens|learned)$/.test(e.key))return;
-  clearTimeout(redraw);redraw=setTimeout(()=>{const f=document.activeElement,id=f&&f.id,y=scrollY;tabs();scrollTo(0,y);if(id&&document.getElementById(id))document.getElementById(id).focus({preventScroll:true})},3000)});
+let redraw=0;window.addEventListener('storage',e=>{if(e.key&&!/^academy-profiles$|^hub-|\.(stars|miss|tokens|learned|stickers|lab|grade|.*-best)$|-(stars|miss|tokens|learned|lab|best)$/.test(e.key))return;
+  clearTimeout(redraw);redraw=setTimeout(()=>{if(document.querySelector('.pf-ov'))return;const f=document.activeElement,id=f&&f.id,y=scrollY;paint();scrollTo(0,y);if(id&&document.getElementById(id))document.getElementById(id).focus({preventScroll:true})},3000)});
 /* Voices: one talking speed for the whole device, and saving every recording for use without internet (sw.js
    serves them from the saved copy). */
 (()=>{const V=window.Voice;if(!V)return;const card=$('#voice-card'),msg=$('#vmsg'),prog=$('#vprog'),

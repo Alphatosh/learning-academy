@@ -85,11 +85,26 @@ function adopt(world,o={}){S=load();ensure();if(S.adopted[world])return;
 const ROOT=(()=>{try{const s=document.currentScript&&document.currentScript.src;return s?new URL('..',s).pathname:''}catch(e){return''}})();
 const NOTPLAY=/^(sound|voice|rate|band|unlock|playMode|anyOct|singTol|.*-(unlock|band|voice|rate)|read-soundstyle|read-soundcheck)$/,noted={};
 function here(){try{const p=location.pathname;if(!ROOT||!p.startsWith(ROOT))return'';return decodeURIComponent(p.slice(ROOT.length)).replace(/[^/]*$/,'')}catch(e){return''}}
-const playedKey=id=>'hub-'+id+'.played';
-function playedMap(id){try{const m=JSON.parse(ls.get(playedKey(id)));return m&&typeof m==='object'?m:{}}catch(e){return{}}}
-function played(world,k){if(!canSave||NOTPLAY.test(String(k||'')))return;const room=here();if(!room||!room.includes('/'))return;
-  const id=current().id,t=Date.now(),tag=id+' '+room;if(noted[tag]&&t-noted[tag]<60000)return;noted[tag]=t;
-  const m=playedMap(id);m[room]=t;ls.set(playedKey(id),JSON.stringify(m))}
+const playedKey=id=>'hub-'+id+'.played',daysKey=id=>'hub-'+id+'.days',wonKey=id=>'hub-'+id+'.won';
+const readMap=k=>{try{const m=JSON.parse(ls.get(k));return m&&typeof m==='object'&&!Array.isArray(m)?m:{}}catch(e){return{}}};
+const playedMap=id=>readMap(playedKey(id));
+/* Two more small records for the grown-ups' page (shared/progress.js), kept the same way:
+     hub-p1.days  {since:'2026-12-30', d:{'2026-12-30':['reading-town/garden/', ...]}}   which rooms were played on which day, for the
+                  last 60 days, and the day this record began (nothing is known about days before it)
+     hub-p1.won   {'reading-town/garden/':{'2':time}}   when a level's best game first reached 3 stars (mastered) */
+const DAYS=60,dayOf=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`};
+function daysMap(id){const m=readMap(daysKey(id));return{since:m.since||'',d:m.d&&typeof m.d==='object'?m.d:{}}}
+const wonMap=id=>readMap(wonKey(id));
+/* v and old: what a world is saving under k, and what was there (as saved text), so a level that just reached 3 stars is seen */
+function played(world,k,v,old){if(!canSave||NOTPLAY.test(String(k||'')))return;const room=here();if(!room||!room.includes('/'))return;
+  const id=current().id,t=Date.now(),tag=id+' '+room;
+  if(v&&typeof v==='object'&&/-best$/.test(k)){let was={};try{was=JSON.parse(old)||{}}catch(e){}
+    const now=Object.keys(v).filter(n=>v[n]>=3&&!(was[n]>=3));
+    if(now.length){const w=wonMap(id),r=w[room]=w[room]||{};now.forEach(n=>{r[n]=r[n]||t});ls.set(wonKey(id),JSON.stringify(w))}}
+  if(noted[tag]&&t-noted[tag]<60000)return;noted[tag]=t;
+  const m=playedMap(id);m[room]=t;ls.set(playedKey(id),JSON.stringify(m));
+  const D=daysMap(id),day=dayOf(t),list=D.d[day]=D.d[day]||[];
+  if(!list.includes(room)){list.push(room);D.since=D.since||day;Object.keys(D.d).sort().slice(0,-DAYS).forEach(x=>delete D.d[x]);ls.set(daysKey(id),JSON.stringify(D))}}
 
 function emit(){document.dispatchEvent(new CustomEvent('academy-profile',{detail:current()}))}
 function select(id){S=load();if(!find(id))return false;const changed=current().id!==id||!picked();ss.set(TAB,id);S.current=id;save();paintChips();emit();return changed}
@@ -100,7 +115,7 @@ function remove(id){S=load();if(S.list.length<2)return false;const wasCurrent=cu
   const own=new RegExp('^[a-z][a-z0-9]*-'+id+'\\.');ls.keys().filter(k=>own.test(k)).forEach(k=>ls.del(k));
   if(S.current===id)S.current=S.list[0].id;if(wasCurrent)ss.set(TAB,'');save();paintChips();emit();return wasCurrent}
 /* Resetting one world for one player (the grown-ups' page): deletes that player's saves in that world only (stars,
-   best scores, tokens, misses, finished levels, stories) and the world's rooms in their "last played". Settings stay:
+   best scores, tokens, misses, finished levels, stories) and the world's rooms in their "last played", days played and mastery dates. Settings stay:
    sound, voice, speed, level band, "unlock every level", the singing range. Other players and other worlds are never
    touched, and it works with one player too. A world not opened since profiles came in still has its old shared saves,
    which belong to the first player: those named in OLDSAVE go for them too. Stickers are cleared by the page (they
@@ -114,6 +129,8 @@ function resetWorld(id,world,folder){S=load();if(!find(id)||!/^[a-z][a-z0-9]*-$/
     if(rest&&!SETTING.test(rest)){ls.del(k);n++}});
   if(folder){const m=playedMap(id),rooms=Object.keys(m).filter(r=>r.startsWith(folder));
     if(rooms.length){rooms.forEach(r=>delete m[r]);ls.set(playedKey(id),JSON.stringify(m));n+=rooms.length}
+    const D=daysMap(id);if(D.since){Object.keys(D.d).forEach(x=>{D.d[x]=D.d[x].filter(r=>!r.startsWith(folder));if(!D.d[x].length)delete D.d[x]});ls.set(daysKey(id),JSON.stringify(D))}
+    const w=wonMap(id),wr=Object.keys(w).filter(r=>r.startsWith(folder));if(wr.length){wr.forEach(r=>delete w[r]);ls.set(wonKey(id),JSON.stringify(w))}
     Object.keys(noted).forEach(t=>{if(t.startsWith(id+' '+folder))delete noted[t]})}
   return n}
 const picked=()=>!!find(ss.get(TAB));
@@ -250,5 +267,5 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 window.addEventListener('storage',e=>{if(e.key!==STORE)return;const mine=current().id;S=load();
   if(!find(mine)){location.reload();return}paintChips()});
 
-return{canSave,AVATARS,list,current,select,add,update,remove,resetWorld,adopt,isAdopted,prefix,key,label,avatar,face,picker,picked,paintChips,grownUp,played,playedMap,MAX};
+return{canSave,AVATARS,list,current,select,add,update,remove,resetWorld,adopt,isAdopted,prefix,key,label,avatar,face,picker,picked,paintChips,grownUp,played,playedMap,daysMap,wonMap,dayOf,MAX};
 })();

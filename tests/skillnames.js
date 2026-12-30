@@ -1,7 +1,8 @@
 /* Skill names for the Academy hub and the grown-ups' page. Run from the repo root:
      node tests/skillnames.js           checks that shared/skill-names.js is up to date and that every skill id
                                         a world saves belongs to a room in shared/academy-map.js
-     node tests/skillnames.js --write   rewrites shared/skill-names.js from each world's own content
+     node tests/skillnames.js --write   rewrites shared/skill-names.js and shared/levels.js (every room's level names) from
+                                        each world's own content
    Each world keeps its skill and level names in its own files; the grown-ups' page can't load them all, so this
    script reads them here (in Node, with small stand-ins for the browser) and writes one table: id → [room, name].
    Skill ids are what a world's core saves in its miss and tokens records (see "Grown-ups' page" in README.md). */
@@ -120,6 +121,50 @@ for(const[file,G,room,tok,title]of[['measure-lab/compare/compare.js','Compare','
   for(const[id,x]of Object.entries(C.SKILLS))put(id,room,x.name);
   for(const L of C.LEVELS)put(tok+L.n,room,`${title} level ${L.n} (${L.name.toLowerCase()})`)}
 
+/* ---------- Every room's levels, for the grown-ups' page (shared/levels.js) ----------
+   One line per level that's built: k (the level's key in the room's saves and its #link), n (a plain name), t (the token id
+   practising it saves), s (the skill ids it teaches, so a missed skill can point to its level) and g (its school grade, where
+   the level has one: -2 Preschool, -1 Pre-K, 0 Kindergarten, 1 to 6). */
+const LV={},level=(room,k,n,t,s=[],g)=>{(LV[room]=LV[room]||[]).push({k:String(k),n,t,...(s.length?{s}:{}),...(g!=null?{g}:{})})};
+const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+const bySkill=(S,n)=>Object.keys(S).filter(id=>S[id].level===n);
+const FIRSTGRADE={Preschool:-2,'Pre-K':-1,Kindergarten:0},gradeOf=t=>{if(!t)return null;const m=String(t).match(/^(Preschool|Pre-K|Kindergarten|Grade (\d))/);return m?m[2]?+m[2]:FIRSTGRADE[m[1]]:null};
+/* the Hands-on Lab's seven mini-games, in the order of their stickers (lab-groups, lab-line, ...) */
+{const names=['Making equal groups','Hopping on a number line','Tens and ones blocks','Fraction bars','Rows and columns','Balance scale','Canadian coins'];
+  names.forEach((n,i)=>level('math-arcade/lab/',i+1,n))}
+{const S=load(['math-arcade/shapes/shapes.js']).Shapes;for(const L of S.LEVELS)level('math-arcade/shapes/',L.n,L.name,null,bySkill(S.SKILLS,L.n),gradeOf(L.grade))}
+{const G=load(['math-arcade/graphs/graphs.js']).Graphs;for(const L of G.LEVELS)level('math-arcade/graphs/',L.n,L.name,'data.lv.'+L.n,bySkill(G.SKILLS,L.n),gradeOf(L.grade))}
+{const R=load(['reading-town/shared/reading.js']).Reading,ROOM='reading-town/',mix=(L,ls,k)=>ls.slice(0,ls.indexOf(L)).every(M=>!M[k].some(x=>L[k].includes(x)));
+  for(const L of R.LEVELS){const own=mix(L,R.LEVELS,'letters');level(ROOM+'garden/',L.n,own?`Letter sounds ${L.letters.join(' ')}`:'Every letter sound','read.sounds.'+L.n,own?L.letters.map(l=>'read.letter.'+l):[])}
+  for(const L of R.rhyme.LEVELS){const own=mix(L,R.rhyme.LEVELS,'fams');level(ROOM+'harbor/',L.n,own?`Words that rhyme with ${list(L.fams.map(f=>'-'+f))}`:'Mixed rhymes','read.wind.'+L.n,own?L.fams.map(f=>'read.rhyme.'+f):[])}
+  for(const L of R.yard.LEVELS){const own=mix(L,R.yard.LEVELS,'fams'),f=L.fams.map(x=>R.yard.FAMS[x].label);level(ROOM+'yard/',L.n,own?`Building words with ${list(f)}`:'Building mixed words','read.crane.'+L.n,own?L.fams.map(x=>'read.build.'+x):[])}
+  for(const L of R.bridge.LEVELS){const own=mix(L,R.bridge.LEVELS,'fams');level(ROOM+'bridge/',L.n,L.name,'read.canoe.'+L.n,own?L.fams.map(f=>'read.blend.'+f):[])}
+  for(const L of R.sight.LEVELS)level(ROOM+'speedway/',L.n,L.mixed?'Every sight word':`Sight words, ${L.name.toLowerCase()} (${L.words.slice(0,4).join(', ')}…)`,'read.fuel.'+L.n,L.mixed?[]:L.words.map(w=>'read.sight.'+w));
+  for(const B of[...R.library.BOOKS,...R.library.pro.BOOKS])level(ROOM+'library/',B.key,`Stories: ${B.name}`,'read.mark.'+B.key,B.stories.map(x=>'read.story.'+x).filter(id=>N[id]))}
+{const M=load(['music-studio/shared/music.js']).Music.ROOMS;for(const r of['keys','notes','rhythm','ear','play','sing']){const taught=new Set();
+  for(const L of M[r].levels){const ids=r==='keys'?L.notes.map(n=>'music.key.'+n):r==='notes'?L.notes.map(n=>'music.note.'+n):[],s=ids.filter(x=>!taught.has(x));s.forEach(x=>taught.add(x));
+    level(`music-studio/${r}/`,L.n,L.name,`music.${r}.${L.n}`,s)}}}
+{const W=load(['writing-workshop/shared/writing.js']).Writing,ROOM='writing-workshop/',seen=new Set();
+  for(const L of W.LEVELS){const s=[...L.list].map(c=>'write.trace.'+c).filter(x=>!seen.has(x));s.forEach(x=>seen.add(x));level(ROOM+'trace/',L.n,L.n===10?'Every letter and number':/^\w+$/.test(L.name)?`Writing ${L.name.toLowerCase()}`:/^Capitals/.test(L.name)?`Writing capitals: ${L.name.split(': ')[1]}`:`Writing letters: ${L.name.charAt(0).toLowerCase()+L.name.slice(1)}`,'write.jar.'+L.n,s)}
+  for(const L of W.SENTENCE.LEVELS)level(ROOM+'sentence/',L.n,cap(L.name),'write.ticket.'+L.n,['write.sentence.'+L.n]);
+  for(const L of W.FIXIT.LEVELS)level(ROOM+'fixit/',L.n,L.name,'write.battery.'+L.n,['write.punct.'+L.id])}
+{const ROOM='code-quest/';for(const[r,file,where,folder]of[['path','robot-path/puzzles.js','PathLevels','robot-path/'],['loop','loop-land/puzzles.js','LoopLevels','loop-land/'],['blocks','block-builder/puzzles.js','BlockLevels','block-builder/'],
+    ['turtle','turtle/puzzles.js','TurtleLevels','turtle/'],['game','game-maker/challenges.js','GameLevels','game-maker/'],['python','python/puzzles.js','PythonLevels','python/'],['kitchen','kitchen/kitchen.js','Kitchen.LEVELS','kitchen/'],
+    ['bin','binary/bulbs.js','Bulbs.LEVELS','binary/'],['inside','inside/parts.js','Inside.LEVELS','inside/'],['safe','safe/stories.js','SafeOnline.LEVELS','safe/']]){
+  const levels=where.split('.').reduce((o,k)=>o&&o[k],load([ROOM+file]))||[];for(const L of levels)level(ROOM+folder,L.n,L.name,`code.${r}.${L.n}`,r==='bin'?[]:[L.skill||`code.${r}.${L.n}`])}}
+{const ROOM='science-explorers/',c=load([ROOM+'shared/science.js',ROOM+'float/float.js',ROOM+'weather/weather.js',ROOM+'plants/plants.js']);
+  for(const L of c.Science.LEVELS)level(ROOM+'senses/',L.n,L.name,'sci.sun.senses.'+L.n);
+  for(const L of c.Float.LEVELS)level(ROOM+'float/',L.n,L.name,'sci.sun.float.'+L.n,c.Float.TOPIC[L.topic]?['sci.float.'+L.topic]:[]);
+  for(const[X,r]of[[c.Weather,'weather'],[c.Plants,'plants']])for(const L of X.LEVELS)level(ROOM+r+'/',L.n,L.name,`sci.sun.${r}.${L.n}`,bySkill(X.SKILLS,L.n))}
+for(const[world,mod,file,G,folder]of[['phys','forces','physics-lab/forces/forces.js','Forces','physics-lab/forces/'],['phys','magnets','physics-lab/magnets/magnets.js','Magnets','physics-lab/magnets/'],['phys','light','physics-lab/light/light.js','Light','physics-lab/light/'],
+    ['phys','circuits','physics-lab/circuits/circuits.js','Circuits','physics-lab/circuits/'],['phys','machines','physics-lab/machines/machines.js','Machines','physics-lab/machines/'],
+    ['bio','habitats','biology-lab/habitats/habitats.js','Habitats','biology-lab/habitats/'],['chem','states','chemistry-lab/states/states.js','States','chemistry-lab/states/']])
+  for(const L of load([file])[G].LEVELS)level(folder,L.n,L.name,`${world}.${mod}.${L.n}`,[L.skill]);
+{const C=load(['globe-trotters/continents/continents.js']).Continents;for(const L of C.LEVELS)level('globe-trotters/continents/',L.n,L.name,'geo.compass.cont.'+L.n,bySkill(C.SKILLS,L.n))}
+{const C=load(['globe-trotters/canada/canada.js']).Canada;for(const L of C.LEVELS)level('globe-trotters/canada/',L.n,L.name,'geo.ticket.can.'+L.n,bySkill(C.SKILLS,L.n))}
+for(const[file,G,room,tok]of[['measure-lab/compare/compare.js','Compare','measure-lab/compare/','meas.head.cmp.'],['measure-lab/clock/clock.js','Clock','measure-lab/clock/','meas.head.clock.'],['measure-lab/ruler/ruler.js','Ruler','measure-lab/ruler/','meas.head.len.']]){
+  const C=load(['measure-lab/shared/milli.js',file])[G];for(const L of C.LEVELS)level(room,L.n,L.name,tok+L.n,bySkill(C.SKILLS,L.n),L.stage)}
+
 /* ---------- Every skill id a world saves must belong to a room on the map ---------- */
 const map=load(['shared/academy-map.js'],{SKILL_NAMES:N}).AcademyMap;
 for(const[id,[room]]of Object.entries(N))if(!map.roomAt(room))bad(`${id}: room ${room} is not in shared/academy-map.js`);
@@ -131,12 +176,25 @@ for(const pre of seen){const ok=map.ROOMS.some(r=>r.ids.some(i=>pre.startsWith(i
   if(!ok)bad(`skill ids starting "${pre}" are saved by a world but no room in shared/academy-map.js lists them`)}
 for(const id of Object.keys(N)){const s=map.skill(id);if(!s.room)bad(`${id}: no room found`)}
 
+/* Every level named above is one the room has, and every room with levels has its names. (The Shape Lab's cards for Grades 3
+   to 6 say "coming": the map counts them, this list doesn't, because nobody can play them yet.) */
+for(const r of map.ROOMS){const n=(LV[r.path]||[]).length;if(r.levels&&!n)bad(`${r.path}: no level names for the grown-ups' page`);
+  if(n>r.levels)bad(`${r.path}: ${n} level names, but ${r.levels} levels on the map`);if(n<r.levels&&r.path!=='math-arcade/shapes/')bad(`${r.path}: ${n} level names, but ${r.levels} levels on the map`);
+  if(r.keys)for(const L of LV[r.path]||[])if(!r.keys.includes(L.k))bad(`${r.path}: level key ${L.k} is not on the map`);
+  for(const L of LV[r.path]||[]){if(!L.n||/undefined|null/.test(L.n))bad(`${r.path}: level ${L.k} has no name`);for(const id of L.s||[])if(!N[id])bad(`${r.path} level ${L.k}: skill ${id} has no name`)}}
+
 const body=`/* Made by \`node tests/skillnames.js --write\` from each world's own content. Don't edit by hand.
    id (a skill or token a world saves for a player) → [room folder, plain name for grown-ups]. */
 window.SKILL_NAMES=${JSON.stringify(Object.fromEntries(Object.entries(N).sort(([a],[b])=>a<b?-1:1)),null,0).replace(/\],"/g,'],\n"')};
 `;
-if(process.argv.includes('--write')){fs.writeFileSync(OUT,body);console.log(`Wrote ${Object.keys(N).length} names to shared/skill-names.js`)}
+const OUT2=F('shared/levels.js'),body2=`/* Made by \`node tests/skillnames.js --write\` from each world's own content. Don't edit by hand.
+   room folder → its levels: k (key), n (plain name), t (token id for practising it), s (skill ids it teaches), g (school grade,
+   -2 Preschool to 6). Used by shared/progress.js for the grown-ups' page. */
+window.LEVELS=${JSON.stringify(LV).replace(/\],"/g,(m,i,all)=>all[i-1]==='}'?'],\n"':m)};
+`;
+if(process.argv.includes('--write')){fs.writeFileSync(OUT2,body2);fs.writeFileSync(OUT,body);console.log(`Wrote ${Object.keys(N).length} names to shared/skill-names.js`)}
 else if(!fs.existsSync(OUT)||fs.readFileSync(OUT,'utf8')!==body)bad('shared/skill-names.js is out of date: run node tests/skillnames.js --write');
+if(!process.argv.includes('--write')&&(!fs.existsSync(OUT2)||fs.readFileSync(OUT2,'utf8')!==body2))bad('shared/levels.js is out of date: run node tests/skillnames.js --write');
 console.log(`${Object.keys(N).length} skill names, ${seen.size} id prefixes in the worlds' code`);
 if(fails.length){console.log(`\n${fails.length} problem(s).`);process.exit(1)}
 console.log('✓ every skill id has a room and a name, and shared/skill-names.js is up to date');
