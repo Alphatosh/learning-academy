@@ -53,7 +53,7 @@ function start(box,c){
   const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
   const id=()=>ids[cur];
   function next(){if(off)return;busy=false;here=0;$s('.pz-hint').innerHTML='';
-    if(cur>=ids.length){piece.style.display='none';/* the whole map is done: no empty tray under it */const n=svg.viewBox.baseVal;n.height=M.h;$s('.pz-tray').remove();svg.style.maxWidth='';c.onDone&&c.onDone(slips);return}
+    if(cur>=ids.length){piece.style.display='none';/* the whole map is done: no empty tray under it */const n=svg.viewBox.baseVal;n.height=M.h;$s('.pz-tray').remove();c.onDone&&c.onDone(slips);return}
     const k=id();pe.setAttribute('d',M.cont[k]);pp.setAttribute('d',M.cont[k]);pp.setAttribute('fill',P[k].col);pp.setAttribute('stroke',P[k].col);piece.style.display='';piece.setAttribute('aria-label','Puzzle piece: '+P[k].w);
     piece.classList.add('pz-still');const b=core(M.cont[k],M.w),s=fitOf(b.width,b.height,M.w,TH);
     home={x:M.w/2-s*(b.x+b.width/2),y:M.h+TH/2-s*(b.y+b.height/2),s};set(home);void piece.getBoundingClientRect();piece.classList.remove('pz-still');
