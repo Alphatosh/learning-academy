@@ -136,7 +136,8 @@ a.lvl:hover{border-color:var(--pip)}
 .tally span{padding:6px 14px;border-radius:999px;background:var(--bg);font:800 17px 'Baloo 2',sans-serif}
 .tally b{color:var(--pip2)}
 .mpick [aria-pressed=true]{background:var(--pip);border-color:var(--pip);color:#fff}
-.frow{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:44px}.frow .pic{width:40px;height:40px}
+.frow{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}.frow:empty{display:none}
+.bench #nextp{margin-top:8px}.frow .pic{width:40px;height:40px}
 </style>
 </head>
 <body>
@@ -365,10 +366,11 @@ const TOOLS={
 
  /* Level 5: count a solid's faces, edges and vertices. Faces and edges light up one at a time; tap each vertex. */
  fev(c,el){let k='cube',m='faces',n=0;const done={};
-   el.innerHTML=`<div class="tool"><div class="bench"><div class="big" id="sol" style="position:relative"></div></div>
-     <div><div class="btns" role="group" aria-label="Pick a solid">${X.P3KINDS.map(x=>`<button class="pbtn" data-k="${x}" aria-pressed="false">${P({pic:'poly3',k:x})}${esc(X.POLY3[x].name)}</button>`).join('')}</div>
-     <div class="btns mpick" role="group" aria-label="What to count">${['faces','edges','vertices'].map(x=>`<button class="btn alt" data-m="${x}" aria-pressed="false">${X.cap(x)}</button>`).join('')}</div>
-     <div class="btns"><button class="btn" id="nextp"></button></div><div class="frow" id="frow" aria-hidden="true"></div><div class="tally" id="tally"></div></div></div>`;
+   /* the Next button and the faces found so far sit under the drawing, so on a phone they stay in view together */
+   el.innerHTML=`<div class="tool"><div class="bench"><div class="big" id="sol" style="position:relative"></div><button class="btn" id="nextp"></button><div class="frow" id="frow" aria-hidden="true"></div></div>
+     <div><div class="btns mpick" role="group" aria-label="What to count">${['faces','edges','vertices'].map(x=>`<button class="btn alt" data-m="${x}" aria-pressed="false">${X.cap(x)}</button>`).join('')}</div>
+     <div class="tally" id="tally"></div>
+     <div class="btns" role="group" aria-label="Pick a solid">${X.P3KINDS.map(x=>`<button class="pbtn" data-k="${x}" aria-pressed="false">${P({pic:'poly3',k:x})}${esc(X.POLY3[x].name)}</button>`).join('')}</div></div></div>`;
    const S=()=>X.POLY3[k],nm=()=>S().name;
    const tally=()=>{const d=done[k]||{};el.querySelector('#tally').innerHTML=['faces','edges','vertices'].map(x=>`<span>${X.cap(x)}: <b>${d[x]!=null?d[x]:'?'}</b></span>`).join('')};
    const paint=()=>{const L=X.layout3(k),box=el.querySelector('#sol'),lit=m==='faces'&&n?{face:n-1}:m==='edges'&&n?{edges:n}:{};
