@@ -22,7 +22,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#f3f4f6,#14151a);--ink:light-dark(#1d1f24,#eceef2);--soft:light-dark(#565d6c,#a9aeba);
 --card:light-dark(#ffffff,#1f2128);--line:light-dark(#dde1e8,#353843);--sky:#1f6fc0;--sun:#ffcf3d;
---done:light-dark(#2a7d37,#5fc06d);--mid:light-dark(#d99a00,#e8b52e);--none:light-dark(#dfe3ea,#3a3e49);--tint:light-dark(#fff6d8,#33301f)}
+--done:light-dark(#2a7d37,#5fc06d);--mid:light-dark(#d99a00,#e8b52e);--new:light-dark(#8b93a3,#7f8698);--start:light-dark(#1f6fc0,#7db8f5);--none:light-dark(#dfe3ea,#3a3e49);--tint:light-dark(#fff6d8,#33301f)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,h4,.btn,.tab{font-family:'Baloo 2',Nunito,sans-serif;font-weight:800;margin:0}
@@ -53,7 +53,7 @@ main .wrap{padding-top:14px;padding-bottom:40px;display:grid;gap:14px}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:10px 0 0;padding:0;list-style:none;max-width:420px}
 .week li{display:grid;justify-items:center;gap:3px;font-size:14px;color:var(--soft)}
 .week i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 16px/1 Nunito,sans-serif;border:2px solid var(--none)}
-.week .yes i{background:var(--done);border-color:var(--done);color:light-dark(#fff,#10240f)}
+.week .yes i{background:var(--sky);border-color:var(--sky);color:#fff}
 .week .now{color:var(--ink);font-weight:800}
 .two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start}
 .go{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -76,19 +76,24 @@ main .wrap{padding-top:14px;padding-bottom:40px;display:grid;gap:14px}
 .sub .ch{grid-column:3;grid-row:1/span 2;font:800 28px/1 'Baloo 2',Nunito,sans-serif;color:var(--soft);transition:transform .15s}
 .sub[open] .ch{transform:rotate(90deg)}
 .bar{display:flex;gap:2px;height:12px;border-radius:99px;overflow:hidden;background:var(--none);grid-column:2;margin:3px 0}
-.bar i{display:block;background:var(--done)}.bar i+i,.bar i.mid{background:var(--mid)}
+.bar i{display:block;background:var(--done)}.bar i.mid{background:var(--mid)}.bar i.start{background:var(--card);box-shadow:inset 0 0 0 2.5px var(--start)}
 .rooms{padding:2px 0 14px;display:grid;gap:14px}
 .rooms h4{margin:0 0 4px;display:flex;gap:4px 8px;flex-wrap:wrap;align-items:baseline}
 .rooms h4 small{font:700 14px Nunito,sans-serif;color:var(--soft)}
 .lv{list-style:none;margin:0;padding:0;display:grid;gap:2px 18px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
-.lv li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:start;padding:3px 0}
-.dot{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font:800 13px/1 Nunito,sans-serif;border:2px solid var(--none);margin-top:1px;flex:none}
-.dot.mastered{background:var(--done);border-color:var(--done);color:light-dark(#fff,#10240f)}
-.dot.progressing,.dot.started{border-color:var(--mid);background:linear-gradient(90deg,var(--mid) 50%,transparent 50%)}
-.dot.started{background:linear-gradient(0deg,var(--mid) 30%,transparent 30%)}
+.lv li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:9px;align-items:start;padding:4px 0}
+/* Each state has its own shape, fill and sign as well as its own colour, so they tell apart without colour and at phone size:
+   mastered, a solid circle with a tick; progressing, a solid square with an arrow up; just started, an open ring with a dot;
+   not tried yet, an empty dashed ring. The level's own line says it in words too. */
+.dot{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;border:2px dashed var(--new);flex:none}
+.dot svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.dot.mastered{background:var(--done);border:2px solid var(--done);color:light-dark(#fff,#10240f)}
+.dot.progressing{background:var(--mid);border:2px solid var(--mid);border-radius:6px;color:#2e2300}
+.dot.started{border:2.5px solid var(--start);color:var(--start)}.dot.started svg{fill:currentColor;stroke:none}
+.lv small{display:block;font:700 14px/1.3 Nunito,sans-serif;color:var(--soft)}.lv .progressing small,.lv .started small{color:var(--ink)}
 .lv .new{color:var(--soft)}
-.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 10px;font-size:15px;color:var(--soft)}
-.key span{display:inline-flex;gap:6px;align-items:center}
+.key{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:6px 16px;margin:0 0 12px;font-size:15px}
+.key>span{display:flex;gap:8px;align-items:center}.key b{font-weight:800}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:4px 16px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:inherit;font-size:16px;text-decoration:none;cursor:pointer}
 .btn[aria-pressed=true]{border-color:var(--sun);background:color-mix(in srgb,var(--sun) 22%,var(--card))}
 .gradebox{background:var(--bg);border-radius:16px;padding:12px;margin:0 0 12px}
@@ -123,7 +128,6 @@ ul.note{padding-left:20px}ul.note li{margin-bottom:6px}
     <summary><span aria-hidden="true">⚙️</span> Settings and help</summary>
   <section id="voice-card">
     <h3>Voices</h3>
-    <p class="note" style="margin-top:0">Pip and the other guides read aloud from recordings, so they sound the same on every device.</p>
     <h4>Talking speed</h4>
     <div class="speeds" role="radiogroup" aria-label="Talking speed">
       <label class="btn"><input type="radio" name="vspeed" value="slow"> Slow</label>
@@ -131,7 +135,7 @@ ul.note{padding-left:20px}ul.note li{margin-bottom:6px}
       <label class="btn"><input type="radio" name="vspeed" value="fast"> Fast</label>
       <button class="btn" type="button" id="vtry">🔊 Try it</button>
     </div>
-    <p class="note">This changes how fast every guide talks on this device, for every player.</p>
+    <p class="note">For every child on this device.</p>
     <h4>Use without internet</h4>
     <p class="note" id="vsaved" style="margin-top:0">Checking what’s saved…</p>
     <div class="speeds">
@@ -140,19 +144,17 @@ ul.note{padding-left:20px}ul.note li{margin-bottom:6px}
       <button class="btn" type="button" id="vremove" hidden>Remove saved voices</button>
     </div>
     <progress id="vprog" max="1" value="0" hidden style="width:100%;margin-top:10px"></progress>
-    <p class="note" id="vmsg" role="status" style="margin-bottom:0">Rooms you open are kept on this device anyway, so they keep talking when the internet drops. Saving every voice is best before a trip.</p>
+    <p class="note" id="vmsg" role="status" style="margin-bottom:0">Useful before a trip. Rooms your child has already opened keep most of their voices without this.</p>
   </section>
     <section id="reset-card"></section>
     <section>
-    <h3>How to read this page</h3>
-    <ul class="note" style="margin-top:8px">
-      <li><b>Mastered</b> means 3 stars in a level’s game. <b>Progressing</b> means 2 stars. <b>Started</b> means they’ve practised it or earned 1 star.</li>
-      <li><b>A little more practice</b> shows a level when one of its skills was missed 3 times or more and still needs a good practice round, or when the best game so far is 1 of 3 stars. Everyone misses a few, so a miss or two isn’t shown. A practice round where they get that skill right clears it.</li>
-      <li><b>Not tried yet</b> only means that. It never counts against a child.</li>
-      <li><b>Days played</b> are noted from the first time a child plays after this page’s December 2026 update. Before that, only the last visit to each room is known.</li>
-      <li>Everything here comes from the saves in this browser on this device, so play on another tablet or phone doesn’t show. Nothing is sent anywhere, and there are no accounts.</li>
-      <li>On an iPhone or iPad, Wickhollow added to the Home Screen keeps its own saves, apart from Safari’s.</li>
-    </ul>
+    <h3>About this page</h3>
+    <h4>When a level needs practice</h4>
+    <p class="note">We list a level if your child has missed the same skill 3 times, or got only 1 star in its game. A missed skill comes off after a good practice round. A 1-star game comes off once they earn 2 stars.</p>
+    <h4>If they play on more than one device</h4>
+    <p class="note">This page only shows play in this browser on this device. To see the rest, open it on the other tablet or phone. On an iPhone or iPad, the Home Screen app and Safari keep separate progress.</p>
+    <h4>Privacy</h4>
+    <p class="note">Your child’s progress stays on this device. We don’t see it.</p>
     </section>
   </details>
 </div></main>
@@ -176,31 +178,33 @@ let shown=null,grading=false;const openSubs=new Set();   // which child, whether
 /* a row that opens a room as this child */
 const row=(x,label='Open')=>`<li><a href="${esc(x.href)}" data-play><span class="sr">${label}</span><span class="ic" aria-hidden="true">${x.r.room.icon}</span>
   <span class="nm">${esc(x.title)}${x.fresh?`<small>${esc(x.r.world.name)}</small>`:x.l?`<small>${esc(x.r.room.name)}</small>`:`<small>${esc(x.r.room.name)}</small>`}</span><span class="why">${esc(x.why)}</span><span class="do" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M4 2 L15 9 L4 16Z" fill="currentColor"/></svg></span></a></li>`;
-const STATE={mastered:'Mastered',progressing:'Progressing, 2 of 3 stars',started:'Started',new:'Not tried yet'};
-const dot=s=>`<span class="dot ${s}" role="img" aria-label="${STATE[s]}">${s==='mastered'?'✓':''}</span>`;
+/* A level's mark (see .dot) and, under its name, the same thing in words */
+const MARK={mastered:'<path d="M3 8.5 6.5 12 13 4.5"/>',progressing:'<path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2"/>',started:'<circle cx="8" cy="8" r="4"/>',new:''};
+const dot=s=>`<span class="dot ${s}" aria-hidden="true">${MARK[s]?`<svg viewBox="0 0 16 16">${MARK[s]}</svg>`:''}</span>`;
+const says=l=>l.state==='mastered'?`Mastered${l.when?' '+PG.when(l.when):''}`:l.state==='progressing'?'Progressing: 2 of 3 stars':l.state==='started'?`Just started: ${l.stars?'1 of 3 stars':'no stars yet'}`:'';
 function view(c){const name=esc(c.name);
-  const wk=c.week.map((d,i)=>{const dt=new Date(d.t),full=dt.toLocaleDateString(undefined,{weekday:'long'}),what=d.played?`played ${d.rooms.map(r=>r.name).join(', ')}`:d.known||i===6?'no play':'not noted';
+  const wk=c.week.map((d,i)=>{const dt=new Date(d.t),full=dt.toLocaleDateString(undefined,{weekday:'long'}),what=d.played?`played ${d.rooms.map(r=>r.name).join(', ')}`:d.known||i===6?'no play':'no record';
     return`<li class="${d.played?'yes':''}${i===6?' now':''}" title="${esc(full+': '+what)}"><i aria-hidden="true">${d.played?'✓':''}</i><span aria-hidden="true">${i===6?'Today':dt.toLocaleDateString(undefined,{weekday:'short'})}</span><span class="sr">${esc(full+': '+what)}</span></li>`}).join('');
   let h=`<section class="card" aria-label="How ${name} is doing"><div class="who">${P.list().length>1?'':P.face(c.p)}<b>${name}</b><button class="btn" id="gradeBtn" aria-expanded="${grading}">${c.grade==null?'Set grade':esc(PG.gradeName(c.grade))}</button></div>
-    ${grading?`<div class="gradebox"><p>What grade is ${name} in? It makes the suggestions fit, and opens the Measure Lab’s levels up to that grade. It moves up each September.</p>
+    ${grading?`<div class="gradebox"><p>What grade is ${name} in? We use it to pick suggestions and to open Measure Lab levels. It goes up by one every September.</p>
       <div class="speeds">${PG.GRADES.map(([g,n])=>`<button class="btn" data-g="${g}" aria-pressed="${g===c.grade}">${n}</button>`).join('')}<button class="btn" data-g="none" aria-pressed="${c.grade==null}">Not set</button></div></div>`:''}
     <h2 class="big">${esc(c.headline)}</h2><p>${esc(c.line)}</p>
-    ${c.tried?`<ul class="week" aria-label="The last 7 days">${wk}</ul>${c.weekKnown?'':`<p class="soft small" style="margin-top:8px">${c.since?'Days are still filling in: earlier play may be missing here.':'Each day they play will show here from now on.'}</p>`}`:''}</section>`;
+    ${c.tried?`<ul class="week" aria-label="The last 7 days">${wk}</ul>${c.weekKnown?'':`<p class="soft small" style="margin-top:8px">A blank day may be from before we started recording days.</p>`}`:''}</section>`;
   const pr=c.practise,first=pr.slice(0,2),rest=pr.slice(2);
   h+=`<div class="two">`;
   if(c.tried)h+=`<section class="card practise" aria-labelledby="hP"><h2 id="hP"><span aria-hidden="true">🔁</span> A little more practice</h2>${first.length?`<ul class="go">${first.map(x=>row(x,'Practise')).join('')}</ul>`
-      +(rest.length?`<details class="more" data-keep="more"${openSubs.has('more')?' open':''}><summary>${rest.length} more</summary><ul class="go">${rest.map(x=>row(x,'Practise')).join('')}</ul></details>`:''):`<p class="soft">Nothing stands out right now.</p>`}</section>`;
-  h+=`<section class="card" aria-labelledby="hN"><h2 id="hN"><span aria-hidden="true">👉</span> ${c.tried?'Try next':'Good first rooms'}</h2>${c.next.length?`<ul class="go">${c.next.map(x=>row(x)).join('')}</ul>`:'<p class="soft">Every level here is mastered. Going back to a favourite keeps it fresh.</p>'}</section></div>`;
+      +(rest.length?`<details class="more" data-keep="more"${openSubs.has('more')?' open':''}><summary>${rest.length} more</summary><ul class="go">${rest.map(x=>row(x,'Practise')).join('')}</ul></details>`:''):`<p class="soft">Nothing needs extra practice right now.</p>`}</section>`;
+  h+=`<section class="card" aria-labelledby="hN"><h2 id="hN"><span aria-hidden="true">👉</span> ${c.tried?'Try next':'Good first rooms'}</h2>${c.next.length?`<ul class="go">${c.next.map(x=>row(x)).join('')}</ul>`:'<p class="soft">${name} has mastered every level.</p>'}</section></div>`;
   const on=c.worlds.filter(w=>w.tried).sort((a,b)=>b.last-a.last||b.done-a.done),off=c.worlds.filter(w=>!w.tried);
-  h+=`<section class="card" aria-labelledby="hS"><h2 id="hS">Every subject</h2>${on.length?`<div class="key"><span>${dot('mastered')} Mastered</span><span>${dot('progressing')} Progressing</span><span>${dot('started')} Started</span><span>${dot('new')} Not tried yet</span></div>`:''}
-    ${on.map(sub).join('')}${off.length?`<p class="soft${on.length?' sub':''}" style="${on.length?'padding-top:12px':''}">${on.length?'Not tried yet':'Subjects to explore'}: ${off.map(w=>`<span style="white-space:nowrap"><span aria-hidden="true">${w.w.icon}</span> ${esc(w.w.name)}</span>`).join(', ')}.</p>`:''}</section>`;
+  h+=`<section class="card" aria-labelledby="hS"><h2 id="hS">Every subject</h2>${on.length?`<div class="key"><span>${dot('mastered')}<span><b>Mastered:</b> 3 stars</span></span><span>${dot('progressing')}<span><b>Progressing:</b> 2 stars</span></span><span>${dot('started')}<span><b>Just started:</b> 0 or 1 star</span></span><span>${dot('new')}<b>Not tried yet</b></span></div>`:''}
+    ${on.map(sub).join('')}${off.length?`<p class="soft${on.length?' sub':''}" style="${on.length?'padding-top:12px':''}">${on.length?'Not tried yet':'Subjects'}: ${off.map(w=>`<span style="white-space:nowrap"><span aria-hidden="true">${w.w.icon}</span> ${esc(w.w.name)}</span>`).join(', ')}.</p>`:''}</section>`;
   return h}
 function sub(w){const tried=w.rooms.filter(r=>r.tried),not=w.rooms.filter(r=>!r.tried),pc=n=>w.total?(100*n/w.total).toFixed(1):0;
   return`<details class="sub" data-keep="${w.w.id}"${openSubs.has(w.w.id)?' open':''}><summary><span class="ic" aria-hidden="true">${w.w.icon}</span><span class="nm">${esc(w.w.name)}</span><span class="ch" aria-hidden="true">›</span>
-    <span class="n">${w.total?`<span class="bar" aria-hidden="true">${w.done?`<i style="width:${pc(w.done)}%"></i>`:''}${w.working?`<i class="mid" style="width:${pc(w.working)}%"></i>`:''}</span>`:''}${w.done} of ${w.total} levels mastered${w.working?`, ${w.working} under way`:''}</span></summary>
+    <span class="n">${w.total?`<span class="bar" aria-hidden="true">${w.done?`<i style="width:${pc(w.done)}%"></i>`:''}${w.progressing?`<i class="mid" style="width:${pc(w.progressing)}%"></i>`:''}${w.started?`<i class="start" style="width:${pc(w.started)}%"></i>`:''}</span>`:''}${w.done} of ${w.total} levels mastered${w.progressing?`, ${w.progressing} progressing`:''}${w.started?`, ${w.started} just started`:''}</span></summary>
     <div class="rooms">${tried.map(r=>`<div><h4><span aria-hidden="true">${r.room.icon}</span> ${esc(r.room.name)} <small>${r.played?`last played ${PG.when(r.played)}`:''}</small></h4>${r.total?`<ul class="lv">${r.levels.map(l=>
-      `<li class="${l.state}">${dot(l.state)}<span>${esc(l.name)}${l.state==='mastered'&&l.when?` <span class="soft small">${PG.when(l.when)}</span>`:''}</span></li>`).join('')}</ul>`
-        :r.skills&&r.skills.length?`<p class="soft small">Learned here: ${esc(r.skills.join(', '))}.</p>`:`<p class="soft small">${esc(r.room.skill)}. This room has no levels to master.</p>`}</div>`).join('')}
+      `<li class="${l.state}">${dot(l.state)}<span>${esc(l.name)}${l.state==='new'?'<span class="sr">, not tried yet</span>':`<small>${says(l)}</small>`}</span></li>`).join('')}</ul>`
+        :r.skills&&r.skills.length?`<p class="soft small">Learned here: ${esc(r.skills.join(', '))}.</p>`:`<p class="soft small">${esc(r.room.skill)}. This room has no levels.</p>`}</div>`).join('')}
       ${not.length?`<p class="soft small">Rooms not tried yet: ${not.map(r=>esc(r.room.icon+' '+r.room.name)).join(', ')}.</p>`:''}</div></details>`}
 
 /* ---------- Reset a world ---------- */
@@ -208,17 +212,17 @@ function sub(w){const tried=w.rooms.filter(r=>r.tried),not=w.rooms.filter(r=>!r.
 const stickerKey=p=>'burrow-'+p.id+'.stickers';
 function stickersIn(p,w){const B=window.Burrow,v=read(stickerKey(p),null);if(!B||!B.STICKERS||!v||typeof v!=='object'||!v.got)return[];
   return Object.keys(v.got).filter(id=>{const s=B.STICKERS[id];return s&&String(s.room||'').startsWith(w.folder)})}
-function resets(c){const on=c.worlds.filter(w=>w.tried);$('#reset-card').innerHTML=`<h3>Start a world over</h3><p class="note" style="margin-top:6px">Deletes ${esc(c.name)}’s stars and progress in one world, with the stickers earned there. Other worlds, other children and settings stay as they are. It can’t be undone.</p>
-  ${on.length?`<ul class="resets">${on.map(w=>`<li><span>${w.w.icon} ${esc(w.w.name)}</span><button class="btn" data-reset="${esc(w.w.id)}" aria-label="Reset ${esc(w.w.name)} for ${esc(c.name)}"><span aria-hidden="true">↺</span> Reset this world</button></li>`).join('')}</ul>`:`<p class="note">Nothing to reset yet.</p>`}`}
+function resets(c){const on=c.worlds.filter(w=>w.tried);$('#reset-card').innerHTML=`<h3>Start a world over</h3><p class="note" style="margin-top:6px">This deletes ${esc(c.name)}’s stars, progress and stickers in one world. Nothing else changes. It can’t be undone.</p>
+  ${on.length?`<ul class="resets">${on.map(w=>`<li><span>${w.w.icon} ${esc(w.w.name)}</span><button class="btn" data-reset="${esc(w.w.id)}" aria-label="Reset ${esc(w.w.name)} for ${esc(c.name)}"><span aria-hidden="true">↺</span> Reset this world</button></li>`).join('')}</ul>`:`<p class="note">${esc(c.name)} hasn’t played in any world yet.</p>`}`}
 /* After the grown-up check, delete this child's saves in this world only (see Profiles.resetWorld) and the stickers they
    earned there. Then say so, and keep the grown-up's place (Keep puts focus back on the button, which Safari doesn't focus
    on a click). */
 function reset(p,w){const name=P.label(p),stories=w.id==='write'?', including the stories they wrote':'';
-  return P.grownUp({title:`Reset ${w.name} for ${name}?`,why:`${name}’s stars and progress in ${w.name} will be deleted${stories}, with any stickers from there. Other worlds and other players stay as they are, and so do settings like sound. This can’t be undone.`,yes:'Reset',no:'Keep',danger:true})
+  return P.grownUp({title:`Reset ${w.name} for ${name}?`,why:`This deletes ${name}’s stars, progress and stickers in ${w.name}${stories}. Nothing else changes. It can’t be undone.`,yes:'Reset',no:'Keep',danger:true})
     .then(ok=>{if(!ok){const b=document.querySelector(`[data-reset="${w.id}"]`);if(b)b.focus();return false}P.resetWorld(p.id,w.prefix,w.folder);
       const ids=stickersIn(p,w);if(ids.length){const v=read(stickerKey(p),{got:{},at:{}});ids.forEach(id=>{delete v.got[id];if(v.at)delete v.at[id]});
         try{localStorage.setItem(stickerKey(p),JSON.stringify(v))}catch(e){}}
-      paint();const s=$('#said');s.textContent=`${w.icon} ${w.name} is reset for ${name}. Their other worlds are as they were.`;s.focus();return true})}
+      paint();const s=$('#said');s.textContent=`${w.icon} ${w.name} is reset for ${name}.`;s.focus();return true})}
 $('#reset-card').onclick=e=>{const b=e.target.closest('[data-reset]');if(!b)return;const w=MAP.world(b.dataset.reset),p=P.list().find(x=>x.id===shown);
   if(w&&p){$('#said').textContent='';reset(p,w)}};
 
@@ -230,7 +234,7 @@ $('#view').onclick=async e=>{
   const b=e.target.closest('[data-g]');if(!b)return;const v=b.dataset.g==='none'?null:+b.dataset.g,was=PG.grade(shown),id=shown,p=P.list().find(x=>x.id===id);
   if(v===was){grading=false;paint();$('#gradeBtn').focus();return}
   /* moving up opens levels in the Measure Lab, so it asks the same sum as there */
-  if(v!=null&&(was==null||v>was)&&!await P.grownUp({title:`Set ${PG.gradeName(v)}?`,why:`${P.label(p)}’s suggestions will fit ${PG.gradeName(v)}, and the Measure Lab opens every level up to it.`,yes:'Set grade'}))return;
+  if(v!=null&&(was==null||v>was)&&!await P.grownUp({title:`Set ${PG.gradeName(v)}?`,why:`This changes ${P.label(p)}’s suggestions and opens the Measure Lab’s levels up to ${PG.gradeName(v)}.`,yes:'Set grade'}))return;
   PG.setGrade(id,v);grading=false;paint();$('#gradeBtn').focus()};
 document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.keep;if(k)e.target.open?openSubs.add(k):openSubs.delete(k)},true);
 
@@ -268,7 +272,7 @@ let redraw=0;window.addEventListener('storage',e=>{if(e.key&&!/^academy-profiles
     save.hidden=!!job||(total&&n>=total)}
   save.onclick=async()=>{if(job)return;job=new AbortController();save.hidden=true;stop.hidden=false;rm.hidden=true;prog.hidden=false;
     try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
-    msg.textContent='Saving voices. You can keep using the Academy while this runs.';
+    msg.textContent='Saving voices. You can keep using Wickhollow while this runs.';
     try{const r=await V.saveAll((d,t)=>{prog.max=t;prog.value=d},job.signal);
       msg.textContent=r.full?'This device ran out of space, so not every voice was saved. The ones saved so far stay saved.':job.signal.aborted?'Stopped. The voices saved so far stay saved.':r.failed?`Saved, but ${r.failed} voice${r.failed===1?'':'s'} didn’t download. Try again on a better connection.`:'Done. Every room can talk without internet now.'}
     catch(e){msg.textContent='Saving stopped because the connection dropped or the device is out of space. Try again later.'}

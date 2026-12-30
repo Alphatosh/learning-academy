@@ -36,7 +36,7 @@ function sampleFamily(now=Date.now()){
   put('meas-p3.grade',{g:4,y});
   played('p3',{0:[PH+'circuits/',CQ+'turtle/'],2:[PH+'circuits/'],3:['globe-trotters/canada/'],6:[CQ+'turtle/'],10:[PH+'magnets/']},30);
   const st={};for(const[n,d]of[['magnets-1',12],['magnets-2',12],['magnets-3',11],['magnets-4',10],['circuits-1',2],['circuits-2',0],['turtle-1',9],['turtle-2',6],['blocks-1',20],['blocks-2',20],['blocks-3',19],['blocks-4',18],['can-1',3],['can-2',3]])st[n]=at(d);
-  put('burrow-p3.stickers',{got:st,at:{}});put('phys-p3.stars',38);put('code-p3.stars',52);put('geo-p3.stars',12);put('geo-p3.can-best',{1:3,2:3,3:2});put('phys-p3.miss',{'phys.conductors':2});put('code-p3.tokens',{'code.turtle.3':1});
+  put('burrow-p3.stickers',{got:st,at:{}});put('phys-p3.stars',38);put('phys-p3.magnets-done',{1:true,2:true,3:true,4:true});put('phys-p3.circuits-done',{1:true,2:true});put('code-p3.turtle-done',{1:true,2:true});put('code-p3.blocks-done',{1:true,2:true,3:true,4:true});put('code-p3.stars',52);put('geo-p3.stars',12);put('geo-p3.can-best',{1:3,2:3,3:2});put('phys-p3.miss',{'phys.conductors':2});put('code-p3.tokens',{'code.turtle.3':1});
   put('hub-p3.won',{'globe-trotters/canada/':{1:at(3),2:at(3)}});
   return S}
 if(typeof module!=='undefined'&&module.exports){module.exports=sampleFamily;return}

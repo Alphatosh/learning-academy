@@ -98,7 +98,7 @@ for(const v of VIEWS){console.log('\n'+v.name);const W=v.name;
   await press('a[href="grown-ups.html"]');await p.waitForURL(/grown-ups/);await p.waitForTimeout(120);
   const tabs=await p.$$eval('.tab',b=>b.map(x=>x.getAttribute('aria-selected')));if(tabs.join()!=='false,true')bad(W,`tabs ${tabs}: Mia (playing) should be shown first`);
   let view=(await p.textContent('#view')).replace(/\s+/g,' ');
-  for(const want of['Mia is just getting started','No levels mastered yet','Nothing stands out right now','Try next','Go, Bolt, go!','🤖 Robot Path last played today'])
+  for(const want of['Mia is just getting started','No levels mastered yet','Nothing needs extra practice right now','Try next','Go, Bolt, go!','🤖 Robot Path last played today'])
     if(!view.includes(want))bad(W,`grown-ups' page for Mia lacks "${want}"`);
   if(/Missed/.test(view))bad(W,'a miss or two was brought up for Mia');
   await shot('grown-ups-mia');await sideways('grown-ups page');

@@ -3,7 +3,7 @@
      Progress.child('p1')     {id, name, grade, headline, line, week, mastered, masteredWeek, practise, next, worlds, last, ...}
 
    What it will and won't say (every sentence on the page has to be something the saves can carry):
-     - Mastered: 3 stars in a level's game, or its sticker. Progressing: 2 stars. Started: 1 star, or practised, or a miss there.
+     - Mastered: 3 stars in a level's game, or its sticker. Progressing: 2 stars. Just started: 1 star, or practised, or a miss there.
      - Not tried yet is only ever "not tried yet". It never counts against a child.
      - More practice: a level that isn't mastered yet where a skill was missed MISSES times or more with no good practice round since, or
        where the best game so far is 1 star of 3. A miss or two is never mentioned. Practising the skill clears its misses.
@@ -52,9 +52,9 @@ function roomOf(x,id,misses,tokens,won,stickerTimes){const r=x.room,names=(windo
     const mastered=x.got.has(L.k)||stars>=3,practised=!!(L.t&&L.t in tokens);
     const state=mastered?'mastered':stars===2?'progressing':stars||practised||miss.length?'started':'new';
     const t=mastered?((won[r.path]||{})[L.k]||(stickerTimes[r.path]||{})[L.k]||0):0;
-    return{key:L.k,name:L.n,grade:L.g,stars,practised,miss,state,when:t,href:`${r.path}index.html${lab?`#game-${LABGAMES[+L.k-1]}`:`#${L.k}`}`}});
-  const done=levels.filter(l=>l.state==='mastered').length,working=levels.filter(l=>l.state==='progressing'||l.state==='started').length;
-  return{room:r,world:x.world,levels,total:levels.length,done,working,played:x.played,tried:!!(x.played||done||working)}}
+    return{key:L.k,name:L.n,token:L.t,grade:L.g,stars,practised,miss,state,when:t,href:`${r.path}index.html${lab?`#game-${LABGAMES[+L.k-1]}`:`#${L.k}`}`}});
+  const done=levels.filter(l=>l.state==='mastered').length,progressing=levels.filter(l=>l.state==='progressing').length,started=levels.filter(l=>l.state==='started').length;
+  return{room:r,world:x.world,levels,total:levels.length,done,progressing,started,played:x.played,tried:!!(x.played||done||progressing||started)}}
 
 function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const name=P.label(p),g=grade(id);
   const won=P.wonMap?P.wonMap(id):{},days=P.daysMap?P.daysMap(id):{since:'',d:{}},stk=obj(read('burrow-'+id+'.stickers',{})).got||{},ST=(window.Burrow||{}).STICKERS||{},stickerTimes={};
@@ -65,7 +65,7 @@ function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const n
   const arena=rooms.find(r=>r.room.path==='math-arcade/arena/');
   if(arena){const s=saves(arena.world);arena.skills=Object.keys(s.learned).map(k=>MAP.skill(k,'arcade')).filter(k=>k.room===arena.room&&k.name).map(k=>k.name);if(arena.skills.length)arena.tried=true}
   const worlds=MAP.WORLDS.map(w=>{const rs=rooms.filter(r=>r.world===w),S=saves(w);
-    return{w,rooms:rs,stars:S.stars,total:rs.reduce((a,r)=>a+r.total,0),done:rs.reduce((a,r)=>a+r.done,0),working:rs.reduce((a,r)=>a+r.working,0),
+    return{w,rooms:rs,stars:S.stars,total:rs.reduce((a,r)=>a+r.total,0),done:rs.reduce((a,r)=>a+r.done,0),progressing:rs.reduce((a,r)=>a+r.progressing,0),started:rs.reduce((a,r)=>a+r.started,0),
       last:Math.max(0,...rs.map(r=>r.played)),tried:rs.some(r=>r.tried)||S.stars>0}});
   const all=rooms.flatMap(r=>r.levels.map(l=>({r,l}))),mastered=all.filter(x=>x.l.state==='mastered');
   const latest=mastered.filter(x=>x.l.when).sort((a,b)=>b.l.when-a.l.when),masteredWeek=latest.filter(x=>daysAgo(x.l.when)<7);
@@ -81,12 +81,12 @@ function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const n
   const practise=[];
   /* a skill's name inside a sentence: "The “d” sound" → "the “d” sound", but "Alberta" stays */
   const low=t=>/^(The|A|An|Words|Which|What|Why|How|[A-Z][a-z]+ing)\b/.test(t)?t.charAt(0).toLowerCase()+t.slice(1):t;
-  const missed=(n,ms)=>`Missed ${times(n)}${ms.length?`, mostly ${ms.slice(0,2).map(m=>low(m.name)).join(' and ')}.`:' and still needs a good practice round.'}`;
+  const missed=(n,ms)=>`Missed ${times(n)}${ms.length?`, mostly ${ms.slice(0,2).map(m=>low(m.name)).join(' and ')}`:''}.`;
   for(const r of rooms){
     for(const l of r.levels){if(l.state==='mastered')continue;const big=l.miss.filter(m=>m.n>=MISSES),n=l.miss.reduce((a,m)=>a+m.n,0),hard=l.stars===1;
       if(!big.length&&!hard)continue;
       const one=((window.LEVELS[r.room.path]||[]).find(L=>L.k===l.key)||{s:[]}).s;   // a level with one skill needs no "mostly"
-      const why=[big.length?missed(n,one&&one.length>1?big:[]):'',hard?'Best game so far: 1 of 3 stars.':''].filter(Boolean).join(' ');
+      const why=[big.length?missed(n,one&&one.length>1?big:[]):'',hard?'1 of 3 stars in the game.':''].filter(Boolean).join(' ');
       practise.push({r,l,title:l.name,why,href:l.href,weight:n+(hard?3:0)})}
     /* skills with no level of their own: a room's mixed skills, and the Training Arena's */
     if(r.total&&r.done===r.total)continue;const own=new Set(r.levels.flatMap(l=>((window.LEVELS[r.room.path]||[]).find(L=>L.k===l.key)||{}).s||[]));
@@ -100,9 +100,12 @@ function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const n
     return r.world.id==='meas'?n.done===n.total:n.levels.some(l=>l.stars>0)};
   const on=rooms.filter(r=>r.total&&r.tried).sort((a,b)=>b.played-a.played||b.done-a.done).map(r=>{const i=r.levels.findIndex(l=>l.state!=='mastered');if(i<0)return null;
     const l=r.levels[i],before=r.levels[i-1];if(flagged.has(l))return null;
-    const why=l.state==='progressing'?'2 of 3 stars so far. One more good game masters it.':before?`Next after “${before.name}”, which ${name} has mastered.`:
-      l.state==='started'?`${name} has practised this one. Its game comes next.`:`${name} has looked in here but hasn’t finished a level yet.`;
-    const above=g!=null&&l.grade!=null&&l.grade>g;return{r,l,title:l.name,why:why+(above?` It’s ${gradeName(l.grade)} work.`:''),href:l.href,ahead:g!=null&&l.grade!=null&&l.grade>g+1}}).filter(Boolean)
+    /* in these worlds a level opens once the one before it has been practised, and a game can be won without that */
+    if(before&&['code','phys','bio','chem'].includes(r.world.id)&&!save(r.world,id,'unlock',false)&&!obj(save(r.world,id,String(before.token).split('.')[1]+'-done',{}))[before.key])
+      return{r,l:before,title:before.name,why:`Do the practice round here to open “${l.name}”.`,href:before.href+'-practice',ahead:false};
+    const why=l.state==='progressing'?'2 of 3 stars. A 3-star game masters it.':before?`${name} mastered “${before.name}”. This is the next level.`:
+      l.state==='started'?`${name} has started this level. The game is next.`:`${name} opened this room but hasn’t finished a level yet.`;
+    const above=g!=null&&l.grade!=null&&l.grade>g;return{r,l,title:l.name,why:why+(above?` It’s a ${gradeName(l.grade)} level.`:''),href:l.href,ahead:g!=null&&l.grade!=null&&l.grade>g+1}}).filter(Boolean)
     .sort((a,b)=>a.ahead-b.ahead);
   /* With no grade set, go by the room played last */
   const about=g!=null?[g,g]:lastRoom?lastRoom.room.grades:null,fits=r=>!about||!r.room.grades||(r.room.grades[0]<=about[1]&&r.room.grades[1]>=about[0]);
@@ -130,6 +133,6 @@ function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const n
   const bits=[];
   if(tried){if(sinceLast!=null&&sinceLast<7)bits.push(weekKnown?`Played on ${daysPlayed} of the last 7 days`:`Last played ${when(last)}`);else if(sinceLast!=null&&mood!=='quiet')bits.push(`Last played ${when(last)}`);
     bits.push(mastered.length?`${plural(mastered.length,'level')} mastered so far${masteredWeek.length?`, ${masteredWeek.length===mastered.length?'all':masteredWeek.length} this week`:''}`:'No levels mastered yet')}
-  const line=bits.length?bits.join('. ')+'.':g==null?'Set a grade for first rooms that fit, or let them pick a building in the town.':'Pick a first room below, or let them pick a building in the town.';
+  const line=bits.length?bits.join('. ')+'.':g==null?`Set ${name}’s grade to get suggestions that fit, or let ${name} choose a building in the town.`:`Start with a room below, or let ${name} choose a building in the town.`;
   return{id,p,name,grade:g,tried,mood,headline,line,week,weekKnown,since:days.since,daysPlayed,last,lastRoom,levels:all.length,mastered,masteredWeek,latest,practise,next,rooms,worlds,stars:worlds.reduce((a,w)=>a+w.stars,0)}}
 return{child,grade,setGrade,gradeName,GRADES,range,when}})();
