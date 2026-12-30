@@ -306,7 +306,7 @@ function puzzle(){$('#lvTitle').textContent='🧩 Map puzzle';$('#steps').hidden
   pz=GeoPuzzle.room({A,stage:$('#stage'),buddy:BUD?G.BUDDY:null,key:'can-puzzle',skill:id=>'geo.can.'+id,sayName:pzName,
     stars:n=>n<=2?3:n<=5?2:1,title:'You put Canada together!',doneLine:'All 13 provinces and territories are in their places.',better:'Finish with 2 slips or fewer to get 3 stars.',
     after:(fn,ms)=>Voice.after(()=>{if(sid===sayId&&pz)fn()},ms),again:route,
-    cfg:{M,places:X.PROV,ids:pro?A.shuffle(PZ_ORDER.slice()):PZ_ORDER,joined:pro,tol:pro?34:60,hintAfter:pro?2:1,fs:MO.fs,lakeOver:true,
+    cfg:{M,places:X.PROV,ids:pro?A.shuffle(PZ_ORDER.slice()):PZ_ORDER,joined:pro,tol:pro?40:60,hintAfter:pro?2:1,fs:MO.fs,lakeOver:true,
       under:MO.under,over:Object.entries(CM.water).map(([t,[x,y]])=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="19" font-style="italic" font-family="Nunito,sans-serif" fill="#1f4f7a" pointer-events="none">${t}</text>`).join(''),
       pinOf:id=>CM.outside[id]?pin(id,CM.outside[id]):'',label:'Map puzzle of Canada: put each province and territory in its place'}})}
 
