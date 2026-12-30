@@ -33,7 +33,7 @@ function start(box,c){
     +`<path d="${M.sphere}" fill="none" stroke="#2c5f8f" stroke-width="2" pointer-events="none"/>`+(c.over||'')
     +`<g class="pz-names" pointer-events="none"></g>`
     +`<rect class="pz-tray" x="0" y="${M.h}" width="${M.w}" height="${TH}" fill="${TRAY}"/>`
-    +`<g class="pz-piece" aria-hidden="true"><path stroke="#1d1f24" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g></svg>`;
+    +`<g class="pz-piece" role="img" aria-label="Puzzle piece"><path stroke="#1d1f24" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g></svg>`;
   const svg=box.querySelector('svg'),piece=svg.querySelector('.pz-piece'),pp=piece.firstChild,$s=s=>svg.querySelector(s);
   let cur=0,slips=0,here=0,drag=null,T={x:0,y:0,s:1},home={x:0,y:0,s:1},off=false,busy=false;
   const set=t=>{T=t;piece.style.transform=`translate(${t.x}px,${t.y}px) scale(${t.s})`};
@@ -41,7 +41,7 @@ function start(box,c){
   const id=()=>ids[cur];
   function next(){if(off)return;busy=false;here=0;$s('.pz-hint').innerHTML='';
     if(cur>=ids.length){piece.style.display='none';c.onDone&&c.onDone(slips);return}
-    const k=id();pp.setAttribute('d',M.cont[k]);pp.setAttribute('fill',P[k].col);piece.style.display='';
+    const k=id();pp.setAttribute('d',M.cont[k]);pp.setAttribute('fill',P[k].col);piece.style.display='';piece.setAttribute('aria-label','Puzzle piece: '+P[k].w);
     piece.classList.add('pz-still');const b=pp.getBBox(),s=fitOf(b.width,b.height,M.w,TH);
     home={x:M.w/2-s*(b.x+b.width/2),y:M.h+TH/2-s*(b.y+b.height/2),s};set(home);void piece.getBoundingClientRect();piece.classList.remove('pz-still');
     c.onNext&&c.onNext(k,cur+1,ids.length)}
