@@ -16,7 +16,8 @@ window.TOGETHER={
 1:"Go on a shape walk through the house. Take turns: one names a shape, the other finds it.",
 2:"Collect a can, a ball and a box. Ask {n} to guess which will roll and which will stack, then try each one.",
 3:"Sort a few toys into two piles by a secret rule, like “has wheels”. Can {n} guess the rule? Then swap.",
-4:"Press the end of a can, a box and a cup into play dough. Ask {n} which one made each print."},
+4:"Press the end of a can, a box and a cup into play dough. Ask {n} which one made each print.",
+5:"Hold up a cereal box. Ask {n} to count its faces, edges and corners. (6, 12 and 8.) Then try a tissue box or a toy tent."},
 "math-arcade/graphs/":{
 1:"Sort a pile of socks together. Ask {n} to choose the rule, then count how many are in each group.",
 2:"Stand at a window for five minutes. Ask {n} to make a tally mark for every car, dog and person that goes by.",

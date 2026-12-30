@@ -146,7 +146,7 @@ function saveGame(id,got,stars){const s=A.get('lab',{});s.games=s.games||{};cons
   g.plays++;g.last=Lab.today();g.lastGot=got;if(stars>g.best)g.best=stars;if(got>g.bestGot)g.bestGot=got;s.games[id]=g;A.set('lab',s)}
 
 function playGame(G,mount,opts={}){
-  let rounds=G.rounds(),i=0,tool=null,tries=0,busy=false,stopped=false,got=0;const marks=[];
+  let rounds=Lab.nextSet('game-'+G.id,()=>G.rounds()),i=0,tool=null,tries=0,busy=false,stopped=false,got=0;const marks=[];
   mount.innerHTML=`<div class="lp lg">
     <div class="lp-top"><button class="btn alt lp-exit">&larr; Lessons</button><h1 class="lp-title">${G.icon} ${G.title}</h1><div class="lp-voice"></div></div>
     <div class="lg-track" role="img"></div>
@@ -207,7 +207,7 @@ function playGame(G,mount,opts={}){
       stk?`Pip gives you a sticker for your burrow: the ${Burrow.STICKERS[sid].name}!`:''],'good');
     if(stk)msgs.insertAdjacentHTML('beforeend',`<div class="newstk" role="img" aria-label="A new sticker: ${Burrow.STICKERS[sid].name}">${Burrow.svg(sid)}</div>`);
     ctl.innerHTML=`<div class="row">${stk?'<a class="btn" href="../../burrow/index.html"><span aria-hidden="true">🏡</span> Put it in my burrow</a>':''}<button class="btn${stk?' alt':''} lg-again">Play again</button><button class="btn alt lp-all">All lessons</button></div>`;
-    $('.lg-again',ctl).onclick=()=>{rounds=G.rounds();i=0;got=0;marks.length=0;show()};$('.lp-all',ctl).onclick=()=>opts.onExit&&opts.onExit();
+    $('.lg-again',ctl).onclick=()=>{rounds=Lab.nextSet('game-'+G.id,()=>G.rounds());i=0;got=0;marks.length=0;show()};$('.lp-all',ctl).onclick=()=>opts.onExit&&opts.onExit();
     focusFirst();opts.onDone&&opts.onDone(G,got,stars)}
   show();
   return{stop(){stopped=true;Lab.hush();tool&&tool.destroy()}}}

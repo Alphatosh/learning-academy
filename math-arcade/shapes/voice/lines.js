@@ -63,5 +63,25 @@ for(const k of ['cube','cylinder','cone','pyramid','sphere']){add(`The ${k}. Wha
   if(k==='pyramid'){add(`The pyramid made a square! Its bottom is a square. Tap Use another face to press a side.`);add(`The pyramid made a triangle! Its sides are triangles.`)}
   else if(fs.length)add(`The ${k} made ${an(fs[0])}! Its flat face is ${an(fs[0])}.`)}
 
+/* Grade 3 (level 5): count the sides, what is a polygon, faces, edges and vertices */
+const {PNAME,PSIDES,POLY3,P3KINDS,NOTPOLY,faceWords}=S;
+add('Polygons are named by how many sides they have. Pick a shape, and tap each corner to count it. A corner is also called a vertex.');
+add('Tap each corner to count it.');for(let i=1;i<8;i++)add(i+'.');
+for(const v of ['3a','4reg','4d','5a','5reg','6reg','6b','8reg','8b']){const n=parseInt(v),nm=PNAME[n];
+  const odd=!v.endsWith('reg')?` Its sides aren’t all the same length, and it’s still ${an(nm)}.`:n===4?' A square is a quadrilateral too.':'';
+  add(`${n}! It has ${n} vertices and ${n} straight sides, so it’s ${an(nm)}.${odd}`)}
+add('A polygon is a closed shape with only straight sides. Tap each shape. Is it a polygon?');
+for(const n of [5,6,3,8])add(`Yes, a polygon! It’s closed, with ${n} straight sides: ${an(PNAME[n])}.`);
+for(const k of ['circle','opentri','curvytri','oval'])add(`Not a polygon. ${NOTPOLY[k][1]}`);
+add('Solids have faces, edges and vertices. Pick a solid, then pick what to count. Dashed lines are the edges at the back.');
+add('A face is a flat side. Tap Next face to light them up one at a time. Some are at the back.');
+add('An edge is where two faces meet. Tap Next edge to light them up. The dashed ones are at the back.');
+add('A vertex is a corner, where edges meet. Tap each one to count it. Some are at the back.');add('A vertex is a corner, where edges meet. Tap each one to count it.');
+for(let i=1;i<12;i++)add(i+'.');
+for(const k of P3KINDS){const P=POLY3[k],nm=P.name;add(`${cap(an(nm))}, like ${P.like}. Pick faces, edges or vertices to count.`);
+  S.layout3(k).faceOrder.forEach((fi,i)=>{if(i<P.kinds.length-1)add(`${i+1}. ${cap(an(P.kinds[fi]))}.`)});
+  add(`${P.counts.faces} faces! ${cap(an(nm))} has ${faceWords(k)}.`);add(`${P.counts.edges} edges! ${cap(an(nm))} has ${P.counts.edges} edges.`);
+  add(`${P.counts.vertices} vertices! ${cap(an(nm))} has ${P.counts.vertices} vertices.`)}
+
 module.exports=[...out];
 if(require.main===module)console.log(JSON.stringify(module.exports,null,1));

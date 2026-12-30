@@ -27,6 +27,7 @@
  "Not yet. When start is pressed, the score should start at 0.",
  "Not yet. When start was pressed, Bolt didn’t stop on the flag. Count the squares: how many steps away is it?",
  "Not yet. When we clicked Bolt, it should say Hi!",
+ "One script for start (point up) and one for each arrow key (point that way, move 1).",
  "Point right always faces right. Turn right turns a quarter of the way round from wherever Bolt faces now. Here space turns Bolt and up walks forward. Press space, then up, a few times.",
  "Snap a move block under when start is pressed. Count the squares from Bolt to the flag: that’s the number of steps.",
  "Star catcher. A whole game! The score starts at 0 when start is pressed (it says 3 now). The star adds 1 and jumps away each time Bolt touches it.",
