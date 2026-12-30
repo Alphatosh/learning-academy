@@ -3,6 +3,7 @@
    Checks: mastered, progressing, started and not tried yet from real saves; more practice only after 3 misses or a 1-star game,
    never for a mastered level or a miss or two; suggestions that suit the grade, say why, and open a room that exists; a brand-new
    child, one doing well and one who's stuck; days played and mastery dates noted by a real world's core and cleared by a reset;
+   something to do together for every level, matched to the child; minutes counted only while a room is in use;
    each child kept apart; setting a grade and resetting a world ask the grown-up check; opening a room picks that child. */
 const fs=require('fs'),path=require('path');
 function need(m){for(const p of [m,'/tmp/hv/node_modules/'+m])try{return require(p)}catch(e){}console.error('Needs '+m+': npm install '+m);process.exit(2)}
@@ -17,7 +18,7 @@ async function open(page,html,player='p1'){const vc=new VirtualConsole();vc.on('
   const dom=new JSDOM(html||fs.readFileSync(path.join(ROOT,page),'utf8'),{url:BASE+page,runScripts:'dangerously',resources:new Loader(),pretendToBeVisual:true,virtualConsole:vc,beforeParse:w=>{
     const box=s=>({getItem:k=>k in s?s[k]:null,setItem:(k,v)=>{s[k]=String(v)},removeItem:k=>{delete s[k]},key:i=>Object.keys(s)[i],get length(){return Object.keys(s).length}});
     Object.defineProperty(w,'localStorage',{configurable:true,value:new Proxy(box(store),{ownKeys:()=>Object.keys(store),getOwnPropertyDescriptor:(t,k)=>k in store?{enumerable:true,configurable:true,value:store[k]}:undefined})});
-    Object.defineProperty(w,'sessionStorage',{configurable:true,value:box(ss)});w.SS=ss;w.matchMedia=()=>({matches:false,addEventListener(){}});w.scrollTo=()=>{};w.fetch=()=>Promise.reject(new Error('offline'));
+    Object.defineProperty(w,'sessionStorage',{configurable:true,value:box(ss)});w.SS=ss;w.matchMedia=()=>({matches:false,addEventListener(){}});w.scrollTo=()=>{};w.HTMLMediaElement.prototype.play=()=>Promise.resolve();w.HTMLMediaElement.prototype.pause=()=>{};w.HTMLMediaElement.prototype.load=()=>{};w.fetch=()=>Promise.reject(new Error('offline'));
     /* jsdom has no form.fieldname */
     Object.defineProperty(w.HTMLFormElement.prototype,'ans',{configurable:true,get(){return this.querySelector('[name=ans]')}});w.Element.prototype.scrollIntoView=function(){}}});
   await new Promise(r=>{dom.window.addEventListener('load',r);setTimeout(r,4000)});await sleep(60);return dom.window}
@@ -46,6 +47,18 @@ function sum(w){const q=w.document.querySelector('.pf-gate .pf-nick').textConten
   w.document.querySelector('#t-p2').click();const go=w.document.querySelector('.practise [data-play]');go.addEventListener('click',e=>e.preventDefault());go.click();ok(w.SS['academy-player']==='p2','opening a room from Leo’s page makes Leo the one playing');
   ok(!w.document.querySelector('#settings').open,'settings and resets start folded away');w.close();
 
+  console.log('Something to do together');
+  w=await open('grown-ups.html');const TG=w.TOGETHER,gone=[],odd=[];
+  for(const[r,ls]of Object.entries(w.LEVELS)){for(const L of ls)if(!(TG[r]||{})[L.k])gone.push(r+L.k);for(const k in TG[r])if(!ls.some(L=>L.k===k))odd.push(r+k)}
+  for(const[id,x]of Object.entries(w.SKILL_NAMES))if(x[0]==='math-arcade/arena/'&&!TG['math-arcade/arena/'][id])gone.push(id);
+  for(const r in TG)for(const k in TG[r]){const t=TG[r][k];if(t.length>200||/[—–]|\{(?!n\})|undefined/.test(t))odd.push(r+k+': '+t)}
+  ok(!gone.length,'every level and every Training Arena skill has one'+(gone.length?': missing '+gone:''));ok(!odd.length,'each is short and belongs to a real level'+(odd.length?': '+odd.join(' | '):''));
+  const tg=id=>w.Progress.child(id).together;
+  ok(tg('p1')[0].about==='Building words with e'&&/Ask Maya/.test(tg('p1')[0].text)&&tg('p2')[0].about.startsWith('Letter sounds m'),'it starts with what needs practice, by the child’s name');
+  ok(tg('p3')[0].about==='Pen up, loops in loops'&&tg('p4')[0].about==='Sound Garden','then the level they’re on; for a new child, a first room');
+  const was=text(w,'#tgText');w.document.querySelector('#tgNext').click();ok(was&&text(w,'#tgText')!==was,'“Another idea” shows a different one');
+  ok(/Minutes played each day\. 1 hr 20 min in the last 7 days\./.test(text(w,'#view'))&&w.document.querySelectorAll('.week i')[6].textContent==='14','minutes show for each day, with the week’s total');w.close();
+
   console.log('What counts');
   fresh(FOX,{'academy-p1.read-best':{1:3,2:2,3:1},'academy-p1.miss':{'read.letter.s':9,'read.letter.m':2,'read.build.a':3},'academy-p1.tokens':{'read.crane.2':0},'burrow-p1.stickers':{got:{'path-1':1},at:{}}});
   w=await open('grown-ups.html');let k=w.Progress.child('p1');
@@ -71,6 +84,18 @@ function sum(w){const q=w.document.querySelector('.pf-gate .pf-nick').textConten
   ok(won[1]===t1&&won[2]>=t1,'the first 3 stars in a level is dated once');const today=w.Profiles.dayOf(Date.now()),D=JSON.parse(store['hub-p2.days']);
   ok(D.since===today&&D.d[today].join()==='reading-town/garden/'&&!store['hub-p1.days'],'today is noted for the child who played, once per room');w.Academy.set('sound',false);w.close();
   w=await open('grown-ups.html',null,'p2');k=w.Progress.child('p2');ok(k.masteredWeek.length===2&&k.week[6].played&&!k.weekKnown&&/2 levels mastered so far, all this week/.test(k.line),`"${k.line}"`);
+
+  console.log('Counting time');
+  {const keep=store;fresh([...FOX,{id:'p2',avatar:'owl',name:'Mia'}]);const page=`<!doctype html><html data-world="read"><body><script src="../../shared/profiles.js"></script></body></html>`;
+    const r=await open('reading-town/garden/index.html',page,'p2');let now=+new Date(2026,11,30,10),beat=null;r.Date.now=()=>now;r.setInterval=f=>{beat=f;return 7};r.clearInterval=()=>{beat=null};
+    const run=s=>{for(let i=0;i<s;i+=10){now+=10000;if(beat)beat()}},tap=()=>r.dispatchEvent(new r.Event('pointerdown')),secs=()=>{const t=JSON.parse(store['hub-p2.time']||'{"d":{}}').d['2026-12-30'];return t?t['reading-town']:0};
+    run(60);ok(!secs(),'nothing counts before the first tap');tap();run(60);tap();run(60);ok(secs()===120,'two minutes of play count as two minutes');
+    run(600);const idle=secs();ok(idle<=210&&!beat,`a tablet put down stops counting after a minute and a half (${idle} seconds)`);
+    tap();now+=3600000;if(beat)beat();ok(secs()===idle,'an hour asleep isn’t playing');
+    r.Voice={busy:()=>true};tap();run(300);ok(secs()===idle+300,'listening to a guide counts');r.Profiles.select('p1');r.Voice=null;tap();run(60);
+    ok(JSON.parse(store['hub-p1.time']).d['2026-12-30']['reading-town']>=60&&secs()===idle+300,'each child’s time is their own');
+    r.Profiles.resetWorld('p1','academy-','reading-town/');ok(!JSON.parse(store['hub-p1.time']).d['2026-12-30']['reading-town']&&secs(),'a reset clears that world’s time, for that child only');r.close();
+    fresh(FOX);const g=await open('grown-ups.html');g.dispatchEvent(new g.Event('pointerdown'));g.dispatchEvent(new g.Event('pagehide'));ok(!store['hub-p1.time'],'the grown-ups’ page doesn’t count as playing');g.close();store=keep}
 
   console.log('Changes ask a grown-up');
   w.document.querySelector('#t-p2').click();w.document.querySelector('#gradeBtn').click();w.document.querySelector('[data-g="1"]').click();await sleep(20);ok(!store['meas-p2.grade']&&w.document.querySelector('.pf-gate'),'setting a grade asks the sum first');

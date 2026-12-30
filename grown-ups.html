@@ -15,7 +15,7 @@
 <style>
 /* The grown-ups' page: how each child is doing, at a glance. The first screen answers three things for one child: how it's
    going, what could use a little more practice, and what to try next, each with a button that opens the right room as that
-   child. Then every subject (tap one to see its rooms and levels), and the settings folded away at the bottom.
+   child. Then one thing to do together away from the screen (shared/together.js), every subject (tap one to see its rooms and levels), and the settings folded away at the bottom.
    What it says comes from shared/progress.js, which only reads saves already on this device. The page changes something only
    when a grown-up sets a grade or resets a world (both after the grown-up check). Looking at a child doesn't change who's
    playing; opening a room from here does, because that child is about to play. Self-contained, like the hub. */
@@ -52,7 +52,7 @@ main .wrap{padding-top:14px;padding-bottom:40px;display:grid;gap:14px}
 .soft{color:var(--soft)}.small{font-size:15px}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:10px 0 0;padding:0;list-style:none;max-width:420px}
 .week li{display:grid;justify-items:center;gap:3px;font-size:14px;color:var(--soft)}
-.week i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 16px/1 Nunito,sans-serif;border:2px solid var(--none)}
+.week i{min-width:32px;height:32px;padding:0 4px;border-radius:99px;display:grid;place-items:center;font:800 15px/1 Nunito,sans-serif;border:2px solid var(--none)}
 .week .yes i{background:var(--sky);border-color:var(--sky);color:#fff}
 .week .now{color:var(--ink);font-weight:800}
 .two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start}
@@ -66,6 +66,7 @@ main .wrap{padding-top:14px;padding-bottom:40px;display:grid;gap:14px}
 .go .do{grid-column:3;grid-row:1/span 2;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--sun);color:#2e2300}
 .go .do svg{width:18px;height:18px}
 .practise .go a{background:var(--tint)}
+.tg{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-top:10px}
 .more{margin-top:8px}.more summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .sub{border-top:2px solid var(--line)}
 .sub summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0;cursor:pointer;list-style:none;min-height:60px}
@@ -166,6 +167,7 @@ ul.note{padding-left:20px}ul.note li{margin-bottom:6px}
 <script src="shared/levels.js"></script>
 <script src="shared/burrow.js"></script>
 <script src="shared/mastery.js"></script>
+<script src="shared/together.js"></script>
 <script src="shared/progress.js"></script>
 <script src="shared/voice.js"></script>
 <script src="voice/clips.js"></script>
@@ -173,7 +175,7 @@ ul.note{padding-left:20px}ul.note li{margin-bottom:6px}
 const P=window.Profiles,MAP=window.AcademyMap,PG=window.Progress,$=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const read=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
-let shown=null,grading=false;const openSubs=new Set();   // which child, whether the grade picker is open, which subjects are open
+let shown=null,grading=false,turn=0;const openSubs=new Set();   // which child, whether the grade picker is open, which idea to do together, which subjects are open
 
 /* ---------- One child ---------- */
 /* a row that opens a room as this child */
@@ -184,18 +186,21 @@ const MARK={mastered:'<path d="M3 8.5 6.5 12 13 4.5"/>',progressing:'<path d="M8
 const dot=s=>`<span class="dot ${s}" aria-hidden="true">${MARK[s]?`<svg viewBox="0 0 16 16">${MARK[s]}</svg>`:''}</span>`;
 const says=l=>l.state==='mastered'?`Mastered${l.when?' '+PG.when(l.when):''}`:l.state==='progressing'?'Progressing: 2 of 3 stars':l.state==='started'?`Just started: ${l.stars?'1 of 3 stars':'no stars yet'}`:'';
 function view(c){const name=esc(c.name);
-  const wk=c.week.map((d,i)=>{const dt=new Date(d.t),full=dt.toLocaleDateString(undefined,{weekday:'long'}),what=d.played?`played ${d.rooms.map(r=>r.name).join(', ')}`:d.known||i===6?'no play':'no record';
-    return`<li class="${d.played?'yes':''}${i===6?' now':''}" title="${esc(full+': '+what)}"><i aria-hidden="true">${d.played?'✓':''}</i><span aria-hidden="true">${i===6?'Today':dt.toLocaleDateString(undefined,{weekday:'short'})}</span><span class="sr">${esc(full+': '+what)}</span></li>`}).join('');
+  const wk=c.week.map((d,i)=>{const dt=new Date(d.t),full=dt.toLocaleDateString(undefined,{weekday:'long'}),what=d.played?(d.rooms.length?`played ${d.rooms.map(r=>r.name).join(', ')}`:'played')+(d.mins?`, ${PG.spent(d.mins)}`:''):d.known||i===6?'no play':'no record';
+    return`<li class="${d.played?'yes':''}${i===6?' now':''}" title="${esc(full+': '+what)}"><i aria-hidden="true">${d.mins||(d.played?'✓':'')}</i><span aria-hidden="true">${i===6?'Today':dt.toLocaleDateString(undefined,{weekday:'short'})}</span><span class="sr">${esc(full+': '+what)}</span></li>`}).join('');
   let h=`<section class="card" aria-label="How ${name} is doing"><div class="who">${P.list().length>1?'':P.face(c.p)}<b>${name}</b><button class="btn" id="gradeBtn" aria-expanded="${grading}">${c.grade==null?'Set grade':esc(PG.gradeName(c.grade))}</button></div>
     ${grading?`<div class="gradebox"><p>What grade is ${name} in? We use it to pick suggestions and to open Measure Lab levels. It goes up by one every September.</p>
       <div class="speeds">${PG.GRADES.map(([g,n])=>`<button class="btn" data-g="${g}" aria-pressed="${g===c.grade}">${n}</button>`).join('')}<button class="btn" data-g="none" aria-pressed="${c.grade==null}">Not set</button></div></div>`:''}
     <h2 class="big">${esc(c.headline)}</h2><p>${esc(c.line)}</p>
-    ${c.tried?`<ul class="week" aria-label="The last 7 days">${wk}</ul>${c.weekKnown?'':`<p class="soft small" style="margin-top:8px">A blank day may be from before we started recording days.</p>`}`:''}</section>`;
+    ${c.tried?`<ul class="week" aria-label="The last 7 days">${wk}</ul>${c.minsWeek?`<p class="soft small" style="margin-top:8px">Minutes played each day. ${PG.spent(c.minsWeek)} in the last 7 days.</p>`:''}${c.weekKnown?'':`<p class="soft small" style="margin-top:8px">A blank day may be from before we started recording days.</p>`}`:''}</section>`;
   const pr=c.practise,first=pr.slice(0,2),rest=pr.slice(2);
   h+=`<div class="two">`;
   if(c.tried)h+=`<section class="card practise" aria-labelledby="hP"><h2 id="hP"><span aria-hidden="true">🔁</span> A little more practice</h2>${first.length?`<ul class="go">${first.map(x=>row(x,'Practise')).join('')}</ul>`
       +(rest.length?`<details class="more" data-keep="more"${openSubs.has('more')?' open':''}><summary>${rest.length} more</summary><ul class="go">${rest.map(x=>row(x,'Practise')).join('')}</ul></details>`:''):`<p class="soft">Nothing needs extra practice right now.</p>`}</section>`;
   h+=`<section class="card" aria-labelledby="hN"><h2 id="hN"><span aria-hidden="true">👉</span> ${c.tried?'Try next':'Good first rooms'}</h2>${c.next.length?`<ul class="go">${c.next.map(x=>row(x)).join('')}</ul>`:'<p class="soft">${name} has mastered every level.</p>'}</section></div>`;
+  if(c.together.length){const n=c.together.length,x=c.together[turn%n];
+    h+=`<section class="card" aria-labelledby="hT"><h2 id="hT"><span aria-hidden="true">🏡</span> Do this together</h2><p id="tgText" aria-live="polite">${esc(x.text)}</p>
+      <div class="tg"><span class="soft small">Goes with ${esc(x.about===x.room.name?x.about:`${x.room.name}: ${x.about}`)}</span>${n>1?'<button class="btn" id="tgNext">Another idea</button>':''}</div></section>`}
   const on=c.worlds.filter(w=>w.tried).sort((a,b)=>b.last-a.last||b.done-a.done),off=c.worlds.filter(w=>!w.tried);
   h+=`<section class="card" aria-labelledby="hS"><h2 id="hS">Every subject</h2>${on.length?`<div class="key"><span>${dot('mastered')}<span><b>Mastered:</b> 3 stars</span></span><span>${dot('progressing')}<span><b>Progressing:</b> 2 stars</span></span><span>${dot('started')}<span><b>Just started:</b> 0 or 1 star</span></span><span>${dot('new')}<b>Not tried yet</b></span></div>`:''}
     ${on.map(sub).join('')}${off.length?`<p class="soft${on.length?' sub':''}" style="${on.length?'padding-top:12px':''}">${on.length?'Not tried yet: ':''}${off.map(w=>`<span style="white-space:nowrap"><span aria-hidden="true">${w.w.icon}</span> ${esc(w.w.name)}</span>`).join(', ')}.</p>`:''}</section>`;
@@ -232,6 +237,7 @@ $('#view').onclick=async e=>{
   /* opening a room from a child's page: that child is the one who'll play */
   if(e.target.closest('[data-play]')){P.select(shown);return}
   if(e.target.closest('#gradeBtn')){grading=!grading;paint();$('#gradeBtn').focus();return}
+  if(e.target.closest('#tgNext')){turn++;paint();$('#tgNext').focus({preventScroll:true});return}
   const b=e.target.closest('[data-g]');if(!b)return;const v=b.dataset.g==='none'?null:+b.dataset.g,was=PG.grade(shown),id=shown,p=P.list().find(x=>x.id===id);
   if(v===was){grading=false;paint();$('#gradeBtn').focus();return}
   /* moving up opens levels in the Measure Lab, so it asks the same sum as there */
@@ -244,7 +250,7 @@ function paint(){const cur=P.current(),list=P.list();if(!list.some(p=>p.id===sho
   const many=list.length>1;$('#tabs').hidden=!many;
   if(many){$('#view').setAttribute('role','tabpanel');$('#view').setAttribute('aria-labelledby','t-'+shown)}else{$('#view').removeAttribute('role');$('#view').removeAttribute('aria-labelledby')}
   const c=PG.child(shown);$('#view').innerHTML=view(c);resets(c)}
-const pick=id=>{shown=id;grading=false;openSubs.clear();$('#said').textContent='';paint();$('#t-'+shown).focus()};
+const pick=id=>{shown=id;grading=false;turn=0;openSubs.clear();$('#said').textContent='';paint();$('#t-'+shown).focus()};
 $('#tabs').onclick=e=>{const b=e.target.closest('.tab');if(b)pick(b.dataset.id)};
 $('#tabs').onkeydown=e=>{const b=[...document.querySelectorAll('.tab')],i=b.indexOf(document.activeElement);if(i<0)return;
   const j=e.key==='ArrowRight'?(i+1)%b.length:e.key==='ArrowLeft'?(i-1+b.length)%b.length:e.key==='Home'?0:e.key==='End'?b.length-1:-1;
