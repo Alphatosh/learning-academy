@@ -11,13 +11,8 @@ for(const t of ['Good prediction. Now press Test to find out.','You predicted it
 /* every question the levels can ask, its choices and its explanation (found by making many thousands) */
 {const X=require('../continents.js'),T=new Set([...X.LEVELS.flatMap(L=>L.types||[]),...(X.PRO_TYPES||[])].flat());
   for(const type of T)for(const band of ['rookie','pro'])for(let i=0;i<4000;i++){const q=X.question({type,n:4,band});out.add(q.say);out.add('Not quite. '+q.explainSay+' Tap Next.');(q.choices||[]).forEach(c=>c.say&&out.add(c.say))}}
-/* the 🧩 map puzzle (shared/puzzle.js): the question for each piece, a slip, the hint, and the "done" lines.
-   Not recorded yet: they wait until the recordings live outside the repo, so they're kept apart in .later and the
-   checks don't ask for their clips. Until then the puzzle says them in the device's own voice. To record them,
-   move them into out above. */
-const later=[];
+/* the 🧩 map puzzle (shared/puzzle.js): the question for each piece, a slip, the hint, and the "done" lines */
 {const X=require('../continents.js');const P=require('../../shared/puzzle.js');
-  for(const t of [...P.lines(['na','sa','eu','af','as','oc','an'].map(id=>X.PLACE[id].w)),...P.doneLines('You put the world together!')])later.push(t)}
+  for(const t of [...P.lines(['na','sa','eu','af','as','oc','an'].map(id=>X.PLACE[id].w)),...P.doneLines('You put the world together!')])out.add(t)}
 module.exports=[...out];
-module.exports.later=later;
 if(require.main===module)console.log(JSON.stringify(module.exports,null,1));
