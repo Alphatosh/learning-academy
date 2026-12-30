@@ -198,7 +198,7 @@ function layout3(k){const S=POLY3[k],R=S.V.map(VIEW),c=mid(R);
   const E=S.E.map(e=>({a:e.a,b:e.b,seen:e.f.some(fi=>vis[fi]>.01),m:mid([P[e.a],P[e.b]])}));
   const front=R.map((p,i)=>S.F.some((f,fi)=>vis[fi]>.01&&f.includes(i)));
   /* the order Learn lights them in: the ones you can see first, then the ones at the back */
-  const faceOrder=S.F.map((f,i)=>i).sort((a,b)=>(vis[b]>.01)-(vis[a]>.01)||a-b),edgeOrder=E.map((e,i)=>i).sort((a,b)=>E[b].seen-E[a].seen||a-b);
+  const faceOrder=S.F.map((f,i)=>i).sort((a,b)=>(vis[b]>.01)-(vis[a]>.01)||a-b),edgeOrder=E.map((e,i)=>i).sort((a,b)=>E[b].seen-E[a].seen||Math.round((E[a].m[1]-E[b].m[1])/6)||E[a].m[0]-E[b].m[0]);
   /* light from above: tops are lightest, sides facing right darkest */
   const light=N.map(n=>n[1]>.6?1.3:n[0]>.3?.78:1);
   return{P,E,vis,front,S,faceOrder,edgeOrder,light}}
