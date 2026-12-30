@@ -129,7 +129,7 @@ a.lvl:hover{border-color:var(--pip)}
 .done>.buddy{--bs:84px;cursor:default}
 .lvl .stk{justify-self:end;margin-top:-34px;width:52px;height:52px}.lvl .stk svg{width:100%;height:100%;display:block}
 /* Grade 3 */
-.pchart{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;list-style:none;padding:0;margin:14px 0 0}
+.pchart{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:8px;list-style:none;padding:0;margin:14px 0 0}
 .pchart li{display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:14px;background:var(--bg);font-weight:700}
 .pchart .pic{width:36px;height:36px;flex:none}
 .tally{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -345,7 +345,7 @@ const TOOLS={
    const item=w=>({k:'poly',v:w,c:COL[parseInt(w)],s:'big'});
    el.innerHTML=`<div class="tool"><div class="bench"><div class="big" id="pshape" style="position:relative"></div></div>
      <div><div class="btns" role="group" aria-label="Pick a shape">${LIST.map(w=>`<button class="pbtn" data-v="${w}" aria-pressed="false" aria-label="A shape with ${parseInt(w)} sides">${P({pic:'flat',item:{...item(w),s:'mid'}})}</button>`).join('')}</div>
-     <ul class="pchart" aria-label="Polygon names">${X.PSIDES.map(k=>`<li>${['reg',{3:'a',4:'b',5:'a',6:'b',8:'b'}[k]].map(w=>P({pic:'flat',item:{k:'poly',v:k+w,c:COL[k],s:'big'}})).join('')}<span>${esc(X.cap(X.PNAME[k]))}<br><span class="muted">${k} sides</span></span></li>`).join('')}</ul></div></div>`;
+     <ul class="pchart" aria-label="Polygon names">${X.PSIDES.map(k=>`<li>${['reg',{3:'b',4:'b',5:'a',6:'b',8:'b'}[k]].map(w=>P({pic:'flat',item:{k:'poly',v:k+w,c:COL[k],s:'big'}})).join('')}<span>${esc(X.cap(X.PNAME[k]))}<br><span class="muted">${k} sides</span></span></li>`).join('')}</ul></div></div>`;
    const paint=()=>{const it=item(v),cs=X.corners(it);n=0;
      el.querySelector('#pshape').innerHTML=P({pic:'flat',item:it},`a shape with ${parseInt(v)} sides`)+cs.map(([x,y],j)=>`<button class="cdot" style="left:${x}%;top:${y}%" data-j="${j}" aria-label="Corner ${j+1}"></button>`).join('');
      el.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
