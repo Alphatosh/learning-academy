@@ -140,7 +140,7 @@ ul.note{padding-left:20px}ul.note li{margin-bottom:6px}
     <h4>Use without internet</h4>
     <p class="note" id="vsaved" style="margin-top:0">Checking what’s saved…</p>
     <div class="speeds">
-      <button class="btn" type="button" id="vsave">Save every voice on this device (about <span id="vsize">197</span> MB)</button>
+      <button class="btn" type="button" id="vsave"><span>Save every voice (about <span id="vsize">197</span> MB)</span></button>
       <button class="btn" type="button" id="vstop" hidden>Stop saving</button>
       <button class="btn" type="button" id="vremove" hidden>Remove saved voices</button>
     </div>
@@ -214,7 +214,7 @@ const stickerKey=p=>'burrow-'+p.id+'.stickers';
 function stickersIn(p,w){const B=window.Burrow,v=read(stickerKey(p),null);if(!B||!B.STICKERS||!v||typeof v!=='object'||!v.got)return[];
   return Object.keys(v.got).filter(id=>{const s=B.STICKERS[id];return s&&String(s.room||'').startsWith(w.folder)})}
 function resets(c){const on=c.worlds.filter(w=>w.tried);$('#reset-card').innerHTML=`<h3>Start a world over</h3><p class="note" style="margin-top:6px">This deletes ${esc(c.name)}’s stars, progress and stickers in one world. Nothing else changes. It can’t be undone.</p>
-  ${on.length?`<ul class="resets">${on.map(w=>`<li><span>${w.w.icon} ${esc(w.w.name)}</span><button class="btn" data-reset="${esc(w.w.id)}" aria-label="Reset ${esc(w.w.name)} for ${esc(c.name)}"><span aria-hidden="true">↺</span> Reset this world</button></li>`).join('')}</ul>`:`<p class="note">${esc(c.name)} hasn’t played in any world yet.</p>`}`}
+  ${on.length?`<ul class="resets">${on.map(w=>`<li><span>${w.w.icon} ${esc(w.w.name)}</span><button class="btn" data-reset="${esc(w.w.id)}" aria-label="Reset ${esc(w.w.name)} for ${esc(c.name)}"><span aria-hidden="true">↺</span> Reset</button></li>`).join('')}</ul>`:`<p class="note">${esc(c.name)} hasn’t played in any world yet.</p>`}`}
 /* After the grown-up check, delete this child's saves in this world only (see Profiles.resetWorld) and the stickers they
    earned there. Then say so, and keep the grown-up's place (Keep puts focus back on the button, which Safari doesn't focus
    on a click). */
