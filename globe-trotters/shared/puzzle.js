@@ -19,6 +19,13 @@ const ask=n=>`Where does ${n} go? Drag it to its place on the map.`;
 const SLIP='Not quite. Try again.',HINT='Not quite. Look for the glowing spot.';
 const lines=names=>[...names.map(ask),SLIP,HINT];
 const fitOf=(bw,bh,W0,H0)=>Math.min(W0*0.86/bw,H0*0.8/bh,4);
+/* The box the tray fits a piece to: its biggest part and the parts near it, so a far island (Fiji on the far edge of the
+   world map, with Australia and Oceania) doesn't shrink the piece. d uses only M, L and Z with plain numbers. */
+function core(d,W0){const parts=d.split('M').filter(Boolean).map(t=>{const n=t.match(/-?[\d.]+/g).map(Number),xs=n.filter((_,i)=>i%2===0),ys=n.filter((_,i)=>i%2===1);
+    const b={x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)};b.a=(b.x1-b.x0)*(b.y1-b.y0);b.cx=(b.x0+b.x1)/2;b.cy=(b.y0+b.y1)/2;return b});
+  const big=parts.reduce((m,b)=>b.a>m.a?b:m),near=parts.filter(b=>Math.hypot(b.cx-big.cx,b.cy-big.cy)<W0*0.3);
+  const x0=Math.min(...near.map(b=>b.x0)),x1=Math.max(...near.map(b=>b.x1)),y0=Math.min(...near.map(b=>b.y0)),y1=Math.max(...near.map(b=>b.y1));
+  return{x:x0,y:y0,width:x1-x0,height:y1-y0}}
 
 function start(box,c){
   const M=c.M,P=c.places,ids=c.ids.slice(),TH=Math.round(Math.max(M.h*0.3,M.w*0.2)),H=M.h+TH,tol=c.tol||40,hintAfter=c.hintAfter||1;
@@ -48,7 +55,7 @@ function start(box,c){
   function next(){if(off)return;busy=false;here=0;$s('.pz-hint').innerHTML='';
     if(cur>=ids.length){piece.style.display='none';c.onDone&&c.onDone(slips);return}
     const k=id();pe.setAttribute('d',M.cont[k]);pp.setAttribute('d',M.cont[k]);pp.setAttribute('fill',P[k].col);pp.setAttribute('stroke',P[k].col);piece.style.display='';piece.setAttribute('aria-label','Puzzle piece: '+P[k].w);
-    piece.classList.add('pz-still');const b=pp.getBBox(),s=fitOf(b.width,b.height,M.w,TH);
+    piece.classList.add('pz-still');const b=core(M.cont[k],M.w),s=fitOf(b.width,b.height,M.w,TH);
     home={x:M.w/2-s*(b.x+b.width/2),y:M.h+TH/2-s*(b.y+b.height/2),s};set(home);void piece.getBoundingClientRect();piece.classList.remove('pz-still');
     c.onNext&&c.onNext(k,cur+1,ids.length)}
   function place(){busy=true;const k=id();set({x:0,y:0,s:1});

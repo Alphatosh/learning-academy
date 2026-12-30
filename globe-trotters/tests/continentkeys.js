@@ -30,7 +30,7 @@ const KNOWN=[
  ['Brasília',-47.9,-15.8,'sa'],['Lima',-77,-12,'sa'],['Cayenne, French Guiana',-52.3,4.9,'sa'],['Buenos Aires',-60,-34,'sa'],
  ['Paris',2.35,48.86,'eu'],['Moscow',37.6,55.75,'eu'],['Madrid',-3.7,40.4,'eu'],['Warsaw',21,52.2,'eu'],['Kyiv',30.5,50.45,'eu'],
  ['Nairobi',36.8,-1.3,'af'],['Cairo',31.2,30,'af'],['Lagos',3.4,6.5,'af'],['Cape Town',18.6,-33.9,'af'],
- ['Beijing',116.4,39.9,'as'],['New Delhi',77.2,28.6,'as'],['Novosibirsk',82.9,55,'as'],['Tokyo, Honshu',139,36,'as'],['Riyadh',46.7,24.7,'as'],['Jakarta, Java',107,-6.6,'as'],
+ ['Chukotka, across 180°',-176,66,'as'],['Beijing',116.4,39.9,'as'],['New Delhi',77.2,28.6,'as'],['Novosibirsk',82.9,55,'as'],['Tokyo, Honshu',139,36,'as'],['Riyadh',46.7,24.7,'as'],['Jakarta, Java',107,-6.6,'as'],
  ['Alice Springs',133.9,-23.7,'oc'],['Western New Guinea (Indonesia)',138,-4,'oc'],['Honolulu, Hawaii',-157.9,21.4,'oc'],['Sydney',150.9,-33.8,'oc'],['New Zealand, North Island',175.5,-38.5,'oc'],['Port Moresby, Papua New Guinea',147.5,-9,'oc'],
  ['South Pole',0,-89,'an'],['Vostok Station',106.8,-78.5,'an'],
  ['Middle of the Pacific',-150,0,'pacific'],['West Pacific, near Japan',150,30,'pacific'],['Off British Columbia',-135,50,'pacific'],['Coral Sea',155,-15,'pacific'],

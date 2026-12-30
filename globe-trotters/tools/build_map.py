@@ -69,8 +69,8 @@ for f in countries:
         if name=='United States of America' and clat<23: k='oc'  # Hawaii is in the Pacific (Oceania)
         if name=='Indonesia' and clon>133: k='oc'          # western New Guinea and the Aru Islands: the whole island of New Guinea is Oceania
         if name=='Russia':
-            if max(lons)<=60: k='eu'
-            elif min(lons)>=60 or max(lons)<0: k='as'
+            if min(lons)>=60 or max(lons)<0: k='as'   # east of 60°E, and Chukotka, which crosses 180° (negative longitudes)
+            elif max(lons)<=60: k='eu'
             else:
                 for kk,keep in (('eu',lambda x:x<60),('as',lambda x:x>=60)):
                     r=clip(outer,keep)
