@@ -170,7 +170,7 @@ const POLY3={
     F:[[0,1,2],[3,4,5],[0,1,4,3],[1,2,5,4],[0,2,5,3]],like:'a tent or a chocolate bar box'},
   sqpyramid:{name:'square pyramid',V:[[-1.2,-1,-1.2],[1.2,-1,-1.2],[1.2,-1,1.2],[-1.2,-1,1.2],[0,1.25,0]],
     F:[[0,1,2,3],[0,1,4],[1,2,4],[2,3,4],[3,0,4]],like:'the pyramids in Egypt'},
-  tripyramid:{name:'triangular pyramid',V:[[-1.35,-1,.8],[1.35,-1,.8],[0,-1,-1.5],[0,1.2,0]],
+  tripyramid:{name:'triangular pyramid',V:[[-1.37,-1,.61],[.16,-1,-1.49],[1.21,-1,.88],[0,1.2,0]],
     F:[[0,1,2],[0,1,3],[1,2,3],[2,0,3]],like:'a pyramid with a triangle at the bottom'}};
 const P3KINDS=Object.keys(POLY3);
 /* the shape of each face, worked out from its corners: 3 corners is a triangle; 4 is a square if all sides match, else a rectangle */
