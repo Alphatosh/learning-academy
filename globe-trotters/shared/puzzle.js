@@ -21,33 +21,39 @@ const lines=names=>[...names.map(ask),SLIP,HINT];
 const fitOf=(bw,bh,W0,H0)=>Math.min(W0*0.86/bw,H0*0.8/bh,4);
 
 function start(box,c){
-  const M=c.M,P=c.places,ids=c.ids.slice(),TH=Math.round(M.h*0.3),H=M.h+TH,tol=c.tol||40,hintAfter=c.hintAfter||1;
+  const M=c.M,P=c.places,ids=c.ids.slice(),TH=Math.round(Math.max(M.h*0.3,M.w*0.2)),H=M.h+TH,tol=c.tol||40,hintAfter=c.hintAfter||1;
   const lake=M.lake?`<path d="${M.lake}" fill="${SEA}" pointer-events="none"/>`:'';
-  const spot=id=>c.joined?`fill="${SPOT}" stroke="${SPOT}" stroke-width="1"`:`fill="${SPOT}" stroke="${EDGE}" stroke-width="1.6" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"`;
+  /* A shape is drawn twice: a wide edge copy, then the shape on top, so only its outer edge shows (not the borders of the
+     countries inside a continent). Spots for Rookies get an edge each; for Pros (joined) all edges come first, so only the
+     coast shows and no borders inside the land. */
+  const edge=(d,col,w)=>`<path d="${d}" fill="${col}" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+  const top=(d,col,more='')=>`<path d="${d}" fill="${col}" stroke="${col}" stroke-width="0.8" stroke-linejoin="round"${more}/>`;
+  const spotTop=(id,i)=>top(M.cont[id],SPOT,` class="pz-spot" data-r="${id}" tabindex="0" role="button" aria-label="Empty spot ${i+1}"`);
+  const spots=c.joined?ids.map(id=>edge(M.cont[id],EDGE,2.2)).join('')+ids.map(spotTop).join(''):ids.map((id,i)=>edge(M.cont[id],EDGE,2.2)+spotTop(id,i)).join('');
   /* as big as fits: the whole puzzle, tray included, stays on one screen */
   const r=(M.w/H).toFixed(3),fit=`display:block;width:100%;max-width:min(100%,calc((100vh - 140px)*${r}));max-width:min(100%,calc((100dvh - 140px)*${r}));margin:0 auto`;
   box.innerHTML=`<svg class="wmap pz" style="${fit}" viewBox="0 0 ${M.w} ${H}" role="group" aria-label="${esc(c.label||'Map puzzle')}">`
     +`<path d="${M.sphere}" fill="${SEA}"/>`+(c.under||'')+(c.lakeOver?'':lake)
-    +`<g class="pz-spots">${ids.map((id,i)=>`<path class="pz-spot" data-r="${id}" d="${M.cont[id]}" ${spot(id)} stroke-linejoin="round" tabindex="0" role="button" aria-label="Empty spot ${i+1}"/>`).join('')}</g>`
+    +`<g class="pz-spots">${spots}</g>`
     +`<g class="pz-hint" pointer-events="none"></g><g class="pz-placed" pointer-events="none"></g>`+(c.lakeOver?lake:'')
     +`<path d="${M.sphere}" fill="none" stroke="#2c5f8f" stroke-width="2" pointer-events="none"/>`+(c.over||'')
     +`<g class="pz-names" pointer-events="none"></g>`
     +`<rect class="pz-tray" x="0" y="${M.h}" width="${M.w}" height="${TH}" fill="${TRAY}"/>`
-    +`<g class="pz-piece" role="img" aria-label="Puzzle piece"><path stroke="#1d1f24" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g></svg>`;
-  const svg=box.querySelector('svg'),piece=svg.querySelector('.pz-piece'),pp=piece.firstChild,$s=s=>svg.querySelector(s);
+    +`<g class="pz-piece" role="img" aria-label="Puzzle piece"><path fill="#1d1f24" stroke="#1d1f24" stroke-width="3.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><path stroke-width="0.8" stroke-linejoin="round"/></g></svg>`;
+  const svg=box.querySelector('svg'),piece=svg.querySelector('.pz-piece'),[pe,pp]=piece.querySelectorAll('path'),$s=s=>svg.querySelector(s);
   let cur=0,slips=0,here=0,drag=null,T={x:0,y:0,s:1},home={x:0,y:0,s:1},off=false,busy=false;
   const set=t=>{T=t;piece.style.transform=`translate(${t.x}px,${t.y}px) scale(${t.s})`};
   const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
   const id=()=>ids[cur];
   function next(){if(off)return;busy=false;here=0;$s('.pz-hint').innerHTML='';
     if(cur>=ids.length){piece.style.display='none';c.onDone&&c.onDone(slips);return}
-    const k=id();pp.setAttribute('d',M.cont[k]);pp.setAttribute('fill',P[k].col);piece.style.display='';piece.setAttribute('aria-label','Puzzle piece: '+P[k].w);
+    const k=id();pe.setAttribute('d',M.cont[k]);pp.setAttribute('d',M.cont[k]);pp.setAttribute('fill',P[k].col);pp.setAttribute('stroke',P[k].col);piece.style.display='';piece.setAttribute('aria-label','Puzzle piece: '+P[k].w);
     piece.classList.add('pz-still');const b=pp.getBBox(),s=fitOf(b.width,b.height,M.w,TH);
     home={x:M.w/2-s*(b.x+b.width/2),y:M.h+TH/2-s*(b.y+b.height/2),s};set(home);void piece.getBoundingClientRect();piece.classList.remove('pz-still');
     c.onNext&&c.onNext(k,cur+1,ids.length)}
   function place(){busy=true;const k=id();set({x:0,y:0,s:1});
     setTimeout(()=>{if(off)return;piece.style.display='none';
-      $s('.pz-placed').insertAdjacentHTML('beforeend',`<path d="${M.cont[k]}" fill="${P[k].col}" stroke="#1d1f24" stroke-width="1.4" stroke-linejoin="round" vector-effect="non-scaling-stroke" class="pz-in"/>`);
+      $s('.pz-placed').insertAdjacentHTML('beforeend',edge(M.cont[k],'#1d1f24',2.6)+top(M.cont[k],P[k].col));
       const sp=$s(`.pz-spot[data-r="${k}"]`);sp.setAttribute('tabindex','-1');sp.setAttribute('aria-label',P[k].w);sp.style.pointerEvents='none';
       const L=M.label[k];if(L)$s('.pz-names').insertAdjacentHTML('beforeend',(c.pinOf?c.pinOf(k):'')+`<text x="${L[0]}" y="${L[1]}" text-anchor="middle" dominant-baseline="middle" paint-order="stroke" stroke="#ffffff" stroke-width="6" stroke-linejoin="round" fill="#1d1f24" font-size="${c.fs||24}" font-weight="800" font-family="'Baloo 2',Nunito,sans-serif">${esc(P[k].w)}</text>`);
       const n=here;cur++;c.onPlace&&c.onPlace(k,n)},matchMedia('(prefers-reduced-motion: reduce)').matches?60:340)}
