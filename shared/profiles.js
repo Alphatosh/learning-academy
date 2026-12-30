@@ -97,7 +97,7 @@ function daysMap(id){const m=readMap(daysKey(id));return{since:m.since||'',d:m.d
 const wonMap=id=>readMap(wonKey(id));
 /* v and old: what a world is saving under k, and what was there (as saved text), so a level that just reached 3 stars is seen */
 function played(world,k,v,old){if(!canSave||NOTPLAY.test(String(k||'')))return;const room=here();if(!room||!room.includes('/'))return;
-  const id=current().id,t=Date.now(),tag=id+' '+room;
+  const id=current().id,t=Date.now(),tag=id+' '+room;if(clock)active=t;
   if(v&&typeof v==='object'&&/-best$/.test(k)){let was={};try{was=JSON.parse(old)||{}}catch(e){}
     const now=Object.keys(v).filter(n=>v[n]>=3&&!(was[n]>=3));
     if(now.length){const w=wonMap(id),r=w[room]=w[room]||{};now.forEach(n=>{r[n]=r[n]||t});ls.set(wonKey(id),JSON.stringify(w))}}
@@ -106,8 +106,28 @@ function played(world,k,v,old){if(!canSave||NOTPLAY.test(String(k||'')))return;c
   const D=daysMap(id),day=dayOf(t),list=D.d[day]=D.d[day]||[];
   if(!list.includes(room)){list.push(room);D.since=D.since||day;Object.keys(D.d).sort().slice(0,-DAYS).forEach(x=>delete D.d[x]);ls.set(daysKey(id),JSON.stringify(D))}}
 
+/* Time played: how long a room was open and in use, for the grown-ups' page. hub-p1.time holds
+     {since:'2026-12-30', d:{'2026-12-30':{'reading-town':540, ...}}}   seconds for each world on each day, for the last 60 days
+   The clock starts at the first tap or key in a room. It runs while the page is showing and something happened in the last
+   IDLE ms (a tap, a key, the mouse moving, a save, or a guide talking), and stops when the tablet is put down or another app opens.
+   It is saved about twice a minute and when the page is left. The hub, a world's front page and the grown-ups' page don't count. */
+const TICK=10000,IDLE=90000,timeKey=id=>'hub-'+id+'.time';let clock=0,ticked=0,active=0,pend={};
+function timeMap(id){const m=readMap(timeKey(id));return{since:m.since||'',d:m.d&&typeof m.d==='object'?m.d:{}}}
+const inRoom=()=>/^[^/]+\/[^/]+\//.test(here())?here().split('/')[0]:'';
+function saveTime(){for(const[tag,s]of Object.entries(pend)){const[id,day,w]=tag.split(' ');if(s<1||!find(id))continue;
+    const T=timeMap(id),d=T.d[day]=T.d[day]||{};d[w]=Math.round((+d[w]||0)+s);T.since=T.since||day;Object.keys(T.d).sort().slice(0,-DAYS).forEach(x=>delete T.d[x]);ls.set(timeKey(id),JSON.stringify(T))}
+  pend={}}
+function tick(){const t=Date.now(),w=inRoom(),gone=t-ticked;ticked=t;if(window.Voice&&window.Voice.busy&&window.Voice.busy())active=t;
+  /* a gap much longer than a tick means the device slept: that isn't playing */
+  if(w&&gone>0&&gone<TICK*3&&t-active<IDLE){const tag=current().id+' '+dayOf(t)+' '+w;pend[tag]=(pend[tag]||0)+gone/1000;if(pend[tag]>=30)saveTime()}
+  if(t-active>=IDLE)stopClock()}
+function stopClock(){if(clock)clearInterval(clock);clock=0;saveTime()}
+function inUse(){if(!canSave)return;active=Date.now();if(!clock&&!document.hidden&&inRoom()){ticked=active;clock=setInterval(tick,TICK)}}
+if(typeof addEventListener==='function'){for(const e of['pointerdown','keydown','pointermove'])addEventListener(e,inUse,{passive:true,capture:true});
+  const leave=()=>{if(clock){tick();stopClock()}};addEventListener('pagehide',leave);document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()})}
+
 function emit(){document.dispatchEvent(new CustomEvent('academy-profile',{detail:current()}))}
-function select(id){S=load();if(!find(id))return false;const changed=current().id!==id||!picked();ss.set(TAB,id);S.current=id;save();paintChips();emit();return changed}
+function select(id){S=load();if(!find(id))return false;if(clock)tick();const changed=current().id!==id||!picked();ss.set(TAB,id);S.current=id;save();paintChips();emit();return changed}
 function add(av,name){S=load();if(S.list.length>=MAX)return null;const p=makeProfile(av,name);save();return p}
 function update(id,o){S=load();const p=find(id);if(!p)return;if(o.avatar&&AV[o.avatar]&&!taken(o.avatar,id))p.avatar=o.avatar;if('name'in o)p.name=clean(o.name);save();paintChips();emit()}
 /* Removing a player deletes every save that belongs to them, in every world. Ids are never reused. */
@@ -115,7 +135,7 @@ function remove(id){S=load();if(S.list.length<2)return false;const wasCurrent=cu
   const own=new RegExp('^[a-z][a-z0-9]*-'+id+'\\.');ls.keys().filter(k=>own.test(k)).forEach(k=>ls.del(k));
   if(S.current===id)S.current=S.list[0].id;if(wasCurrent)ss.set(TAB,'');save();paintChips();emit();return wasCurrent}
 /* Resetting one world for one player (the grown-ups' page): deletes that player's saves in that world only (stars,
-   best scores, tokens, misses, finished levels, stories) and the world's rooms in their "last played", days played and mastery dates. Settings stay:
+   best scores, tokens, misses, finished levels, stories) and the world's rooms in their "last played", days and time played and mastery dates. Settings stay:
    sound, voice, speed, level band, "unlock every level", the singing range. Other players and other worlds are never
    touched, and it works with one player too. A world not opened since profiles came in still has its old shared saves,
    which belong to the first player: those named in OLDSAVE go for them too. Stickers are cleared by the page (they
@@ -130,6 +150,7 @@ function resetWorld(id,world,folder){S=load();if(!find(id)||!/^[a-z][a-z0-9]*-$/
   if(folder){const m=playedMap(id),rooms=Object.keys(m).filter(r=>r.startsWith(folder));
     if(rooms.length){rooms.forEach(r=>delete m[r]);ls.set(playedKey(id),JSON.stringify(m));n+=rooms.length}
     const D=daysMap(id);if(D.since){Object.keys(D.d).forEach(x=>{D.d[x]=D.d[x].filter(r=>!r.startsWith(folder));if(!D.d[x].length)delete D.d[x]});ls.set(daysKey(id),JSON.stringify(D))}
+    const T=timeMap(id),tw=folder.split('/')[0];if(T.since){Object.values(T.d).forEach(d=>{delete d[tw]});ls.set(timeKey(id),JSON.stringify(T))}Object.keys(pend).forEach(k=>{if(k.startsWith(id+' ')&&k.endsWith(' '+tw))delete pend[k]});
     const w=wonMap(id),wr=Object.keys(w).filter(r=>r.startsWith(folder));if(wr.length){wr.forEach(r=>delete w[r]);ls.set(wonKey(id),JSON.stringify(w))}
     Object.keys(noted).forEach(t=>{if(t.startsWith(id+' '+folder))delete noted[t]})}
   return n}
@@ -267,5 +288,5 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 window.addEventListener('storage',e=>{if(e.key!==STORE)return;const mine=current().id;S=load();
   if(!find(mine)){location.reload();return}paintChips()});
 
-return{canSave,AVATARS,list,current,select,add,update,remove,resetWorld,adopt,isAdopted,prefix,key,label,avatar,face,picker,picked,paintChips,grownUp,played,playedMap,daysMap,wonMap,dayOf,MAX};
+return{canSave,AVATARS,list,current,select,add,update,remove,resetWorld,adopt,isAdopted,prefix,key,label,avatar,face,picker,picked,paintChips,grownUp,played,playedMap,daysMap,wonMap,timeMap,dayOf,MAX};
 })();

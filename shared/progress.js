@@ -1,5 +1,5 @@
 /* Each child's progress, worked out for the grown-ups' page (grown-ups.html). It only reads, and only what the rooms save.
-   Load shared/profiles.js, academy-map.js, skill-names.js, levels.js, burrow.js and mastery.js first.
+   Load shared/profiles.js, academy-map.js, skill-names.js, levels.js, burrow.js, mastery.js and together.js first.
      Progress.child('p1')     {id, name, grade, headline, line, week, mastered, masteredWeek, practise, next, worlds, last, ...}
 
    What it will and won't say (every sentence on the page has to be something the saves can carry):
@@ -8,6 +8,7 @@
      - More practice: a level that isn't mastered yet where a skill was missed MISSES times or more with no good practice round since, or
        where the best game so far is 1 star of 3. A miss or two is never mentioned. Practising the skill clears its misses.
      - Try next: the next level in a room they've been in, or a room they haven't tried that suits their grade.
+     - Time played is counted by shared/profiles.js while a room is open and in use, from the same update on.
      - Days played are recorded from Dec 30, 2026 on. Before that only the last visit to each room is known, so the page says so.
    Everything is read through read() below, so a family account could later hand it the same keys from a cloud save. */
 window.Progress=(()=>{
@@ -35,6 +36,7 @@ const midnight=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMont
 const daysAgo=t=>Math.round((midnight(Date.now())-midnight(t))/DAY);
 function when(t){if(!t)return'';const g=daysAgo(t),d=new Date(t);
   return g<=0?'today':g===1?'yesterday':g<7?`${g} days ago`:'on '+d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'})}
+const spent=m=>m<60?`${m} min`:`${Math.floor(m/60)} hr${m%60?` ${m%60} min`:''}`;
 const times=n=>n===1?'once':n===2?'twice':n+' times';
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 
@@ -57,7 +59,7 @@ function roomOf(x,id,misses,tokens,won,stickerTimes){const r=x.room,names=(windo
   return{room:r,world:x.world,levels,total:levels.length,done,progressing,started,played:x.played,tried:!!(x.played||done||progressing||started)}}
 
 function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const name=P.label(p),g=grade(id);
-  const won=P.wonMap?P.wonMap(id):{},days=P.daysMap?P.daysMap(id):{since:'',d:{}},stk=obj(read('burrow-'+id+'.stickers',{})).got||{},ST=(window.Burrow||{}).STICKERS||{},stickerTimes={};
+  const won=P.wonMap?P.wonMap(id):{},days=P.daysMap?P.daysMap(id):{since:'',d:{}},clock=P.timeMap?P.timeMap(id):{since:'',d:{}},stk=obj(read('burrow-'+id+'.stickers',{})).got||{},ST=(window.Burrow||{}).STICKERS||{},stickerTimes={};
   for(const[s,t]of Object.entries(stk))if(ST[s]&&ST[s].room){const r=stickerTimes[ST[s].room]=stickerTimes[ST[s].room]||{};r[String(ST[s].level!=null?ST[s].level:s)]=+t||0}
   const cache={},saves=w=>cache[w.id]=cache[w.id]||{stars:+save(w,id,'stars',0)||0,miss:obj(save(w,id,'miss',{})),tokens:obj(save(w,id,'tokens',{})),learned:obj(save(w,id,'learned',{}))};
   const rooms=M.all(id).map(x=>{const s=saves(x.world);return roomOf(x,id,s.miss,s.tokens,won,stickerTimes)});
@@ -74,8 +76,9 @@ function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const n
   /* ---------- The last seven days ---------- */
   const now=Date.now(),week=Array.from({length:7},(_,i)=>{const t=midnight(now);t.setDate(t.getDate()-(6-i));const key=P.dayOf(t),set=new Set((days.d[key]||[]));
     rooms.forEach(r=>{if(r.played&&P.dayOf(r.played)===key)set.add(r.room.path);r.levels.forEach(l=>{if(l.when&&P.dayOf(l.when)===key)set.add(r.room.path)})});
-    return{t:+t,key,rooms:[...set].map(x=>MAP.roomAt(x)).filter(Boolean),played:set.size>0,known:!!days.since&&key>=days.since}});
-  const daysPlayed=week.filter(d=>d.played).length,weekKnown=week.every(d=>d.known);
+    const secs=Object.values(obj(clock.d[key])).reduce((a,s)=>a+(+s||0),0),mins=secs>=30?Math.max(1,Math.round(secs/60)):0;
+    return{t:+t,key,rooms:[...set].map(x=>MAP.roomAt(x)).filter(Boolean),mins,played:set.size>0||mins>0,known:!!days.since&&key>=days.since}});
+  const daysPlayed=week.filter(d=>d.played).length,weekKnown=week.every(d=>d.known),minsWeek=week.reduce((a,d)=>a+d.mins,0);
 
   /* ---------- More practice ---------- */
   const practise=[];
@@ -122,6 +125,15 @@ function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const n
       if(r){used.add(r);next.push({...start(r),why:`${brief(r)}. For ${range(r.room.grades)}.`})}}}
   else{next.push(...on.slice(0,practise.length?1:2));const f=newWorld[0]||fresh[0];if(f)next.push(start(f));if(next.length<2)next.push(...on.slice(next.filter(x=>!x.fresh).length).slice(0,2-next.length))}
 
+  /* ---------- Something to do together (shared/together.js), away from the screen ----------
+     For what needs practice first, then levels they've started, then what they mastered last (nothing they haven't met yet); for a new child, their first rooms. */
+  const T=window.TOGETHER||{},together=[],offer=(room,k,about)=>{const t=(T[room.path]||{})[k];
+    if(t&&!together.some(x=>x.about===about))together.push({text:t.replace(/\{n\}/g,()=>name),about,room})};
+  practise.forEach(x=>offer(x.r.room,x.l?x.l.key:(x.href.split('#')[1]||''),x.title));
+  if(tried)on.filter(x=>x.l.state!=='new').forEach(x=>offer(x.r.room,x.l.key,x.l.name));else next.forEach(x=>offer(x.r.room,x.l.key,x.title));
+  latest.forEach(x=>offer(x.r.room,x.l.key,x.l.name));if(!together.length)mastered.slice(-3).forEach(x=>offer(x.r.room,x.l.key,x.l.name));
+  together.splice(5);
+
   /* ---------- The headline ---------- */
   const sinceLast=last?daysAgo(last):null;let mood,headline;
   if(!tried){mood='new';headline=`${name} hasn’t played yet`}
@@ -134,5 +146,5 @@ function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const n
   if(tried){if(sinceLast!=null&&sinceLast<7)bits.push(weekKnown?`Played on ${daysPlayed} of the last 7 days`:`Last played ${when(last)}`);else if(sinceLast!=null&&mood!=='quiet')bits.push(`Last played ${when(last)}`);
     bits.push(mastered.length?`${plural(mastered.length,'level')} mastered so far${masteredWeek.length?`, ${masteredWeek.length===mastered.length?'all':masteredWeek.length} this week`:''}`:'No levels mastered yet')}
   const line=bits.length?bits.join('. ')+'.':g==null?`Set ${name}’s grade to get suggestions that fit, or let ${name} choose a building in the town.`:`Start with a room below, or let ${name} choose a building in the town.`;
-  return{id,p,name,grade:g,tried,mood,headline,line,week,weekKnown,since:days.since,daysPlayed,last,lastRoom,levels:all.length,mastered,masteredWeek,latest,practise,next,rooms,worlds,stars:worlds.reduce((a,w)=>a+w.stars,0)}}
-return{child,grade,setGrade,gradeName,GRADES,range,when}})();
+  return{id,p,name,grade:g,tried,mood,headline,line,week,weekKnown,minsWeek,together,since:days.since,daysPlayed,last,lastRoom,levels:all.length,mastered,masteredWeek,latest,practise,next,rooms,worlds,stars:worlds.reduce((a,w)=>a+w.stars,0)}}
+return{child,grade,setGrade,gradeName,GRADES,range,when,spent}})();
