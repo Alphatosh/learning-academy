@@ -52,7 +52,7 @@ function roomOf(x,id,misses,tokens,won,stickerTimes){const r=x.room,names=(windo
     const mastered=x.got.has(L.k)||stars>=3,practised=!!(L.t&&L.t in tokens);
     const state=mastered?'mastered':stars===2?'progressing':stars||practised||miss.length?'started':'new';
     const t=mastered?((won[r.path]||{})[L.k]||(stickerTimes[r.path]||{})[L.k]||0):0;
-    return{key:L.k,name:L.n,grade:L.g,stars,practised,miss,state,when:t,href:`${r.path}index.html${lab?`#game-${LABGAMES[+L.k-1]}`:`#${L.k}`}`}});
+    return{key:L.k,name:L.n,token:L.t,grade:L.g,stars,practised,miss,state,when:t,href:`${r.path}index.html${lab?`#game-${LABGAMES[+L.k-1]}`:`#${L.k}`}`}});
   const done=levels.filter(l=>l.state==='mastered').length,working=levels.filter(l=>l.state==='progressing'||l.state==='started').length;
   return{room:r,world:x.world,levels,total:levels.length,done,working,played:x.played,tried:!!(x.played||done||working)}}
 
@@ -100,6 +100,9 @@ function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const n
     return r.world.id==='meas'?n.done===n.total:n.levels.some(l=>l.stars>0)};
   const on=rooms.filter(r=>r.total&&r.tried).sort((a,b)=>b.played-a.played||b.done-a.done).map(r=>{const i=r.levels.findIndex(l=>l.state!=='mastered');if(i<0)return null;
     const l=r.levels[i],before=r.levels[i-1];if(flagged.has(l))return null;
+    /* in these worlds a level opens once the one before it has been practised, and a game can be won without that */
+    if(before&&['code','phys','bio','chem'].includes(r.world.id)&&!save(r.world,id,'unlock',false)&&!obj(save(r.world,id,String(before.token).split('.')[1]+'-done',{}))[before.key])
+      return{r,l:before,title:before.name,why:`The game is mastered. A practice round here opens “${l.name}”.`,href:before.href+'-practice',ahead:false};
     const why=l.state==='progressing'?'2 of 3 stars so far. One more good game masters it.':before?`Next after “${before.name}”, which ${name} has mastered.`:
       l.state==='started'?`${name} has practised this one. Its game comes next.`:`${name} has looked in here but hasn’t finished a level yet.`;
     const above=g!=null&&l.grade!=null&&l.grade>g;return{r,l,title:l.name,why:why+(above?` It’s ${gradeName(l.grade)} work.`:''),href:l.href,ahead:g!=null&&l.grade!=null&&l.grade>g+1}}).filter(Boolean)
