@@ -70,5 +70,44 @@ function start(box,c){
   next();
   return{next,stop(){off=true},svg}}
 
-Object.assign(W,{start,lines,ask,SLIP,HINT});
+/* The puzzle screen a room shows (same in every room): the piece count, Skye and the question, the puzzle, and the
+   "done" card with stars. r: A (Academy), stage (element), cfg for start(), sayName(id) (what the piece is called aloud),
+   key (where the best stars are saved), skill(id) (the miss to count on a slip), stars(slips), title and doneLine
+   (the "done" card's heading and the line under it), after(fn) (moving on once the voice is quiet), buddy (Skye's SVG). */
+/* the puzzle's look, added to the page once */
+const CSS=`.pz .pz-piece{transition:transform .32s ease;cursor:grab;touch-action:none;transform-origin:0 0;filter:drop-shadow(0 6px 6px rgba(0,0,0,.28))}
+.pz .pz-piece.pz-drag,.pz .pz-piece.pz-still{transition:none}.pz .pz-piece.pz-drag{cursor:grabbing}
+.pz .pz-spot{cursor:pointer}.pz .pz-spot:focus{outline:none}.pz .pz-spot:focus-visible{stroke:#1d1f24;stroke-width:4;stroke-dasharray:none}
+.pz-glow{animation:pzglow 1.1s ease-in-out infinite alternate}@keyframes pzglow{from{opacity:.35}to{opacity:.95}}
+.pzcount{font:800 20px 'Baloo 2',sans-serif;margin:0}
+@media(prefers-reduced-motion:reduce){.pz .pz-piece{transition:none}.pz-glow{animation:none;opacity:.8}}`;
+function room(r){if(!document.getElementById('pzcss')){const st=document.createElement('style');st.id='pzcss';st.textContent=CSS;document.head.appendChild(st)}
+const A=r.A,$=s=>r.stage.querySelector(s),Bud=window.Buddy&&r.buddy?window.Buddy:null,fx=(k,n)=>{if(window.Fx)window.Fx[k](n)};
+  const face=(m,ms)=>{if(Bud)Bud.mood($('#doneBuddy')||$('#qSkye'),m,ms)};
+  r.stage.innerHTML=`<div class="card qcard">
+    <p class="pzcount" id="pzCount"></p>
+    <div class="prompt" id="qPrompt">${Bud?Bud.html(r.buddy,'Skye the snow goose: hear the question again').replace('<button','<button id="qSkye"'):''}<button class="spk" id="qSay" aria-label="Hear the question">🔊</button><p id="qText"></p></div>
+    <div id="pzMap" style="width:100%"></div>
+    <p class="hint" id="pzHint">Drag the piece onto the map, or tap the spot where it goes.</p>
+    <div class="done" id="done" hidden></div></div>`;
+  let ask='',placed=0,p=null;const say=()=>A.say(ask);$('#qSay').onclick=say;const sb=$('#qSkye');if(sb)sb.onclick=()=>{fx('pop');face('happy',900);say()};
+  p=start($('#pzMap'),{...r.cfg,
+    onNext:(id,n,t)=>{face('idle');$('#pzCount').textContent=`Piece ${n} of ${t}`;ask=W.ask(r.sayName(id));$('#qText').textContent=ask;say()},
+    onTapPiece:say,
+    onPlace:id=>{face('happy');fx('right',placed++);A.say(r.cfg.places[id].w);r.after(()=>p.next(),A.reduce?700:1100)},
+    onMiss:id=>A.miss(r.skill(id)),
+    onSlip:hint=>{face('think',60000);fx('wrong');A.say(hint?HINT:SLIP)},
+    onDone:slips=>{const st=r.stars(slips);A.addStars(st);A.set(r.key,Math.max(A.get(r.key,0),st));
+      ['#qPrompt','#pzCount','#pzHint'].forEach(k=>$(k).hidden=true);
+      const d=$('#done'),ss=`star${st>1?'s':''}`;d.innerHTML=`<h2>${esc(r.title)}</h2><div class="bigstars" role="img" aria-label="${st} of 3 stars">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div>
+        <p>${esc(r.doneLine)} You earned ${st} ${ss}.${st<3?` ${esc(r.better)}`:''}</p>
+        <div class="row" style="justify-content:center"><button class="btn acc" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Back to Globe Trotters</a></div>`;
+      d.hidden=false;A.confetti();fx('done');
+      if(Bud){d.insertAdjacentHTML('afterbegin',Bud.html(r.buddy,'Skye the snow goose, dancing').replace('<button','<button id="doneBuddy" tabindex="-1"'));face('dance')}
+      A.say(`${r.title} You earned ${st} ${ss}.`);$('#again').onclick=()=>{r.again();r.stage.scrollIntoView({block:'start'})};d.scrollIntoView({block:'nearest'})}});
+  r.stage.scrollIntoView({block:'start'});return p}
+/* the "done" line said aloud, for the recorded voice */
+const doneLines=title=>[1,2,3].map(n=>`${title} You earned ${n} star${n>1?'s':''}.`);
+
+Object.assign(W,{start,room,lines,doneLines,ask,SLIP,HINT});
 })(typeof window!=='undefined'?(window.GeoPuzzle=window.GeoPuzzle||{}):module.exports);
