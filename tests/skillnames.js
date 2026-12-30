@@ -135,7 +135,7 @@ const FIRSTGRADE={Preschool:-2,'Pre-K':-1,Kindergarten:0},gradeOf=t=>{if(!t)retu
 {const S=load(['math-arcade/shapes/shapes.js']).Shapes;for(const L of S.LEVELS)level('math-arcade/shapes/',L.n,L.name,null,bySkill(S.SKILLS,L.n),gradeOf(L.grade))}
 {const G=load(['math-arcade/graphs/graphs.js']).Graphs;for(const L of G.LEVELS)level('math-arcade/graphs/',L.n,L.name,'data.lv.'+L.n,bySkill(G.SKILLS,L.n),gradeOf(L.grade))}
 {const R=load(['reading-town/shared/reading.js']).Reading,ROOM='reading-town/',mix=(L,ls,k)=>ls.slice(0,ls.indexOf(L)).every(M=>!M[k].some(x=>L[k].includes(x)));
-  for(const L of R.LEVELS){const own=mix(L,R.LEVELS,'letters');level(ROOM+'garden/',L.n,own?`Letter sounds ${L.letters.join(' ')}`:'Every letter sound','read.sounds.'+L.n,own?L.letters.map(l=>'read.letter.'+l):[])}
+  for(const L of R.LEVELS){const own=mix(L,R.LEVELS,'letters');level(ROOM+'garden/',L.n,own?`Letter sounds ${L.letters.join(', ')}`:'Every letter sound','read.sounds.'+L.n,own?L.letters.map(l=>'read.letter.'+l):[])}
   for(const L of R.rhyme.LEVELS){const own=mix(L,R.rhyme.LEVELS,'fams');level(ROOM+'harbor/',L.n,own?`Words that rhyme with ${list(L.fams.map(f=>'-'+f))}`:'Mixed rhymes','read.wind.'+L.n,own?L.fams.map(f=>'read.rhyme.'+f):[])}
   for(const L of R.yard.LEVELS){const own=mix(L,R.yard.LEVELS,'fams'),f=L.fams.map(x=>R.yard.FAMS[x].label);level(ROOM+'yard/',L.n,own?`Building words with ${list(f)}`:'Building mixed words','read.crane.'+L.n,own?L.fams.map(x=>'read.build.'+x):[])}
   for(const L of R.bridge.LEVELS){const own=mix(L,R.bridge.LEVELS,'fams');level(ROOM+'bridge/',L.n,L.name,'read.canoe.'+L.n,own?L.fams.map(f=>'read.blend.'+f):[])}

@@ -38,20 +38,21 @@ a{color:inherit}
 .back{color:#fff;text-decoration:none;min-height:44px;padding:0 16px;display:inline-flex;align-items:center;gap:6px;border-radius:99px;background:rgba(255,255,255,.16);font:800 17px 'Baloo 2',Nunito,sans-serif}
 :focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:8px}
 main .wrap{padding-top:14px;padding-bottom:40px;display:grid;gap:14px}
-.tabs{display:flex;gap:8px;flex-wrap:wrap}
-.tab{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:3px 16px 3px 4px;border-radius:999px;border:3px solid var(--line);background:var(--card);color:inherit;font-size:18px;cursor:pointer}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:2px 13px 2px 3px;border-radius:999px;border:3px solid var(--line);background:var(--card);color:inherit;font-size:17px;cursor:pointer}
 .tab[aria-selected=true]{border-color:var(--sun);background:color-mix(in srgb,var(--sun) 18%,var(--card))}
-.pf-face{display:inline-grid;place-items:center;flex:none;border-radius:50%;background:var(--pc);line-height:1;width:38px;height:38px;font-size:23px}
+.pf-face{display:inline-grid;place-items:center;flex:none;border-radius:50%;background:var(--pc);line-height:1}
+.tab .pf-face{width:32px;height:32px;font-size:20px}.who .pf-face{width:36px;height:36px;font-size:22px}
 .card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px 16px}
 #view{display:grid;gap:14px;border-radius:20px}
-.who{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.who{display:flex;align-items:center;gap:8px;margin:-4px 0 4px}
 .who b{font:800 19px/1.1 'Baloo 2',Nunito,sans-serif}
 .who .btn{margin-left:auto}
 .big{font-size:clamp(25px,6.4vw,34px);line-height:1.08;margin:0 0 4px}
 .soft{color:var(--soft)}.small{font-size:15px}
-.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:12px 0 0;padding:0;list-style:none;max-width:420px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:10px 0 0;padding:0;list-style:none;max-width:420px}
 .week li{display:grid;justify-items:center;gap:3px;font-size:14px;color:var(--soft)}
-.week i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 16px/1 Nunito,sans-serif;border:2px solid var(--none)}
+.week i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 16px/1 Nunito,sans-serif;border:2px solid var(--none)}
 .week .yes i{background:var(--done);border-color:var(--done);color:light-dark(#fff,#10240f)}
 .week .now{color:var(--ink);font-weight:800}
 .two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start}
@@ -62,7 +63,8 @@ main .wrap{padding-top:14px;padding-bottom:40px;display:grid;gap:14px}
 .go .nm{font:800 18px/1.2 'Baloo 2',Nunito,sans-serif}
 .go .nm small{display:block;font:700 14px/1.3 Nunito,sans-serif;color:var(--soft)}
 .go .why{grid-column:2;font-size:15px;color:var(--soft)}
-.go .do{grid-column:3;grid-row:1/span 2;font:800 16px 'Baloo 2',Nunito,sans-serif;background:var(--sun);color:#2e2300;border-radius:99px;padding:6px 14px}
+.go .do{grid-column:3;grid-row:1/span 2;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--sun);color:#2e2300}
+.go .do svg{width:18px;height:18px}
 .practise .go a{background:var(--tint)}
 .more{margin-top:8px}.more summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .sub{border-top:2px solid var(--line)}
@@ -71,7 +73,7 @@ main .wrap{padding-top:14px;padding-bottom:40px;display:grid;gap:14px}
 .sub .ic{font-size:26px;line-height:1;grid-row:span 2}
 .sub .nm{font:800 18px/1.2 'Baloo 2',Nunito,sans-serif}
 .sub .n{grid-column:2;font-size:15px;color:var(--soft)}
-.sub .ch{grid-column:3;grid-row:1/span 2;font-size:20px;color:var(--soft);transition:transform .15s}
+.sub .ch{grid-column:3;grid-row:1/span 2;font:800 28px/1 'Baloo 2',Nunito,sans-serif;color:var(--soft);transition:transform .15s}
 .sub[open] .ch{transform:rotate(90deg)}
 .bar{display:flex;gap:2px;height:12px;border-radius:99px;overflow:hidden;background:var(--none);grid-column:2;margin:3px 0}
 .bar i{display:block;background:var(--done)}.bar i+i,.bar i.mid{background:var(--mid)}
@@ -94,7 +96,7 @@ main .wrap{padding-top:14px;padding-bottom:40px;display:grid;gap:14px}
 .speeds{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.speeds label.btn{cursor:pointer}.speeds input{margin:0 4px 0 0;width:18px;height:18px}
 .settings>summary{cursor:pointer;font:800 20px/1.2 'Baloo 2',Nunito,sans-serif;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
 .settings>summary::-webkit-details-marker{display:none}
-.settings>summary::after{content:'›';margin-left:auto;font-size:26px;color:var(--soft)}.settings[open]>summary::after{transform:rotate(90deg)}
+.settings>summary::after{content:'›';margin-left:auto;font-size:28px;color:var(--soft)}.settings[open]>summary::after{transform:rotate(90deg)}
 .settings section{border-top:2px solid var(--line);padding:14px 0 4px;margin-top:10px}
 .note{color:var(--soft);font-size:15px;margin:0 0 10px}
 ul.note{padding-left:20px}ul.note li{margin-bottom:6px}
@@ -102,7 +104,7 @@ ul.note{padding-left:20px}ul.note li{margin-bottom:6px}
 .resets li{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}.resets li span{margin-right:auto}
 .said{font-weight:700}.said:empty{display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media(max-width:400px){.go a{gap:2px 10px;padding:10px}.go .do{padding:6px 11px}}
+@media(max-width:400px){.go a{gap:2px 10px;padding:10px}}
 @media(prefers-reduced-motion:reduce){.sub .ch{transition:none}}
 @media(prefers-color-scheme:dark){.top{background:#174f8a}}
 </style>
@@ -145,7 +147,7 @@ ul.note{padding-left:20px}ul.note li{margin-bottom:6px}
     <h3>How to read this page</h3>
     <ul class="note" style="margin-top:8px">
       <li><b>Mastered</b> means 3 stars in a level’s game. <b>Progressing</b> means 2 stars. <b>Started</b> means they’ve practised it or earned 1 star.</li>
-      <li><b>A little more practice</b> shows a level when one of its skills was missed 3 times or more with no clean practice round since, or when the best game so far is 1 of 3 stars. Everyone misses a few, so a miss or two isn’t shown. A practice round where they get it right clears it.</li>
+      <li><b>A little more practice</b> shows a level when one of its skills was missed 3 times or more and still needs a good practice round, or when the best game so far is 1 of 3 stars. Everyone misses a few, so a miss or two isn’t shown. A practice round where they get that skill right clears it.</li>
       <li><b>Not tried yet</b> only means that. It never counts against a child.</li>
       <li><b>Days played</b> are noted from the first time a child plays after this page’s December 2026 update. Before that, only the last visit to each room is known.</li>
       <li>Everything here comes from the saves in this browser on this device, so play on another tablet or phone doesn’t show. Nothing is sent anywhere, and there are no accounts.</li>
@@ -172,14 +174,14 @@ let shown=null,grading=false;const openSubs=new Set();   // which child, whether
 
 /* ---------- One child ---------- */
 /* a row that opens a room as this child */
-const row=(x,label='Open')=>`<li><a href="${esc(x.href)}" data-play><span class="ic" aria-hidden="true">${x.r.room.icon}</span>
-  <span class="nm">${esc(x.title)}${x.fresh?`<small>${esc(x.r.world.name)}</small>`:x.l?`<small>${esc(x.r.room.name)}</small>`:`<small>${esc(x.r.room.name)}</small>`}</span><span class="why">${esc(x.why)}</span><span class="do">${label}</span></a></li>`;
+const row=(x,label='Open')=>`<li><a href="${esc(x.href)}" data-play><span class="sr">${label}</span><span class="ic" aria-hidden="true">${x.r.room.icon}</span>
+  <span class="nm">${esc(x.title)}${x.fresh?`<small>${esc(x.r.world.name)}</small>`:x.l?`<small>${esc(x.r.room.name)}</small>`:`<small>${esc(x.r.room.name)}</small>`}</span><span class="why">${esc(x.why)}</span><span class="do" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M4 2 L15 9 L4 16Z" fill="currentColor"/></svg></span></a></li>`;
 const STATE={mastered:'Mastered',progressing:'Progressing, 2 of 3 stars',started:'Started',new:'Not tried yet'};
 const dot=s=>`<span class="dot ${s}" role="img" aria-label="${STATE[s]}">${s==='mastered'?'✓':''}</span>`;
 function view(c){const name=esc(c.name);
   const wk=c.week.map((d,i)=>{const dt=new Date(d.t),full=dt.toLocaleDateString(undefined,{weekday:'long'}),what=d.played?`played ${d.rooms.map(r=>r.name).join(', ')}`:d.known||i===6?'no play':'not noted';
     return`<li class="${d.played?'yes':''}${i===6?' now':''}" title="${esc(full+': '+what)}"><i aria-hidden="true">${d.played?'✓':''}</i><span aria-hidden="true">${i===6?'Today':dt.toLocaleDateString(undefined,{weekday:'short'})}</span><span class="sr">${esc(full+': '+what)}</span></li>`}).join('');
-  let h=`<section class="card" aria-label="How ${name} is doing"><div class="who">${P.face(c.p)}<b>${name}</b><button class="btn" id="gradeBtn" aria-expanded="${grading}">${c.grade==null?'Set grade':esc(PG.gradeName(c.grade))}</button></div>
+  let h=`<section class="card" aria-label="How ${name} is doing"><div class="who">${P.list().length>1?'':P.face(c.p)}<b>${name}</b><button class="btn" id="gradeBtn" aria-expanded="${grading}">${c.grade==null?'Set grade':esc(PG.gradeName(c.grade))}</button></div>
     ${grading?`<div class="gradebox"><p>What grade is ${name} in? It makes the suggestions fit, and opens the Measure Lab’s levels up to that grade. It moves up each September.</p>
       <div class="speeds">${PG.GRADES.map(([g,n])=>`<button class="btn" data-g="${g}" aria-pressed="${g===c.grade}">${n}</button>`).join('')}<button class="btn" data-g="none" aria-pressed="${c.grade==null}">Not set</button></div></div>`:''}
     <h2 class="big">${esc(c.headline)}</h2><p>${esc(c.line)}</p>
@@ -191,7 +193,7 @@ function view(c){const name=esc(c.name);
   h+=`<section class="card" aria-labelledby="hN"><h2 id="hN"><span aria-hidden="true">👉</span> ${c.tried?'Try next':'Good first rooms'}</h2>${c.next.length?`<ul class="go">${c.next.map(x=>row(x)).join('')}</ul>`:'<p class="soft">Every level here is mastered. Going back to a favourite keeps it fresh.</p>'}</section></div>`;
   const on=c.worlds.filter(w=>w.tried).sort((a,b)=>b.last-a.last||b.done-a.done),off=c.worlds.filter(w=>!w.tried);
   h+=`<section class="card" aria-labelledby="hS"><h2 id="hS">Every subject</h2>${on.length?`<div class="key"><span>${dot('mastered')} Mastered</span><span>${dot('progressing')} Progressing</span><span>${dot('started')} Started</span><span>${dot('new')} Not tried yet</span></div>`:''}
-    ${on.map(sub).join('')}${off.length?`<p class="soft${on.length?' sub':''}" style="padding-top:12px">${on.length?'Not tried yet':'Subjects to explore'}: ${off.map(w=>`<span style="white-space:nowrap"><span aria-hidden="true">${w.w.icon}</span> ${esc(w.w.name)}</span>`).join(', ')}.</p>`:''}</section>`;
+    ${on.map(sub).join('')}${off.length?`<p class="soft${on.length?' sub':''}" style="${on.length?'padding-top:12px':''}">${on.length?'Not tried yet':'Subjects to explore'}: ${off.map(w=>`<span style="white-space:nowrap"><span aria-hidden="true">${w.w.icon}</span> ${esc(w.w.name)}</span>`).join(', ')}.</p>`:''}</section>`;
   return h}
 function sub(w){const tried=w.rooms.filter(r=>r.tried),not=w.rooms.filter(r=>!r.tried),pc=n=>w.total?(100*n/w.total).toFixed(1):0;
   return`<details class="sub" data-keep="${w.w.id}"${openSubs.has(w.w.id)?' open':''}><summary><span class="ic" aria-hidden="true">${w.w.icon}</span><span class="nm">${esc(w.w.name)}</span><span class="ch" aria-hidden="true">›</span>
