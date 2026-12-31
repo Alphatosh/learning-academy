@@ -153,6 +153,32 @@ REG={
        'view':[(30,70),(180,70),(180,-48),(110,-45),(35,12)],
        'drop':lambda iso,lon,lat:False,
        'water':{'Pacific Ocean':(160,22),'Indian Ocean':(78,-15),'Arctic Ocean':(120,80)}}}
+# capital cities (longitude, latitude), for 🧳 Globe Quest's dots; the check script tests each lands in its own country.
+# South Africa has three (Pretoria, Cape Town, Bloemfontein) and Indonesia is moving its capital, so neither is here.
+CAPS={'CAN':(-75.70,45.42),'USA':(-77.04,38.91),'MEX':(-99.13,19.43),'CUB':(-82.37,23.11),'COL':(-74.07,4.71),'VEN':(-66.90,10.49),'PER':(-77.04,-12.05),
+ 'BRA':(-47.88,-15.79),'ARG':(-58.38,-34.60),'CHL':(-70.65,-33.45),'GBR':(-0.13,51.51),'IRL':(-6.26,53.35),'FRA':(2.35,48.86),'ESP':(-3.70,40.42),'PRT':(-9.14,38.72),
+ 'DEU':(13.40,52.52),'ITA':(12.50,41.90),'POL':(21.01,52.23),'UKR':(30.52,50.45),'NOR':(10.75,59.91),'SWE':(18.07,59.33),'GRC':(23.73,37.98),'EGY':(31.24,30.04),
+ 'MAR':(-6.85,34.02),'DZA':(3.06,36.75),'NGA':(7.49,9.06),'ETH':(38.75,9.03),'KEN':(36.82,-1.29),'COD':(15.27,-4.44),'MDG':(47.52,-18.88),'TZA':(35.75,-6.17),
+ 'RUS':(37.62,55.76),'CHN':(116.41,39.90),'IND':(77.21,28.61),'JPN':(139.69,35.69),'KOR':(126.98,37.57),'SAU':(46.68,24.71),'IRN':(51.39,35.69),
+ 'AUS':(149.13,-35.28),'NZL':(174.78,-41.29),'PNG':(147.18,-9.44)}
+# a capital on a coast can fall just off the simplified coastline: move its dot in a little, toward the country's name spot
+def in_rings(pt,rs):
+    x,y=pt; c=False
+    for r in rs:
+        j=len(r)-1
+        for i in range(len(r)):
+            (xi,yi),(xj,yj)=r[i],r[j]
+            if (yi>y)!=(yj>y) and x<(xj-xi)*(y-yi)/(yj-yi)+xi: c=not c
+            j=i
+    return c
+def cap_dot(pt,rs,toward):
+    x,y=pt; tx,ty=toward
+    for k in range(0,41):
+        q=(round(x+(tx-x)*k/40,1),round(y+(ty-y)*k/40,1))
+        if in_rings(q,rs):
+            if k==0: return list(q)
+            k2=min(k+1,40); return [round(x+(tx-x)*k2/40,1),round(y+(ty-y)*k2/40,1)] if in_rings((x+(tx-x)*k2/40,y+(ty-y)*k2/40),rs) else list(q)
+    return list(toward)
 # names placed by hand (longitude, latitude), where the spot found by the script would crowd a neighbour's name
 LABEL={'JPN':(142.8,43.4)}
 W=1000.0
@@ -185,7 +211,7 @@ def region(F,key,cfg):
         if max(p[0] for p in out)<-20 or min(p[0] for p in out)>W+20 or max(p[1] for p in out)<-20 or min(p[1] for p in out)>H+20: return None
         return out
     path=lambda rs:''.join('M'+' L'.join(f'{x:g} {y:g}' for x,y in r)+'Z' for r in rs)
-    ctry={}; label={}
+    ctry={}; label={}; RS={}
     for iso in cfg['quiz']:
         rs=[]
         for p in polys(F[iso]['geometry']):
@@ -194,7 +220,7 @@ def region(F,key,cfg):
             for r in p:
                 q=ring(r,0.7,1.5,1.0 if key=='as' else 0)
                 if q: rs.append(q)
-        ctry[iso]=path(rs); label[iso]=list(P(*LABEL[iso])) if iso in LABEL else spot(rs)
+        ctry[iso]=path(rs); label[iso]=list(P(*LABEL[iso])) if iso in LABEL else spot(rs); RS[iso]=rs
     ctx=[]; dash=[]
     for iso,f in F.items():
         if iso in cfg['quiz'] or iso=='ATA': continue
@@ -211,6 +237,7 @@ def region(F,key,cfg):
             if q: dsp.append(q)
     out={'w':W,'h':H,'ctry':ctry,'label':label,'ctx':path(ctx),'dash':path(dash),'disp':path(dsp),
             'water':{k:P(*v) for k,v in cfg['water'].items()}}
+    out['caps']={k:cap_dot(P(*v),RS[k],label[k]) for k,v in CAPS.items() if k in cfg['quiz']}
     if key=='eu': out['probe']={'Crimea':P(34.1,45.3),'Kyiv':P(30.5,50.45),'Moscow':P(37.6,55.75)}   # for the check script
     return out
 
@@ -224,7 +251,7 @@ def world(F):
     proj=eqearth(0); XMAX=abs(proj(179.9999,0)[0]); YMAX=proj(0,90)[1]; S=W/(2*XMAX); H=round(2*YMAX*S,1)
     def P(lon,lat):
         x,y=proj(lon,lat); return (round(W/2+x*S,1), round(H/2-y*S,1))
-    ctry={}; label={}; info={}
+    ctry={}; label={}; info={}; RS={}
     parts={}
     for iso,f in F.items():
         ps=polys(f['geometry'])
@@ -242,7 +269,7 @@ def world(F):
                 for pt in dp([P(*c[:2]) for c in dense(r)],0.35):
                     if not q or pt!=q[-1]: q.append(pt)
                 if len(q)>=3: rs.append(q)
-        ctry[iso]=''.join('M'+' L'.join(f'{x:g} {y:g}' for x,y in r)+'Z' for r in rs); label[iso]=spot(rs)
+        ctry[iso]=''.join('M'+' L'.join(f'{x:g} {y:g}' for x,y in r)+'Z' for r in rs); label[iso]=spot(rs); RS[iso]=rs
         info[iso]={'name':nm or NAME.get(iso,pr['NAME']),'cont':pr['CONTINENT'] if not nm else '','type':pr['TYPE'] if not nm else 'Part','sov':pr['SOV_A3']}
     dsp=[]
     for p in DSP:
@@ -253,6 +280,7 @@ def world(F):
             if len(q)>=3: dsp.append(q)
     return {'w':W,'h':H,'ctry':ctry,'label':label,'info':info,'dash':sorted(DASH&set(F)),'sphere':sphere(P),
             'disp':''.join('M'+' L'.join(f'{x:g} {y:g}' for x,y in r)+'Z' for r in dsp),
+            'caps':{k:cap_dot(P(*v),RS[k],label[k]) for k,v in CAPS.items()},'capsll':CAPS,
             'probe':{'Crimea':P(34.1,45.3),'Kyiv':P(30.5,50.45),'Moscow':P(37.6,55.75)}}
 def sphere(P):
     pts=[P(-180,la) for la in range(-90,91,2)]+[P(180,la) for la in range(90,-91,-2)]

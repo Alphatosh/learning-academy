@@ -96,7 +96,7 @@ const two=()=>JSON.stringify({list:[{id:'p1',avatar:'fox',name:''},{id:'p2',avat
     ok(T.querySelectorAll('.bld').length===M.WORLDS.length,`one building per world (${M.WORLDS.length})`);
     ok(T.querySelectorAll('.win').length===M.ROOMS.length,`one window per room (${M.ROOMS.length})`);
     const gt=[...T.querySelectorAll('.bld')].find(a=>a.getAttribute('href')==='globe-trotters/index.html'),cq=[...T.querySelectorAll('.bld')].find(a=>a.getAttribute('href')==='code-quest/index.html');
-    ok(gt&&gt.querySelectorAll('.win.lit').length===1&&/1 lit, 4 of 18 levels mastered/.test(gt.getAttribute('aria-label')),'Globe Trotters: Canada\'s window is lit, and the building says so');
+    ok(gt&&gt.querySelectorAll('.win.lit').length===1&&/1 lit, 4 of 23 levels mastered/.test(gt.getAttribute('aria-label')),'Globe Trotters: Canada\'s window is lit, and the building says so');
     const bw=[...cq.querySelectorAll('.win')].find(r=>/Binary Bulbs/.test(r.textContent));
     ok(bw&&!bw.classList.contains('lit')&&+bw.getAttribute('fill-opacity')>.4&&/1 of 4 levels mastered/.test(bw.textContent),'Code Quest: the Binary Bulbs window glows a little (1 of 4)');
     const se=[...T.querySelectorAll('.bld')].find(a=>a.getAttribute('href')==='science-explorers/index.html');
