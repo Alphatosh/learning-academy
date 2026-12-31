@@ -71,14 +71,14 @@ function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const n
       last:Math.max(0,...rs.map(r=>r.played)),tried:rs.some(r=>r.tried)||S.stars>0}});
   const all=rooms.flatMap(r=>r.levels.map(l=>({r,l}))),mastered=all.filter(x=>x.l.state==='mastered');
   const latest=mastered.filter(x=>x.l.when).sort((a,b)=>b.l.when-a.l.when),masteredWeek=latest.filter(x=>daysAgo(x.l.when)<7);
-  const lastRoom=rooms.filter(r=>r.played).sort((a,b)=>b.played-a.played)[0]||null,last=lastRoom?lastRoom.played:0;
+  const lastRoom=rooms.filter(r=>r.played).sort((a,b)=>b.played-a.played)[0]||null,played=P.clockDay?P.clockDay(id):null,last=Math.max(lastRoom?lastRoom.played:0,played?played.t:0);
 
   /* ---------- The last seven days ---------- */
   const now=Date.now(),week=Array.from({length:7},(_,i)=>{const t=midnight(now);t.setDate(t.getDate()-(6-i));const key=P.dayOf(t),set=new Set((days.d[key]||[]));
     rooms.forEach(r=>{if(r.played&&P.dayOf(r.played)===key)set.add(r.room.path);r.levels.forEach(l=>{if(l.when&&P.dayOf(l.when)===key)set.add(r.room.path)})});
-    const secs=Object.values(obj(clock.d[key])).reduce((a,s)=>a+(+s||0),0),mins=secs?Math.max(1,Math.round(secs/60)):0;
+    const secs=Object.values(obj(clock.d[key])).reduce((a,s)=>a+(+s||0),0),mins=secs>=60?Math.round(secs/60):0;
     return{t:+t,key,rooms:[...set].map(x=>MAP.roomAt(x)).filter(Boolean),mins,played:set.size>0||mins>0,known:!!days.since&&key>=days.since}});
-  const daysPlayed=week.filter(d=>d.played).length,weekKnown=week.every(d=>d.known),minsWeek=week.reduce((a,d)=>a+d.mins,0),minsKnown=week.every(d=>d.mins||!d.played);
+  const daysPlayed=week.filter(d=>d.played).length,weekKnown=week.every(d=>d.known),minsWeek=week.reduce((a,d)=>a+d.mins,0),minsKnown=week.every(d=>d.mins||!d.played||(clock.since&&d.key>=clock.since));
 
   /* ---------- More practice ---------- */
   const practise=[];

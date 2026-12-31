@@ -113,6 +113,12 @@ function played(world,k,v,old){if(!canSave||NOTPLAY.test(String(k||'')))return;c
    It is saved about twice a minute and when the page is left. The hub, a world's front page and the grown-ups' page don't count. */
 const TICK=10000,IDLE=90000,timeKey=id=>'hub-'+id+'.time';let clock=0,ticked=0,active=0,pend={};
 function timeMap(id){const m=readMap(timeKey(id));return{since:m.since||'',d:m.d&&typeof m.d==='object'?m.d:{}}}
+/* The last day this player spent a full minute in rooms, and the world they spent most of it in: {t: that midnight, world} or null.
+   "Last played" on the hub and the grown-ups' page goes by this as well as by saves: a child can work in a room without saving
+   anything. Opening a room and leaving again isn't playing. */
+const secsOf=d=>Object.values(d&&typeof d==='object'?d:{}).reduce((a,s)=>a+(+s||0),0);
+function clockDay(id){const d=timeMap(id).d,k=Object.keys(d).filter(x=>secsOf(d[x])>=60).sort().pop();
+  return k?{t:+new Date(k+'T00:00:00'),world:Object.entries(d[k]).sort((a,b)=>b[1]-a[1])[0][0]}:null}
 const inRoom=()=>/^[^/]+\/[^/]+\//.test(here())?here().split('/')[0]:'';
 function saveTime(){for(const[tag,s]of Object.entries(pend)){const[id,day,w]=tag.split(' ');if(s<1||!find(id))continue;
     const T=timeMap(id),d=T.d[day]=T.d[day]||{};d[w]=Math.round((+d[w]||0)+s);T.since=T.since||day;Object.keys(T.d).sort().slice(0,-DAYS).forEach(x=>delete T.d[x]);ls.set(timeKey(id),JSON.stringify(T))}
@@ -288,5 +294,5 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 window.addEventListener('storage',e=>{if(e.key!==STORE)return;const mine=current().id;S=load();
   if(!find(mine)){location.reload();return}paintChips()});
 
-return{canSave,AVATARS,list,current,select,add,update,remove,resetWorld,adopt,isAdopted,prefix,key,label,avatar,face,picker,picked,paintChips,grownUp,played,playedMap,daysMap,wonMap,timeMap,dayOf,MAX};
+return{canSave,AVATARS,list,current,select,add,update,remove,resetWorld,adopt,isAdopted,prefix,key,label,avatar,face,picker,picked,paintChips,grownUp,played,playedMap,daysMap,wonMap,timeMap,clockDay,dayOf,MAX};
 })();
