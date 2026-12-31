@@ -115,7 +115,7 @@ for(const[world,mod,file,G,folder]of[['bio','habitats','biology-lab/habitats/hab
 {const C=load(['globe-trotters/countries/countries.js']).Countries,ROOM='globe-trotters/countries/';
   if(!C||!C.SKILLS)bad('Globe Trotters: no SKILLS in countries.js');
   else{for(const[id,x]of Object.entries(C.SKILLS))put(id,ROOM,x.fact?`${x.name}?`:cap(x.name));
-    for(const L of C.LEVELS)put('geo.compass.ctry.'+L.n,ROOM,`Countries of the World level ${L.n} (${L.name.toLowerCase()})`)}}
+    for(const L of C.LEVELS)put('geo.compass.ctry.'+L.n,ROOM,`Countries of the World level ${L.n} (${L.n===5?'around the world':L.name})`)}}
 
 /* ---------- Measure Lab: skill names are in Compare.SKILLS, Clock.SKILLS and Ruler.SKILLS; tokens are meas.head.cmp.<level>, meas.head.clock.<level> and meas.head.len.<level> ---------- */
 for(const[file,G,room,tok,title]of[['measure-lab/compare/compare.js','Compare','measure-lab/compare/','meas.head.cmp.','Compare It'],['measure-lab/clock/clock.js','Clock','measure-lab/clock/','meas.head.clock.','Tell the Time'],['measure-lab/ruler/ruler.js','Ruler','measure-lab/ruler/','meas.head.len.','Ruler Room']]){

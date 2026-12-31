@@ -1,6 +1,8 @@
 """Builds globe-trotters/countries/countriesmap.js: the maps for 🗺️ Countries of the World.
-Usage: python3 -I build_countries.py <ne_50m_admin_0_countries.geojson> <ne_110m_admin_0_countries.geojson> <out.js>
-Source: Natural Earth 1:50m and 1:110m Admin 0 Countries, v5.1, in the public domain (naturalearthdata.com/about/terms-of-use).
+Usage: python3 -I build_countries.py <ne_50m_admin_0_countries.geojson> <ne_110m_admin_0_countries.geojson>
+                                     <ne_50m_admin_0_breakaway_disputed_areas.geojson> <out.js>
+Source: Natural Earth 1:50m and 1:110m Admin 0 Countries and 1:50m Breakaway and Disputed Areas, v5.1, in the public domain
+(naturalearthdata.com/about/terms-of-use).
 
 Five maps:
 - four regions, one per level (the Americas, Europe, Africa, Asia and Oceania), from the 1:50m file. The countries the level
@@ -116,6 +118,20 @@ def load(fn):
 
 # disputed places: drawn with a dashed grey outline, never a quiz answer, named only by their own name
 DASH={'SAH','KOS','TWN','CYN','SOL','KAS','FLK','IOT'}
+# disputed areas inside countries' shapes (from Natural Earth's breakaway and disputed areas): drawn in grey with a dashed
+# outline over the countries, so no side is shown as owning them. Kashmir (the parts India, Pakistan and China each hold)
+# and the Golan Heights, as the plan lists. Crimea is not one of them: it is drawn as part of Ukraine.
+DISPUTED={'Jammu and Kashmir','Aksai Chin','Gilgit-Baltistan','Siachen Glacier','Shaksam Valley','Golan Heights'}
+def disputed(fn):
+    out=[]
+    for f in json.load(open(fn))['features']:
+        if f['properties'].get('BRK_NAME') in DISPUTED: out+=polys(f['geometry'])
+    names={f['properties'].get('BRK_NAME') for f in json.load(open(fn))['features']}
+    assert DISPUTED<=names, DISPUTED-names
+    return out
+# overseas parts split from their country on the world map, so a "which continent" question lights up only the mainland
+# and the free map names them: (country, test on a shape's middle (lon, lat), new id, name)
+SPLIT=[('FRA',lambda lon,lat:lon<-40,'GUF','French Guiana'),('USA',lambda lon,lat:lon<-150 and lat<30,'HAW','Hawaii')]
 
 # ---------- the four regions ----------
 # quiz: the countries the level teaches; keep(iso, lon, lat): which of a quiz country's shapes to draw (overseas parts
@@ -187,7 +203,13 @@ def region(F,key,cfg):
             for r in p:
                 q=ring(r,1.0,6,1.0 if key=='as' else 0,True)
                 if q: (dash if iso in DASH else ctx).append(q)
-    out={'w':W,'h':H,'ctry':ctry,'label':label,'ctx':path(ctx),'dash':path(dash),
+    dsp=[]
+    for p in DSP:
+        if not ok_poly(p): continue
+        for r in p:
+            q=ring(r,0.7,1.5,0,True)
+            if q: dsp.append(q)
+    out={'w':W,'h':H,'ctry':ctry,'label':label,'ctx':path(ctx),'dash':path(dash),'disp':path(dsp),
             'water':{k:P(*v) for k,v in cfg['water'].items()}}
     if key=='eu': out['probe']={'Crimea':P(34.1,45.3),'Kyiv':P(30.5,50.45),'Moscow':P(37.6,55.75)}   # for the check script
     return out
@@ -203,28 +225,46 @@ def world(F):
     def P(lon,lat):
         x,y=proj(lon,lat); return (round(W/2+x*S,1), round(H/2-y*S,1))
     ctry={}; label={}; info={}
+    parts={}
     for iso,f in F.items():
+        ps=polys(f['geometry'])
+        for (k,test,nid,nm) in SPLIT:
+            if k!=iso: continue
+            mid=lambda p:(sum(c[0] for c in p[0])/len(p[0]),sum(c[1] for c in p[0])/len(p[0]))
+            got=[p for p in ps if test(*mid(p))]; ps=[p for p in ps if not test(*mid(p))]
+            if got: parts[nid]=(got,nm,f['properties'])
+        parts[iso]=(ps,None,f['properties'])
+    for iso,(ps,nm,pr) in parts.items():
         rs=[]
-        for p in polys(f['geometry']):
+        for p in ps:
             for r in p:
                 q=[]
                 for pt in dp([P(*c[:2]) for c in dense(r)],0.35):
                     if not q or pt!=q[-1]: q.append(pt)
                 if len(q)>=3: rs.append(q)
         ctry[iso]=''.join('M'+' L'.join(f'{x:g} {y:g}' for x,y in r)+'Z' for r in rs); label[iso]=spot(rs)
-        pr=f['properties']; info[iso]={'name':NAME.get(iso,pr['NAME']),'cont':pr['CONTINENT'],'type':pr['TYPE'],'sov':pr['SOV_A3']}
+        info[iso]={'name':nm or NAME.get(iso,pr['NAME']),'cont':pr['CONTINENT'] if not nm else '','type':pr['TYPE'] if not nm else 'Part','sov':pr['SOV_A3']}
+    dsp=[]
+    for p in DSP:
+        for r in p:
+            q=[]
+            for pt in dp([P(*c[:2]) for c in r],0.35):
+                if not q or pt!=q[-1]: q.append(pt)
+            if len(q)>=3: dsp.append(q)
     return {'w':W,'h':H,'ctry':ctry,'label':label,'info':info,'dash':sorted(DASH&set(F)),'sphere':sphere(P),
+            'disp':''.join('M'+' L'.join(f'{x:g} {y:g}' for x,y in r)+'Z' for r in dsp),
             'probe':{'Crimea':P(34.1,45.3),'Kyiv':P(30.5,50.45),'Moscow':P(37.6,55.75)}}
 def sphere(P):
     pts=[P(-180,la) for la in range(-90,91,2)]+[P(180,la) for la in range(90,-91,-2)]
     return 'M'+' L'.join(f'{x:g} {y:g}' for x,y in pts)+'Z'
 
-F50=load(sys.argv[1]); F110=load(sys.argv[2])
+F50=load(sys.argv[1]); F110=load(sys.argv[2]); DSP=disputed(sys.argv[3])
 OUT={k:region(F50,k,c) for k,c in REG.items()}; OUT['world']=world(F110)
 js=('/* Maps for 🗺️ Countries of the World. MADE BY A SCRIPT (globe-trotters/tools/build_countries.py): do not edit by hand.\n'
-    '   Source: Natural Earth 1:50m and 1:110m Admin 0 Countries, v5.1, in the public domain (naturalearthdata.com/about/terms-of-use).\n'
+    '   Source: Natural Earth 1:50m and 1:110m Admin 0 Countries and 1:50m Breakaway and Disputed Areas, v5.1, in the public domain\n'
+    '   (naturalearthdata.com/about/terms-of-use).\n'
     '   Crimea is drawn as part of Ukraine. Regions: Lambert azimuthal equal-area (Asia and Oceania: Equal Earth); world: Equal Earth. */\n'
     '(function(W){W.MAPS='+json.dumps(OUT,separators=(',',':'),ensure_ascii=False)+'})'
     "(typeof window!=='undefined'?(window.CountriesMap=window.CountriesMap||{}):module.exports);\n")
-open(sys.argv[3],'w').write(js)
+open(sys.argv[4],'w').write(js)
 print('bytes',len(js),{k:(OUT[k]['h'],sum(len(v) for v in OUT[k]['ctry'].values()),len(OUT[k]['ctx'])) for k in REG},'world',OUT['world']['h'],len(OUT['world']['ctry']))

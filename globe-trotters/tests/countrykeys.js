@@ -41,6 +41,11 @@ const NAMES={TUR:'Türkiye',CZE:'Czechia',SWZ:'Eswatini',MKD:'North Macedonia',C
 for(const [k,n] of Object.entries(NAMES))if(!W[k]||W[k].name!==n)fail(`the world map should call ${k} "${n}", not "${W[k]&&W[k].name}"`);
 for(const [k,i] of Object.entries(W))if(/\.|^eS|Rep\b|Is\b/.test(i.name))fail(`a short form on the world map: ${k} "${i.name}"`);
 for(const k of ['SAH','KOS','TWN','CYN','SOL','FLK'])if(!MAPS.world.dash.includes(k))fail(`${k} must be drawn as disputed on the world map`);
+/* overseas parts are their own places on the world map, so "Which continent is France in?" lights up only France in Europe */
+for(const [k,n] of [['GUF','French Guiana'],['HAW','Hawaii']])if(!MAPS.world.ctry[k]||W[k].name!==n)fail(`${n} must be its own place on the world map`);
+{const xs=MAPS.world.ctry.FRA.match(/-?[\d.]+/g).map(Number).filter((_,i)=>i%2===0);if(Math.min(...xs)<400)fail('France on the world map must not reach South America')}
+/* disputed areas inside countries (Kashmir, the Golan Heights) are drawn over the maps that show them */
+if(!MAPS.as.disp||!MAPS.world.disp)fail('Kashmir must be drawn as disputed on the Asia map and the world map');
 for(const id of X.IDS){if(!MAPS.world.ctry[id])fail(`${X.C[id].w} must be on the world map`);if(W[id]&&W[id].name!==X.C[id].w)fail(`${id}: the world map says ${W[id].name}, the room says ${X.C[id].w}`)}
 
 /* ---------- 2. The facts ---------- */
@@ -94,6 +99,9 @@ for(const [k,s] of Object.entries(X.SKILLS)){if(!s.card)continue;const L=X.level
 for(const L of X.LEVELS.filter(L=>L.map!=='world'))if(X.idsOf(L.map,'rookie').length!==6)fail(`${L.name}: Rookies should get 6 countries`);
 /* the free map says something about every place */
 for(const [k,i] of Object.entries(W)){const t=X.freeLine(k,i);if(!t||/undefined/.test(t))fail(`free map: nothing to say about ${k}`)}
+/* level 5 asks which continent: the free map says it for every country it asks about, and so does a Learn card */
+for(const id of X.CONT_IDS){if(!X.freeLine(id,W[id]).includes(X.C[id].cont))fail(`the free map doesn't say which continent ${X.C[id].w} is in`);
+  const L=X.LEVELS.find(L=>L.map===X.C[id].map),c=L.learn.find(c=>c.hl.includes(id));if(!(c.title+' '+c.say).includes(X.C[id].cont.split(' ')[0]))fail(`${X.C[id].w}'s Learn card doesn't say its continent`)}
 
 if(bad){console.log(`${bad} problem(s)`);process.exit(1)}
 console.log(`OK: ${X.IDS.length} countries on ${X.LEVELS.length-1} maps and the world (${Object.keys(W).length} places), ${X.FACTS.length} facts, questions checked`);

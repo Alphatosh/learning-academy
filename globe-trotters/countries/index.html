@@ -81,7 +81,7 @@ a.lvl:hover{border-color:var(--accent)}
 .dots{display:flex;gap:8px}
 .dots i{width:24px;height:24px;border-radius:50%;background:var(--line)}
 .dots i.on{background:var(--good)}.dots i.try{background:var(--sun)}
-/* 🚂 Cross-Canada Train: an engine and 8 wagons on a track */
+/* ✈️ the passport for Skye's World Trip: a plane and 8 stamps in a row */
 .passport{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;width:100%;max-width:680px;padding:10px 10px 16px;border-radius:16px;background:linear-gradient(to bottom,transparent 82%,#6b4a2a 82%,#6b4a2a 88%,transparent 88%),light-dark(#d9e8f5,#243447)}
 .passport span{aspect-ratio:1.15;display:grid;place-items:center;border-radius:8px 8px 4px 4px;border:2px dashed light-dark(#8aa3bb,#5e7894);font-size:clamp(18px,4.2vw,30px);background:rgba(255,255,255,.25);position:relative}
 .passport span.loco{border:0;background:none;font-size:clamp(26px,5.4vw,40px)}
@@ -137,14 +137,16 @@ const water=R=>Object.entries(R.water||{}).map(([t,[x,y]])=>`<text x="${x}" y="$
 /* grey land: a little darker in the puzzle, so the empty spots stand out from the countries that aren't part of it */
 let LAND='#e4dfd3';
 const grey=d=>d?`<path d="${d}" fill="${LAND}" stroke="#a9a291" stroke-width=".8" stroke-linejoin="round" pointer-events="none"/>`:'';
+/* disputed areas inside countries (Kashmir, the Golan Heights): grey with a dashed outline, over the countries */
+const disp=d=>d?`<path d="${d}" fill="#d8d3c6" stroke="#6f6a60" stroke-width="1.2" stroke-dasharray="4 3" pointer-events="none"/>`:'';
 const dashed=d=>d?`<path d="${d}" fill="${LAND}" stroke="#6f6a60" stroke-width="1.3" stroke-dasharray="5 4" pointer-events="none"/>`:'';
 function mapOf(key){const R=CM[key];
   if(key==='world')return{M:{w:R.w,h:R.h,cont:R.ctry,ocean:{},sphere:R.sphere,label:R.label},P:WP,fs:15,
-    over:CM.world.dash.map(k=>`<path d="${R.ctry[k]}" fill="none" stroke="#6f6a60" stroke-width="1" stroke-dasharray="3 3" pointer-events="none"/>`).join(''),under:''};
+    over:CM.world.dash.map(k=>`<path d="${R.ctry[k]}" fill="none" stroke="#6f6a60" stroke-width="1" stroke-dasharray="3 3" pointer-events="none"/>`).join('')+disp(R.disp),under:''};
   const ids=X.idsOf(key,band()),cont=Object.fromEntries(ids.map(id=>[id,R.ctry[id]]));
   /* the level's other countries (not on the Rookies' list) are grey land too */
   const rest=Object.keys(R.ctry).filter(id=>!ids.includes(id)).map(id=>R.ctry[id]).join('');
-  return{M:{w:R.w,h:R.h,cont,ocean:{},sphere:`M0 0 H${R.w} V${R.h} H0Z`,label:R.label},P:X.C,fs:22,under:grey(R.ctx)+dashed(R.dash)+grey(rest),over:water(R)}}
+  return{M:{w:R.w,h:R.h,cont,ocean:{},sphere:`M0 0 H${R.w} V${R.h} H0Z`,label:R.label},P:X.C,fs:22,under:grey(R.ctx)+dashed(R.dash)+grey(rest),over:disp(R.disp)+water(R)}}
 let MP=null;   // the map of the screen on show
 
 /* Skye who reacts beside the question (shared/buddy.js) and little sounds (shared/fx.js). 3 stars in a level's game gives its sticker. */
@@ -204,6 +206,7 @@ function learn(id){mode='learn';steps('learn');if(lv.n===5)return globeView();
     <div id="lMap"></div>
     <div class="lhead"><span class="emo big" aria-hidden="true">${c.e}</span><h2>${esc(c.title)}</h2></div>
     <div class="prompt" style="justify-content:start;margin-top:8px"><button class="spk" id="lSay" aria-label="Hear this card">🔊</button><p class="lsay">${esc(c.say)}</p></div>
+    ${c.hl.some(id=>X.C[id].off)?`<p class="muted" style="margin:6px 0 0">Official name${c.hl.filter(id=>X.C[id].off).length>1?'s':''}: ${c.hl.filter(id=>X.C[id].off).map(id=>`${esc(X.C[id].w)}: ${esc(X.C[id].off)}`).join('; ')}.</p>`:''}
     <p class="hint">Tap the map to hear the name of any coloured country.</p>
     <div class="row lnext">${i>0?`<a class="btn alt" href="#${lv.n}-learn-${cards[i-1].id}">&larr; ${esc(cards[i-1].title)}</a>`:''}${i<cards.length-1?`<a class="btn acc" href="#${lv.n}-learn-${cards[i+1].id}">Next: ${esc(cards[i+1].title)} &rarr;</a>`:`<a class="btn" href="#${lv.n}-practice">Start practice &rarr;</a>`}</div></div>`;
   const svg=putMap($('#lMap'),{hl:c.hl,labels:c.hl,tap:true,label:'Map of '+X.MAPNAME[lv.map]+'. '+c.title,
