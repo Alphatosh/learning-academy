@@ -46,8 +46,8 @@ function start(box,c){
     +`<path d="${M.sphere}" fill="none" stroke="#2c5f8f" stroke-width="2" pointer-events="none"/>`+(c.over||'')
     +`<g class="pz-names" pointer-events="none"></g>`
     +`<rect class="pz-tray" x="0" y="${M.h}" width="${M.w}" height="${TH}" fill="${TRAY}"/>`
-    +`<g class="pz-piece" role="img" aria-label="Puzzle piece"><path fill="#1d1f24" stroke="#1d1f24" stroke-width="3.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><path stroke-width="0.8" stroke-linejoin="round"/></g></svg>`;
-  const svg=box.querySelector('svg'),piece=svg.querySelector('.pz-piece'),[pe,pp]=piece.querySelectorAll('path'),$s=s=>svg.querySelector(s);
+    +`<g class="pz-piece" role="img" aria-label="Puzzle piece"><rect class="pz-hit" fill="#ffffff" fill-opacity="0.001"/><path fill="#1d1f24" stroke="#1d1f24" stroke-width="3.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><path stroke-width="0.8" stroke-linejoin="round"/></g></svg>`;
+  const svg=box.querySelector('svg'),piece=svg.querySelector('.pz-piece'),[pe,pp]=piece.querySelectorAll('path'),hit=piece.querySelector('.pz-hit'),$s=s=>svg.querySelector(s);
   let cur=0,slips=0,here=0,drag=null,T={x:0,y:0,s:1},home={x:0,y:0,s:1},off=false,busy=false;
   const set=t=>{T=t;piece.style.transform=`translate(${t.x}px,${t.y}px) scale(${t.s})`};
   const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
@@ -56,6 +56,8 @@ function start(box,c){
     if(cur>=ids.length){piece.style.display='none';/* the whole map is done: no empty tray under it */const n=svg.viewBox.baseVal;n.height=M.h;$s('.pz-tray').remove();c.onDone&&c.onDone(slips);return}
     const k=id();pe.setAttribute('d',M.cont[k]);pp.setAttribute('d',M.cont[k]);pp.setAttribute('fill',P[k].col);pp.setAttribute('stroke',P[k].col);piece.style.display='';piece.setAttribute('aria-label','Puzzle piece: '+P[k].w);
     piece.classList.add('pz-still');const b=core(M.cont[k],M.w),s=fitOf(b.width,b.height,M.w,TH);
+    /* an invisible box around the piece's main part, so a thin or small piece is easy to pick up with a finger */
+    const pad=Math.max(b.width,b.height)*0.12;hit.setAttribute('x',b.x-pad);hit.setAttribute('y',b.y-pad);hit.setAttribute('width',b.width+2*pad);hit.setAttribute('height',b.height+2*pad);
     home={x:M.w/2-s*(b.x+b.width/2),y:M.h+TH/2-s*(b.y+b.height/2),s};set(home);void piece.getBoundingClientRect();piece.classList.remove('pz-still');
     c.onNext&&c.onNext(k,cur+1,ids.length)}
   function place(){busy=true;const k=id();set({x:0,y:0,s:1});
@@ -75,6 +77,10 @@ function start(box,c){
     if(Math.hypot(T.x,T.y)<=tol)place();
     else if(!d.moved){set(home);c.onTapPiece&&c.onTapPiece(id())}   // a tap on the piece: say the question again
     else c.onSlip&&c.onSlip(slip())};
+  /* On a phone or tablet the browser would take a finger on the piece as scrolling the page and cancel the drag (touch-action
+     isn't honoured on shapes inside an SVG in every browser), so touches on the piece don't scroll, and nor does a drag. */
+  piece.addEventListener('touchstart',e=>{if(!off&&!busy)e.preventDefault()},{passive:false});
+  svg.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
   piece.addEventListener('pointerup',up);piece.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.pid){drag=null;piece.classList.remove('pz-drag');set(home)}});
   /* tapping a spot (or Enter on it) puts the piece there */
   const tapSpot=el=>{if(off||busy||drag||!el)return;if(el.dataset.r===id())place();else c.onSlip&&c.onSlip(slip())};
