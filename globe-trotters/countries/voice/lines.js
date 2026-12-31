@@ -17,6 +17,8 @@ for(const L of X.LEVELS)for(const type of L.types)for(const band of ['rookie','p
   const q=X.question({type,map:L.map,n:4,band});out.add(q.say);out.add('Not quite. '+q.explainSay+' Tap Next.');
   (q.choices||[]).forEach(c=>c.say&&out.add(c.say));if(q.mode==='tap')for(const id of X.idsOf(L.map,band))out.add(`Not quite. That's ${X.the(id)}. ${q.explainSay} Tap Next.`)}
 for(const id of X.IDS){out.add(X.C[id].w);out.add(`${['Yes!','Great job!','You got it!','Super!'][0]}`)}
+/* the coach's pick on the level list */
+for(const [k,x] of Object.entries(X.SKILLS))if(x.card)out.add(`Coach's pick: ${x.fact?x.name+'?':x.name} was tricky last time. Look again.`);
 /* the end of practice and of the games */
 for(const g of ['Map puzzle',"Skye's World Trip"])for(const got of [true,false])out.add((got?'Practice done! You earned a star and a compass.':'Practice done! You earned a star.')+` Tap ${g} to play.`);
 for(const s of [1,2,3])out.add(`Your passport is full! You earned ${s} star${s>1?'s':''}.`);

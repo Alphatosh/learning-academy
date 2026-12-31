@@ -313,7 +313,7 @@ function puzzle(){LAND='#c9c1ae';MP=mapOf(lv.map);LAND='#e4dfd3';const pro=band(
 
 function route(){stopTimers();A.hush();if(pz){pz.stop();pz=null}const [n,step,...more]=location.hash.slice(1).split('-'),arg=more.join('-');const L=X.LEVELS.find(x=>String(x.n)===n&&isOpen(x));
   if(!L){lv=null;mode='';$('#vLevel').hidden=true;$('#vLevels').hidden=false;levels()}
-  else{lv=L;$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').textContent=`Level ${L.n}: ${L.name}`;
+  else{lv=L;MP=mapOf(L.map);$('#vLevels').hidden=true;$('#vLevel').hidden=false;$('#lvTitle').textContent=`Level ${L.n}: ${L.name}`;
     if(step==='practice')startPractice();else if(step==='play')startPlay();else learn(arg)}
   if(lv&&(step==='practice'||step==='play'))$('#stage').scrollIntoView({block:'start'});else scrollTo({top:0})}
 addEventListener('hashchange',route);paintBand();route();
