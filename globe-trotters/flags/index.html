@@ -25,10 +25,10 @@
 <style>
 /* VOICE: Skye the snow goose shows the flags of the world, Canada's maple leaf first. No clock.
    IDEA: Learn shows a few flags at a time with one plain sentence about what each looks like; Practice asks which flag
-   is shown, to find a named flag among pictures, or a look question; the game is the 🎌 Flag Parade (8 flags go by).
+   is shown, to find a named flag among pictures, or a look question; the game is the 🚩 Flag Parade (8 flags go by).
    PICTURE: flags from google/region-flags (public domain), one file each in svg/, shown in their own proportions.
    COLOUR and TYPE: Globe Trotters sienna; Baloo 2 + Nunito.
-   LAYOUT: level list; a level is Learn (flag cards) → Practice (5) → 🎌 Flag Parade (8 flags). */
+   LAYOUT: level list; a level is Learn (flag cards) → Practice (5) → 🚩 Flag Parade (8 flags). */
 .intro{max-width:66ch;font-size:19px;margin-top:10px}
 .who{margin:18px 0 6px}
 .levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px;margin-top:18px}
@@ -105,6 +105,7 @@ a.lvl:hover{border-color:var(--accent)}
 .fcard:hover,.fcard:focus-visible{border-color:var(--accent)}
 .fcard .flag{height:clamp(80px,16vw,130px);width:auto}
 .bigflag{height:clamp(130px,30vw,230px);width:auto;margin:4px auto}
+#qFlag:not(:empty){min-height:clamp(138px,31vw,238px)}
 .choices.flags{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:620px}
 .choices.flags.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .choice.fl{display:grid;place-items:center;min-height:0;height:auto;padding:10px;width:auto}
@@ -202,7 +203,7 @@ function frame(){$('#stage').innerHTML=`<div class="card qcard">
 function paintDots(){const d=$('#dots');if(!d)return;d.setAttribute('aria-label',`Question ${Math.min(done+1,GOAL)} of ${GOAL}`);
   d.innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${res[i]===1?'on':res[i]===0?'try':''}"></i>`).join('')}
 function paintParade(){const t=$('#pp');if(!t)return;t.setAttribute('aria-label',`${Math.min(stamps.length,X.GOAL)} of ${X.GOAL} flags in the parade`);
-  t.innerHTML='<span class="loco emo" aria-hidden="true">🎌</span>'+Array.from({length:X.GOAL},(_,i)=>{const s=stamps[i];return s?`<span class="got${i===fresh?' new':''}" title="${esc(s.w)}">${s.id?img(s.id):'<span class="emo" aria-hidden="true">🧭</span>'}</span>`:'<span></span>'}).join('')}
+  t.innerHTML='<span class="loco emo" aria-hidden="true">🚩</span>'+Array.from({length:X.GOAL},(_,i)=>{const s=stamps[i];return s?`<span class="got${i===fresh?' new':''}" title="${esc(s.w)}">${s.id?img(s.id):'<span class="emo" aria-hidden="true">🧭</span>'}</span>`:'<span></span>'}).join('')}
 
 function startPractice(){mode='practice';steps('practice');done=0;res=[];pr={};qi=Math.floor(Math.random()*3);last=null;frame();paintDots();nextQ()}
 function startPlay(){mode='play';steps('play');stamps=[];fresh=-1;misses=0;last=null;frame();
@@ -232,7 +233,7 @@ function answer(v,el){if(busy)return;quiet();busy=true;
   else{if(el)A.shake(el);A.miss(q.skill);skyeFace('think',60000);fx('wrong');
     if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
     $('#fb').innerHTML=`${X.F[q.ans]&&!q.flag?`<div>${img(q.ans,'flag bigflag')}</div>`:''}<p class="explain">Not quite. ${esc(q.explain)}</p><button class="btn acc" id="go">Next &rarr;</button>`;
-    A.say('Not quite. '+q.explainSay+' Tap Next.');
+    A.say('Not quite. '+(q.explainSay||q.explain)+' Tap Next.');
     $('#go').onclick=()=>mode==='practice'&&done>=GOAL?finishPractice():nextQ();$('#go').focus({preventScroll:true})}}
 
 function finish(html,speak){['#qPrompt','#qCh','#fb','#note','#qFlag'].forEach(s=>$(s).hidden=true);

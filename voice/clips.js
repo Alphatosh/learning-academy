@@ -1,4 +1,4 @@
-/* Made by shared/voice-make/make.py (af_heart, speed 0.85): 91 clips in 2 packs, 1.1 MB. Do not edit by hand.
+/* Made by shared/voice-make/make.py (af_heart, speed 0.85): 92 clips in 2 packs, 1.1 MB. Do not edit by hand.
    VOICE_CLIPS: each piece of a line (see shared/voice.js) → its recorded clip. VOICE_PACKS: the files in this folder that
    hold the clips (shared/voice-make/pack.js), each with its clips and their sizes in bytes, in order. */
 var VOICE_CLIPS={"a window lights up when you master a level":"6bca05096b.mp3",
@@ -16,6 +16,7 @@ var VOICE_CLIPS={"a window lights up when you master a level":"6bca05096b.mp3",
 "let's go back to countries of the world":"67fa8d9791.mp3",
 "let's go back to ear games":"06ab9cd8e7.mp3",
 "let's go back to five senses":"0026d2ead3.mp3",
+"let's go back to flags":"5e47391ce6.mp3",
 "let's go back to game maker":"c46b35e304.mp3",
 "let's go back to graph lab":"c29ca727a9.mp3",
 "let's go back to habitats adaptations":"2e2dc55361.mp3",
@@ -181,6 +182,7 @@ var VOICE_PACKS=[{"f":"pack-9763479062.mp3","c":[["6bca05096b.mp3",13917],
 ["e193cbac43.mp3",13677],
 ["8b4c873735.mp3",14157],
 ["28c967df8a.mp3",13197],
-["40ccfb4196.mp3",14277]]},{"f":"pack-e5a64529d1.mp3","c":[["67fa8d9791.mp3",11517]]}];
+["40ccfb4196.mp3",14277]]},{"f":"pack-9f07b58a46.mp3","c":[["67fa8d9791.mp3",11517],
+["5e47391ce6.mp3",8877]]}];
 if(typeof window!=='undefined'&&window.Voice)Voice.add('voice/',VOICE_CLIPS,VOICE_PACKS);
 if(typeof module!=='undefined')module.exports=VOICE_CLIPS;

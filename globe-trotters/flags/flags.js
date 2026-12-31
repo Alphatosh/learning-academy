@@ -181,7 +181,7 @@ function question(o){const type=o.type,n=o.n||4,band=o.band==='pro'?'pro':'rooki
     q.skill='geo.flagfact.'+f.id}
   q.type=type;q.say=q.ask;q.explainSay=q.explain;return q}
 
-/* ---------- 🎌 Flag Parade (each level's game): 8 flags go by, one at a time. Pros name each one; Rookies hear a name and
+/* ---------- 🚩 Flag Parade (each level's game): 8 flags go by, one at a time. Pros name each one; Rookies hear a name and
    pick its flag from the parade. 8 right answers fill the parade. ---------- */
 const GOAL=8,HEAD=2;
 function parade(o){const band=o.band==='pro'?'pro':'rookie',ids=idsOf(o.lv,band);let id;do id=pick(ids);while(o.last===id);
