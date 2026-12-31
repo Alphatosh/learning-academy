@@ -94,7 +94,8 @@ function start(box,c){
    key (where the best stars are saved), skill(id) (the miss to count on a slip), stars(slips), title and doneLine
    (the "done" card's heading and the line under it), after(fn) (moving on once the voice is quiet), buddy (Skye's SVG). */
 /* the puzzle's look, added to the page once */
-const CSS=`.pz .pz-piece{transition:transform .32s ease;cursor:grab;touch-action:none;transform-origin:0 0;filter:drop-shadow(0 6px 6px rgba(0,0,0,.28))}
+const CSS=`.pz{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pz .pz-piece{transition:transform .32s ease;cursor:grab;touch-action:none;transform-origin:0 0;filter:drop-shadow(0 6px 6px rgba(0,0,0,.28))}
 .pz .pz-piece.pz-drag,.pz .pz-piece.pz-still{transition:none}.pz .pz-piece.pz-drag{cursor:grabbing}
 .pz .pz-spot{cursor:pointer}.pz .pz-spot:focus{outline:none}.pz .pz-spot:focus-visible{fill:#ffe9a8;stroke:#ffe9a8}
 .pz-glow{animation:pzglow 1.1s ease-in-out infinite alternate}@keyframes pzglow{from{opacity:.35}to{opacity:.95}}
