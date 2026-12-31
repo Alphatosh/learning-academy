@@ -129,7 +129,7 @@ function coins(el,setup,api={}){
   /* ---- moves ---- */
   function overMsg(){const g=goal();if(!g||(g.kind!=='amount'&&g.kind!=='fewest'))return'';const t=total();if(t<=g.n)return'';
     return paid!=null?`That’s past ${money(paid)}: ${money(price)} + ${money(t)} = ${money(price+t)}. Tap a coin on the tray to take it off.`
-      :`Too much! The tray has ${money(t)}, and we need ${money(g.n)}. Tap a coin on the tray to take it off.`}
+      :`Too much! The tray has ${money(t)}. We need ${money(g.n)}. Tap a coin on the tray to take it off.`}
   function add(v,how){if(locked||!purse.includes(v))return false;if(S.c.length>=MAXC){nudge('The tray is full! Take some coins off, or trade for bigger coins.',q('.cn-tray'));return false}
     const x=mk(v,false);S.c.push(x);fresh=x.id;focusNext=how==='key'?`[data-add="${v}"]`:null;changed();const m=overMsg();if(m)nudge(m,q('.cn-tray'));return true}
   function take(k,how){if(locked)return false;const x=S.c[k];if(!x)return false;
@@ -173,7 +173,7 @@ function coins(el,setup,api={}){
   function short(g){const t=total();
     if(paid!=null)return t<g.n?`${money(price)} + ${money(t)} = ${money(price+t)}. Keep counting up to ${money(paid)}.`
       :`${money(price)} + ${money(t)} = ${money(price+t)}. That’s past ${money(paid)}. Take a coin off.`;
-    return t<g.n?`The tray has ${money(t)}. We need ${money(g.n)}. Put on more coins.`:`The tray has ${money(t)}. That’s more than ${money(g.n)}. Take a coin off.`}
+    return t<g.n?`The tray has ${money(t)}. We need ${money(g.n)}. Put on more coins.`:`The tray has ${money(t)}. We need ${money(g.n)}. That’s too much, so take a coin off.`}
   const kinds=()=>purse.length?purse:VAL;
   function check(g){const t=total();
     if(g.kind==='amount'){if(t!==g.n)return{ok:false,msg:short(g)};
