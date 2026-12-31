@@ -213,9 +213,9 @@ function learn(id){mode='learn';steps('learn');if(lv.n===5)return globeView();
   const line=`${c.title}. ${say}`;$('#lSay').onclick=()=>A.say(line);A.say(line)}
 
 /* Level 5's Learn: the free map, with every country's capital */
-const freeSay=r=>Q.CAP[r]?`${nm(r)}. Its capital is ${Q.CAP[r]}.`:r==='ZAF'||r==='IDN'?`${nm(r)}. ${Q.capLine(r)}`:K.freeLine(r,WI[r]);
+const freeSay=r=>Q.CAP[r]?`${nm(r)}. Its capital is ${Q.CAP[r]}`+(/\.$/.test(Q.CAP[r])?'':'.'):r==='ZAF'||r==='IDN'?`${nm(r)}. ${Q.capLine(r)}`:K.freeLine(r,WI[r]);
 function globeView(){$('#stage').innerHTML=`<div class="card">
-    <div class="prompt" style="justify-content:start"><button class="spk" id="gSay" aria-label="Hear Skye">🔊</button><p class="lsay" id="gText">This is the free map. Tap a country to hear its capital city.</p></div>
+    <div class="prompt" style="justify-content:start"><button class="spk" id="gSay" aria-label="Hear Skye">🔊</button><p class="lsay" id="gText">This is the free map. Tap a country to hear its name, and the capital city of each country you learned.</p></div>
     <div id="gMap" style="margin-top:12px"></div>
     <div class="row lnext"><a class="btn" href="#5-practice">Start practice &rarr;</a></div></div>`;
   const svg=putMap($('#gMap'),{tap:true,label:'Map of the world to explore',skye:home(),
@@ -249,10 +249,10 @@ function startPlay(){mode='play';steps('play');stamps=[];fresh=-1;misses=0;last=
 const setTap=on=>{qsvg.closest('.mapbox').classList.toggle('tapmap',on);qsvg.setAttribute('role',on?'group':'img');qsvg.setAttribute('aria-label',on?'Map: tap a country':'A map');
   qsvg.querySelectorAll('.rg').forEach(e=>{if(on){e.setAttribute('tabindex','0');e.setAttribute('role','button');e.setAttribute('aria-label',MP.P[e.dataset.r].w)}else['tabindex','role','aria-label'].forEach(a=>e.removeAttribute(a))})};
 function nextQ(){busy=false;skyeFace('idle');$('#fb').innerHTML='';$('#clues').innerHTML='';$('#qFlag').innerHTML='';
-  if(mode==='play'){q=Q.clueCard({map:lv.map,band:band(),last});last=q.key;q.mode='tap';q.say=q.ask;shown=1;$('#qText').textContent=q.ask;
+  if(mode==='play'){q=Q.clueCard({map:lv.map,band:band(),last});last=q.key;q.mode='tap';shown=1;q.say=clueSay();$('#qText').textContent=q.ask;
     $('#qMap').hidden=false;repaint(qsvg,{hl:[],labels:[],skye:qsvg.__at||home()});cities(qsvg,[]);setTap(true);paintClues();
     $('#qCh').innerHTML=`<button class="btn alt" id="more">🔎 Another clue</button>`;$('#qCh').className='choices big';
-    sayClues(0);return}
+    const m=$('#more');if(m&&kb)m.focus({preventScroll:true});sayClues(0);return}
   const ts=lv.types,type=ts.length>1?ts[qi%ts.length]:ts[0];qi++;
   q=Q.question({type,map:lv.map,n:4,last,band:band()});last=q.key;
   $('#qText').textContent=q.ask;
@@ -266,8 +266,9 @@ function nextQ(){busy=false;skyeFace('idle');$('#fb').innerHTML='';$('#clues').i
 /* the Globe Quest's clue card: clues shown so far; "Another clue" shows the next one, free */
 function paintClues(){$('#clues').innerHTML=q.clues.slice(0,shown).map((c,i)=>`<div class="clue${i===shown-1&&i?' new':''}">${c.flag?`<span>${esc(c.t)}</span><img class="flag" src="../flags/svg/${c.flag}.svg" alt="${esc(Flags.desc(c.flag))}">`:`<span>${esc(c.t)}</span>`}</div>`).join('');
   const m=$('#more');if(m)m.hidden=shown>=q.clues.length}
+const clueSay=()=>q.clues.slice(0,shown).map(c=>c.t).join(' ')+' '+q.ask;
 function sayClues(from){const t=q.clues.slice(from,shown).map(c=>c.t).join(' ')+(from===0?' '+q.ask:'');A.say(t)}
-function moreClue(){if(busy||shown>=q.clues.length)return;shown++;paintClues();sayClues(shown-1)}
+function moreClue(){if(busy||shown>=q.clues.length)return;shown++;q.say=clueSay();paintClues();sayClues(shown-1)}
 
 function answer(v,el){if(busy)return;quiet();busy=true;
   const all=[...$('#qCh').querySelectorAll('button')];all.forEach(x=>x.disabled=true);
@@ -277,7 +278,9 @@ function answer(v,el){if(busy)return;quiet();busy=true;
     if(mode==='practice'){if(!$('#qMap').hidden){repaint(qsvg,{hl:q.show,labels:q.show});cities(qsvg,q.cap?[q.cap]:[])}res[done]=1;done++;if(pr[q.skill]!=='miss')pr[q.skill]='ok';paintDots();afterTalk(done>=GOAL?finishPractice:nextQ,1500)}
     else{const to=fly(q.ans);qsvg.__at=to;repaint(qsvg,{hl:[q.ans],labels:[q.ans],skye:to});cities(qsvg,[q.ans]);
       stamps.push({e:K.C[q.ans].e,w:nm(q.ans)});fresh=stamps.length-1;paintCase();afterTalk(stamps.length>=Q.GOAL?finishPlay:nextQ,A.reduce?1300:2000)}}
-  else{if(el&&el.tagName==='BUTTON')A.shake(el);A.miss(q.skill);skyeFace('think',60000);fx('wrong');
+  else{if(el&&el.tagName==='BUTTON')A.shake(el);
+    /* a slip on a clue card counts against the capital only once the capital clue was shown */
+    A.miss(mode==='play'&&q.capSkill&&shown>=2?q.capSkill:q.skill);skyeFace('think',60000);fx('wrong');
     if(mode==='practice'){res[done]=0;done++;pr[q.skill]='miss';paintDots()}else misses++;
     /* on the world map the answer is labelled, so Skye says only where she was */
     const tapped=q.mode==='tap'&&K.C[v]&&lv.map!=='world'?`That's ${K.the(v)}. `:'';

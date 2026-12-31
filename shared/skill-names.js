@@ -448,6 +448,7 @@ window.SKILL_NAMES={"bio.adapt":["biology-lab/habitats/","How adaptations happen
 "geo.questmix.clue":["globe-trotters/quest/","Where am I? (clue cards)"],
 "geo.questmix.cont":["globe-trotters/quest/","Which continent?"],
 "geo.questmix.flag":["globe-trotters/quest/","Whose flag is it?"],
+"geo.questmix.tap":["globe-trotters/quest/","Find a country on the world map"],
 "geo.ticket.can.1":["globe-trotters/canada/","Canada level 1 (provinces and territories)"],
 "geo.ticket.can.2":["globe-trotters/canada/","Canada level 2 (biggest, smallest and coasts)"],
 "geo.ticket.can.3":["globe-trotters/canada/","Canada level 3 (capital cities)"],

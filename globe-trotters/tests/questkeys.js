@@ -57,6 +57,7 @@ for(const L of Q.LEVELS)for(const band of ['rookie','pro']){let last=null;const 
     if(!pool.includes(c.ans))fail(`${L.n}: card ${c.ans} is not on the map`);
     if(L.map!=='world'&&!MAPS[L.map].ctry[c.ans])fail(`${L.n}: card ${c.ans} has no shape to tap`);
     if(L.map==='world'&&!MAPS.world.ctry[c.ans])fail(`${L.n}: card ${c.ans} has no shape on the world map`);
+    for(const x of c.clues)if(!x.t.startsWith("Its capital city is")&&named(x.t,c.ans))fail(`${L.n}: a clue on ${c.ans}'s card names the country: ${x.t}`);
     if(c.clues.length<2||!c.clues.at(-1).flag||!FL.F[c.clues.at(-1).flag])fail(`${L.n}: card ${c.ans} must end with its flag`);
     if(!Q.SKILLS[c.skill])fail(`${L.n}: card ${c.ans} has unknown skill ${c.skill}`)}}
 for(const [k,s] of Object.entries(Q.SKILLS)){if(!s.card)continue;const L=Q.levelOf(s.level);if(!L.learn.some(c=>c.id===s.card))fail(`${k}: no Learn card ${s.card}`)}
