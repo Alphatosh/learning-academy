@@ -134,8 +134,10 @@ const WI=CM.world.info,DASHW=new Set(CM.world.dash);
 /* every place on the world map: the countries this room teaches keep their colours; disputed places are grey */
 const WP=Object.fromEntries(Object.keys(CM.world.ctry).map((k,i)=>[k,{w:WI[k].name,col:X.C[k]?X.C[k].col:DASHW.has(k)?'#d8d3c6':PAL[i%PAL.length]}]));
 const water=R=>Object.entries(R.water||{}).map(([t,[x,y]])=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="21" font-style="italic" font-family="Nunito,sans-serif" fill="#ffffff" paint-order="stroke" stroke="#3d73a8" stroke-width="3" pointer-events="none">${t}</text>`).join('');
-const grey=d=>d?`<path d="${d}" fill="#e4dfd3" stroke="#a9a291" stroke-width=".8" stroke-linejoin="round" pointer-events="none"/>`:'';
-const dashed=d=>d?`<path d="${d}" fill="#e4dfd3" stroke="#6f6a60" stroke-width="1.3" stroke-dasharray="5 4" pointer-events="none"/>`:'';
+/* grey land: a little darker in the puzzle, so the empty spots stand out from the countries that aren't part of it */
+let LAND='#e4dfd3';
+const grey=d=>d?`<path d="${d}" fill="${LAND}" stroke="#a9a291" stroke-width=".8" stroke-linejoin="round" pointer-events="none"/>`:'';
+const dashed=d=>d?`<path d="${d}" fill="${LAND}" stroke="#6f6a60" stroke-width="1.3" stroke-dasharray="5 4" pointer-events="none"/>`:'';
 function mapOf(key){const R=CM[key];
   if(key==='world')return{M:{w:R.w,h:R.h,cont:R.ctry,ocean:{},sphere:R.sphere,label:R.label},P:WP,fs:15,
     over:CM.world.dash.map(k=>`<path d="${R.ctry[k]}" fill="none" stroke="#6f6a60" stroke-width="1" stroke-dasharray="3 3" pointer-events="none"/>`).join(''),under:''};
@@ -299,7 +301,7 @@ function finishPlay(){const s=misses<=1?3:misses<=3?2:1;A.addStars(s);const k=ke
    two slips. A Compass from practice puts the first 2 pieces in place. No clock.
    Stars: Rookies 3 with up to 1 slip, 2 with up to 3; Pros 3 with up to 2, 2 with up to 5; else 1. A slip counts as a miss. */
 const TITLE={am:'You put the Americas together!',eu:'You put Europe together!',af:'You put Africa together!',as:'You put Asia and Oceania together!'};
-function puzzle(){MP=mapOf(lv.map);const pro=band()==='pro',sid=sayId,ids=X.idsOf(lv.map,band());compass=(A.tokens()[tokenId()]||0)>0;
+function puzzle(){LAND='#c9c1ae';MP=mapOf(lv.map);LAND='#e4dfd3';const pro=band()==='pro',sid=sayId,ids=X.idsOf(lv.map,band());compass=(A.tokens()[tokenId()]||0)>0;
   pz=GeoPuzzle.room({A,stage:$('#stage'),buddy:BUD?G.BUDDY:null,skill:id=>'geo.ctry.'+id,sayName:X.the,
     stars:n=>pro?(n<=2?3:n<=5?2:1):(n<=1?3:n<=3?2:1),title:TITLE[lv.map],doneLine:`All ${ids.length} countries are in their places.`,
     better:pro?'Finish with 2 slips or fewer to get 3 stars and a sticker.':'Finish with 1 slip or none to get 3 stars and a sticker.',
