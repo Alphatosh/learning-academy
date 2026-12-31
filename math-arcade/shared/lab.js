@@ -91,16 +91,19 @@ function markDone(id,help){const s=A.get('lab',{});s.done=s.done||{};s.done[id]=
 
 /* ---------- the lesson player ---------- */
 function play(L,mount,opts={}){
+  /* a lesson with a film (video:'cookies') offers it first, and again when the child is stuck (shared/film.js) */
+  const FILM=L.video&&window.Film&&Film.get(L.video)?L.video:null;
   let steps=nextSet(L.id,()=>L.make()),i=0,tool=null,misses=0,busy=false,stopped=false,helped=0;
   mount.innerHTML=`<div class="lp">
     <div class="lp-top"><button class="btn alt lp-exit">&larr; Lessons</button><h1 class="lp-title">${L.title}</h1>
-      ${L.video?`<a class="btn alt" href="../../videos/index.html#${L.video}">🎬 Watch the film</a>`:''}<div class="lp-voice"></div></div>
+      ${FILM?`<button class="btn alt lp-film">🎬 Watch the film</button>`:''}<div class="lp-voice"></div></div>
     <div class="lp-bar" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="${steps.length}"><i></i></div>
     <div class="lp-tutor"><div class="lp-owl">${OWL}</div><div class="lp-msgs" aria-live="polite"></div></div>
     <div class="lp-stage" hidden><div class="lp-pic"></div><div class="lp-tool"></div></div>
     <div class="lp-ctl"></div></div>`;
   const msgs=$('.lp-msgs',mount),stage=$('.lp-stage',mount),toolEl=$('.lp-tool',mount),pic=$('.lp-pic',mount),ctl=$('.lp-ctl',mount);
   $('.lp-exit',mount).onclick=()=>{hush();opts.onExit&&opts.onExit()};
+  if(FILM)$('.lp-film',mount).onclick=()=>Film.open(FILM);
   voiceBar($('.lp-voice',mount),()=>lastSaid);
 
   let lastSaid='';
@@ -142,6 +145,7 @@ function play(L,mount,opts={}){
 
   /* The stuck ladder: hint, smaller step, watch me, different picture, then watch me again. */
   async function stuck(st,why){misses++;helped++;pipMood(mount,'think');fx('wrong');const H=arr(st.hints),k=misses;
+    if(FILM&&k===2)Film.help(FILM,ctl);   // from the second slip on, the part of the film that shows it
     if(k<=2&&H.length){post((why?why+' ':'')+(H[k-1]||H[H.length-1]),'nudge');return}
     if(k===4&&st.switchTo){pic.innerHTML=st.switchTo.pic;stage.hidden=false;post(st.switchTo.say,'nudge');reveal(pic);return}
     if(st.goal){post(`${why?why+' ':''}Watch me help.`,'nudge');await tool.auto(st.goal);if(window.Voice&&Voice.after)await new Promise(r=>Voice.after(r,0,{skip:false}));if(stopped)return;tool.lock(false);
@@ -163,8 +167,8 @@ function play(L,mount,opts={}){
     $('.lp-again',ctl).onclick=()=>{tool&&tool.destroy();tool=null;toolEl.innerHTML='';steps=nextSet(L.id,()=>L.make());i=0;helped=0;show()};$('.lp-all',ctl).onclick=()=>opts.onExit&&opts.onExit();
     focusFirst();opts.onDone&&opts.onDone(L)}
 
-  show();
-  return{stop(){stopped=true;hush();tool&&tool.destroy()}};
+  if(FILM){const tutor=$('.lp-tutor',mount),off=$('.lp-film',mount);tutor.hidden=off.hidden=true;Film.first(FILM,ctl,()=>{if(stopped)return;tutor.hidden=off.hidden=false;show()})}else show();
+  return{stop(){stopped=true;hush();if(window.Film)Film.close();tool&&tool.destroy()}};
 }
 
 /* ---------- helpers for writing lessons ---------- */
