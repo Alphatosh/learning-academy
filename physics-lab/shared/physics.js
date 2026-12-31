@@ -114,10 +114,13 @@ function room(R,hooks){
     const c=coach(R.id);$('#pick').innerHTML=c?`<p style="margin:0"><b>Coach's pick:</b> ${esc(c.what)} was tricky last time.</p><a class="btn" href="${c.local}">Learn it again</a>`:''}
   function steps(cur){const n=lv.n,s=[['learn','Learn','#'+n],['practice','Experiments','#'+n+'-practice'],['play',playName(lv),'#'+n+'-play']];
     $('#steps').innerHTML=s.map(([k,t,h],i)=>`<a href="${h}"${k===cur?' aria-current="step"':''}><i>${i+1}</i>${t}</a>`).join('')}
-  function learn(arg){mode='learn';steps('learn');const tabs=hooks.learnTabs(lv),ids=tabs.map(t=>t.id),id=ids.includes(arg)?arg:ids[0],i=ids.indexOf(id);
+  function learn(arg){mode='learn';steps('learn');
+    if(!arg&&window.Film&&Film.lesson($('#stage'),()=>learn()))return;   // its film first, the first time (shared/film.js)
+    const tabs=hooks.learnTabs(lv),ids=tabs.map(t=>t.id),id=ids.includes(arg)?arg:ids[0],i=ids.indexOf(id);
     $('#stage').innerHTML=`<div class="card"><div class="ltabs">${tabs.map((t,k)=>`<a href="#${lv.n}-learn-${t.id}" aria-label="${esc(t.label)}"${t.id===id?' aria-current="true"':''}>${k+1}</a>`).join('')}</div>
       <div id="lbody"></div>
       <div class="row lnext">${i>0?`<a class="btn alt" href="#${lv.n}-learn-${ids[i-1]}">&larr; Back</a>`:''}${i<ids.length-1?`<a class="btn acc" href="#${lv.n}-learn-${ids[i+1]}">Next &rarr;</a>`:`<a class="btn" href="#${lv.n}-practice">Start the experiments &rarr;</a>`}</div></div>`;
+    if(window.Film)Film.button($('.lnext'));
     hooks.learn(lv,id,api)}
   function finish(html,speak){const d=$('#done');$('#game').hidden=true;d.innerHTML=html;d.hidden=false;A.confetti();Sfx.play('win');A.say(speak);const f=d.querySelector('.btn');if(f)f.focus()}
   /* n of `of` explained right the first time. clear: skill IDs practised with no slips (their misses are cleared, as is the level's own).

@@ -1,0 +1,55 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href=../../../shared/fonts/fonts.css><style>body{margin:0;background:#333}</style><canvas id=c width=1280 height=720></canvas>
+<script>window.THEME={font:'"Baloo 2",sans-serif',weight:'800',smooth:1,ink:'#173b66',strip:'#173b66',stripInk:'#fffdf6',dy:3,face:(w,x,y)=>capFace(w,x,y)}</script>
+<script src=timeline.js></script><script src=../shared/stage.js></script><script src=../shared/hollow.js></script><script src=../shared/acts.js></script><script>
+/* Who Drank My Puddle? One warm day in the hollow. scene(t) paints any moment. */
+const UX=640,UY=562;
+/* how big the puddle is: shrinking all through, faster once the sun is hot, full again after the rain */
+const size=t=>t>=E.rain+.4?mix(sizeDry(E.rain),1,step(t,E.rain+.4,3.2)):sizeDry(t);
+const sizeDry=t=>Math.max(.3,.62-.07*cl(t/E.sun)-.25*cl((t-E.sun)/6));
+function mud(x,y,k){cut(blob(x,y,280*k,54*k,3,.02,40),'#a08a5e',{sh:0,edge:0});cut(blob(x,y+2,262*k,46*k,4,.02,40),'#8f7a50',{sh:0,edge:0})}
+function pool(x,y,k,t){if(k<=0)return;cut(blob(x,y,262*k,47*k,8,.012,40),'#4fa3d4',{sh:0,edge:4});oval(x-80*k,y-12*k,62*k,8*k,'rgba(255,255,255,.5)');for(let i=0;i<3;i++)line([[x-40*k+i*50*k+Math.sin(t*2+i)*3,y+8*k+i*8*k],[x+i*50*k+Math.sin(t*2+i)*3,y+8*k+i*8*k]],'rgba(255,255,255,.35)',3)}
+const chalk=(x,y,k)=>{if(k<=0)return;g.save();g.setLineDash([16,11]);g.lineWidth=5.5;g.lineCap='round';g.strokeStyle='#fffdf6';g.beginPath();g.ellipse(x,y,270,50,0,-2.6,-2.6+k*6.3);g.stroke();g.restore()};
+/* very, very close: a round window on the particles of the water */
+const LX=640,LY=330,LR=236,SURF=LY+36;
+function lens(t,k){if(k<=0)return;at(LX,LY,k,0,()=>{g.translate(-LX,-LY);line([[LX+168,LY+168],[LX+262,LY+262]],'#7b4a2a',34);cut(blob(LX,LY,LR+18,LR+18,3,.004,60),'#e0a93a',{sh:20,edge:5});const c=blob(LX,LY,LR,LR,4,.004,60);g.save();g.clip(c);g.fillStyle='#dff2fb';g.fillRect(LX-LR,LY-LR,2*LR,2*LR);g.fillStyle='#9ccfee';g.fillRect(LX-LR,SURF,2*LR,LR);
+  const hot=t>=E.sun?1.5:1;
+  /* in the water: close together, sliding past each other */
+  for(let r=0;r<6;r++)for(let i=0;i<14;i++){const s=i+r*20,x=LX-LR+18+i*36+(r%2)*18+Math.sin(t*(2.2+hash(s))*hot+s*2)*9,y=SURF+20+r*35+Math.cos(t*(2.6+hash(s+.4))*hot+s*3)*8;dot(x,y,'#2f7fb8')}
+  /* in the air: far apart and fast. One after another, the fastest leave from the top */
+  if(t>=E.esc)for(let i=0;i<26;i++){const a=E.esc+i*.42/hot,d=t-a;if(d<0||d>3.4)continue;const x=LX-150+hash(i+.3)*300+Math.sin(d*3+i)*26*d*.4+(hash(i+.7)-.5)*90*d,y=SURF+8-d*(74+hash(i)*46)*hot;line([[x,y+30],[x,y+14]],'rgba(31,111,192,.35)',5);dot(x,y,'#1f6fc0')}
+  g.restore();g.save();g.lineWidth=5;g.strokeStyle='rgba(255,255,255,.55)';g.beginPath();g.arc(LX,LY,LR-16,-2.5,-1.7);g.stroke();g.restore()})}
+const dot=(x,y,c)=>{cut(blob(x,y,12.5,12.5,x&15,.01,16),c,{sh:3,edge:2});oval(x-4,y-4,3.2,3.2,'rgba(255,255,255,.6)')};
+function cloud(x,y,k,c){at(x,y,k,0,()=>{cut(blob(0,16,150,42,3,.02,34),c,{sh:10,edge:3});for(const[a,b,r]of[[-78,-10,52],[-6,-34,70],[74,-12,56]])cut(blob(a,b,r,r*.86,a+90,.015,30),c,{sh:0,edge:0})})}
+const hexmix=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(mix(parseInt(a.slice(i,i+2),16),parseInt(b.slice(i,i+2),16),k)).toString(16).padStart(2,'0')).join('');
+function tree(x,y){oval(x+10,y+6,250,44,'rgba(20,60,40,.38)');line([[x,y],[x-4,y-60],[x+2,y-120]],'#6b4423',34);for(const[a,b,r]of[[-70,-150,72],[70,-150,74],[0,-206,90],[0,-140,76]])cut(blob(x+a,y+b,r,r*.86,a+200,.02,30),'#3f8f47',{sh:9,edge:3})}
+function scene(t){const wet=step(t,E.cloud+.6,1.4)*(1-step(t,E.end-.1,.8));hollow(t,{day:1,ground:'grass'});const q=beat(t),pm=talk('wick',q),hm=talk('hop',q),end=step(t,E.end,.6),zoom=step(t,E.zoom,.7)*(1-step(t,E.out,.6));
+ let P=PW(q,pm,{lx:1,ly:.2}),F=PH(q,hm,{lx:-1,ly:.4}),j=0;
+ if(during(t,C.open.a,C.who.a)){F.brow=t<C.morn.a?-.9:.9;F.arm=.9;F.ly=.8;F.lx=-.6;if(hm>.05&&t<C.morn.a)[j]=hopOf(q,C.open.a,8,12);P.brow=.6;P.ly=.5}
+ if(during(t,C.who.a,C.think.a)){P.armR=.5;P.lx=1;P.ly=0;F.brow=.5;F.lx=-1;F.ly=0;F.smile=-.2}
+ if(during(t,C.think.a,E.askEnd)){P.lx=0;P.ly=0;P.armL=P.armR=.6;P.r+=.04;if(t>E.ask){P.armL=P.armR=.05;P.lx=Math.sin(q*.9)>0?.8:.1;P.ly=.5}F.lx=Math.sin(q*1.3)>0?-.9:.3;F.ly=.5}
+ if(during(t,C.close.a,E.out)){P.armR=pm>.05?.8:.4;P.lx=1;P.ly=-.1;F.blink=false;F.brow=.5;F.ly=-.2;F.lx=-1;F.smile=.3}
+ if(during(t,C.up.a,C.evap.a)){F.ly=-1;F.lx=-.4;F.arm=.6;F.brow=.8}
+ if(during(t,C.evap.a,C.back.a)){P.armR=.8;P.ly=-.4;P.flame=1.2;F.ly=-.5;F.smile=.2}
+ if(during(t,C.back.a,C.cloud.a)){F.brow=1;F.smile=-.4;F.arm=.3;F.ly=0}
+ if(during(t,C.cloud.a,E.rain)){P.armR=.95;P.ly=-1;P.lx=.7;F.ly=-1;F.lx=-.5;F.blink=false}
+ if(during(t,E.rain,C.moral.a)){F.arm=1;F.smile=1.5;[j,F.sq]=hopOf(q,E.rain,6,26);F.ly=t<C.rain.p[1]?-1:.6;P.happy=1;P.ear=.2}
+ if(during(t,C.moral.a,E.end)){F.lx=0;F.ly=0;F.arm=.6}
+ if(t>=E.end){P.lx=during(t,C.turn.p[1],C.turn.p[2]-.2)?1:0;P.armR=.7;P.wag=.6;F.lx=-1;F.arm=.4}
+ if(t<E.end){mud(UX,UY,1);pool(UX,UY,size(t),t);chalk(UX,UY,step(t,E.mark,1)*(1-step(t,E.rain+3,.5)))}
+ /* where the water went, for a moment you can see it: little drops of light going up */
+ const vap=during(t,E.out+.3,E.cloud+2)?1:0;if(vap)for(let i=0;i<22;i++){const T=(t*(t>=E.sun?.55:.36)+hash(i+.2)*1)%1,x=mix(UX-120+hash(i+.6)*240,760,T*T)+Math.sin(T*9+i)*16,y=mix(UY-14,170,T);g.save();g.globalAlpha=.75*Math.sin(Math.PI*T);oval(x,y,6,6,'#eaf7ff');oval(x,y,3,3,'#bfe4f7');g.restore()}
+ if(t>=E.sun&&t<C.back.a)light(1166,112,420,'#fff0a0',.55*step(t,E.sun,.6));
+ if(end>0){const o=(1-end)*320;pool(400,UY-22+o,.62,t);tree(905,UY-46+o);pool(850,UY-8+o,.62,t)}
+ wick(end>0?mix(150,112,end):150,432,3.3,P,q);frog(1140,432,3.7,F,j);
+ if(t>=E.cloud&&t<E.end+.6){const k=popk(t,E.cloud,1),o=step(t,E.end-.1,.7);cloud(760+o*760,158,k*1.12,hexmix('#fffdf6','#8fa3b5',wet))}
+ if(t>=E.rain&&t<E.end){const s=step(t,E.rain,.5)*(1-step(t,C.moral.a-.2,.8));g.save();g.globalAlpha=s*.9;for(let i=0;i<110;i++){const v=720+hash(i)*160,y=(hash(i+.4)*520+(t-E.rain)*v)%520+190,x=540+hash(i+.8)*470-(y-190)*.1;line([[x,y],[x-3,y+20]],'#5fb0dd',4.5)}g.restore()}
+ lens(t,zoom)}
+function over(t){HEAD('Who Drank My Puddle?',106,640,popk(t,.1)*(1-step(t,C.open.a-.3,.3)));
+ if(t>=E.ask&&t<E.askEnd+.3){const o=1-step(t,E.askEnd,.3);sign([['Where did the water go?',44]],640,74,popk(t,E.ask)*o);sign([['Somebody drank it',35]],480,186,popk(t,E.ask+.5)*o,-.04,SUN);sign([['Into the air',35]],802,186,popk(t,E.ask+.8)*o,.03,SUN);sign([['Into nothing',35]],650,272,popk(t,E.ask+1.1)*o,-.02,SUN)}
+ const z=1-step(t,E.out,.3);if(t>=E.parts&&z>0){sign([['water',38]],1010,430,popk(t,E.parts)*z,.02,SUN);sign([['air',38]],300,190,popk(t,E.esc)*z,-.03,'#dff2fb')}
+ const e=1-step(t,C.cloud.a-.3,.3);if(t>=E.word&&e>0)sign([['It evaporated.',54]],560,120,popk(t,E.word)*e,-.02);
+ const m=1-step(t,E.end-.05,.25);if(t>=C.moral.a-.1&&m>0){sign([['It didn’t go away.',54]],560,300,popk(t,C.moral.a)*m,-.02);sign([['It went up.',54]],700,398,popk(t,C.moral.p[1])*m,.012,SUN)}
+ if(t>=E.end){sign([['Your turn!',42,RED],['Which puddle dries up first?',38]],600,mix(-120,122,step(t,E.end,.6)),1);sign([['sun',36]],400,452,popk(t,C.turn.p[1]+.6),-.03,SUN);sign([['shade',36]],1040,478,popk(t,C.turn.p[1]+1.9),.03,'#cfe0d2')}}
+window.SCENE={scene,over,cam:[[C.open.a-.2,860,420,1.35],[C.morn.a-.3,640,360,1],[C.back.a-.3,980,390,1.45],[C.cloud.a-.35,640,360,1]]};
+start();
+</script>

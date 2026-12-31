@@ -1,0 +1,54 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href=../../../shared/fonts/fonts.css><style>body{margin:0;background:#333}</style><canvas id=c width=1280 height=720></canvas>
+<script>window.THEME={font:'"Baloo 2",sans-serif',weight:'800',smooth:1,ink:'#173b66',strip:'#173b66',stripInk:'#fffdf6',dy:3,face:(w,x,y)=>capFace(w,x,y)}</script>
+<script src=timeline.js></script><script src=../shared/stage.js></script><script src=../shared/hollow.js></script><script src=../shared/acts.js></script><script>
+/* The Worm Who Grew, one morning in the hollow. scene(t) paints any moment. */
+const U=76,X1=338,Y=446;                                          /* a centimetre on the screen, where the worm's tail is, the ruler's top */
+const zeroAt=t=>X1-U*(1-step(t,E.slide,.9));                        /* the ruler starts one centimetre too far to the left */
+function ruler(x){cut(rect(x-28,Y,U*10+108,88,4,1.5),SUN,{sh:9});for(let i=0;i<=20;i++){const X=x+i*U/2;line([[X,Y+3],[X,Y+(i%2?20:34)]],INK,i%2?3:5);if(!(i%2))text(String(i/2),X,Y+59,34)}text('cm',x+U*10+50,Y+59,26)}
+/* the worm: six centimetres from tail to nose, always */
+function worm(t,o={}){const n=30,x0=X1+21,x1=X1+U*6-21,P=[];for(let i=0;i<=n;i++){const k=i/n;P.push([mix(x0,x1,k),384-Math.sin(k*Math.PI*3+Math.sin(t*1.6)*.5)*15])}
+ g.save();g.lineCap='round';g.lineJoin='round';for(const[c,w,sh]of[['#b84a68',48,1],['#f08aa2',41,0],['rgba(255,255,255,.22)',12,0]]){g.save();if(sh){g.shadowColor='rgba(50,25,20,.38)';g.shadowBlur=9;g.shadowOffsetY=5}g.strokeStyle=c;g.lineWidth=w;if(w===12)g.translate(0,-10);g.beginPath();P.forEach((p,i)=>g[i?'lineTo':'moveTo'](...p));g.stroke();g.restore()}g.restore();
+ for(let i=4;i<25;i+=3)line([[P[i][0],P[i][1]-15],[P[i][0]+3,P[i][1]+15]],'rgba(184,74,104,.55)',4);
+ const h=P[n],x=h[0]-2,y=h[1]-4;if(o.blink){for(const e of[-8,9])line([[x+e-5,y],[x+e,y+3],[x+e+5,y]],'#1d1f24',3)}else for(const e of[-8,9]){oval(x+e,y,5.6,6.6,'#1d1f24');oval(x+e+1.6,y-2,2,2,'#fff')}oval(x-12,y+11,5,3.4,'rgba(230,80,110,.5)');oval(x+14,y+11,5,3.4,'rgba(230,80,110,.5)');
+ const s=o.sad?-5:6;line([[x-7,y+12+(o.sad?4:0)],[x+1,y+12+s+(o.sad?4:0)],[x+9,y+12+(o.sad?4:0)]],'#7d2436',3.4)}
+function leaf(x0,x1,y){const p=new Path2D(),m=(x0+x1)/2;p.moveTo(x0,y);p.bezierCurveTo(x0+70,y-62,m+40,y-66,x1,y);p.bezierCurveTo(m+40,y+62,x0+70,y+58,x0,y);p.closePath();cut(p,'#5fb04f',{sh:8,edge:3});line([[x0+8,y],[x1-10,y]],'#3b7f36',5);for(let i=1;i<6;i++){const X=mix(x0,x1,i/6.4);line([[X,y],[X+26,y-26]],'rgba(59,127,54,.7)',3);line([[X,y],[X+26,y+26]],'rgba(59,127,54,.7)',3)}}
+const drop=(x,y0,y1,k,c=RED)=>{if(k<=0)return;g.save();g.setLineDash([12,9]);line([[x,y0],[x,mix(y0,y1,k)]],c,5);g.restore()};
+function scene(t){hollow(t,{day:1});const q=beat(t),pm=talk('wick',q),hm=talk('hop',q),counting=during(t,C.n1.a,C.six.a),end=step(t,E.end,.6),z=zeroAt(t);
+ let P=PW(q,pm,{lx:1,ly:.1}),F=PH(q,hm,{lx:-1,ly:.2}),j=0;
+ if(during(t,C.open.a,C.how.a)){F.arm=1;F.blink=false;[j,F.sq]=hopOf(q,C.open.a,6,20);P.brow=.7}
+ if(during(t,C.how.a,C.seven.a))P.armR=.6;
+ if(during(t,C.seven.a,C.yest.a)){F.arm=.9;F.smile=1.3;F.brow=-.4}
+ if(during(t,C.yest.a,C.think.a)){P.armR=.5;P.brow=.5;F.smile=.1}
+ if(during(t,C.think.a,E.askEnd)){P.lx=0;P.ly=0;P.armL=P.armR=.6;P.r+=.04;if(t>E.ask){P.armL=P.armR=.05;P.lx=Math.sin(q*.9)>0?.8:.1}F.lx=Math.sin(q*1.3)>0?-1:-.2}
+ if(during(t,C.start.a,C.count.a)){P.armR=.9;P.flame=1.3;F.brow=.6;F.smile=0}
+ if(during(t,C.count.a,C.n1.a)){P.armR=.8;P.wag=1}
+ if(counting){P.armR=.35+.3*Math.abs(Math.sin(q*3.4));P.flame=1+.25*(hm>.05);j=hm>.05?10:0;F.arm=.4}
+ if(during(t,C.six.a,C.slide.a)){F.brow=.9;F.arm=.7;F.smile=-.3;F.blink=false}
+ if(during(t,C.slide.a,C.now.a)){P.armR=.9;P.wag=.7}
+ if(during(t,C.now.a,C.same.a)){F.arm=1;[j,F.sq]=hopOf(q,C.now.a,6,16);P.happy=1}
+ if(during(t,C.same.a,C.sorry.a)){P.armR=.5;F.smile=0;F.brow=.6}
+ if(during(t,C.sorry.a,C.moral.a)){F.brow=1;F.smile=.5;F.r-=.05}
+ if(during(t,C.moral.a,E.end)){F.lx=0;F.ly=0;F.arm=.6}
+ if(t>=E.end){P.lx=during(t,C.turn.p[1],C.turn.p[2]-.2)?1:0;P.ly=0;P.armR=.7;P.wag=.6}
+ wick(112,420,3,P,q);frog(1172,420,3,F,j);board(205,238,880,342);
+ const Z=t>=E.end?mix(z,250,end):z;ruler(Z);
+ if(end<1){g.save();g.globalAlpha=1-end;const wy=during(t,C.sorry.a,C.moral.a)?0:0;g.translate(0,wy);worm(q,{blink:(q%4.3)<.14,sad:during(t,C.same.a+.2,C.sorry.a+.8)});g.restore()}
+ const gone=1-step(t,E.slide-.4,.3);
+ /* the count: one number over each space */
+ if(gone>0)for(let i=0;i<6;i++){const c=C['n'+(i+1)];if(t<c.a)break;const k=popk(t,c.a,.3)*gone,x=X1+U*(i+.5);g.save();g.globalAlpha=.6*cl(k);g.fillStyle=i%2?'#ffd257':'#f6a13e';g.fillRect(X1+U*i+3,Y+3,U-6,32);g.restore();disc(x,322,i+1,k,i===5?HC.glow2:'#fffdf6',30)}
+ if(t<E.end){ring(Z+U*7,Y+59,30,27,step(t,E.mark7,.5)*(1-step(t,E.ask-.2,.3)));
+  drop(X1,340,Y+34,step(t,E.tail,.4));if(t>=E.one)ring(Z+U,Y+59,30,27,step(t,E.one,.5)*(1-step(t,C.count.a-.2,.3)));
+  if(t>=C.count.a)drop(X1+U*6,340,Y+34,step(t,C.count.a,.4));
+  ring(Z+U*6,Y+59,30,27,step(t,E.mark6,.5)*(1-step(t,C.moral.a-.2,.3)));
+  if(t>=C.moral.a)ring(Z,Y+59,30,27,step(t,C.moral.a,.5))}
+ else{leaf(Z+U*3,Z+U*8,mix(700,372,end));drop(Z+U*3,300,Y+34,step(t,E.q-1.4,.4));drop(Z+U*8,300,Y+34,step(t,E.q-1.4,.4))}}
+function over(t){HEAD('The Worm Who Grew',108,640,popk(t,.1)*(1-step(t,C.open.a-.3,.3)));
+ const s=1-step(t,E.ask-.3,.25);if(s>0){sign([['Today: 7 cm',42]],806,130,popk(t,C.seven.p[1]+.5)*s,.02,SUN);sign([['Yesterday: 6 cm',42]],466,130,popk(t,C.yest.a+.4)*s,-.02)}
+ if(t>=E.ask&&t<E.askEnd+.3){const o=1-step(t,E.askEnd,.3);sign([['How long is the worm?',44]],640,74,popk(t,E.ask)*o);
+  [['6 cm',430],['7 cm',640],['8 cm',850]].forEach(([w,x],i)=>sign([[w,38]],x,176,popk(t,E.ask+.5+i*.3)*o,(i-1)*.03,SUN))}
+ const c=1-step(t,C.moral.a-.35,.25);if(t>=C.six.a-.6&&c>0)sign([['6 spaces = 6 cm',46]],640,130,popk(t,C.six.a-.6)*c,-.015,SUN);
+ const m=1-step(t,E.end-.05,.25);if(t>=C.moral.a-.1&&m>0)sign([['Start at zero.',62]],640,130,popk(t,C.moral.a)*m,-.015,SUN);
+ if(t>=E.end)sign([['Your turn!',42,RED],['How long is the leaf?',38]],640,mix(-120,122,step(t,E.end,.6)),1)}
+window.SCENE={scene,over,cam:[[C.seven.a-.2,800,420,1.35],[C.yest.a-.3,640,360,1],[E.tail-.5,460,420,1.45],[C.count.a-.3,640,360,1],[C.sorry.a-.3,900,400,1.4],[C.moral.a-.4,640,360,1]]};
+start();
+</script>

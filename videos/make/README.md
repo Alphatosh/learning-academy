@@ -13,8 +13,10 @@ The site's publishing step runs `fetch` too. If a film can't be had, nothing is 
 ## Where a film shows
 `videos/videos.js` lists every film: its words, its guess, its last question, and `part`, the seconds that show the idea. `shared/film.js` plays it, in two places in its own lesson and in the library:
 
-1. **Before the lesson, the first time:** `Film.first(id, host, go)`. The child can skip it, and a film they've seen isn't offered again.
-2. **When they're stuck:** `Film.help(id, host)` adds "See it in the film", which plays only `part` and goes back to the same question.
+1. **Before the lesson, the first time.** The child can skip it, and a film they've seen isn't offered again.
+2. **When they're stuck.** After two wrong answers, "See it in the film" plays only `part` and goes back to the same question.
+
+The Hands-on Lab calls `Film.first` and `Film.help` for a lesson with a `video`. The rooms with levels call `Film.lesson`, `Film.button` and `Film.slip`, which find the film from its `lesson` link in `videos.js`. So a new film for a level needs only its entry there, and `videos/videos.js` and `shared/film.js` on the room's page.
 
 ## Making one
 

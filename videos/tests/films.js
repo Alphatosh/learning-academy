@@ -63,6 +63,31 @@ const click=async e=>{e.click();await sleep(40)};
 
     w=await open(page,'#'+id,'p2');d=w.document;ok($('.fm-pic'),'another player is offered the film');await click($('.fm-skip'));ok(!$('.fm-pic')&&$('.lp-b')&&!(store['films-p2.seen']||'').includes(v.id),'and can skip it');w.close()}
 
+  /* the rooms with levels: the film comes before the level's first Learn card, and again after two wrong answers */
+  const LVLS={'physics-lab':'phys','chemistry-lab':'chem','code-quest':'code','science-explorers':'sci','measure-lab':'meas'};
+  for(const v of V.filter(v=>!/math-arcade/.test(v.lesson.href))){const [page,n]=path.join('videos',v.lesson.href).split('#'),save=LVLS[page.split('/')[0]];console.log(`${v.title} in ${page.split('/').slice(0,2).join(', ')}, level ${n}`);
+    store[`${save}-p1.unlock`]=store[`${save}-p2.unlock`]='true';
+    const said=[];let w=await open(page,'#'+n,'p1',said),d=w.document,$=s=>d.querySelector(s);
+    ok(w.Film.here()&&w.Film.here().id===v.id&&$('#stage .fm-pic'),'offers the film before the level');ok(!said.length,'and nobody talks over it');
+    await click($('.fm-yes'));ok($('.fm-ov'),'the film plays');const e=at(w,v.pauseAt+.1);ok(e.paused&&!$('.fm-guess').hidden,'stops for the guess');await click($('.fm-guess .fm-c'));e.dispatchEvent(new w.Event('ended'));
+    await click($('.fm-try'));ok(!$('.fm-ov')&&!$('#stage .fm-pic')&&$('#stage .ltabs'),'then the level starts');ok($('.lnext .fm-see'),'with the film a tap away');
+    w.location.hash='#1x';await sleep(30);w.location.hash='#'+n;await sleep(60);ok(!$('.fm-pic')&&$('#stage .ltabs'),'and it isn’t offered again');
+    await click($('.lnext .fm-see'));ok($('.fm-ov'),'the button opens it');w.location.hash=`#${n}-practice`;await sleep(80);ok(!$('.fm-ov')&&!$('main').inert&&$('#stage .prompt,#game .prompt'),'going to the practice puts the film away');
+    const until=async(f,ms=9000)=>{for(const t=Date.now();Date.now()-t<ms;await sleep(25)){const x=f();if(x)return x}return null};
+    /* one wrong answer, whatever the room asks */
+    const wrong=async()=>{const s=q=>[...d.querySelectorAll('#stage '+q)].filter(b=>!b.disabled&&!b.closest('[hidden]'));
+      if($('#pad')){await click($('#clear'));await click(s('[data-d="up"]')[0]||s('[data-d="down"]')[0]);await click($('#run'));return!!await until(()=>$('.msg.oops'))}
+      for(let k=0;k<12;k++){const before=$('#stage').textContent;
+        if(s('[data-v]').length){await click(s('[data-v]')[0]);await until(()=>$('#go')||$('.yes'));if($('#go'))return true;await until(()=>$('#stage').textContent!==before&&!$('.yes'));continue}
+        const g=s('.gpick')[0];if(!g)return false;await click(g);if($('#xTest')){await click($('#xTest'));await until(()=>s('.why').length);await click(s('.why')[0])}
+        if($('.why.miss')||$('.sorts .miss'))return true;const nx=$('#wNext')||$('#sNext');if(!nx)return false;await click(nx);await sleep(40)}return false};
+    const on=async()=>{const b=$('#go')||$('#wNext')||$('#sNext');if(b)await click(b);await sleep(40)};
+    ok(await wrong()&&!$('.fm-help'),'one slip: no film yet');await on();ok(await wrong()&&await until(()=>$('.fm-help'),1000),'two slips: the part of the film that helps');
+    if($('.fm-help')){const q=$('#stage').textContent;await click($('.fm-help'));let e=$('.fm video');ok(e&&!e.paused&&e.currentTime===v.part[0],'plays from the part that shows the idea');e=at(w,v.part[1]+.05);ok(e.paused,'and stops where it ends');
+      await click($('.fm-try'));ok(!$('.fm-ov')&&$('#stage').textContent===q,'back to the same question')}w.close();
+    w=await open(page,'#'+n,'p2');d=w.document;ok($('.fm-pic'),'another player is offered the film');await click($('.fm-skip'));ok(!$('.fm-pic')&&$('#stage .ltabs'),'and can skip it');
+    w.location.hash='#1x';await sleep(30);const other=n==='1'?'2':'1';w.location.hash='#'+other;await sleep(60);ok(!w.Film.here()&&!$('.fm-pic')&&!$('.fm-see'),'a level without a film is as it was');w.close()}
+
   console.log('The library');const w=await open('videos/index.html','','p1'),d=w.document;
   ok(d.querySelectorAll('.film').length===V.length,'shows every film');ok(d.querySelectorAll('.seen').length===Object.keys(JSON.parse(store['films-p1.seen'])).length,'and which ones were watched');
   w.location.hash='#'+V[0].id;await sleep(60);ok(d.querySelector('.fm video')&&d.querySelector('a.fm-b').getAttribute('href')===V[0].lesson.href,'a film leads to its lesson');w.close();

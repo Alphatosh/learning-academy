@@ -1,0 +1,61 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href=../../../shared/fonts/fonts.css><style>body{margin:0;background:#333}</style><canvas id=c width=1280 height=720></canvas>
+<script>window.THEME={font:'"Baloo 2",sans-serif',weight:'800',smooth:1,ink:'#173b66',strip:'#173b66',stripInk:'#fffdf6',dy:3,face:(w,x,y)=>capFace(w,x,y)}</script>
+<script src=timeline.js></script><script src=../shared/stage.js></script><script src=../shared/hollow.js></script><script src=../shared/acts.js></script><script>
+/* The Pumpkin and the Pebble, one morning in the hollow. scene(t) paints any moment. */
+const TX=640,TW=236,TT=322,TB=606,WY=384;                         /* the tub: middle, half its width, rim, bottom, water */
+const wall=y=>TW-26*(y-TT)/(TB-TT);
+function tubBack(){oval(TX,TB+8,TW+8,20,'rgba(20,40,60,.25)');const T=new Path2D();T.moveTo(TX-TW,TT);T.lineTo(TX-wall(TB),TB-8);T.quadraticCurveTo(TX,TB+14,TX+wall(TB),TB-8);T.lineTo(TX+TW,TT);T.closePath();cut(T,'#e3f1f7',{sh:14,edge:4})}
+function water(t,full=1){const y0=WY-6*full,w=new Path2D(),W1=wall(y0)-8;w.moveTo(TX-W1,y0);for(let i=0;i<=20;i++)w.lineTo(TX-W1+i*W1/10,y0+Math.sin(i*1.3+t*2.4)*3.2);w.lineTo(TX+wall(TB)-9,TB-14);w.quadraticCurveTo(TX,TB+6,TX-wall(TB)+9,TB-14);w.closePath();
+ g.save();g.globalAlpha=.6;g.fillStyle='#4d9ccb';g.fill(w);g.restore();g.save();g.clip(w);g.fillStyle='rgba(255,255,255,.55)';g.fillRect(TX-W1,y0-6,2*W1,9);for(let i=0;i<5;i++)line([[TX-150+i*70,y0+40+i*22],[TX-112+i*70,y0+40+i*22]],'rgba(255,255,255,.22)',4);g.restore();
+ line([[TX-TW,TT],[TX+TW,TT]],'#7fa9bd',13);line([[TX-TW+18,TT+26],[TX-wall(TB)+12,TB-44]],'rgba(255,255,255,.6)',7)}
+/* a pumpkin; open = cut in half, so you can see it is hollow */
+function pumpkin(x,y,k,r=0,open=0){at(x,y,k,r,()=>{for(const[d,w]of[[-34,24],[34,24],[-18,28],[18,28],[0,26]])cut(blob(d,0,w,38,d+80,.012),d?'#e8842a':'#f29a3c',{sh:4,edge:2});cut(poly([[-5,-34],[-9,-56],[4,-58],[6,-34]],9,1),'#4d7a3a',{sh:3,edge:1});
+ if(open>0){g.save();g.globalAlpha=open;cut(blob(0,0,55,36,91,.01,34),'#f7b357',{sh:0,edge:2});cut(blob(0,1,42,26,92,.015,30),'#fff1cf',{sh:0,edge:0});for(let i=0;i<9;i++){const a=i*.7,s=i%2?1:.82;oval(33*s*Math.cos(a),1+20*s*Math.sin(a),4.6,2.6,'#e0a94f',a)}g.restore()}})}
+function pebble(x,y,k){at(x,y,k,0,()=>{cut(blob(0,0,27,19,5,.04),'#7b8088',{sh:6,edge:2.5});oval(-9,-7,7,3.5,'rgba(255,255,255,.35)',-.4)})}
+function splash(x,t,a,n=12,h=150){const d=t-a;if(d<0||d>.75)return;for(let i=0;i<n;i++){const v=(i/(n-1)-.5)*2,X=x+v*150*d*1.7,Y=WY-h*(1-v*v*.6)*Math.sin(Math.min(1,d/.75)*Math.PI);oval(X,Y,6-d*4,8-d*5,'#8ccbe8')}}
+const bob=(t,a)=>Math.exp(-2.2*(t-a))*Math.cos((t-a)*9)*24;
+const PX=548,QX=752;
+function scene(t){hollow(t,{day:1});const q=beat(t),pm=talk('wick',q),hm=talk('hop',q),D=E.drop,wet=D+.45,out=step(t,E.end,.6);
+ let P=PW(q,pm,{lx:1,ly:.3}),F=PH(q,hm,{lx:-1,ly:.4}),j=0,hx=1080,hy=430,hs=3.7;
+ if(t<C.two.a){P.armR=.7;P.wag=.5}
+ if(during(t,C.two.a,C.sure.a)){F.arm=.8;F.ly=.9;F.lx=0;[j,F.sq]=hopOf(q,C.two.a,6,14)}
+ if(during(t,C.sure.a,C.peb.a)){F.arm=.9;F.brow=-.5;F.smile=1.3;F.lx=t<C.sure.p[1]?0:-1;F.ly=t<C.sure.p[1]?.9:.3}
+ if(during(t,C.tiny.a,C.think.a)){F.ly=.9;F.lx=.4;F.arm=.6;F.smile=1.3}
+ if(during(t,C.think.a,E.askEnd)){P.lx=0;P.ly=0;P.armL=P.armR=.6;P.r+=.04;if(t>E.ask){P.armL=P.armR=.05;P.lx=Math.sin(q*.9)>0?.7:.2;P.ly=.6}F.lx=Math.sin(q*1.3)>0?-.2:.5;F.ly=.8}
+ if(during(t,C.drop.a,D)){P.lx=1;P.ly=-.4;P.armR=.9;P.flame=1.3;F.ly=-.5;F.lx=-1;F.blink=false}
+ if(during(t,D,C.size.a)){P.lx=1;P.ly=.3;F.blink=false;F.brow=1.1;F.arm=.8;F.ly=t<C.sank.a?0:.9;F.smile=-.2;if(hm>.05)[j]=hopOf(q,D,7,9)}
+ if(during(t,C.size.a,C.me.a)){P.lx=1;P.ly=.2;P.armR=pm>.05?.8:.35;F.lx=-1;F.ly=.5;F.smile=.2}
+ const inTub=t>=E.jump+.55;
+ if(during(t,C.me.a,E.jump)){F.lx=-1;F.ly=.2;F.brow=-.6;F.arm=.5;F.smile=1.2;P.lx=1}
+ if(t>=E.jump&&out<1){const k=cl((t-E.jump)/.55);hx=mix(1080,672,k);hy=mix(430,WY+30,k)-Math.sin(Math.PI*k)*250;hs=mix(3.7,2.7,k);F.arm=1;F.blink=false;F.mouth=Math.max(F.mouth,.5);if(inTub){hy=WY+44+bob(t,E.jump+.55)*.9+Math.sin(q*2.2)*4;F.arm=.62;F.mouth=hm;F.smile=1.4;F.lx=-.2;F.ly=0;P.happy=during(t,E.jump+.6,C.moral.a);P.wag=1;P.lx=1}}
+ if(out>=1){hx=1080;hy=430;hs=3.7;F.lx=-1;F.ly=.4;F.arm=.6;j=0}
+ if(t>=E.end){P.lx=t>C.turn.p[1]&&t<C.turn.p[2]-.2?1:0;P.ly=0;P.armR=.7;P.wag=.6}
+ wick(196,432,3.4,P,q);const front=t<E.jump||out>=1;if(front)frog(hx,hy,hs,F,j);
+ tubBack();
+ /* pumpkin and pebble: on the cloth, up in the air over the tub, then in */
+ const up=step(t,C.drop.a+.1,.7),pf=cl((t-D)/.45),pumpIn=step(t,E.bigin,.5),pebIn=step(t,E.pebin,.5);
+ let px=mix(mix(1420,962,pumpIn),PX,up),py=mix(mix(560,560,pumpIn),200,up),pk=mix(1.35,1.45,up);
+ let sx=mix(mix(1420,1096,pebIn),QX,up),sy=mix(598,248,up);
+ if(t>=D){py=mix(200,WY+16,pf*pf);if(t>=wet)py=WY+4+bob(t,wet)*1.1+Math.sin(q*2)*3;sy=t<wet?mix(248,WY,pf*pf):mix(WY,TB-26,ez((t-wet)/.95))}
+ const cutP=step(t,E.cutP,.5)*(1-step(t,C.me.a-.4,.4)),cutS=step(t,E.cutS,.5)*(1-step(t,C.me.a-.4,.4));
+ if(out<1){g.save();g.globalAlpha=1-out;pumpkin(px,py,pk,t>=wet?Math.sin(q*1.7)*.04:0,cutP);pebble(sx,sy,1.05);
+  if(t>=wet&&t<wet+1.1)for(let i=0;i<6;i++){const d=t-wet-i*.13;if(d>0)oval(sx+(hash(i)-.5)*26,Math.max(WY+8,sy-14-d*170),4+hash(i+.3)*4,4+hash(i+.3)*4,'rgba(255,255,255,.7)')}g.restore()}
+ if(!front)frog(hx,hy,hs,F,0);
+ /* your turn: a log and a key wait above the water */
+ if(out>0){const y=mix(-120,226,out),b=Math.sin(q*2)*4;at(538,y+b,1,-.04,()=>{cut(rect(-104,-32,196,64,3,2),'#9a6a3c',{sh:9,edge:3});for(let i=0;i<5;i++)line([[-90,-20+i*10],[70-hash(i)*50,-20+i*10+hash(i+.4)*5]],'rgba(60,34,14,.4)',3);cut(blob(92,0,20,32,7,.012),'#d9b27a',{sh:0,edge:2.5});for(const r of[21,13,6])ring0(92,0,r*.6,r,'#a97c48')});
+  at(764,y+16-b,1.05,.12,()=>{cut(blob(-30,0,23,23,8,.01),'#c9a227',{sh:7,edge:2.5});oval(-30,0,10,10,'#8ccdec');cut(rect(-10,-7,66,14,9,.8),'#c9a227',{sh:5,edge:2});cut(rect(30,4,10,18,10,.6),'#c9a227',{sh:3,edge:1.5});cut(rect(46,4,9,14,11,.6),'#c9a227',{sh:3,edge:1.5})})}
+ water(t,1);if(t>=D){splash(PX,t,wet,14,190);splash(QX,t,wet+.05,7,80)}splash(672,t,E.jump+.55,14,170);
+ /* a magnifying glass on the pebble: stone all the way through */
+ if(cutS>0)at(842,470,cutS,0,()=>{line([[-62,58],[-84,108]],'rgba(255,255,255,.7)',4);cut(blob(0,0,88,88,12,.006,44),'#fffdf6',{sh:12,edge:0});const c=blob(0,0,78,78,13,.006,44);g.save();g.clip(c);g.fillStyle='#868b93';g.fillRect(-90,-90,180,180);for(let i=0;i<46;i++)oval(hash(i+.2)*170-85,hash(i+.8)*170-85,3+hash(i)*7,3+hash(i+.5)*5,i%3?'#747982':'#a3a8af',hash(i)*3);g.restore()});
+ const lab=(s,x,y,a,c)=>{const k=popk(t,a)*(1-step(t,C.me.a-.4,.3));at(x,y,k,(hash(x)-.5)*.06,()=>{g.font=`${FW} 27px ${FONT}`;const w=g.measureText(s).width;cut(rect(-w/2-16,-22,w+32,44,x|0,1.5),c,{sh:7});text(s,0,3,27)})};
+ lab('lots of air',PX,WY-108,E.cutP+.4,'#fffdf6');lab('stone all through',842,574,E.cutS+.4,'#fffdf6')}
+const ring0=(x,y,rx,ry,c)=>{g.strokeStyle=c;g.lineWidth=2.5;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.stroke()};
+function over(t){HEAD('The Pumpkin and the Pebble',112,640,popk(t,.1)*(1-step(t,C.open.a-.3,.3)));
+ if(t>=E.ask&&t<E.askEnd+.3){const o=1-step(t,E.askEnd,.3);sign([['Which one will sink?',44]],640,76,popk(t,E.ask)*o);
+  sign([['The pumpkin',36]],470,190,popk(t,E.ask+.5)*o,-.04,SUN);sign([['The pebble',36]],790,190,popk(t,E.ask+.8)*o,.03,SUN);sign([['Both of them',36]],634,268,popk(t,E.ask+1.1)*o,-.02,SUN)}
+ const z=1-step(t,C.me.a-.4,.3);if(z>0){sign([['light for its size',38]],440,110,popk(t,E.tagP)*z,-.03,SUN);sign([['heavy for its size',38]],846,110,popk(t,E.tagS)*z,.02,SUN)}
+ const m=1-step(t,E.end-.05,.25);if(t>=C.moral.a-.1&&m>0){sign([['Big doesn’t mean',54]],560,86,popk(t,C.moral.a)*m,-.02);sign([['it sinks.',54]],690,184,popk(t,C.moral.a+.95)*m,.012,SUN)}
+ if(t>=E.end)sign([['Your turn!',42,RED],['A big log and a little key. Which one sinks?',34]],640,mix(-120,86,step(t,E.end,.6)),1)}
+window.SCENE={scene,over,cam:[[C.sure.a-.3,960,430,1.4],[C.peb.a-.3,640,360,1],[C.what.a-.1,700,400,1.2],[C.size.a-.3,640,360,1]]};
+start();
+</script>
