@@ -1,0 +1,55 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href=../../../shared/fonts/fonts.css><style>body{margin:0;background:#333}</style><canvas id=c width=1280 height=720></canvas>
+<script>window.THEME={font:'"Baloo 2",sans-serif',weight:'800',smooth:1,ink:'#173b66',strip:'#173b66',stripInk:'#fffdf6',dy:3,face:(w,x,y)=>capFace(w,x,y)}</script>
+<script src=timeline.js></script><script src=../shared/stage.js></script><script src=../shared/hollow.js></script><script src=../shared/acts.js></script><script>
+/* The Great Cart Race, one morning in the hollow. scene(t) paints any moment. */
+/* two ramps side by side: the far one is Wick's, the near one Hoppy's. A ramp is its top and bottom, and where its flat floor ends */
+const FAR={x0:392,y0:252,x1:1000,y1:474,c:'#a8703f'},NEAR=t=>({x0:262,y0:mix(340,214,tilt(t)),x1:870,y1:562,c:'#c98d55'});
+const tilt=t=>step(t,E.tilt,.9)*(1-step(t,C.moral.a-1.3,.9));   /* level again for the last line, so the carts can tie once more */
+function ramp(R){const p=poly([[R.x0-52,R.y0-2],[R.x0,R.y0],[R.x1,R.y1],[R.x1,R.y1+34],[R.x0-52,R.y1+34]],R.c.length+R.x0,1.2);cut(p,R.c,{sh:12,edge:4});g.save();g.clip(p);for(let i=1;i<7;i++)line([[R.x0-60,R.y0+i*52],[R.x1,R.y0+i*52+30]],'rgba(80,44,18,.22)',4);g.restore();line([[R.x0+6,R.y0+4],[R.x1-8,R.y1-1]],'rgba(255,255,255,.4)',5)}
+/* the finish: a line and a flag at the bottom of both ramps */
+function flag(x,y,k=1){at(x,y,k,0,()=>{line([[0,0],[0,-104]],'#5b3a1f',7);cut(poly([[3,-102],[66,-90],[62,-52],[3,-58]],x,1),'#fffdf6',{sh:6,edge:0});for(let i=0;i<4;i++)for(let j=0;j<2;j++)if((i+j)%2){g.fillStyle=INK;g.fillRect(4+i*15,-99+j*20+i*3,15,20)}})}
+function pumpkin(x,y,k){at(x,y,k,0,()=>{for(const[d,w]of[[-34,24],[34,24],[-18,28],[18,28],[0,26]])cut(blob(d,0,w,38,d+80,.012),d?'#e8842a':'#f29a3c',{sh:4,edge:2});cut(poly([[-5,-34],[-9,-56],[4,-58],[6,-34]],9,1),'#4d7a3a',{sh:3,edge:1})})}
+/* a cart, how far down its ramp (0 top, 1 bottom, more = along the grass) and how many pumpkins are in it */
+function cart(R,u,n,k=1){const L=Math.hypot(R.x1-R.x0,R.y1-R.y0),a=Math.atan2(R.y1-R.y0,R.x1-R.x0),d=mix(74,L-6,Math.min(1,u)),flat=Math.max(0,u-1)*210;let x=R.x0+d*Math.cos(a),y=R.y0+d*Math.sin(a),r=a;if(flat>0){const f=cl(flat/50);x=mix(x,R.x1+20,f)+flat;y=mix(y,R.y1+30,f);r=a*(1-f)}
+ at(x,y,.94*k,r,()=>{const S=[[-38,-82],[38,-80],[0,-86],[-20,-134],[22,-133],[1,-178]];for(let i=0;i<n;i++)pumpkin(...S[i],.88);
+  cut(rect(-78,-58,156,40,6,1.5),n||R.x0<300?'#d8455c':HC.teal,{sh:8,edge:3});line([[-64,-38],[64,-38]],HC.glow,5);for(const q of[-48,48]){cut(blob(q,-15,20,20,q+70,.008,30),'#3a2a20',{sh:5,edge:3});g.save();g.translate(q,-15);g.rotate(d/19+flat/19);oval(0,0,8,8,HC.glow);for(let i=0;i<4;i++){g.rotate(Math.PI/2);line([[0,0],[0,-15]],'#8a6a4a',2.5)}g.restore()}});return[x,y,a]}
+/* rolling: slow at first, then faster and faster, and a stop on the grass */
+const roll=(t,a,T)=>{const s=(t-a)/T;return s<=0?0:s<1?s*s:1+.72*(1-Math.exp(-2.4*(s-1)))};
+const T0=1.55,T1=1.34;
+function scene(t){hollow(t,{day:1,ground:'grass'});const q=beat(t),pm=talk('wick',q),hm=talk('hop',q),end=step(t,E.end,.6);
+ let P=PW(q,pm,{lx:1,ly:.1}),F=PH(q,hm,{lx:-1,ly:0}),j=0;
+ if(during(t,C.open.a,C.why.a)){F.arm=1;F.smile=1.4;[j,F.sq]=hopOf(q,C.open.a,6,20)}
+ if(during(t,C.why.a,C.heavy.a))P.armR=.6;
+ if(during(t,C.heavy.a,C.fair.a)){F.arm=.9;F.brow=-.6;F.smile=1.3}
+ if(during(t,C.fair.a,C.think.a)){P.armR=.8;F.smile=.3}
+ if(during(t,C.think.a,E.askEnd)){P.lx=0;P.ly=0;P.armL=P.armR=.6;P.r+=.04;if(t>E.ask){P.armL=P.armR=.05;P.lx=Math.sin(q*.9)>0?.8:.2}F.lx=Math.sin(q*1.3)>0?-1:-.3;F.ly=.1}
+ if(during(t,C.go.a,E.go)){P.armR=t>C.go.p[2]-.1?1:.7;P.flame=1.3;F.arm=.6;F.blink=false}
+ if(during(t,E.go,C.tie.a)){const u=roll(t,E.go,T0);P.ly=mix(-.2,.5,cl(u));F.ly=mix(-.3,.7,cl(u));F.lx=mix(-1,-.6,cl(u));F.arm=1;F.blink=false;[j]=hopOf(q,E.go,7,10)}
+ if(during(t,C.tie.a,C.pull.a)){F.brow=1.1;F.arm=.8;F.ly=.6;F.blink=false;F.smile=-.4;P.ly=.4}
+ if(during(t,C.pull.a,C.yes.a)){F.brow=-.6;F.arm=.8;F.smile=-.2}
+ if(during(t,C.yes.a,C.how.a)){P.armR=pm>.05?.9:.4;F.smile=.1;F.lx=-1;P.flame=t>E.even?1.35:1}
+ if(during(t,C.how.a,C.steep.a)){F.brow=.7;F.arm=.6}
+ if(during(t,C.steep.a,E.go2)){P.armR=.9;P.wag=1;F.smile=1.3;F.ly=-.3;F.arm=.5}
+ if(during(t,E.go2,C.moral.a)){F.arm=1;F.smile=1.5;F.blink=false;[j,F.sq]=hopOf(q,E.go2,7,22);P.lx=1;P.ly=.4;P.happy=t>C.win.a+.3}
+ if(during(t,C.moral.a,E.end)){F.lx=0;F.ly=0;F.arm=.6}
+ if(t>=E.end){P.lx=during(t,C.turn.p[1],C.turn.p[2]-.2)?1:0;P.armR=.7;P.wag=.6;F.smile=1.2;F.arm=.5}
+ wick(118,430,3.2,P,q);frog(1156,430,3.5,F,j);
+ /* the carts go back up while they talk about it */
+ const back=step(t,C.pull.a-.1,.9),half=.42,up2=step(t,C.steep.a-.2,.8);
+ let u1=roll(t,E.go,T0),u2=u1;if(t>=C.pull.a-.1){u1=u2=mix(mix(u1,half,back),0,up2)}if(t>=E.go2){u1=roll(t,E.go2,T0);u2=roll(t,E.go2,T1)}if(t>=C.moral.a-1.3){const k=step(t,C.moral.a-1.3,.9);u1=mix(u1,0,k);u2=mix(u2,0,k)}if(t>=C.moral.p[1]-.2)u1=u2=roll(t,C.moral.p[1]-.2,T0);if(t>=E.end-.05){u1=mix(u1,0,end);u2=mix(u2,0,end)}
+ const n=t>=E.dbl?6:3,N=NEAR(t);
+ ramp(FAR);flag(1020,500,.9);const a=cart(FAR,u1,0);ramp(N);const b=cart(N,u2,n,t>=E.dbl?mix(1.1,1,step(t,E.dbl,.3)):1);flag(892,592);
+ /* the pull of gravity along the ramp: a big arrow for the heavy cart, a small one for the light one */
+ const ak=step(t,E.pullA,.5)*(1-step(t,C.how.a-.2,.3));if(ak>0){const ar=(c,L,w)=>{const x=c[0]+84*Math.cos(c[2])+30*Math.sin(c[2]),y=c[1]+84*Math.sin(c[2])-34*Math.cos(c[2]);arrow(x,y,x+L*Math.cos(c[2]),y+L*Math.sin(c[2]),w,'#1f6fc0',ak)};ar(b,196,30);ar(a,84,15)}}
+const lab=(s,x,y,k,c,z=30)=>at(x,y,k,(hash(x+y)-.5)*.05,()=>{g.font=`${FW} ${z}px ${FONT}`;const w=g.measureText(s).width;cut(rect(-w/2-16,-z*.8,w+32,z*1.6,x|0,1.5),c,{sh:7});text(s,0,3,z)});
+function over(t){HEAD('The Great Cart Race',106,660,popk(t,.1)*(1-step(t,C.open.a-.3,.3)));
+ const f=1-step(t,E.ask-.2,.25);if(f>0){lab('heavy',322,206,popk(t,E.load)*f,SUN,34);lab('empty',640,196,popk(t,E.empty)*f,'#fffdf6',34)}
+ if(t>=E.ask&&t<E.askEnd+.3){const o=1-step(t,E.askEnd,.3);sign([['Which cart gets down first?',42]],700,64,popk(t,E.ask)*o);sign([['Hoppy’s',36]],716,160,popk(t,E.ask+.5)*o,-.04,SUN);sign([['Wick’s',36]],886,160,popk(t,E.ask+.8)*o,.03,SUN);sign([['Both together',36]],850,246,popk(t,E.ask+1.1)*o,-.02,SUN)}
+ const e=1-step(t,C.how.a-.2,.25);if(e>0){lab('bigger pull',372,572,popk(t,E.pullA+.2)*e,'#cfe6fb',32);lab('harder to move',606,572,popk(t,E.hard)*e,SUN,32);
+  lab('smaller pull',800,212,popk(t,E.pullA+.6)*e,'#cfe6fb',32);lab('easier to move',1010,276,popk(t,E.hard+.5)*e,SUN,32);if(t>=E.even)sign([['It evens out!',46]],800,100,popk(t,E.even)*e,-.02)}
+ const s=1-step(t,C.moral.a-.4,.25);if(s>0&&t>=E.tilt&&t<C.moral.a-1.3)lab('steeper',310,140,popk(t,E.tilt+.3)*s,SUN,36);
+ const m=1-step(t,E.end-.05,.25);if(t>=C.moral.a-.1&&m>0){sign([['Heavy and light',54]],600,84,popk(t,C.moral.a)*m,-.02);sign([['roll down together.',54]],700,182,popk(t,C.moral.p[1])*m,.012,SUN)}
+ if(t>=E.end)sign([['Your turn!',42,RED],[t>=E.dbl?'6 pumpkins now. Which cart gets down first?':'The ramps are the same again.',34]],700,mix(-120,104,step(t,E.end,.6)),1)}
+window.SCENE={scene,over,cam:[[C.tie.a-.2,960,440,1.35],[C.pull.a-.2,640,360,1]]};
+start();
+</script>

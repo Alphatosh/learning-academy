@@ -1,5 +1,5 @@
 /* The films and the lessons they belong to, played in a pretend browser (jsdom), so it runs without Chromium.
-   Run from the repo root:  node videos/tests/films.js     (needs jsdom: npm install jsdom@26, or in /tmp/hv/node_modules)
+   Run from the repo root:  node videos/tests/films.js [film id, to play just that lesson]     (needs jsdom: npm install jsdom@26, or in /tmp/hv/node_modules)
    Checks: every film's guess, end question, times and files agree; its lesson exists and names it; a lesson offers its film the
    first time and not again; the film stops for the guess and asks its question at the end; a child who slips twice is offered
    the part that helps, and comes back to the same question; the library shows every film. */
@@ -9,7 +9,7 @@ const {JSDOM,ResourceLoader,VirtualConsole}=need('jsdom');
 const ROOT=path.join(__dirname,'../..'),BASE='http://academy.test/learning-academy/';
 class Loader extends ResourceLoader{fetch(url){if(!url.startsWith(BASE)||/\.(mp4|jpg|png)/.test(url))return Promise.resolve(Buffer.from(''));
   try{return Promise.resolve(fs.readFileSync(path.join(ROOT,decodeURIComponent(url.slice(BASE.length).split(/[?#]/)[0]))))}catch(e){return Promise.resolve(Buffer.from(''))}}}
-let fails=0;const ok=(c,m)=>{if(c)console.log('  ok  '+m);else{fails++;console.log('  FAIL '+m)}},sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let fails=0;const only=process.argv[2],mine=v=>!only||v.id===only;const ok=(c,m)=>{if(c)console.log('  ok  '+m);else{fails++;console.log('  FAIL '+m)}},sleep=ms=>new Promise(r=>setTimeout(r,ms));
 global.window={};const V=require('../videos.js');delete global.window;
 const store={'academy-profiles':JSON.stringify({v:1,list:[{id:'p1',avatar:'fox',name:''},{id:'p2',avatar:'owl',name:''}],current:'p1',next:3,adopted:{}})};
 async function open(page,hash,player,said=[]){const html=fs.readFileSync(path.join(ROOT,page),'utf8'),vc=new VirtualConsole();vc.on('jsdomError',e=>{if(!/Not implemented/.test(e.message)){fails++;console.log('  FAIL '+page+': '+(e.detail||e))}});
@@ -38,7 +38,7 @@ const click=async e=>{e.click();await sleep(40)};
     ok(!/\bPip\b/.test(JSON.stringify(v)+src(`videos/make/${v.id}/film.py`)),`${v.id}: Wick is in it, not Pip`);
     const page=path.join('videos',v.lesson.href.split('#')[0]);ok(fs.existsSync(path.join(ROOT,page)),`${v.id}: its lesson's page exists`)}
 
-  for(const v of V.filter(v=>/math-arcade\/lab/.test(v.lesson.href))){const id=v.lesson.href.split('#')[1],page='math-arcade/lab/index.html';console.log(`${v.title} in ${id}`);
+  for(const v of V.filter(v=>mine(v)&&/math-arcade\/lab/.test(v.lesson.href))){const id=v.lesson.href.split('#')[1],page='math-arcade/lab/index.html';console.log(`${v.title} in ${id}`);
     const said=[];let w=await open(page,'#'+id,'p1',said),d=w.document,$=s=>d.querySelector(s);
     ok((w.Lab.LESSONS.find(l=>l.id===id)||{}).video===v.id,'the lesson names its film');
     ok($('.fm-pic')&&$('.lp-tutor').hidden&&!said.length,'offers the film first, and nobody talks over it');
@@ -62,6 +62,33 @@ const click=async e=>{e.click();await sleep(40)};
     await click($('.fm-try'));ok(!$('.fm-ov')&&$('.lp-b').textContent===words&&($('.lp-done')||$('.lp-ctl .choice')),'back to the same question');w.close();
 
     w=await open(page,'#'+id,'p2');d=w.document;ok($('.fm-pic'),'another player is offered the film');await click($('.fm-skip'));ok(!$('.fm-pic')&&$('.lp-b')&&!(store['films-p2.seen']||'').includes(v.id),'and can skip it');w.close()}
+
+  /* the rooms with levels: the film comes before the level's first Learn card, and again after two wrong answers */
+  const LVLS={'physics-lab':'phys','chemistry-lab':'chem','code-quest':'code','science-explorers':'sci','measure-lab':'meas'};
+  for(const v of V.filter(v=>mine(v)&&!/math-arcade/.test(v.lesson.href))){const [page,n]=path.join('videos',v.lesson.href).split('#'),save=LVLS[page.split('/')[0]];console.log(`${v.title} in ${page.split('/').slice(0,2).join(', ')}, level ${n}`);
+    store[`${save}-p1.unlock`]=store[`${save}-p2.unlock`]='true';
+    const said=[];let w=await open(page,'#'+n,'p1',said),d=w.document,$=s=>d.querySelector(s);
+    ok(w.Film.here()&&w.Film.here().id===v.id&&$('#stage .fm-pic'),'offers the film before the level');ok(!said.length,'and nobody talks over it');
+    await click($('.fm-yes'));ok($('.fm-ov'),'the film plays');const e=at(w,v.pauseAt+.1);ok(e.paused&&!$('.fm-guess').hidden,'stops for the guess');await click($('.fm-guess .fm-c'));e.dispatchEvent(new w.Event('ended'));
+    await click($('.fm-try'));ok(!$('.fm-ov')&&!$('#stage .fm-pic')&&$('#stage .ltabs'),'then the level starts');ok($('.lnext .fm-see'),'with the film a tap away');
+    w.location.hash='#1x';await sleep(30);w.location.hash='#'+n;await sleep(60);ok(!$('.fm-pic')&&$('#stage .ltabs'),'and it isn’t offered again');
+    await click($('.lnext .fm-see'));ok($('.fm-ov'),'the button opens it');w.location.hash=`#${n}-practice`;await sleep(80);ok(!$('.fm-ov')&&!$('main').inert&&$('#stage .prompt,#game .prompt'),'going to the practice puts the film away');
+    const until=async(f,ms=9000)=>{for(const t=Date.now();Date.now()-t<ms;await sleep(25)){const x=f();if(x)return x}return null};
+    /* one wrong answer, whatever the room asks */
+    const wrong=async()=>{const s=q=>[...d.querySelectorAll('#stage '+q)].filter(b=>!b.disabled&&!b.closest('[hidden]'));
+      if($('#pad')){await click($('#clear'));await click(s('[data-d="up"]')[0]||s('[data-d="down"]')[0]);await click($('#run'));return!!await until(()=>$('.msg.oops'))}
+      for(let k=0;k<40;k++){const before=$('#stage').textContent;
+        if($('#done')&&!$('#done').hidden){await click($('#again'));continue}   // the reasons are shuffled, so every tap can be lucky: practise again
+        const c=s('[data-v]'),chk=$('#chk');   // chk: a plank to make the right length, answered as it stands
+        if(c.length||chk){await click(chk||c[k%c.length]);await until(()=>$('#go')||$('.yes'));if($('#go'))return true;await until(()=>$('#stage').textContent!==before&&!$('.yes'));continue}
+        const g=s('.gpick')[0];if(!g)return false;await click(g);if($('#xTest')){await click($('#xTest'));await until(()=>s('.why').length);const y=s('.why');await click(y[k%y.length])}
+        if($('.why.miss')||$('.sorts .miss'))return true;const nx=$('#wNext')||$('#sNext');if(!nx)return false;await click(nx);await sleep(40)}return false};
+    const on=async()=>{const b=$('#go')||$('#wNext')||$('#sNext');if(b)await click(b);await sleep(40)};
+    ok(await wrong()&&!$('.fm-help'),'one slip: no film yet');await on();ok(await wrong()&&await until(()=>$('.fm-help'),1000),'two slips: the part of the film that helps');
+    if($('.fm-help')){const q=$('#stage').textContent;await click($('.fm-help'));let e=$('.fm video');ok(e&&!e.paused&&e.currentTime===v.part[0],'plays from the part that shows the idea');e=at(w,v.part[1]+.05);ok(e.paused,'and stops where it ends');
+      await click($('.fm-try'));ok(!$('.fm-ov')&&$('#stage').textContent===q,'back to the same question')}w.close();
+    w=await open(page,'#'+n,'p2');d=w.document;ok($('.fm-pic'),'another player is offered the film');await click($('.fm-skip'));ok(!$('.fm-pic')&&$('#stage .ltabs'),'and can skip it');
+    w.location.hash='#1x';await sleep(30);const other=n==='1'?'2':'1';w.location.hash='#'+other;await sleep(60);ok(!w.Film.here()&&!$('.fm-pic')&&!$('.fm-see'),'a level without a film is as it was');w.close()}
 
   console.log('The library');const w=await open('videos/index.html','','p1'),d=w.document;
   ok(d.querySelectorAll('.film').length===V.length,'shows every film');ok(d.querySelectorAll('.seen').length===Object.keys(JSON.parse(store['films-p1.seen'])).length,'and which ones were watched');

@@ -17,6 +17,8 @@
 <script src="voice/clips.js"></script>
 <script src="../../shared/academy.js"></script>
 <script src="../../shared/guide.js"></script>
+<script src="../../videos/videos.js"></script>
+<script src="../../shared/film.js"></script>
 <script src="float.js"></script>
 <script src="../../shared/fx.js"></script>
 <script src="../../shared/buddy.js"></script>
@@ -215,6 +217,7 @@ const tubHTML=(id,label)=>`<div class="tub" id="${id}" role="group" aria-label="
 
 /* ---------- Learn: Bea's line, picture cards to drop into the tub ---------- */
 function learn(pid){mode='learn';steps('learn');if(lv.n===4)return freeTub();
+  if(!pid&&Film.lesson($('#stage'),()=>learn()))return;   // its film first, the first time (shared/film.js)
   const pages=lv.learn,cur=pages.find(p=>p.id===pid)||pages[0],i=pages.indexOf(cur);
   $('#stage').innerHTML=`<div class="card">
     <div class="ltabs">${pages.map(p=>`<a href="#${lv.n}-learn-${p.id}"${p===cur?' aria-current="true"':''}><span aria-hidden="true" class="emo">${p.e}</span>${p.title}</a>`).join('')}</div>
@@ -224,6 +227,7 @@ function learn(pid){mode='learn';steps('learn');if(lv.n===4)return freeTub();
       <div class="pics">${cur.show.map(id=>`<button class="pcard" data-id="${id}" aria-label="${esc(F.ITEM[id].short)}">${P(id,'')}<span>${esc(F.ITEM[id].short)}</span></button>`).join('')}</div></div>
       <div>${tubHTML('lTub','A tub of water')}<p class="cap" id="lCap" aria-live="polite"></p></div></div>
     <div class="row lnext">${i>0?`<a class="btn alt" href="#${lv.n}-learn-${pages[i-1].id}">&larr; ${pages[i-1].title}</a>`:''}${i<pages.length-1?`<a class="btn acc" href="#${lv.n}-learn-${pages[i+1].id}">Next: ${pages[i+1].title} &rarr;</a>`:`<a class="btn" href="#${lv.n}-practice">Start practice &rarr;</a>`}</div></div>`;
+  Film.button($('.lnext'));
   const tub=Tub($('#lTub'),Math.min(4,cur.show.length));
   $('#lSay').onclick=()=>A.say(cur.say);
   $('#stage').querySelectorAll('.pcard').forEach(b=>b.onclick=()=>{const id=b.dataset.id,t=F.result(id)+' '+F.reason(id);
@@ -287,7 +291,7 @@ function experiment(box,q,onDone){let guess=null,missed=false;const one=q.kind==
       box.querySelectorAll('.why').forEach(x=>x.disabled=true);good.classList.add('good');
       if(!ok){missed=true;A.miss(q.skill);b.classList.add('miss');A.shake(b);Fx.wrong()}else Fx.right(done+1);
       $$('#wFb').innerHTML=`<p class="explain"><b>${missed?'Not quite. Here’s the reason:':'Yes!'}</b> ${esc(w.opts[w.a])}</p><div class="row" style="margin-top:12px;justify-content:center"><button class="btn acc" id="wNext">Next &rarr;</button></div>`;
-      A.say((missed?'Not quite. Here is the reason: ':'Yes! ')+w.opts[w.a]);$$('#wNext').focus({preventScroll:true});$$('#wNext').onclick=()=>onDone(!missed)}}}
+      A.say((missed?'Not quite. Here is the reason: ':'Yes! ')+w.opts[w.a]);if(missed)Film.slip($$('#wFb'));$$('#wNext').focus({preventScroll:true});$$('#wNext').onclick=()=>onDone(!missed)}}}
 
 /* Misses are cleared only for ideas answered right, with no slips, in this practice. */
 function finishPractice(){const got=A.trained(tokenId(),Object.keys(pr).filter(k=>pr[k]==='ok'),1);A.addStars(1);

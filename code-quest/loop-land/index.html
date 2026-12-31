@@ -18,6 +18,8 @@
 <script src="voice/clips.js"></script>
 <script src="../../shared/academy.js"></script>
 <script src="../../shared/guide.js"></script>
+<script src="../../videos/videos.js"></script>
+<script src="../../shared/film.js"></script>
 <script src="../shared/bolt.js"></script>
 <script src="../shared/runner.js"></script>
 <script src="puzzles.js"></script>
@@ -185,6 +187,7 @@ function puzzle(el,p,opt={}){
       else if(kind==='look'){const r=RN.run(p,prog),Lk=lookAt(p,prog,r);say(Lk.text,'oops');A.say(Lk.text);
         if(Lk.st){const tl=tileEl(q('#prog'),Lk.st.src);if(tl){tl.classList.remove('bad');void tl.offsetWidth;tl.classList.add('bad')}B.flash(Lk.st.from.x,Lk.st.from.y,2000)}hints()}
       else watchMe()};
+    if(fails>1&&Film.here())Film.help(Film.here().id,hb);   // after two tries that didn't work
     const cb=q('#cell');if(cb)cb.onclick=()=>{if(B.busy)return;if(loopKey())opt.useToken();else say('Your program already starts the best way. Keep going!','good');hints()}}
   const best=()=>RN.solveTiles(p,{counts,maxBody:MAXB});
   function watchMe(){const s=best();watched=true;sel=null;open=null;paint();if(opt.onWatch)opt.onWatch();

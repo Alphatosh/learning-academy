@@ -1,0 +1,65 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href=../../../shared/fonts/fonts.css><style>body{margin:0;background:#333}</style><canvas id=c width=1280 height=720></canvas>
+<script>window.THEME={font:'"Baloo 2",sans-serif',weight:'800',smooth:1,ink:'#173b66',strip:'#173b66',stripInk:'#fffdf6',dy:3,face:(w,x,y)=>capFace(w,x,y)}</script>
+<script src=timeline.js></script><script src=../shared/stage.js></script><script src=../shared/hollow.js></script><script src=../shared/acts.js></script><script>
+/* The Giant on the Wall, inside Wick's hollow. Seen from the side: Wick's glowing tail is the lamp, the wall is on the right. */
+const XW=1070,FY=604,S=3.3;                                        /* the wall's middle, the floor, and Hoppy's size */
+const lamp=px=>[px+26*3.6,FY-21*3.6];                              /* the light at the end of his tail */
+/* how much bigger than Hoppy the shadow is: straight lines from the lamp, past him, to the wall */
+const grow=(px,hx)=>(XW-lamp(px)[0])/(hx-lamp(px)[0]);
+const wallQ=()=>{const p=new Path2D();p.moveTo(888,92);p.lineTo(1300,-30);p.lineTo(1300,690);p.lineTo(888,548);p.closePath();return p};
+function room(t){const B=g.createLinearGradient(0,0,900,0);B.addColorStop(0,'#8a5c3a');B.addColorStop(1,'#6d4630');g.fillStyle=B;g.fillRect(0,0,W,H);
+ for(let i=0;i<7;i++)line([[i*150+30,0],[i*150+30,560]],'rgba(40,20,12,.28)',4);
+ /* a round window on the night, and a shelf */
+ cut(blob(470,170,92,92,5,.008,40),'#4d2f1c',{sh:10,edge:4});const w=blob(470,170,74,74,6,.008,40);g.fillStyle=HC.night;g.fill(w);g.save();g.clip(w);for(let i=0;i<12;i++)oval(400+hash(i+.3)*140,100+hash(i+.7)*110,1.8,1.8,'rgba(255,250,225,.8)');cut(blob(500,150,20,20,3,.012),'#fff3cd',{sh:0,edge:2});cut(hill([[380,232],[470,206],[600,226]]),'#2f6f6a',{sh:0,edge:2});g.restore();line([[470,97],[470,243]],'#4d2f1c',7);line([[397,170],[543,170]],'#4d2f1c',7);
+ cut(rect(60,190,250,16,9,1.5),'#4d2f1c',{sh:9,edge:3});for(const[x,h,c]of[[84,62,'#c2503a'],[104,74,'#2f6d9a'],[126,56,'#e0a93a'],[148,68,'#4f9c8e']])cut(rect(x,190-h,18,h,x,1),c,{sh:4,edge:2});cut(blob(230,164,26,26,8,.012),'#d9b27a',{sh:5,edge:2.5});cut(rect(216,128,28,14,7,1),'#b98548',{sh:3,edge:2});
+ /* the floor, and the wall that catches the shadow */
+ cut(poly([[-20,540],[888,548],[1300,690],[1300,740],[-20,740]],3,1.5),'#5a3823',{sh:0,edge:3});for(const y of[590,646,704])line([[-20,y],[1300,y+(y-560)*.3]],'rgba(25,12,8,.3)',3);
+ const Q=wallQ();cut(Q,'#d9ad74',{sh:12,edge:4});g.save();g.clip(Q);for(let i=0;i<5;i++)line([[930+i*84,60],[930+i*84,720]],'rgba(110,62,25,.16)',4);g.restore()}
+function shade(px,hx,F,jump){const M=grow(px,hx),[,ly]=lamp(px),k=S*M,fy=ly+(FY-jump-ly)*M,c='#5d3a33';
+ g.save();g.clip(wallQ());g.globalAlpha=.86;g.transform(.74,.2,0,1,XW,0);
+ g.translate(0,fy);g.scale(k,k);
+ const p=new Path2D(),el=(a,b,w,h,r=0)=>{const e=new Path2D();e.ellipse(a,b,w,h,r,0,7);p.addPath(e)};   /* one shape, so no part of it is darker */
+ for(const e of[[0,-15,22.5,16.8],[-10,-31,9,9],[10,-31,9,9],[-17,-1,10,5],[17,-1,10,5]])el(...e);
+ for(const q of[-1,1]){const a=q*(.5-((q>0?F.armR??F.arm:F.armL??F.arm)||0)*2.1);el(q*18-Math.sin(a)*9,-15+Math.cos(a)*9,3.8,11,a)}g.fillStyle=c;g.fill(p,'nonzero');g.restore();
+ /* and along the floor, from his feet to the wall */
+ const w=24*S*.5,W2=w*Math.min(M,3.4);g.save();g.globalAlpha=.4;g.fillStyle='#1d0f0c';g.beginPath();g.moveTo(hx-10,FY-7);g.lineTo(hx-10,FY+9);g.lineTo(Math.min(XW+W2*.5,1190),586+W2*.5);g.lineTo(Math.max(XW-W2*.9,900),552);g.closePath();g.fill();g.restore()}
+/* nine straight rays; the ones Hoppy stops end at him */
+const caught=hx=>{let n=0;for(let i=0;i<9;i++){const[lx,ly]=lamp(175),y=576-i*46;n+=ly+(y-ly)*(hx-lx)/(XW-lx)>FY-40.5*S}return n};
+function rays(px,hx,k){if(k<=0)return 0;const[lx,ly]=lamp(px);let n=0;for(let i=0;i<9;i++){const H=14+i*46,y=590-H,hy=ly+(y-ly)*(hx-lx)/(XW-lx),top=FY-40.5*S,stop=hy>top;n+=stop;const ex=stop?hx-62:XW,ey=stop?ly+(y-ly)*(hx-62-lx)/(XW-lx):y,x=mix(lx,ex,cl(k*1.6-i*.06)),y2=mix(ly,ey,cl(k*1.6-i*.06));
+  g.save();if(!stop)g.globalAlpha=.8;line([[lx,ly],[x,y2]],stop?'#ff9b52':'#fff0a8',stop?6:4);g.restore();if(stop&&k>.9)oval(ex,ey,8,8,RED)}return n}
+const pathH=t=>{const X=[[0,520],[E.go,905],[E.come,462],[E.end-.1,700]];let x=520;for(const[a,v]of X.slice(1))x=mix(x,v,step(t,a,a===E.end-.1?.6:1.9));return x};
+function scene(t){const q=beat(t);room(t);const hx=pathH(q),px=175,pm=talk('wick',q),hm=talk('hop',q),[lx,ly]=lamp(px);
+ let P=PW(q,pm,{tail:1,lx:.9,ly:.1,wag:0}),F=PH(q,hm,{lx:-.7,ly:0}),j=0;
+ const going=during(t,E.go,E.go+1.9)||during(t,E.come,E.come+1.9);
+ if(t<C.you.a){F.lx=1;F.ly=-.5;F.blink=false}if(during(t,C.giant.a,C.wave.a)){F.brow=1.1;F.arm=.8;F.r-=.05;if(hm>.05)[j]=hopOf(q,C.giant.a,9,8)}
+ if(during(t,C.wave.a,C.you.a)){P.armR=.5;P.lx=.6}if(during(t,C.wave.b,E.wave+1.5)||during(t,C.back.a,C.back.b)){F.arm=.5;F.armR=1.25+.22*Math.sin(q*13);F.armL=.1}
+ if(during(t,C.you.a,C.want.a)){F.lx=-.9;F.ly=0;P.armR=.7;P.wag=.7;F.smile=.4}
+ if(during(t,C.want.a,C.think.a)){F.arm=1;F.lx=t<E.walk?-.6:1;F.brow=-.6;if(t<E.walk)[j,F.sq]=hopOf(q,C.want.a,6,18)}
+ if(during(t,C.think.a,E.askEnd)){P.lx=0;P.ly=0;P.armL=.55;P.r+=.04;F.lx=.7;if(t>E.ask){P.armL=.05;P.lx=Math.sin(q*.9)>0?.7:0;F.lx=Math.sin(q*1.3)>0?.9:-.8}}
+ if(going){[j,F.sq]=hopOf(q,t<E.come?E.go:E.come,6,26);F.arm=.7;F.lx=t<E.come?.9:-.9}
+ if(during(t,E.go+1.9,C.line.a)){F.lx=1;F.ly=-.1;F.brow=1.1;F.smile=-.7;F.blink=false}
+ if(during(t,C.line.a,E.come)){F.lx=-.9;F.ly=.1;F.smile=0;P.armR=.6;P.lx=.9}
+ if(during(t,C.come.a,E.come+1.9)){P.armR=.8;P.wag=1}
+ if(during(t,E.come+1.9,C.lots.a)){F.lx=1;F.ly=-.8;F.arm=1;F.blink=false;[j,F.sq]=hopOf(q,C.huge.a,6,16)}
+ if(during(t,C.lots.a,C.roar.a)){F.lx=.8;F.ly=-.4;F.arm=.3}
+ if(during(t,C.roar.a,C.moral.a)){F.arm=.85+.15*Math.sin(q*10);F.brow=-1;F.lx=.8;F.ly=-.2;[j,F.sq]=hopOf(q,C.roar.a,5,20);P.happy=t>C.roar.b-.4;P.armL=P.armR=.5}
+ if(during(t,C.moral.a,E.end)){F.lx=0;F.ly=0;F.arm=.6}
+ if(t>=E.end){F.lx=-.8;F.arm=.3;P.lx=t>C.turn.p[2]?.9:0;P.ly=0;P.armR=.7;P.wag=.7}
+ /* the light on the wall and round Wick */
+ g.save();g.clip(wallQ());light(XW,470,520,'#ffe9a8',.8,'soft-light');g.restore();light(lx,ly,560,'#ffc766',.55,'soft-light');light(lx,ly,150,HC.glow,.55);
+ shade(px,hx,F,j);
+ wick(px,FY,3.6,P,q);light(lx,ly,60,'#fff3b8',.9);
+ const rk=Math.max(during(t,E.rays,E.come+.1)?step(t,E.rays,1.2):0,during(t,E.many,C.roar.a-.4)?step(t,E.many,1):0);
+ frog(hx,FY,S,F,j);rays(px,hx,rk);
+ /* your turn: Wick is the one who moves */
+ if(t>=E.step){const k=step(t,E.step,.5);arrow(px+120,FY-190,px+300,FY-190,26,RED,k);text('?',XW-40,170,120*popk(t,E.step+.3)+.01,INK)}}
+function over(t){HEAD('The Giant on the Wall',92,600,popk(t,.1)*(1-step(t,C.giant.a-.3,.3)));
+ if(t>=E.ask&&t<E.askEnd+.3){const o=1-step(t,E.askEnd,.3);sign([['By the wall, his shadow will…',40]],560,92,popk(t,E.ask)*o);
+  sign([['Get bigger',36]],330,214,popk(t,E.ask+.5)*o,-.04,SUN);sign([['Get smaller',36]],580,214,popk(t,E.ask+.8)*o,.03,SUN);sign([['Stay the same',36]],520,312,popk(t,E.ask+1.1)*o,-.02,SUN)}
+ const a=1-step(t,E.come-.2,.25);if(t>=E.few&&a>0)sign([[`only ${caught(905)} rays stopped`,36]],560,300,popk(t,E.few)*a,-.02,SUN);
+ const b=1-step(t,C.roar.a-.35,.25);if(t>=E.many+.9&&b>0)sign([[`${caught(462)} rays stopped`,36]],560,300,popk(t,E.many+.9)*b,-.02,SUN);
+ const m=1-step(t,E.end-.05,.25);if(t>=C.moral.a-.1&&m>0){sign([['Closer to the light,',54]],480,96,popk(t,C.moral.a)*m,-.02);sign([['bigger shadow.',54]],560,194,popk(t,C.moral.p[1])*m,.012,SUN)}
+ if(t>=E.end)sign([['Your turn!',42,RED],['What if Wick walks closer to Hoppy?',36]],560,mix(-120,122,step(t,E.end,.6)),1)}
+window.SCENE={scene,over,cam:[[C.giant.a-.2,820,400,1.25],[C.wave.a-.3,640,360,1],[C.shrank.a-.3,900,440,1.4],[C.line.a-.3,640,360,1]]};
+start();
+</script>

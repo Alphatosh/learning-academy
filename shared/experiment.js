@@ -67,7 +67,7 @@ function experiment(box,item,kit,onDone){
       box.querySelectorAll('.why').forEach(x=>x.disabled=true);good.classList.add('good');
       if(!o.ok){missed=true;A.miss(kit.skill);b.classList.add('miss');A.shake(b);P.Sfx.play('oops')}else P.Sfx.play('good');
       $('#wFb').innerHTML=`<p class="explain"><b>${missed?'Not quite. Here’s the reason:':'Yes!'}</b> ${esc(right)}.</p><div class="row" style="margin-top:12px"><button class="btn acc" id="wNext">Next &rarr;</button></div>`;
-      SAY((missed?'Not quite. Here is the reason: ':'Yes! ')+right);$('#wNext').focus();$('#wNext').onclick=()=>onDone(!missed)}}
+      SAY((missed?'Not quite. Here is the reason: ':'Yes! ')+right);if(missed&&window.Film)Film.slip($('#wFb'));$('#wNext').focus();$('#wNext').onclick=()=>onDone(!missed)}}
 }
 function sort(box,item,kit,onDone){
   const choices=kit.choices(item),key=kit.outcome(item);let done=false;
@@ -86,5 +86,5 @@ function sort(box,item,kit,onDone){
     if(!right){A.miss(kit.skill);b.classList.add('miss');A.shake(b);P.Sfx.play('oops')}else P.Sfx.play('good');
     const ans=choices.find(c=>c.id===key).label;
     $('#sFb').innerHTML=says(`<p><b>${right?'Yes!':'Not quite.'}</b> ${right?'':`The answer is: ${esc(ans)}. `}${esc(why)}</p>`,right?'happy':'think')+`<div class="row" style="margin-top:12px"><button class="btn acc" id="sNext">Next &rarr;</button></div>`;
-    A.say((right?'Yes! ':'Not quite. The answer is: '+plain(ans)+'. ')+why);$('#sNext').focus();$('#sNext').onclick=()=>onDone(right)}}
+    A.say((right?'Yes! ':'Not quite. The answer is: '+plain(ans)+'. ')+why);if(!right&&window.Film)Film.slip($('#sFb'));$('#sNext').focus();$('#sNext').onclick=()=>onDone(right)}}
 return{experiment,sort}})();

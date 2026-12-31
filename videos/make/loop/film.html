@@ -1,0 +1,59 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href=../../../shared/fonts/fonts.css><style>body{margin:0;background:#333}</style><canvas id=c width=1280 height=720></canvas>
+<script>window.THEME={font:'"Baloo 2",sans-serif',weight:'800',smooth:1,ink:'#173b66',strip:'#173b66',stripInk:'#fffdf6',dy:3,face:(w,x,y)=>capFace(w,x,y)}</script>
+<script src=timeline.js></script><script src=../shared/stage.js></script><script src=../shared/hollow.js></script><script src=../shared/acts.js></script><script>
+/* A Hundred Hops, by the pond at dusk. scene(t) paints any moment. */
+const GAPX=150,X0=330,PY=566,WET={ground:'pond'};
+/* where Hoppy is, in hops from the first pad (0), and how high he is in the air */
+function hops(t){if(t>=E.end+.6){const L=1.15,s=(t-E.q)/L;return[0,0,s]}
+ if(t>=E.back)return[100,0];
+ if(t>=E.dash){const k=cl((t-E.dash)/(E.back-E.dash)),h=5+95*(k<.5?2*k*k:1-2*(1-k)*(1-k)),f=h%1;return[h,Math.sin(Math.PI*f)]}
+ let n=0,up=0;for(let i=1;i<=5;i++){const a=C['n'+i].a-.12;if(t>=a){const k=cl((t-a)/.42);n=i-1+ez(k);up=k<1?Math.sin(Math.PI*k):0}}return[n,up]}
+/* the pads slide past once he is hopping fast; the first bank is at the left, the far bank after pad 100 */
+const cam=h=>Math.max(0,h<=5?0:Math.min((h-5)*GAPX+Math.min(1,(h-5)/3)*270,(h-5)*GAPX+270));
+function pad(x,y,i){if(x<-120||x>1400)return;oval(x,y+11,72,18,'rgba(8,20,50,.3)');cut(blob(x,y,68,21,(i%7)+30,.02),i%3?'#5fb562':'#6fc16a',{sh:7,edge:3});line([[x,y],[x+58,y-9]],'#3f8c48',4);if(i%5===2){for(let a=0;a<5;a++)oval(x-38+7*Math.cos(a*1.26),y-10+5*Math.sin(a*1.26),6,4.5,'#ffd3e0',a*1.26);oval(x-38,y-11,4,3.4,HC.amber)}}
+function bank(x,dir){const p=new Path2D();p.moveTo(x-dir*900,470);p.lineTo(x-dir*60,474);p.quadraticCurveTo(x+dir*30,500,x+dir*6,560);p.quadraticCurveTo(x-dir*10,620,x-dir*70,740);p.lineTo(x-dir*900,740);p.closePath();cut(p,'#4a9a55',{sh:12,edge:4});for(let i=0;i<12;i++){const a=x-dir*(40+hash(i+.2)*200),b=500+hash(i+.7)*190;line([[a,b],[a-3,b-12]],'rgba(15,60,40,.45)',3);line([[a+6,b],[a+10,b-11]],'rgba(15,60,40,.45)',3)}}
+/* a loop card: how many times, and the words inside it */
+function card(x,y,k,n,words,lit=-1,s=1){at(x,y,k*s,0,()=>{const h=66+words.length*62+34,p=new Path2D();p.roundRect(-190,-h/2,380,h,22);cut(p,HC.warm,{sh:14,edge:4});text('🔁',0,0,.01);text(`Repeat ${n} times`,0,-h/2+36,34,'#fffdf6');
+ words.forEach((w,i)=>{const Y=-h/2+66+i*62,r=new Path2D();r.roundRect(-150,Y,300,52,14);cut(r,i===lit?SUN:'#fffdf6',{sh:4,edge:2});text(w,0,Y+28,32)})})}
+/* Hoppy's list: a long strip of paper that keeps going */
+function list(t){const n=[E.h1,E.h2,E.h3,E.h4].filter(a=>t>=a).length,roll=step(t,E.roll,1.4),off=1-step(t,E.once-.1,.3);if(!n||off<=0)return;
+ g.save();g.globalAlpha=off;const m=n+Math.round(roll*24),y0=108,W0=108,row=11;for(let r=0;r<=Math.floor((m-1)/row);r++){const c=Math.min(row,m-r*row),w=c*W0+30,x=52,y=y0+r*66-(r?0:0);cut(rect(x,y-28,w,60,r+3,1.5),'#fffdf6',{sh:9});for(let i=0;i<c;i++){const same=t>=E.same&&t<C.once.a?step(t,E.same+(i+r*row)*.03,.2):0;if(same>0){const p=new Path2D();p.roundRect(x+16+i*W0,y-19,W0-14,42,10);g.save();g.globalAlpha=off*same;g.fillStyle=SUN;g.fill(p);g.restore()}const k=r*row+i<4?popk(t,[E.h1,E.h2,E.h3,E.h4][r*row+i]):1;at(x+16+i*W0+(W0-14)/2,y+4,k,0,()=>text('hop,',0,0,32))}}g.restore()}
+function scene(t){hollow(t,WET);const q=beat(t),pm=talk('wick',q),hm=talk('hop',q),[h,up,lap]=hops(t),o=t>=E.end+.6?0:cam(h),end=step(t,E.end,.6);
+ let P=PW(q,pm,{lx:1,ly:.1}),F=PH(q,hm,{lx:-.8,ly:.1,arm:.2}),j=0;
+ if(t<C.many.a){F.lx=-.4;F.ly=-.8;F.arm=.35+.3*Math.abs(Math.sin(q*5))*(t>E.h1-.6);F.blink=false}
+ if(during(t,C.many.a,C.lots.a)){P.armR=.6}
+ if(during(t,C.lots.a,C.think.a)){F.arm=1;F.brow=.9;F.ly=-.6;F.smile=-.2}
+ if(during(t,C.think.a,E.askEnd)){P.lx=0;P.ly=0;P.armL=P.armR=.6;P.r+=.04;if(t>E.ask){P.armL=P.armR=.05;P.lx=Math.sin(q*.9)>0?.7:0}F.lx=Math.sin(q*1.3)>0?-.8:.3;F.ly=-.4}
+ if(during(t,C.look.a,C.n1.a)){P.armR=pm>.05?.9:.4;P.ly=-.4;P.flame=1.25;F.ly=-.7;F.lx=-.1}
+ if(during(t,C.n1.a,C.wow.a)){F.arm=up>.05?1:.4;F.lx=.5;F.ly=0;F.sq=up>.05?-.05:.07;P.lx=1;P.wag=.7}
+ if(during(t,C.wow.a,C.name.a)){F.arm=1;F.lx=-.7;[j,F.sq]=hopOf(q,C.wow.a,6,14)}
+ if(during(t,C.name.a,C.hund.a)){P.armR=.8;P.wag=1;F.lx=-1;F.smile=1}
+ if(during(t,C.hund.a,E.dash)){F.brow=-.6;F.arm=.9;F.lx=1;F.smile=1.4}
+ if(during(t,E.dash,E.back)){F.arm=.9;F.lx=1;F.ly=0;F.smile=1.4;F.blink=false;F.r=.08}
+ if(during(t,C.done.a-.2,C.home.a)){F.arm=t>C.done.p[2]-.1?1:.4;F.lx=0;F.smile=1.3}
+ if(during(t,C.home.a,C.moral.a)){F.brow=1;F.arm=.05;F.lx=t<C.home.p[1]?0:-1;F.smile=-.4;F.sq=.06}
+ if(during(t,C.moral.a,E.end)){F.lx=0;F.ly=0;F.arm=.6}
+ if(t>=E.end){P.lx=0;P.armR=.7;P.wag=.6;F.lx=-.5;F.arm=.3}
+ const fast=during(t,E.dash,E.back);
+ /* the two banks and the pads between them */
+ bank(238-o,1);for(let i=Math.max(0,Math.floor((o-500)/GAPX));i<Math.min(100,Math.floor((o-500)/GAPX)+16);i++){const x=X0+i*GAPX-o;pad(x,PY+Math.sin(i*1.2)*7+Math.sin(t*1.6+i)*2,i)}
+ if(o>13000)bank(X0+100*GAPX-o-92,-1);
+ if(138-o>-150)wick(138-o,566,3.3,P,q);
+ const hx=X0+h*GAPX-o,py=PY+(h>=99.5?0:Math.sin(Math.round(h)*1.2)*7);
+ if(end<1||t<E.end+.6){frog(Math.min(hx,X0+100*GAPX-o+10),py,3.3,F,Math.max(j,up*(fast?64:80)));
+  if(fast)for(let i=0;i<3;i++)line([[hx-120-i*26,py-90+i*34],[hx-190-i*40,py-90+i*34]],'rgba(255,255,255,.45)',6)}
+ else frog(X0+20,PY,3.3,F,0);
+ for(let i=0;i<5;i++)if(t<E.dash-.1)disc(X0+(i+1)*GAPX,PY+54,i+1,popk(t,C['n'+(i+1)].a,.3)*(1-step(t,C.hund.a-.2,.3)),i===4?HC.glow2:'#fffdf6',27);
+ }
+function over(t){HEAD('A Hundred Hops',112,640,popk(t,.1)*(1-step(t,C.open.a-.3,.3)));list(t);
+ const nx=1-step(t,E.once-.1,.3);if(t>=E.ask&&t<E.askEnd+.3){const o=1-step(t,E.askEnd,.3);sign([['Is there a shorter way?',46]],640,390,popk(t,E.ask)*o);sign([['Yes',38]],506,484,popk(t,E.ask+.5)*o,-.04,SUN);sign([['No, write them all',38]],800,484,popk(t,E.ask+.8)*o,.03,SUN)}
+ const c1=1-step(t,E.card-.05,.25);if(t>=E.once&&c1>0){sign([['hop',60]],500,190,popk(t,E.once)*c1,-.02);sign([['how many times?',44]],770,190,popk(t,E.times)*c1,.02,SUN)}
+ const g1=1-step(t,C.moral.a-.35,.25);if(t>=E.card&&g1>0){const n=t>=E.big?'100':'5',lit=C.n1.a<=t&&t<C.wow.a||during(t,E.dash,E.back)?0:-1;card(640,142,popk(t,E.card)*g1*(t>=E.big?mix(1.12,1,step(t,E.big,.3)):1),n,['hop'],lit)}
+ if(t>=E.name&&t<C.hund.a){sign([['a loop',50]],986,150,popk(t,E.name)*(1-step(t,C.hund.a-.3,.25)),.04,SUN)}
+ /* the count while he races, then his last three out loud */
+ if(t>=E.dash&&t<C.home.a+.2){const h=hops(t)[0],n=t>=E.back?(t>=C.done.p[2]?100:t>=C.done.p[1]?99:98):Math.max(6,Math.min(97,Math.floor(h)));at(1010,150,(1-step(t,C.home.a-.1,.25))*(t>=C.done.p[2]?1.2:1),0,()=>{cut(blob(0,0,72,68,3,.015,34),t>=C.done.p[2]?HC.glow2:'#fffdf6',{sh:10});text(String(n),0,6,62)})}
+ const m=1-step(t,E.end-.05,.25);if(t>=C.moral.a-.1&&m>0){sign([['Say it once.',56]],560,110,popk(t,C.moral.a)*m,-.02);sign([['Repeat it.',56]],700,212,popk(t,C.moral.p[1])*m,.012,SUN)}
+ if(t>=E.end){sign([['Your turn!',42,RED],['How many claps?',38]],400,mix(-120,118,step(t,E.end,.6)),1);card(900,196,popk(t,C.turn.p[1]),3,['hop','clap'],during(t,C.turn.p[2]-.1,C.turn.q[2])?0:during(t,C.turn.p[3]-.1,C.turn.q[3])?1:-1)}}
+window.SCENE={scene,over,cam:[]};
+start();
+</script>

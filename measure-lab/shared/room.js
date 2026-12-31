@@ -46,7 +46,9 @@ function steps(cur){const n=lv.n,s=[['learn','Learn','#'+n],['practice','Practic
   $('#steps').innerHTML=s.map(([k,t,h],i)=>`<a href="${h}"${k===cur?' aria-current="step"':''}><i>${i+1}</i>${esc(t)}</a>`).join('')}
 
 /* ---------- Learn ---------- */
-function learn(id){mode='learn';steps('learn');const cards=lv.learn,c=cards.find(x=>x.id===id)||cards[0],i=cards.indexOf(c);
+function learn(id){mode='learn';steps('learn');
+  if(!id&&window.Film&&Film.lesson($('#stage'),()=>learn()))return;   // its film first, the first time (shared/film.js)
+  const cards=lv.learn,c=cards.find(x=>x.id===id)||cards[0],i=cards.indexOf(c);
   $('#stage').innerHTML=`<div class="card">
     <div class="ltabs">${cards.map(x=>`<a href="#${lv.n}-learn-${x.id}"${x===c?' aria-current="true"':''}><span aria-hidden="true" class="emo">${x.e}</span>${esc(x.title)}</a>`).join('')}</div>
     <div class="lhead"><span class="milli-sm" aria-hidden="true">${M.milli(64,'')}</span><h2>${esc(c.title)}</h2></div>
@@ -54,6 +56,7 @@ function learn(id){mode='learn';steps('learn');const cards=lv.learn,c=cards.find
     ${c.try?`<p class="ltry">${esc(c.try)}</p>`:''}
     <div id="lPic" class="lpic"></div>
     <div class="row lnext">${i>0?`<a class="btn alt" href="#${lv.n}-learn-${cards[i-1].id}">&larr; ${esc(cards[i-1].title)}</a>`:''}${i<cards.length-1?`<a class="btn acc" href="#${lv.n}-learn-${cards[i+1].id}">Next: ${esc(cards[i+1].title)} &rarr;</a>`:`<a class="btn" href="#${lv.n}-practice">Start practice &rarr;</a>`}</div></div>`;
+  if(window.Film)Film.button($('.lnext'));
   cfg.learn(c,$('#lPic'),lv);
   const line=`${c.title}${/[?!]$/.test(c.title)?'':'.'} ${c.say}${c.try?' '+c.try:''}`;$('#lSay').onclick=()=>A.say(line);A.say(line)}
 
@@ -93,6 +96,7 @@ function answer(v,el){if(busy)return;quiet();busy=true;$('#tapH').hidden=true;
     const why=X.explain(q,v);
     $('#fb').innerHTML=`<p class="explain">Not quite. ${esc(why)}</p><button class="btn acc" id="go">Next &rarr;</button>`;
     A.say('Not quite. '+(X.explainSay?X.explainSay(q,v):why)+' Tap Next.');
+    if(window.Film)Film.slip($('#fb'));
     $('#go').onclick=()=>mode==='practice'&&done>=GOAL?finishPractice():nextQ();$('#go').focus({preventScroll:true})}}
 
 function finish(html,speak){['#qPrompt','#qAns','#fb','#note','#tapH'].forEach(s=>$(s).hidden=true);

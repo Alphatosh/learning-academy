@@ -84,7 +84,7 @@ def gather(sp,bits,leads,speed,again):
         for mark in (',','…') if len(bits)>1 else ('',):
             for v in (1,.93,1.06) if again else (1,):
                 for after in ('Look at that.','Can you see?','That is it.') if again else ('Then we go on.','That is it.'):
-                    if sum(r[0]<-38 for r in T)>=most:break
+                    if sum(r[0]<-38 for r in T)>=most or len(T)>=16:break
                     R=take(sp,bits,lead,after,speed*v,mark)
                     if R:T.append((R[1],R[0]))
     return sorted(T,key=lambda r:r[0])

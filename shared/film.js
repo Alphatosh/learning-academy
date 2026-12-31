@@ -8,6 +8,12 @@
      when they're stuck  Film.help(id, host)        a button that plays only the part that shows the idea (videos.js: part),
                                                     over the page, then goes back to the same question.
    and any time          Film.open(id)              from a "Watch the film" button of the room's own.
+
+   A room whose levels are #1, #2 … needs no film ids: the film is found by its lesson link in videos.js, so these do nothing on
+   a page or level without one, and a new film only needs its entry there and the two scripts on its page.
+     Film.lesson(host, go)   before the level's first Learn card: true if the film was offered, and then go() comes later
+     Film.button(host)       "Watch the film", under the Learn cards
+     Film.slip(host)         after each wrong answer: from the second one on, host gets the "See it in the film" button
    The film plays over the page, so nothing the child has done in the lesson is lost.
 
    Seen films are saved for each player on this device only: films-<player>.seen {film id: times}.
@@ -94,9 +100,11 @@ function open(id,o={}){const v=get(id);if(!v||box)return false;dress();hush();co
   document.body.appendChild(ov);const flow=document.documentElement.style.overflow;document.documentElement.style.overflow='hidden';
   const p=mount(id,ov.querySelector('.fm-host'),{part:o.part,try:words,onTry:()=>close()});
   const key=e=>{if(e.key==='Escape'){e.preventDefault();close()}};document.addEventListener('keydown',key);
-  function close(){if(!box)return;box=null;p.stop();document.removeEventListener('keydown',key);others.forEach(e=>{e.inert=false});document.documentElement.style.overflow=flow;ov.remove();
-    if(back&&back.isConnected&&back.focus)back.focus({preventScroll:true});if(o.onClose)o.onClose()}
-  box={close};ov.querySelector('.fm-x').onclick=close;p.start();p.el.focus({preventScroll:true});return true}
+  /* the Back button, or a link to somewhere else in the room: the film goes away and the room draws its new page */
+  const gone=()=>close(true);addEventListener('hashchange',gone);
+  function close(quiet){if(!box)return;box=null;p.stop();document.removeEventListener('keydown',key);removeEventListener('hashchange',gone);others.forEach(e=>{e.inert=false});document.documentElement.style.overflow=flow;ov.remove();
+    if(back&&back.isConnected&&back.focus)back.focus({preventScroll:true});if(o.onClose&&!quiet)o.onClose()}
+  box={close};ov.querySelector('.fm-x').onclick=()=>close();p.start();p.el.focus({preventScroll:true});return true}
 const close=()=>{if(box)box.close()};
 
 /* Before a lesson. True if the film was offered; go() then runs once, after the film or the skip. */
@@ -112,4 +120,12 @@ function first(id,host,go){const v=get(id);if(!v||seen(id)){go();return false}
 function help(id,host,onClose){const v=get(id);if(!v||!v.part||!host||host.querySelector('.fm-help'))return false;dress();
   const b=document.createElement('button');b.className='fm-b alt fm fm-help';b.style.marginTop='14px';b.innerHTML='<span aria-hidden="true">🎬</span> See it in the film';
   b.onclick=()=>open(id,{part:true,onClose});host.appendChild(b);return true}
-return{get,seen,mark,mount,open,close,first,help,frac}})();
+/* The film of the page and level we are on, if there is one */
+const here=()=>{const n=location.hash.slice(1).split('-')[0];if(!n||!HOME)return null;const page=location.pathname.replace(/\/$/,'/index.html');
+  return all().find(v=>{const u=new URL(v.lesson.href,HOME);return u.pathname===page&&u.hash==='#'+n})||null};
+const passed=new Set(),slips={};
+function lesson(host,go){const v=here();if(!v||passed.has(v.id)||seen(v.id))return false;passed.add(v.id);return first(v.id,host,go)}
+function button(host){const v=here();if(!v||!host)return;dress();const b=document.createElement('button');b.className='fm-b alt fm fm-see';
+  b.innerHTML='<span aria-hidden="true">🎬</span> Watch the film';b.onclick=()=>open(v.id);host.appendChild(b)}
+function slip(host){const v=here();if(!v)return;slips[v.id]=(slips[v.id]||0)+1;if(slips[v.id]>1)help(v.id,host)}
+return{get,seen,mark,mount,open,close,first,help,frac,here,lesson,button,slip}})();
