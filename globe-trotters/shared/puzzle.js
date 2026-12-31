@@ -6,7 +6,7 @@
    cfg: M (map data, as skye.js draws it), places {id:{w,col}}, ids (the pieces, in the order they come),
         joined (spots drawn with no borders between them, for Pros), fs (name size), under/over (extra drawing under and
         over the spots), lakeOver (lakes over the land, as on the Canada map), pinOf(id) (drawing beside a placed name),
-        label (the map's name for screen readers), and the page's hooks:
+        label (the map's name for screen readers), pre (how many pieces start in place: a head start), and the page's hooks:
         onNext(id, n, total) a new piece is in the tray; onPlace(id, slips) it went in; onMiss(id) a slip;
         onDone(slips) every piece is in. stop() calls the puzzle off (leaving the page).
    GeoPuzzle.lines(names) lists the lines a page says around it, for the recorded voice (names: what each piece is called aloud).
@@ -90,13 +90,19 @@ function start(box,c){
   const tapSpot=el=>{if(off||busy||drag||!el)return;if(el.dataset.r===id())place();else c.onSlip&&c.onSlip(slip())};
   svg.addEventListener('click',e=>tapSpot(e.target.closest('.pz-spot')));
   svg.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.pz-spot')){e.preventDefault();tapSpot(e.target.closest('.pz-spot'))}});
+  /* a head start: the first pieces are already in their places */
+  for(let i=0;i<(c.pre||0)&&cur<ids.length-1;i++){const k=id();$s('.pz-placed').insertAdjacentHTML('beforeend',edge(M.cont[k],'#1d1f24',2.6)+top(M.cont[k],P[k].col));
+    const sp=$s(`.pz-spot[data-r="${k}"]`);sp.setAttribute('tabindex','-1');sp.setAttribute('aria-label',P[k].w);sp.style.pointerEvents='none';
+    const L=M.label[k];if(L)$s('.pz-names').insertAdjacentHTML('beforeend',(c.pinOf?c.pinOf(k):'')+`<text x="${L[0]}" y="${L[1]}" text-anchor="middle" dominant-baseline="middle" paint-order="stroke" stroke="#ffffff" stroke-width="6" stroke-linejoin="round" fill="#1d1f24" font-size="${c.fs||24}" font-weight="800" font-family="'Baloo 2',Nunito,sans-serif">${esc(P[k].w)}</text>`);cur++}
   next();
   return{next,stop(){off=true},svg}}
 
 /* The puzzle screen a room shows (same in every room): the piece count, Skye and the question, the puzzle, and the
    "done" card with stars. r: A (Academy), stage (element), cfg for start(), sayName(id) (what the piece is called aloud),
    key (where the best stars are saved), skill(id) (the miss to count on a slip), stars(slips), title and doneLine
-   (the "done" card's heading and the line under it), after(fn) (moving on once the voice is quiet), buddy (Skye's SVG). */
+   (the "done" card's heading and the line under it), after(fn) (moving on once the voice is quiet), buddy (Skye's SVG),
+   and save(stars) for a room that keeps its own best stars (one puzzle per level): it returns {html, say, next} to add a
+   sticker, a line and a "Next" link ({href, name}) to the "done" card, and then key isn't used. */
 /* the puzzle's look, added to the page once */
 const CSS=`.pz{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .pz .pz-piece{transition:transform .32s ease;cursor:grab;touch-action:none;transform-origin:0 0;filter:drop-shadow(0 6px 6px rgba(0,0,0,.28))}
@@ -121,14 +127,14 @@ const A=r.A,$=s=>r.stage.querySelector(s),Bud=window.Buddy&&r.buddy?window.Buddy
     onPlace:id=>{face('happy');fx('right',placed++);A.say(r.cfg.places[id].w);r.after(()=>p.next(),A.reduce?700:1100)},
     onMiss:id=>A.miss(r.skill(id)),
     onSlip:hint=>{face('think',60000);fx('wrong');A.say(hint?HINT:SLIP)},
-    onDone:slips=>{const st=r.stars(slips);A.addStars(st);A.set(r.key,Math.max(A.get(r.key,0),st));
+    onDone:slips=>{const st=r.stars(slips);A.addStars(st);const ex=r.save?r.save(st)||{}:(A.set(r.key,Math.max(A.get(r.key,0),st)),{});
       ['#qPrompt','#pzCount','#pzHint'].forEach(k=>$(k).hidden=true);
       const d=$('#done'),ss=`star${st>1?'s':''}`;d.innerHTML=`<h2>${esc(r.title)}</h2><div class="bigstars" role="img" aria-label="${st} of 3 stars">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div>
-        <p>${esc(r.doneLine)} You earned ${st} ${ss}.${st<3?` ${esc(r.better)}`:''}</p>
-        <div class="row" style="justify-content:center"><button class="btn acc" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Back to Globe Trotters</a></div>`;
+        <p>${esc(r.doneLine)} You earned ${st} ${ss}.${st<3?` ${esc(r.better)}`:''}</p>${ex.html||''}
+        <div class="row" style="justify-content:center">${ex.next?`<a class="btn acc" href="${ex.next.href}">Next: ${esc(ex.next.name)} &rarr;</a>`:''}<button class="btn ${ex.next?'alt':'acc'}" id="again">Play again</button><a class="btn alt" href="#">All levels</a><a class="btn alt" href="../index.html">Back to Globe Trotters</a></div>`;
       d.hidden=false;A.confetti();fx('done');
       if(Bud){d.insertAdjacentHTML('afterbegin',Bud.html(r.buddy,'Skye the snow goose, dancing').replace('<button','<button id="doneBuddy" tabindex="-1"'));face('dance')}
-      A.say(`${r.title} You earned ${st} ${ss}.`);$('#again').onclick=()=>{r.again();r.stage.scrollIntoView({block:'start'})};d.scrollIntoView({block:'nearest'})}});
+      A.say(`${r.title} You earned ${st} ${ss}.`+(ex.say?' '+ex.say:''));$('#again').onclick=()=>{r.again();r.stage.scrollIntoView({block:'start'})};d.scrollIntoView({block:'nearest'})}});
   r.stage.scrollIntoView({block:'start'});return p}
 /* the "done" line said aloud, for the recorded voice */
 const doneLines=title=>[1,2,3].map(n=>`${title} You earned ${n} star${n>1?'s':''}.`);
