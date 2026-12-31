@@ -74,7 +74,11 @@ function start(box,c){
     const p=pt(e),L={x:(p.x-T.x)/T.s,y:(p.y-T.y)/T.s};drag={L,pid:e.pointerId,p0:p,moved:false};piece.classList.add('pz-drag');set({x:p.x-L.x,y:p.y-L.y,s:1})});
   piece.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.pid)return;const p=pt(e);if(Math.hypot(p.x-drag.p0.x,p.y-drag.p0.y)>8)drag.moved=true;set({x:p.x-drag.L.x,y:p.y-drag.L.y,s:1})});
   const up=e=>{if(!drag||e.pointerId!==drag.pid)return;const d=drag;drag=null;piece.classList.remove('pz-drag');
-    if(Math.hypot(T.x,T.y)<=tol)place();
+    /* close enough counts: the allowance is at least about a fingertip on screen, so a small phone screen isn't harder,
+       and letting go with the finger over the right spot counts too */
+    const r=svg.getBoundingClientRect(),u=r.width/svg.viewBox.baseVal.width||1,near=Math.max(tol,34/u);
+    const over=document.elementsFromPoint?document.elementsFromPoint(e.clientX,e.clientY).some(el=>el.classList&&el.classList.contains('pz-spot')&&el.dataset.r===id()):false;
+    if(Math.hypot(T.x,T.y)<=near||(d.moved&&over))place();
     else if(!d.moved){set(home);c.onTapPiece&&c.onTapPiece(id())}   // a tap on the piece: say the question again
     else c.onSlip&&c.onSlip(slip())};
   /* On a phone or tablet the browser would take a finger on the piece as scrolling the page and cancel the drag (touch-action
