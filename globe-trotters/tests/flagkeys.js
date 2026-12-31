@@ -29,7 +29,7 @@ const COL={CAN:'red white',USA:'red white blue',MEX:'green white red',CUB:'blue 
  MAR:'red green',DZA:'green white red',NGA:'green white',ETH:'green yellow red blue',KEN:'black red green white',COD:'blue red yellow',ZAF:'green',MDG:'white red green',
  TZA:'green blue black yellow',RUS:'white blue red',CHN:'red yellow',IND:'saffron white green blue',JPN:'white red',KOR:'white red blue black',SAU:'green white',
  IRN:'green white red',IDN:'red white',AUS:'blue white',NZL:'blue red white',PNG:'red black yellow white',BC:'blue white',AB:'blue',SK:'green gold red',MB:'red',
- ON:'red',QC:'blue white',NB:'gold red',NS:'white blue',PE:'gold red white',NL:'white blue red gold',YT:'green white blue',NT:'blue white',NU:'yellow white red blue'};
+ ON:'red',QC:'blue white',NB:'gold red',NS:'white blue',PE:'gold red white',NL:'white blue red gold',YT:'green white blue',NT:'blue white',NU:'gold white red blue'};
 for(const id of X.IDS){const f=X.F[id];for(const c of COL[id].split(' '))if(!new RegExp('\\b'+c+'\\b').test(f.look))fail(`${f.w}: the look sentence should name ${c}`);
   if(!f.look.startsWith(X.pos(id)))fail(`${f.w}: the look sentence should start with "${X.pos(id)}"`)}
 const CA={points:'11',colours:'red and white',birthday:'February 15, 1965'};
@@ -39,7 +39,7 @@ for(const f of X.FACTS)if(X.F[f.ans]&&X.F[f.ans].lv!==f.lv)fail(`${f.id}: its an
 
 /* ---------- 3. The questions ---------- */
 /* flags that also fit a look question: never offered as a wrong answer (checked again here from the descriptions) */
-const ALSO={'blue-yellow':['SWE'],'green-orange':['ITA'],'red-circle':['KOR'],'southern-cross':['NZL'],'red-stars':['AUS'],'green-star':['ETH'],'blue-white-red':['GBR','NOR'],'green-white-green':['DZA']};
+const ALSO={'blue-yellow':['SWE'],'green-orange':['ITA'],'red-circle':['KOR'],'southern-cross':['NZL'],'red-stars':['AUS'],'five-stars':['PNG'],'green-star':['ETH'],'blue-white-red':['GBR','NOR'],'green-white-green':['DZA']};
 for(const L of X.LEVELS)for(const band of ['rookie','pro']){const ids=X.idsOf(L.n,band);
   if(band==='rookie'&&ids.length!==6)fail(`level ${L.n}: Rookies should get 6 flags`);
   for(const type of L.types){let last=null;for(let i=0;i<3000;i++){const q=X.question({type,lv:L.n,band,n:4,last});

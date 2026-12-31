@@ -128,7 +128,7 @@ a.lvl:hover{border-color:var(--accent)}
       <div class="seg" id="band"><button data-b="rookie">Rookies (5–7): 6 flags a level</button><button data-b="pro">Pros (8–11): all of them</button></div></div>
     <div class="pick" id="pick"></div>
     <div class="levels" id="levels"></div>
-    <p class="muted" style="margin-top:22px">Grown-ups: every question is read aloud, so Rookies don't need to read: they hear a name and pick the flag. Each flag is described by what it looks like. What a flag stands for is given only where the country says so itself (Canada's and the United States'). Levels open in order; you can unlock them all at the bottom of the <a href="../index.html">Globe Trotters page</a>.</p>
+    <p class="muted" style="margin-top:22px">Grown-ups: every question is read aloud, so Rookies don't need to read: they hear a name and pick the flag. Each flag is described by what it looks like. What a flag stands for is given only where the country says so itself (Canada's and the United States', and the Southern Cross on Australia's and New Zealand's). Levels open in order; you can unlock them all at the bottom of the <a href="../index.html">Globe Trotters page</a>.</p>
   </section>
 
   <section id="vLevel" hidden>
@@ -215,10 +215,10 @@ function nextQ(){busy=false;skyeFace('idle');
   if(mode==='practice'){const ts=X.typesFor(lv);q=X.question({type:ts[qi%ts.length],lv:lv.n,n:4,last,band:band()});qi++}
   else q=X.parade({lv:lv.n,band:band(),last});
   last=q.key;$('#qText').textContent=q.ask;
-  $('#qFlag').innerHTML=q.flag?`<div class="${mode==='play'?'goby':''}">${img(q.flag,'flag bigflag'+(mode==='play'?' wave':''),q.type==='fact'?'Canada\'s flag':'A flag')}</div>`:'';
+  $('#qFlag').innerHTML=q.flag?`<div class="${mode==='play'?'goby':''}">${img(q.flag,'flag bigflag'+(mode==='play'?' wave':''),q.type==='fact'?'Canada\'s flag':X.desc(q.flag))}</div>`:'';
   const pics=q.choices.some(o=>o.flag);
   $('#qCh').className='choices '+(pics?'flags'+(q.choices.length===3?' three':''):'big');
-  $('#qCh').innerHTML=q.choices.map((o,i)=>o.flag?`<button class="choice fl" data-v="${o.id}" aria-label="Flag ${i+1}: ${esc(X.F[o.id].col.join(', '))}">${img(o.flag)}</button>`
+  $('#qCh').innerHTML=q.choices.map((o,i)=>o.flag?`<button class="choice fl" data-v="${o.id}" aria-label="Flag ${i+1}: ${esc(X.desc(o.id))}">${img(o.flag)}</button>`
     :`<button class="choice nm" data-v="${esc(o.id)}" aria-label="${esc(o.w)}"><span aria-hidden="true">${esc(o.w)}</span></button>`).join('');
   $('#fb').innerHTML='';
   const f=$('#qCh button');if(f&&kb)f.focus({preventScroll:true});speakQ()}

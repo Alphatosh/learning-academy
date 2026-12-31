@@ -60,27 +60,29 @@ const LIST=[
  {id:'KOR',lv:4,w:'South Korea',col:['white','red','blue','black'],look:'South Korea\'s flag is white, with a red and blue circle and four black patterns of lines.'},
  {id:'SAU',lv:4,w:'Saudi Arabia',col:['green','white'],look:'Saudi Arabia\'s flag is green, with white writing and a sword.'},
  {id:'IRN',lv:4,w:'Iran',col:['green','white','red'],look:'Iran\'s flag has green, white and red stripes going across, with a red emblem in the middle.'},
- {id:'IDN',lv:4,w:'Indonesia',col:['red','white'],look:'Indonesia\'s flag is red on top and white on the bottom.'},
+ {id:'IDN',lv:4,w:'Indonesia',rk:1,col:['red','white'],look:'Indonesia\'s flag is red on top and white on the bottom.'},
  {id:'AUS',lv:4,w:'Australia',rk:1,col:['blue','red','white'],look:'Australia\'s flag is blue, with the Union Jack, a big white star and the stars of the Southern Cross.'},
- {id:'NZL',lv:4,w:'New Zealand',rk:1,col:['blue','red','white'],look:'New Zealand\'s flag is blue, with the Union Jack and four red stars edged in white.'},
+ {id:'NZL',lv:4,w:'New Zealand',col:['blue','red','white'],look:'New Zealand\'s flag is blue, with the Union Jack and four red stars edged in white.'},
  {id:'PNG',lv:4,w:'Papua New Guinea',col:['red','black','yellow','white'],look:'Papua New Guinea\'s flag is red and black, with a yellow bird of paradise and white stars.'},
  /* 5. Canada's provinces and territories */
  {id:'BC',lv:5,w:'British Columbia',rk:1,col:['red','white','blue','gold'],look:'British Columbia\'s flag has the Union Jack on top, a setting sun, and blue and white wavy lines.'},
  {id:'AB',lv:5,w:'Alberta',rk:1,col:['blue','gold'],look:'Alberta\'s flag is blue, with the province\'s shield in the middle.'},
  {id:'SK',lv:5,w:'Saskatchewan',rk:1,col:['green','gold','red'],look:'Saskatchewan\'s flag is green on top and gold on the bottom, with a shield and a red lily.'},
- {id:'MB',lv:5,w:'Manitoba',rk:1,col:['red','white','blue'],look:'Manitoba\'s flag is red, with the Union Jack and the province\'s shield with a bison.'},
+ {id:'MB',lv:5,w:'Manitoba',col:['red','white','blue'],look:'Manitoba\'s flag is red, with the Union Jack and the province\'s shield with a bison.'},
  {id:'ON',lv:5,w:'Ontario',rk:1,col:['red','white','blue','green'],look:'Ontario\'s flag is red, with the Union Jack and the province\'s shield.'},
  {id:'QC',lv:5,w:'Quebec',rk:1,col:['blue','white'],look:'Quebec\'s flag is blue, with a white cross and four white fleurs-de-lis.'},
  {id:'NB',lv:5,w:'New Brunswick',col:['gold','red','blue','white'],look:'New Brunswick\'s flag has a gold lion on red, and an old sailing ship on the waves.'},
- {id:'NS',lv:5,w:'Nova Scotia',col:['white','blue','gold','red'],look:'Nova Scotia\'s flag is white, with a blue cross shaped like an X and a shield in the middle.'},
+ {id:'NS',lv:5,w:'Nova Scotia',col:['white','blue','gold','red'],look:'Nova Scotia\'s flag is white, with a big blue X from corner to corner and a shield in the middle.'},
  {id:'PE',lv:5,w:'Prince Edward Island',col:['red','white','gold','green'],look:'Prince Edward Island\'s flag has a gold lion, a big oak tree and three small ones, and a red and white border.'},
  {id:'NL',lv:5,w:'Newfoundland and Labrador',col:['white','blue','red','gold'],look:'Newfoundland and Labrador\'s flag is white, with blue, red and gold shapes like an arrow.'},
  {id:'YT',lv:5,w:'Yukon',col:['green','white','blue'],look:'Yukon\'s flag has green, white and blue stripes going up and down, with the territory\'s coat of arms.'},
  {id:'NT',lv:5,w:'Northwest Territories',pos:'The Northwest Territories\' flag',col:['blue','white'],look:'The Northwest Territories\' flag is blue and white, with the territory\'s shield in the middle.'},
- {id:'NU',lv:5,w:'Nunavut',col:['yellow','white','red','blue'],look:'Nunavut\'s flag is yellow and white, with a red inuksuk and a blue star.'}];
+ {id:'NU',lv:5,w:'Nunavut',rk:1,col:['gold','white','red','blue'],look:'Nunavut\'s flag is gold and white, with a red inuksuk and a blue star.'}];
 const F=Object.fromEntries(LIST.map(x=>[x.id,x]));
 const IDS=LIST.map(x=>x.id);
-const pos=id=>F[id].pos||F[id].w+'\'s flag',lpos=id=>{const p=pos(id);return p.startsWith('The ')?'the'+p.slice(3):p};
+const pos=id=>F[id].pos||F[id].w+'\'s flag',
+/* what a flag looks like without its name, for screen readers ("A flag that is white, with a red circle in the middle.") */
+desc=id=>'A flag that'+F[id].look.slice(pos(id).length).replace(/^, the Union Jack,/,''),lpos=id=>{const p=pos(id);return p.startsWith('The ')?'the'+p.slice(3):p};
 /* the name in a sentence: the United States, the United Kingdom, the Democratic Republic of the Congo, the Northwest Territories */
 const THE=new Set(['USA','GBR','COD','NT']);
 const the=id=>(THE.has(id)?'the ':'')+F[id].w;
@@ -114,7 +116,7 @@ const FACTS=[
  {id:'eagle-eg',lv:3,ask:'Which flag has red, white and black stripes and a golden eagle?',ans:'EGY',why:'Egypt\'s flag has a golden eagle.'},
  /* Asia and Oceania */
  {id:'red-circle',lv:4,ask:'Which flag is white with a red circle?',ans:'JPN',not:['KOR'],why:'Japan\'s flag is white with a red circle.'},
- {id:'five-stars',lv:4,ask:'Which flag is red with five yellow stars?',ans:'CHN',why:'China\'s flag is red with five yellow stars.'},
+ {id:'five-stars',lv:4,ask:'Which flag is red with five yellow stars?',ans:'CHN',not:['PNG'],why:'China\'s flag is red with five yellow stars.'},
  {id:'wheel',lv:4,ask:'Which flag has a blue wheel in the middle?',ans:'IND',why:'India\'s flag has a blue wheel in the middle.'},
  {id:'red-white',lv:4,ask:'Which flag is red on top and white on the bottom?',ans:'IDN',why:'Indonesia\'s flag is red on top and white on the bottom.'},
  {id:'southern-cross',lv:4,ask:'Which flag has the Union Jack and a big white star with seven points?',ans:'AUS',not:['NZL'],pro:1,why:'Australia\'s flag has a big white star with seven points.'},
@@ -128,7 +130,7 @@ const FACTS=[
  {id:'bison',lv:5,ask:'Which flag has a shield with a bison?',ans:'MB',why:'Manitoba\'s flag has a shield with a bison.'},
  {id:'ship',lv:5,ask:'Which flag has an old sailing ship on the waves?',ans:'NB',why:'New Brunswick\'s flag has an old sailing ship.'},
  {id:'oak',lv:5,ask:'Which flag has a big oak tree and three small ones?',ans:'PE',pro:1,why:'Prince Edward Island\'s flag has a big oak tree and three small ones.'},
- {id:'x-cross',lv:5,ask:'Which flag has a blue cross shaped like an X on white?',ans:'NS',why:'Nova Scotia\'s flag has a blue cross shaped like an X.'}];
+ {id:'x-cross',lv:5,ask:'Which flag is white with a big blue X from corner to corner?',ans:'NS',why:'Nova Scotia\'s flag has a big blue X from corner to corner.'}];
 const FACT=Object.fromEntries(FACTS.map(x=>[x.id,x]));
 
 /* ---------- Levels and Learn cards ---------- */
@@ -188,5 +190,5 @@ function parade(o){const band=o.band==='pro'?'pro':'rookie',ids=idsOf(o.lv,band)
   return band==='pro'?{key:id,ask:'Which flag is going by?',flag:id,ans:id,choices:withAns(id,ids,o.n||4).map(nameChoice),skill:'geo.flag.'+id,explain:`That was ${lpos(id)}.`}
     :{key:id,ask:`Which one is ${lpos(id)}?`,ans:id,choices:withAns(id,ids,o.n||3).map(flagChoice),skill:'geo.flag.'+id,explain:`This is ${lpos(id)}.`}}
 
-Object.assign(W,{LIST,F,IDS,FACTS,FACT,LEVELS,SKILLS,GOAL,HEAD,pos,lpos,the,levelOf,idsOf,cardSay,factsFor,typesFor,question,parade,coachPick});
+Object.assign(W,{LIST,F,IDS,FACTS,FACT,LEVELS,SKILLS,GOAL,HEAD,pos,desc,lpos,the,levelOf,idsOf,cardSay,factsFor,typesFor,question,parade,coachPick});
 })(typeof window!=='undefined'?(window.Flags=window.Flags||{}):module.exports);
