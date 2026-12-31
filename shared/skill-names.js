@@ -391,7 +391,7 @@ window.SKILL_NAMES={"bio.adapt":["biology-lab/habitats/","How adaptations happen
 "geo.flagfact.union-jack":["globe-trotters/flags/","Which flag is the Union Jack?"],
 "geo.flagfact.wheel":["globe-trotters/flags/","Which flag has a blue wheel in the middle?"],
 "geo.flagfact.white-red":["globe-trotters/flags/","Which flag is white on top and red on the bottom?"],
-"geo.flagfact.x-cross":["globe-trotters/flags/","Which flag has a blue cross shaped like an X on white?"],
+"geo.flagfact.x-cross":["globe-trotters/flags/","Which flag is white with a big blue X from corner to corner?"],
 "geo.flagfact.yellow-cross":["globe-trotters/flags/","Which flag has a yellow cross on blue?"],
 "geo.ocean.arctic":["globe-trotters/continents/","The Arctic Ocean"],
 "geo.ocean.atlantic":["globe-trotters/continents/","The Atlantic Ocean"],
