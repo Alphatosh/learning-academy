@@ -1,3 +1,6 @@
 __pycache__/
 # Recorded voice packs live on this repo's "recorded-voice" branch, not here: node shared/voice-make/fetch.js puts them here.
 **/voice/*.mp3
+# Film files live on this repo's "recorded-films" branch, not here: node videos/make/files.js fetch puts them here.
+videos/*/film.mp4
+videos/*/poster.jpg

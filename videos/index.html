@@ -26,51 +26,29 @@ main{padding:24px 0 48px}
 .films{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:18px;margin-top:18px}
 .film{display:block;background:var(--card);border:2px solid var(--line);border-radius:20px;overflow:hidden;color:inherit;text-decoration:none}
 .film img{width:100%;height:auto;display:block}.film div{padding:14px 16px 16px}.film p{margin:6px 0 0}
-video{width:100%;aspect-ratio:16/9;display:block;border-radius:18px;background:#000}
 .panel{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px;margin-top:14px}
-.choices{display:flex;flex-wrap:wrap;gap:10px}
-.choice{min-width:92px;min-height:72px;padding:6px 20px;border-radius:20px;background:var(--bg);border:3px solid var(--line);color:var(--ink);font-size:26px;cursor:pointer}
-.choice:hover{border-color:var(--sun)}.choice.good{border-color:var(--good)}.choice:disabled{cursor:default}.choice:disabled:not(.good){opacity:.5}
-.fr{display:inline-grid;line-height:1.1;text-align:center}.fr span+span{border-top:3px solid currentColor}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:8px 22px;border-radius:99px;border:0;background:var(--sun);color:#2e2300;font-size:19px;cursor:pointer;text-decoration:none}
-.btn.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
-.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}.say{font-weight:700;margin:12px 0 0;min-height:1.6em}
+.seen{display:inline-block;margin-top:8px;font-weight:700;color:var(--good)}
 :focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap"><a class="back" id="back" href="../index.html">&larr; Wickhollow</a><span class="ttl">Video Library</span></div></header>
 <main><div class="wrap" id="app"></div></main>
+<script src="../shared/profiles.js"></script>
 <script src="videos.js"></script>
+<script src="../shared/film.js"></script>
 <script>
 {
-const app=document.getElementById('app'),back=document.getElementById('back'),$=s=>app.querySelector(s);
-/* 3⁄6 is drawn as a stacked fraction */
-const frac=s=>s.replace(/^(\d+)⁄(\d+)$/,'<span class="fr"><span>$1</span><span>$2</span></span>');
+const app=document.getElementById('app'),back=document.getElementById('back');let on=null;
 function list(){document.title='Video Library';back.href='../index.html';back.innerHTML='&larr; Wickhollow';
   const worlds=[...new Set(VIDEOS.map(v=>v.world))];
-  app.innerHTML=`<h1>Watch, guess, then try it</h1><p class="muted">Each film is about a minute long and leaves you with something to work out.</p>`+
-    worlds.map(w=>`<h2 style="margin-top:24px">${w}</h2><div class="films">${VIDEOS.filter(v=>v.world===w).map(v=>`<a class="film" href="#${v.id}"><img src="${v.id}/poster.jpg" alt="" width="1280" height="720"><div><h3>${v.title}</h3><p>${v.blurb}</p><p class="muted">Ages ${v.ages} · ${v.length}</p></div></a>`).join('')}</div>`).join('')}
+  app.innerHTML=`<h1>Watch, guess, then try it</h1><p class="muted">Each film is about a minute and a half, and leaves you with something to work out. You’ll also meet it in its lesson.</p>`+
+    worlds.map(w=>`<h2 style="margin-top:24px">${w}</h2><div class="films">${VIDEOS.filter(v=>v.world===w).map(v=>`<a class="film" href="#${v.id}"><img src="${v.id}/poster.jpg" alt="" width="1280" height="720"><div><h3>${v.title}</h3><p>${v.blurb}</p><p class="muted">${v.grades} · ${v.length}</p>${Film.seen(v.id)?'<span class="seen">✓ Watched</span>':''}</div></a>`).join('')}</div>`).join('')}
 function film(v){document.title=v.title;back.href='#';back.innerHTML='&larr; All videos';
-  app.innerHTML=`<h1>${v.title}</h1><p class="muted">${v.blurb}</p>
-    <video controls playsinline preload="metadata" poster="${v.id}/poster.jpg" src="${v.id}/film.mp4" aria-label="${v.title}. The words are shown on screen."></video>
-    <section class="panel" id="guess" hidden><h2>${v.guess.q}</h2><div class="choices">${v.guess.choices.map(c=>`<button class="choice">${c}</button>`).join('')}</div></section>
-    <p class="say" id="said" aria-live="polite"></p>
-    <section class="panel" id="after" hidden><h2>${v.after.q}</h2><div class="choices">${v.after.choices.map((c,i)=>`<button class="choice" data-i="${i}" aria-label="${c[0].replace('⁄',' over ')}">${frac(c[0])}</button>`).join('')}</div><p class="say" id="why" aria-live="polite"></p></section>
-    <div class="row"><a class="btn" href="${v.lesson.href}">${v.lesson.label} ▶</a><button class="btn alt" id="again">Watch again</button></div>
+  app.innerHTML=`<h1>${v.title}</h1><p class="muted">${v.blurb}</p><div id="film"></div>
     <section class="panel" style="margin-top:26px"><h3>For grown-ups</h3><p style="margin-top:8px"><b>The idea:</b> ${v.idea}</p><p><b>The line to remember:</b> ${v.remember}</p><p style="margin:0"><b>Make it stick:</b> ${v.talk}</p></section>`;
-  const el=$('video'),G=$('#guess'),A=$('#after'),said=$('#said');let asked=false;
-  const leaveFull=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else if(el.webkitDisplayingFullscreen)el.webkitExitFullscreen()}catch(e){}};
-  const show=p=>{leaveFull();p.hidden=false;p.querySelector('.choice:not(:disabled)')?.focus({preventScroll:true});p.scrollIntoView({block:'nearest'})};
-  el.addEventListener('timeupdate',()=>{const t=el.currentTime;if(!asked&&!el.seeking&&!el.paused&&t>=v.pauseAt&&t<v.resumeAt){asked=true;el.pause();show(G)}});
-  /* pressing play on the film itself skips the guess */
-  el.addEventListener('play',()=>{G.hidden=true});
-  G.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{said.textContent=`You said “${b.textContent}”. Let’s find out!`;G.hidden=true;el.currentTime=v.resumeAt;el.play();el.focus({preventScroll:true});el.scrollIntoView({block:'nearest'})});
-  el.addEventListener('ended',()=>{said.textContent='';show(A)});
-  A.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{const[c,why]=v.after.choices[b.dataset.i];$('#why').textContent=why;
-    if(c===v.after.ans){b.classList.add('good');A.querySelectorAll('.choice').forEach(x=>x.disabled=true)}else b.disabled=true});
-  $('#again').onclick=()=>{asked=false;said.textContent='';G.hidden=A.hidden=true;$('#why').textContent='';A.querySelectorAll('.choice').forEach(b=>{b.disabled=false;b.classList.remove('good')});el.currentTime=0;el.play();el.scrollIntoView({block:'nearest'})}}
-function route(){const v=VIDEOS.find(v=>v.id===location.hash.slice(1));v?film(v):list();scrollTo(0,0)}
+  on=Film.mount(v.id,document.getElementById('film'),{href:v.lesson.href,try:v.lesson.label})}
+function route(){if(on){on.stop();on=null}const v=VIDEOS.find(v=>v.id===location.hash.slice(1));v?film(v):list();scrollTo(0,0)}
 addEventListener('hashchange',route);route();
 }
 </script>

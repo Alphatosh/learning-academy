@@ -28,6 +28,8 @@
 <script src="../../shared/buddy.js"></script>
 <script src="../../shared/burrow.js"></script>
 <script src="../shared/pip.js"></script>
+<script src="../../videos/videos.js"></script>
+<script src="../../shared/film.js"></script>
 <script src="../shared/lab.js"></script>
 <script src="lessons.js"></script>
 <script src="lessons-tens.js"></script>
@@ -77,6 +79,7 @@
         <li><b>Mini-games:</b> each Lab has a short game of 8 rounds with the same tools (for example, Fish Parade for the Grouping Lab, or Pay Exactly at the toy stall for the Coin Shop Lab). There’s no timer. A round right the first time wins a prize; otherwise Pip gives a hint, then shows the answer and why. Finishing earns 1 to 3 stars.</li>
         <li>The tutor checks what your child <b>builds</b>, not just the answer they tap. A wrong move gets a gentle nudge right away.</li>
         <li>When your child is stuck, Pip gives a hint, then a smaller step, then shows one step (“watch me”), then shows the same idea as jumps on a number line. A lesson never moves on while the answer is still wrong.</li>
+        <li><b>Films:</b> a lesson with a 🎬 Film opens with it the first time (about a minute and a half, and it can be skipped). After two slips on a question, a button plays just the part of the film that shows the idea, then goes back to the same question. Every film is also in the <a href="../../videos/index.html">Video Library</a>.</li>
         <li>Every message can be read aloud with the 🔊 button, at a slow, normal or fast speed. Read-aloud can be turned off; everything is also on screen.</li>
         <li>Fish can be tapped (tap a ring, then tap fish) or dragged. Everything also works with a keyboard.</li>
         <li><b>Tens and Ones Lab:</b> blocks are added with ＋ Ten and ＋ One, tapped or dragged. Trading has its own buttons, and also works by dragging a cube onto the Tens side or a rod onto the Ones side. When taking away, Pip shows how to break a ten when there aren’t enough ones, then shows the same sum written in columns.</li>
@@ -101,7 +104,7 @@ const GROUPS=Lab.GROUPS,GAMES=Lab.GAMES;
 const groupOf=l=>l.group||'groups';
 let run=null;
 function card(l,done,miss){return`<button class="labc" data-id="${l.id}"><span class="ic" aria-hidden="true">${l.icon}</span><b>${l.title}</b>
-    <span class="muted">${l.blurb}</span><span class="tags"><span class="tag">Ages ${l.ages}</span><span class="tag">${C[l.concept].name}</span>${done[l.id]?'<span class="tag ok">✓ Done</span>':miss[l.concept]?'<span class="tag" style="background:var(--sun);color:#2e2300">Recommended</span>':''}</span></button>`}
+    <span class="muted">${l.blurb}</span><span class="tags"><span class="tag">Ages ${l.ages}</span>${l.video?'<span class="tag">🎬 Film</span>':''}<span class="tag">${C[l.concept].name}</span>${done[l.id]?'<span class="tag ok">✓ Done</span>':miss[l.concept]?'<span class="tag" style="background:var(--sun);color:#2e2300">Recommended</span>':''}</span></button>`}
 function gameCard(G){const r=Lab.gameResults()[G.id];return`<button class="labc lg-card" data-id="game-${G.id}"><span class="ic" aria-hidden="true">${G.icon}</span><b>${G.title}</b>
     <span class="muted">${G.intro.split('!')[0]}! A mini-game of 8 rounds.</span><span class="tags"><span class="tag">🎮 Mini-game</span>${r?`<span class="tag ok">Best <span role="img" aria-label="${r.best} of 3 stars">${'⭐'.repeat(r.best)}</span></span>`:''}${window.Burrow&&Burrow.has('lab-'+G.id)?`<span class="stk" role="img" aria-label="Sticker earned: ${Burrow.STICKERS['lab-'+G.id].name}">${Burrow.svg('lab-'+G.id)}</span>`:''}</span></button>`}
 const ofG=g=>L.filter(l=>groupOf(l)===g.id);

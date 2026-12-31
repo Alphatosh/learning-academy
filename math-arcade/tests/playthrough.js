@@ -42,6 +42,7 @@ async function playLesson(page,id,w){
   /* keep each run's steps, so the script knows which answer is right */
   await page.evaluate(()=>{for(const l of Lab.LESSONS)if(!l.__wrapped){const mk=l.make;l.make=function(){const s=mk.call(this);window.__steps=s;return s};l.__wrapped=true}});
   await page.evaluate(h=>{location.hash=h},id);await page.waitForSelector('#player .lp',{timeout:5000});
+  const film=page.locator('#player .fm-skip');if(await film.count())await film.click();   // a lesson with a film offers it first (videos/tests/watch.js plays those)
   let guard=0,lastStep='',seen='';const t0=Date.now();
   for(;;){if(++guard>400){bad(w,'too many clicks: stuck');return false}
     if(Date.now()-t0>180000){bad(w,'took more than 3 minutes');return false}

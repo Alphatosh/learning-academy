@@ -1,6 +1,6 @@
 /* The paper cut-out stage every film shares: paper, characters, camera, captions, tags. A film sets window.SCENE={cam,scene}. */
 const cv=document.getElementById('c'),g=cv.getContext('2d'),W=1280,H=720,E=TL.ev,C={};TL.cues.forEach(c=>C[c.id]=c);
-const FONT='"Comic Relief","Comic Neue",sans-serif',INK='#2b2140';
+const TH=window.THEME||{},FONT=TH.font||'"Comic Relief","Comic Neue",sans-serif',FW=TH.weight||'bold',INK=TH.ink||'#2b2140';   /* a film can set window.THEME before this file */
 const hash=n=>{const s=Math.sin(n*127.1+11.7)*43758.5453;return s-Math.floor(s)};
 const cl=x=>Math.max(0,Math.min(1,x)),ez=x=>{x=cl(x);return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k;
 /* back: a little overshoot, like a hand putting paper down */
@@ -14,10 +14,12 @@ const grain=document.createElement('canvas');grain.width=W;grain.height=H;{const
 /* one cut-out: soft shadow, flat colour, pale cut edge */
 function cut(path,fill,o={}){g.save();if(o.sh!==0){g.shadowColor='rgba(50,25,20,.38)';g.shadowBlur=o.sh||9;g.shadowOffsetX=2;g.shadowOffsetY=(o.sh||9)*.55}g.fillStyle=fill;g.fill(path);g.restore();
  if(o.edge!==0){g.save();g.clip(path);g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=o.edge||3;g.stroke(path);g.restore()}}
-function blob(cx,cy,rx,ry,seed=1,rough=.022,n=22){const p=new Path2D();for(let i=0;i<n;i++){const a=i/n*Math.PI*2,k=1+(hash(seed*31+i+boil*97)-.5)*2*rough;p[i?'lineTo':'moveTo'](cx+rx*k*Math.cos(a),cy+ry*k*Math.sin(a))}p.closePath();return p}
+function blob(cx,cy,rx,ry,seed=1,rough=.022,n=22){const p=new Path2D(),P=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2,k=1+(hash(seed*31+i+boil*97)-.5)*2*rough;P.push([cx+rx*k*Math.cos(a),cy+ry*k*Math.sin(a)])}
+ if(TH.smooth){const m=i=>[(P[i][0]+P[(i+1)%n][0])/2,(P[i][1]+P[(i+1)%n][1])/2];p.moveTo(...m(n-1));for(let i=0;i<n;i++)p.quadraticCurveTo(...P[i],...m(i))}   /* round, for close-ups */
+ else P.forEach((q,i)=>p[i?'lineTo':'moveTo'](...q));p.closePath();return p}
 function poly(pts,seed=1,j=1.6){const p=new Path2D();pts.forEach(([x,y],i)=>p[i?'lineTo':'moveTo'](x+(hash(seed*17+i+boil*53)-.5)*2*j,y+(hash(seed*19+i+.3+boil*53)-.5)*2*j));p.closePath();return p}
 const rect=(x,y,w,h,s=1,j=2)=>poly([[x,y],[x+w*.5,y],[x+w,y],[x+w,y+h],[x+w*.5,y+h],[x,y+h]],s,j);
-function text(s,x,y,size,fill=INK,o={}){g.save();g.translate(x,y);g.rotate(o.r||0);g.font=`bold ${size}px ${FONT}`;g.textAlign=o.al||'center';g.textBaseline='middle';g.fillStyle=fill;g.fillText(s,0,0);g.restore()}
+function text(s,x,y,size,fill=INK,o={}){g.save();g.translate(x,y);g.rotate(o.r||0);g.font=`${FW} ${size}px ${FONT}`;g.textAlign=o.al||'center';g.textBaseline='middle';g.fillStyle=fill;g.fillText(s,0,0);g.restore()}
 function at(x,y,k,r,f){if(k<=0.01)return;g.save();g.translate(x,y);g.rotate(r||0);g.scale(k,k);f();g.restore()}
 
 /* ---------- characters (the Academy's own Pip and Hoppy) ---------- */
@@ -48,18 +50,18 @@ const talk=(who,t)=>{const c=TL.cues.find(c=>c.who===who&&t>=c.a&&t<c.b);return 
 const blink=(t,s)=>((t+s)%3.7)<.12;
 const during=(t,a,b)=>t>=a&&t<b;
 /* what is being said, on a paper strip; a long line is split into two so it never runs off the picture */
-function captions(t){const c=TL.cues.find(c=>t>=c.a-.05&&t<c.b+.45);if(!c||c.nocap)return;g.font=`bold 32px ${FONT}`;let L=[c.text];
+function captions(t){const c=TL.cues.find(c=>t>=c.a-.05&&t<c.b+.45);if(!c||c.nocap)return;g.font=`${FW} 32px ${FONT}`;let L=[c.text];
  if(g.measureText(c.text).width>1060){const w=c.text.split(' ');let best=1e9;for(let i=1;i<w.length;i++){const a=w.slice(0,i).join(' '),b=w.slice(i).join(' '),m=Math.max(g.measureText(a).width,g.measureText(b).width)-(/[.!?]$/.test(a)?120:0);if(m<best){best=m;L=[a,b]}}}
  const w=Math.max(...L.map(l=>g.measureText(l).width))+110,x=(W-w)/2,h=18+L.length*40,y=698-h;
- cut(rect(x,y,w,h,c.a|0,1.5),'#fffdf6',{sh:9});cut(blob(x+30,y+h/2,17,17,2),c.who==='pip'?'#8a5ae0':'#3fa34d',{sh:3});L.forEach((l,i)=>text(l,x+w/2+20,y+31+i*40,32))}
+ cut(rect(x,y,w,h,c.a|0,1.5),TH.strip||'#fffdf6',{sh:9});TH.face?TH.face(c.who,x+36,y+h/2):cut(blob(x+30,y+h/2,17,17,2),c.who==='pip'?'#8a5ae0':'#3fa34d',{sh:3});L.forEach((l,i)=>text(l,x+w/2+20,y+31+i*40+(TH.dy||0),32,TH.stripInk||INK))}
 
 /* camera: keys are [time, x, y, zoom]; it eases to each one in about half a second and never shows past the edge */
 function camera(t,keys){let c=[640,360,1];for(const[a,x,y,z]of keys){const k=step(t,a,.55);c=[mix(c[0],x,k),mix(c[1],y,k),mix(c[2],z,k)]}
  const z=Math.max(1,c[2]);return[Math.min(W-640/z,Math.max(640/z,c[0])),Math.min(H-360/z,Math.max(360/z,c[1])),z]}
 /* a wooden board to put things on, so nothing floats */
-function board(x,y,w,h,k=1){if(k<=0)return;at(x+w/2,y+h/2,k,0,()=>{const p=rect(-w/2,-h/2,w,h,44,2.5);cut(p,'#c98d55',{sh:14,edge:4});g.save();g.clip(p);g.strokeStyle='rgba(110,62,25,.22)';g.lineWidth=3;for(let i=1;i<Math.ceil(h/34);i++){const Y=-h/2+i*34;g.beginPath();g.moveTo(-w/2,Y);g.bezierCurveTo(-w/6,Y+9*(hash(i)-.5),w/6,Y-9*(hash(i+.4)-.5),w/2,Y+4*(hash(i+.7)-.5));g.stroke()}g.restore()})}
+function board(x,y,w,h,k=1){if(k<=0)return;at(x+w/2,y+h/2,k,0,()=>{let p=rect(-w/2,-h/2,w,h,44,2.5);if(TH.smooth){p=new Path2D();p.roundRect(-w/2,-h/2,w,h,22)}cut(p,'#c98d55',{sh:14,edge:4});g.save();g.clip(p);g.strokeStyle='rgba(110,62,25,.22)';g.lineWidth=3;for(let i=1;i<Math.ceil(h/34);i++){const Y=-h/2+i*34;g.beginPath();g.moveTo(-w/2,Y);g.bezierCurveTo(-w/6,Y+9*(hash(i)-.5),w/6,Y-9*(hash(i+.4)-.5),w/2,Y+4*(hash(i+.7)-.5));g.stroke()}g.restore()})}
 /* a paper sign with one or two lines */
-function sign(lines,x,y,k,r=-.012,col='#fffdf6'){at(x,y,k,r,()=>{let w=0;for(const[s,z]of lines){g.font=`bold ${z}px ${FONT}`;w=Math.max(w,g.measureText(s).width)}const h=lines.reduce((a,l)=>a+l[1]*1.32,0)+34;cut(rect(-w/2-34,-h/2,w+68,h,x|0,3),col,{sh:14});let Y=-h/2+17;for(const[s,z,c]of lines){text(s,0,Y+z*.68,z,c);Y+=z*1.32}})}
+function sign(lines,x,y,k,r=-.012,col='#fffdf6'){at(x,y,k,r,()=>{let w=0;for(const[s,z]of lines){g.font=`${FW} ${z}px ${FONT}`;w=Math.max(w,g.measureText(s).width)}const h=lines.reduce((a,l)=>a+l[1]*1.32,0)+34;cut(rect(-w/2-34,-h/2,w+68,h,x|0,3),col,{sh:14});let Y=-h/2+17;for(const[s,z,c]of lines){text(s,0,Y+z*.68,z,c);Y+=z*1.32}})}
 function draw(t){boil=Math.floor(t*12/4)%3;const[cx,cy,z]=camera(t,window.SCENE.cam);g.save();g.translate(640,360);g.scale(z,z);g.translate(-cx,-cy);SCENE.scene(t);g.restore();
  SCENE.over&&SCENE.over(t);captions(t);g.save();g.globalCompositeOperation='multiply';g.drawImage(grain,0,0);g.restore()}
-function start(){document.fonts.load(`bold 40px ${FONT}`).then(()=>{draw(+(location.hash.slice(1)||0));window.ready=1})}
+function start(){document.fonts.load(`${FW} 40px ${FONT}`).then(()=>{draw(+(location.hash.slice(1)||0));window.ready=1})}

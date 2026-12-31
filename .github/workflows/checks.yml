@@ -24,4 +24,7 @@ jobs:
       - run: node shared/voice-make/fetch.js
         env:
           VOICE_TOKEN: ${{ github.token }}
+      - run: node videos/make/files.js fetch
+        env:
+          VOICE_TOKEN: ${{ github.token }}
       - run: node tests/all.js

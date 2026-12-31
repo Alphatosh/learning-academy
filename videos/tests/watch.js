@@ -17,17 +17,17 @@ srv.listen(0,async()=>{const U=`http://localhost:${srv.address().port}/`,b=await
    const can=await p.evaluate(()=>new Promise(r=>{const e=document.querySelector('video');if(e.readyState>=1)return r(e.duration);e.onloadedmetadata=()=>r(e.duration);e.onerror=()=>r(0);setTimeout(()=>r(0),6000)}));
    if(!can){console.log('  - this browser can’t play H.264, so film time is simulated');await p.evaluate(()=>{const e=document.querySelector('video');let t=0,pa=true;Object.defineProperties(e,{currentTime:{get:()=>t,set:x=>{t=x}},paused:{get:()=>pa},seeking:{get:()=>false}});e.play=()=>{pa=false;e.dispatchEvent(new Event('play'))};e.pause=()=>{pa=true}})}
    await p.evaluate(t=>{const e=document.querySelector('video');e.muted=true;e.currentTime=t;e.play()},v.pauseAt-.3);if(!can)await p.evaluate(t=>{const e=document.querySelector('video');e.currentTime=t;e.dispatchEvent(new Event('timeupdate'))},v.pauseAt+.1);
-   await p.waitForSelector('#guess:not([hidden])',{timeout:8000}).catch(()=>{});ok(await p.locator('#guess').isVisible()&&await p.evaluate(()=>document.querySelector('video').paused),v.id+': stops for a guess');ok(await wide(),'no sideways scroll');
+   await p.waitForSelector('.fm-guess:not([hidden])',{timeout:8000}).catch(()=>{});ok(await p.locator('.fm-guess').isVisible()&&await p.evaluate(()=>document.querySelector('video').paused),v.id+': stops for a guess');ok(await wide(),'no sideways scroll');
    if(process.env.SHOTS)await p.screenshot({path:`${process.env.SHOTS}/guess-${w}.png`});
-   await p.locator('#guess .choice').first().click();ok(await p.evaluate(t=>{const e=document.querySelector('video');return !e.paused&&e.currentTime>=t-.1},v.resumeAt),'carries on after a guess');
-   await p.evaluate(()=>document.querySelector('video').dispatchEvent(new Event('ended')));ok(await p.locator('#after').isVisible(),'asks the end question');
+   await p.locator('.fm-guess .fm-c').first().click();ok(await p.evaluate(t=>{const e=document.querySelector('video');return !e.paused&&e.currentTime>=t-.1},v.resumeAt),'carries on after a guess');
+   await p.evaluate(()=>document.querySelector('video').dispatchEvent(new Event('ended')));ok(await p.locator('.fm-after').isVisible(),'asks the end question');
    ok(v.after.choices.filter(c=>c[0]===v.after.ans).length===1,'one right answer');
-   const at=c=>p.locator(`#after .choice[data-i="${v.after.choices.findIndex(x=>x[0]===c)}"]`);
-   for(const[c]of v.after.choices.filter(c=>c[0]!==v.after.ans)){await at(c).click();ok((await p.locator('#why').textContent()).length>20,'gives a reason for '+c)}
-   await at(v.after.ans).click();ok(await p.locator('#after .good').count()===1,'right answer accepted');ok(await wide(),'no sideways scroll');
+   const at=c=>p.locator(`.fm-after .fm-c[data-i="${v.after.choices.findIndex(x=>x[0]===c)}"]`);
+   for(const[c]of v.after.choices.filter(c=>c[0]!==v.after.ans)){await at(c).click();ok((await p.locator('.fm-why').textContent()).length>20,'gives a reason for '+c)}
+   await at(v.after.ans).click();ok(await p.locator('.fm-after .good').count()===1,'right answer accepted');ok(await wide(),'no sideways scroll');
    if(process.env.SHOTS)await p.screenshot({path:`${process.env.SHOTS}/after-${w}.png`,fullPage:true});
-   await p.locator('a.btn').click();await p.waitForSelector('.pf-ov .pf-card',{timeout:4000}).then(()=>p.locator('.pf-ov .pf-card').first().click()).catch(()=>{});
-   ok(await p.locator('.lp-title').count()===1,'opens its lesson');ok(await p.locator(`a[href$="videos/index.html#${v.id}"]`).count()===1,'the lesson links back to the film');ok(await wide(),'lesson: no sideways scroll');
+   await p.locator('a.fm-b').click();await p.waitForSelector('.pf-ov .pf-card',{timeout:4000}).then(()=>p.locator('.pf-ov .pf-card').first().click()).catch(()=>{});
+   ok(await p.locator('.lp-film').count()===1,'opens its lesson, with the film one tap away');ok(await wide(),'lesson: no sideways scroll');
    if(process.env.SHOTS)await p.screenshot({path:`${process.env.SHOTS}/lesson-${w}.png`})}
   ok(!err.length,'no script errors '+err.join());await c.close()}
  await b.close();srv.close();console.log(bad?`${bad} failed`:'All good');process.exit(bad?1:0)});
