@@ -103,7 +103,7 @@ for(const[world,mod,file,G,folder]of[['bio','habitats','biology-lab/habitats/hab
   const c=load([file]),levels=c[G]&&c[G].LEVELS;if(!levels){bad(`${world}: no LEVELS in ${file}`);continue}
   for(const L of levels){put(L.skill,folder,lvName(L));put(`${world}.${mod}.${L.n}`,folder,`${lvName(L)}, game`)}}
 
-/* ---------- Globe Trotters: skill names are in Continents.SKILLS and Canada.SKILLS; tokens are geo.compass.cont.<level> and geo.ticket.can.<level> ---------- */
+/* ---------- Globe Trotters: skill names are in Continents.SKILLS, Canada.SKILLS and Countries.SKILLS; tokens are geo.compass.cont.<level>, geo.ticket.can.<level> and geo.compass.ctry.<level> ---------- */
 {const C=load(['globe-trotters/continents/continents.js']).Continents,ROOM='globe-trotters/continents/';
   if(!C||!C.SKILLS)bad('Globe Trotters: no SKILLS in continents.js');
   else{for(const[id,x]of Object.entries(C.SKILLS))put(id,ROOM,x.fact?`${x.name}?`:cap(x.name));
@@ -112,6 +112,10 @@ for(const[world,mod,file,G,folder]of[['bio','habitats','biology-lab/habitats/hab
   if(!C||!C.SKILLS)bad('Globe Trotters: no SKILLS in canada.js');
   else{for(const[id,x]of Object.entries(C.SKILLS))put(id,ROOM,x.fact?`${x.name}?`:cap(x.name));
     for(const L of C.LEVELS)put('geo.ticket.can.'+L.n,ROOM,`Canada level ${L.n} (${L.name.toLowerCase()})`)}}
+{const C=load(['globe-trotters/countries/countries.js']).Countries,ROOM='globe-trotters/countries/';
+  if(!C||!C.SKILLS)bad('Globe Trotters: no SKILLS in countries.js');
+  else{for(const[id,x]of Object.entries(C.SKILLS))put(id,ROOM,x.fact?`${x.name}?`:cap(x.name));
+    for(const L of C.LEVELS)put('geo.compass.ctry.'+L.n,ROOM,`Countries of the World level ${L.n} (${L.name.toLowerCase()})`)}}
 
 /* ---------- Measure Lab: skill names are in Compare.SKILLS, Clock.SKILLS and Ruler.SKILLS; tokens are meas.head.cmp.<level>, meas.head.clock.<level> and meas.head.len.<level> ---------- */
 for(const[file,G,room,tok,title]of[['measure-lab/compare/compare.js','Compare','measure-lab/compare/','meas.head.cmp.','Compare It'],['measure-lab/clock/clock.js','Clock','measure-lab/clock/','meas.head.clock.','Tell the Time'],['measure-lab/ruler/ruler.js','Ruler','measure-lab/ruler/','meas.head.len.','Ruler Room']]){
