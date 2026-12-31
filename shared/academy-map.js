@@ -67,6 +67,7 @@ const ROOMS=[
   R('geo','continents/','🌍','Continents & Oceans','The seven continents, the five oceans, and Canada’s three coasts',['geo.cont.','geo.ocean.','geo.fact.','geo.compass.cont.']),
   R('geo','canada/','🍁','Canada','The provinces and territories, their capitals, and their neighbours',['geo.can.','geo.cap.','geo.canfact.','geo.ticket.can.']),
   R('geo','countries/','🗺️','Countries of the World','Countries one continent at a time, what each is known for, and which continent they are in',['geo.ctry.','geo.ctrycont.','geo.ctryfact.','geo.compass.ctry.']),
+  R('geo','flags/','🚩','Flags',"Canada's maple leaf, flags from every continent, and the provinces' and territories' flags",['geo.flag.','geo.flagfact.','geo.compass.flag.']),
   R('meas','compare/','🐭','Compare It','Taller, longer, heavier and holds more, and putting things in order',['meas.cmp.','meas.head.cmp.']),
   R('meas','clock/','🕐','Tell the Time',"O'clock to the minute, on a clock with hands and a digital clock",['meas.clock.','meas.head.clock.']),
   R('meas','ruler/','📏','Ruler Room','Paper clips, centimetres, metres, all the way round a shape, and millimetres',['meas.len.','meas.head.len.'])];
@@ -96,7 +97,7 @@ const TRACK={
   'physics-lab/forces/':{levels:4},'physics-lab/magnets/':{levels:4},'physics-lab/light/':{levels:4},
   'physics-lab/circuits/':{levels:4},'physics-lab/machines/':{levels:4},
   'biology-lab/habitats/':{levels:4},'chemistry-lab/states/':{levels:4},
-  'globe-trotters/continents/':{levels:4,best:'cont-best'},'globe-trotters/canada/':{levels:4,best:'can-best'},'globe-trotters/countries/':{levels:5,best:'ctry-best'},
+  'globe-trotters/continents/':{levels:4,best:'cont-best'},'globe-trotters/canada/':{levels:4,best:'can-best'},'globe-trotters/countries/':{levels:5,best:'ctry-best'},'globe-trotters/flags/':{levels:5,best:'flag-best'},
   'measure-lab/compare/':{levels:5,best:'cmp-best'},'measure-lab/clock/':{levels:5,best:'clock-best'},'measure-lab/ruler/':{levels:6,best:'ruler-best'}};
 ROOMS.forEach(r=>Object.assign(r,{levels:0},TRACK[r.path]||{}));
 const world=id=>WORLDS.find(w=>w.id===id);
