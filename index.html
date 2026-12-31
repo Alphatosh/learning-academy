@@ -256,7 +256,7 @@ function paintWorlds(){document.querySelectorAll('[data-world-stars]').forEach(e
 function paintPlayers(){const box=document.getElementById('players');if(!P){box.hidden=true;document.getElementById('playersT').hidden=true;return}
   const cur=P.current();
   box.innerHTML=P.list().map(p=>{const per=MAP.WORLDS.map(w=>({w,n:starsIn(w,p)})),total=per.reduce((a,x)=>a+x.n,0);
-    const pl=P.playedMap(p.id),last=Math.max(0,...Object.values(pl).filter(Number.isFinite)),room=last?Object.keys(pl).find(k=>pl[k]===last):'',
+    const pl=P.playedMap(p.id),saved=Math.max(0,...Object.values(pl).filter(Number.isFinite)),ck=P.clockDay(p.id),later=ck&&ck.t>saved,last=later?ck.t:saved,room=later?ck.world+'/':last?Object.keys(pl).find(k=>pl[k]===last):'',
       R=room&&(MAP.roomAt(room)||null),W=room&&MAP.WORLDS.find(w=>room.startsWith(w.folder));
     return`<article class="player${p.id===cur.id?' now':''}" aria-label="${esc(P.label(p))}${p.id===cur.id?', playing now':''}">
       <div class="top">${P.face(p)}<div><b>${esc(P.label(p))}${p.id===cur.id?' <span class="sr">(playing now)</span>':''}</b><span class="total">⭐ ${total} star${total===1?'':'s'}</span></div></div>

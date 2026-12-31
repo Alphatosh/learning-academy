@@ -71,8 +71,7 @@ function child(id){const p=P.list().find(q=>q.id===id);if(!p)return null;const n
       last:Math.max(0,...rs.map(r=>r.played)),tried:rs.some(r=>r.tried)||S.stars>0}});
   const all=rooms.flatMap(r=>r.levels.map(l=>({r,l}))),mastered=all.filter(x=>x.l.state==='mastered');
   const latest=mastered.filter(x=>x.l.when).sort((a,b)=>b.l.when-a.l.when),masteredWeek=latest.filter(x=>daysAgo(x.l.when)<7);
-  const lastRoom=rooms.filter(r=>r.played).sort((a,b)=>b.played-a.played)[0]||null,/* a day with a full minute in rooms counts too: a child can work in a room without saving anything. Opening one and leaving doesn't. */
-    clockDay=Object.keys(clock.d).filter(k=>Object.values(obj(clock.d[k])).reduce((a,s)=>a+(+s||0),0)>=60).sort().pop(),last=Math.max(lastRoom?lastRoom.played:0,clockDay?+new Date(clockDay+'T00:00:00'):0);
+  const lastRoom=rooms.filter(r=>r.played).sort((a,b)=>b.played-a.played)[0]||null,played=P.clockDay?P.clockDay(id):null,last=Math.max(lastRoom?lastRoom.played:0,played?played.t:0);
 
   /* ---------- The last seven days ---------- */
   const now=Date.now(),week=Array.from({length:7},(_,i)=>{const t=midnight(now);t.setDate(t.getDate()-(6-i));const key=P.dayOf(t),set=new Set((days.d[key]||[]));
